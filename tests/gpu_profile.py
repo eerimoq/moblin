@@ -140,6 +140,13 @@ def main():
     FILES_DIR.mkdir(parents=True, exist_ok=True)
     trace = FILES_DIR / "gpu_profile.trace"
     shutil.rmtree(trace, ignore_errors=True)
+    subprocess.run(
+        ["xcrun", "devicectl", "device", "info", "lockState", "--device", args.udid],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=60,
+        check=True,
+    )
     temporary_files = instruments_temporary_files()
     end_time = time.monotonic() + SETUP_TIME + args.duration
     xctrace = subprocess.Popen(
