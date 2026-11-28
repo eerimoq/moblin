@@ -1,4 +1,5 @@
 import logging
+import math
 import time
 from dataclasses import dataclass
 from enum import StrEnum
@@ -35,8 +36,13 @@ CORNER_SIZE = 28
 MIDDLE_SIZE = 25
 IMAGE_WIDTH = 960
 IMAGE_HEIGHT = 540
-MARKER_SIZE = 5
-MARKER_Y = 47.5
+MARKER_SIZE = 3
+MARKER_Y = 68
+GRID_SIDE = 3
+GRID_SIZE = 12.3
+GRID_X = 30.5
+GRID_Y = 27
+SEAM_LINES = range(-2, 2)
 STEP_INTERVAL = 3
 STEP_FRAME_OFFSET = 2
 STREAM_ID = uuid()
@@ -94,6 +100,12 @@ class Step:
     widget_ids: list[str]
     alignment: Alignment
 
+    def title(self) -> str:
+        return f"{self.name} {self.alignment}"
+
+    def failures(self, frame: "Frame") -> list[str]:
+        return placement_failures(frame)
+
     def scene_widgets(self, number: int) -> list[dict]:
         horizontal_anchor, vertical_anchor = ALIGNMENT_ANCHORS[self.alignment]
         return [
@@ -105,7 +117,36 @@ class Step:
                 alignment=self.alignment,
             )
             for widget_id, slot in zip(self.widget_ids, SLOTS)
-        ] + [scene_widget_settings(MARKER_WIDGET_ID, x=marker_x(number), y=MARKER_Y, size=MARKER_SIZE)]
+        ] + [marker_scene_widget(number)]
+
+
+@dataclass(frozen=True)
+class AdjacentStep:
+    name: str
+    alignments: list[Alignment]
+
+    def title(self) -> str:
+        return f"Adjacent {self.name}"
+
+    def failures(self, frame: "Frame") -> list[str]:
+        return seam_failures(frame) + inner_side_failures(frame, PlacedWidget("grid", grid_rect(), []))
+
+    def scene_widgets(self, number: int) -> list[dict]:
+        scene_widgets = []
+        for cell, alignment in enumerate(self.alignments):
+            widget_ids = IMAGE_WIDGET_IDS if cell % 2 == 0 else VIDEO_SOURCE_WIDGET_IDS
+            rect = grid_cell_rect(cell % GRID_SIDE, cell // GRID_SIDE)
+            horizontal_anchor, vertical_anchor = ALIGNMENT_ANCHORS[alignment]
+            scene_widgets.append(
+                scene_widget_settings(
+                    widget_ids[cell // 2],
+                    x=editor_layout_offset(horizontal_anchor, rect.x, rect.width, WIDTH),
+                    y=editor_layout_offset(vertical_anchor, rect.y, rect.height, HEIGHT),
+                    size=GRID_SIZE,
+                    alignment=alignment,
+                )
+            )
+        return scene_widgets + [marker_scene_widget(number)]
 
 
 SLOTS = [
@@ -123,11 +164,21 @@ ALIGNMENT_ANCHORS = {
     Alignment.CENTER: (0, 0),
     Alignment.BOTTOM_RIGHT: (1, 1),
 }
-STEPS = [
+STEPS: list[Step | AdjacentStep] = [
     Step(name, widget_ids, alignment)
     for name, widget_ids in [("Video source", VIDEO_SOURCE_WIDGET_IDS), ("Image", IMAGE_WIDGET_IDS)]
     for alignment in ALIGNMENT_ANCHORS
 ]
+STEPS += [AdjacentStep(alignment, [alignment] * GRID_SIDE**2) for alignment in ALIGNMENT_ANCHORS]
+STEPS.append(
+    AdjacentStep(
+        "mixed alignments",
+        [
+            list(ALIGNMENT_ANCHORS)[(cell % GRID_SIDE + cell // GRID_SIDE) % len(ALIGNMENT_ANCHORS)]
+            for cell in range(GRID_SIDE**2)
+        ],
+    )
+)
 
 
 class Frame:
@@ -135,7 +186,7 @@ class Frame:
         self.width = image.width
         self.height = image.height
         self._image = image
-        self._background = self._luma(WIDTH / 2, 0.35 * HEIGHT)
+        self._background = self._luma(WIDTH / 2, 0.66 * HEIGHT)
 
     def brightness(self, x: float, y: float) -> float:
         return max(0, 255 * (self._luma(x, y) - self._background) / (255 - self._background))
@@ -146,7 +197,37 @@ class Frame:
 
 
 def marker_x(number: int) -> float:
-    return 32 + 6 * number
+    return 30 + 4 * number
+
+
+def marker_scene_widget(number: int) -> dict:
+    return scene_widget_settings(MARKER_WIDGET_ID, x=marker_x(number), y=MARKER_Y, size=MARKER_SIZE)
+
+
+def editor_layout_offset(anchor: int, position: float, size: float, stream_size: float) -> float:
+    if anchor == 0:
+        return (position + size / 2 - stream_size / 2) * 100 / stream_size
+    if anchor == -1:
+        return position * 100 / stream_size
+    return (stream_size - position - size) * 100 / stream_size
+
+
+def grid_cell_rect(column: int, row: int) -> Rect:
+    width = WIDTH * GRID_SIZE / 100
+    height = HEIGHT * GRID_SIZE / 100
+    x = WIDTH * GRID_X / 100
+    y = HEIGHT * GRID_Y / 100
+    for _ in range(column):
+        x += width
+    for _ in range(row):
+        y += height
+    return Rect(x, y, width, height)
+
+
+def grid_rect() -> Rect:
+    first = grid_cell_rect(0, 0)
+    last = grid_cell_rect(GRID_SIDE - 1, GRID_SIDE - 1)
+    return Rect(first.x, first.y, last.x + last.width - first.x, last.y + last.height - first.y)
 
 
 def is_marker_visible(frame: Frame, number: int) -> bool:
@@ -273,6 +354,59 @@ def inner_side_failures(frame: Frame, widget: PlacedWidget) -> list[str]:
     return failures
 
 
+def line_brightness(frame: Frame, vertical: bool, coordinate: int, start: float, end: float) -> float:
+    positions = range(round(start), round(end))
+    if vertical:
+        values = [frame.brightness(coordinate, position) for position in positions]
+    else:
+        values = [frame.brightness(position, coordinate) for position in positions]
+    return sum(values) / len(values)
+
+
+def seam_failure(
+    frame: Frame, name: str, vertical: bool, seam: float, start: float, length: float
+) -> list[str]:
+    boundary = math.floor(seam + 0.5)
+    start += length / 4
+    end = start + length / 2
+    reference = line_brightness(frame, vertical, boundary - 8, start, end)
+    if reference < MINIMUM_WIDGET_BRIGHTNESS:
+        return [f"{name}: not rendered"]
+    coverages = [
+        round(line_brightness(frame, vertical, boundary + line, start, end) / reference, 2)
+        for line in SEAM_LINES
+    ]
+    LOGGER.info("%s: coverage of the pixel lines around the seam: %s", name, coverages)
+    if min(coverages) < MINIMUM_EDGE_COVERAGE:
+        return [f"{name}: background visible, coverage of the pixel lines around the seam is {coverages}"]
+    return []
+
+
+def seam_failures(frame: Frame) -> list[str]:
+    failures = []
+    for first in range(GRID_SIDE - 1):
+        for second in range(GRID_SIDE):
+            rect = grid_cell_rect(first + 1, second)
+            failures += seam_failure(
+                frame,
+                f"seam between columns {first} and {first + 1} in row {second}",
+                True,
+                rect.x,
+                rect.y,
+                rect.height,
+            )
+            rect = grid_cell_rect(second, first + 1)
+            failures += seam_failure(
+                frame,
+                f"seam between rows {first} and {first + 1} in column {second}",
+                False,
+                rect.y,
+                rect.x,
+                rect.width,
+            )
+    return failures
+
+
 def placement_failures(frame: Frame) -> list[str]:
     failures = []
     for slot in SLOTS:
@@ -288,7 +422,10 @@ class WidgetPlacement(GraphicsImplementationTestCase):
     once per widget type and alignment, each time with one widget in each corner and one
     in the middle of each edge of the canvas. Validate for every configuration that every
     widget is rendered where expected and that no background is visible between the
-    widgets and the canvas edges they are positioned at.
+    widgets and the canvas edges they are positioned at. Then configure a grid of image
+    and video source widgets positioned edge to edge, as when snapped to each other in the
+    scene editor, once per alignment and once with mixed alignments. Validate that no
+    background is visible between the widgets.
 
     """
 
@@ -352,12 +489,12 @@ class WidgetPlacement(GraphicsImplementationTestCase):
                 for number, step in enumerate(STEPS):
                     step_times.append(time.monotonic() - recording_start)
                     scene["widgets"] = step.scene_widgets(number)
-                    self.assert_in("ok", self.moblin.update_scene(scene), f"{step.name} {step.alignment}")
+                    self.assert_in("ok", self.moblin.update_scene(scene), step.title())
                     time.sleep(STEP_INTERVAL)
         self.assert_video_size(recorder.recording, WIDTH, HEIGHT)
         failures = []
         for number, (step, step_time) in enumerate(zip(STEPS, step_times)):
-            name = f"{step.name} {step.alignment}"
+            name = step.title()
             LOGGER.info("Checking %s", name)
             frame = Frame(read_video_frame(recorder.recording, step_time + STEP_FRAME_OFFSET))
             self.assert_equal(
@@ -365,7 +502,7 @@ class WidgetPlacement(GraphicsImplementationTestCase):
                 [number],
                 f"Configurations visible in the frame of {name}",
             )
-            failures += [f"{name}: {failure}" for failure in placement_failures(frame)]
+            failures += [f"{name}: {failure}" for failure in step.failures(frame)]
         self.assert_equal(failures, [], "Wrongly placed widgets")
 
 

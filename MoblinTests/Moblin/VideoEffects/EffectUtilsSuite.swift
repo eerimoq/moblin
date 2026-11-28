@@ -149,6 +149,18 @@ struct EffectUtilsSuite {
         #expect(layoutRect(layout, CGSize(width: 537.6, height: 302.4), streamSize) == testCase.rect)
     }
 
+    @Test(arguments: SettingsAlignment.allCases)
+    func layoutRectOfWidgetsSnappedTogetherInSceneEditorShareEdges(alignment: SettingsAlignment) {
+        let size = CGSize(width: 236.16, height: 132.84)
+        var layout = SettingsWidgetLayout()
+        layout.alignment = alignment
+        let first = CGRect(origin: CGPoint(x: 585.6, y: 291.6), size: size)
+        let second = CGRect(origin: CGPoint(x: first.maxX, y: first.maxY), size: size)
+        let firstRect = layoutRect(sceneEditorLayout(layout, first, streamSize), size, streamSize)
+        let secondRect = layoutRect(sceneEditorLayout(layout, second, streamSize), size, streamSize)
+        #expect(secondRect.origin == CGPoint(x: firstRect.maxX, y: firstRect.maxY))
+    }
+
     @Test
     func layoutScaleFitsInsideLayoutSize() {
         var layout = SettingsWidgetLayout()
