@@ -142,8 +142,7 @@ final class PngTuberEffect: VideoEffect, @unchecked Sendable {
             }
         }
         return pngTuberImage?
-            .resizeMirror(sceneWidget.layout, image.extent.size, mirror)
-            .move(sceneWidget.layout, image.extent.size)
+            .resizeMirrorMove(sceneWidget.layout, image.extent.size, mirror)
             .composited(over: image)
             .cropped(to: image.extent) ?? image
     }

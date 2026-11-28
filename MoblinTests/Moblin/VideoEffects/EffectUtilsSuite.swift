@@ -2,6 +2,17 @@ import CoreImage
 @testable import Moblin
 import Testing
 
+struct LayoutRectCase: CustomTestStringConvertible {
+    let alignment: SettingsAlignment
+    let x: Double
+    let y: Double
+    let rect: CGRect
+
+    var testDescription: String {
+        "\(alignment.rawValue) x \(x) y \(y)"
+    }
+}
+
 struct EffectUtilsSuite {
     private let streamSize = CGSize(width: 1920, height: 1080)
     private let size = CGSize(width: 200, height: 100)
@@ -66,10 +77,76 @@ struct EffectUtilsSuite {
                 .extent
             let expected = CGPoint(x: extent.midX, y: streamSize.height - extent.midY)
             let position = position(alignment)
-            // Core Image's move() adds a pixel to get all the way to the right and to the top.
-            #expect(abs(position.x - expected.x) <= 1)
-            #expect(abs(position.y - expected.y) <= 1)
+            #expect(abs(position.x - expected.x) <= 0.5)
+            #expect(abs(position.y - expected.y) <= 0.5)
         }
+    }
+
+    @Test(arguments: [
+        LayoutRectCase(alignment: .topLeft, x: 0, y: 0, rect: CGRect(x: 0, y: 0, width: 538, height: 302)),
+        LayoutRectCase(
+            alignment: .topLeft,
+            x: 72,
+            y: 72,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .bottomRight,
+            x: 0,
+            y: 0,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .bottomRight,
+            x: 72,
+            y: 72,
+            rect: CGRect(x: 0, y: 0, width: 538, height: 302)
+        ),
+        LayoutRectCase(alignment: .center, x: -36, y: -36, rect: CGRect(x: 0, y: 0, width: 538, height: 302)),
+        LayoutRectCase(
+            alignment: .center,
+            x: 36,
+            y: 36,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(alignment: .topRight, x: 72, y: 0, rect: CGRect(x: 0, y: 0, width: 538, height: 302)),
+        LayoutRectCase(
+            alignment: .bottomLeft,
+            x: 72,
+            y: 0,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .topCenter,
+            x: 36,
+            y: 72,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .bottomCenter,
+            x: -36,
+            y: 72,
+            rect: CGRect(x: 0, y: 0, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .leftCenter,
+            x: 72,
+            y: 36,
+            rect: CGRect(x: 1382, y: 778, width: 538, height: 302)
+        ),
+        LayoutRectCase(
+            alignment: .rightCenter,
+            x: 72,
+            y: -36,
+            rect: CGRect(x: 0, y: 0, width: 538, height: 302)
+        ),
+    ])
+    func layoutRectSnapsToCanvasEdges(testCase: LayoutRectCase) {
+        var layout = SettingsWidgetLayout()
+        layout.x = testCase.x
+        layout.y = testCase.y
+        layout.alignment = testCase.alignment
+        #expect(layoutRect(layout, CGSize(width: 537.6, height: 302.4), streamSize) == testCase.rect)
     }
 
     @Test
@@ -112,9 +189,10 @@ struct EffectUtilsSuite {
         let placement = shape.placement(layout, streamSize)
         #expect(placement.scale == 1.35)
         #expect(placement.size == CGSize(width: 540, height: 270))
-        #expect(placement.borderWidth == 13.5)
-        #expect(placement.borderSize == CGSize(width: 567, height: 297))
-        #expect(placement.center == CGPoint(x: 340.5, y: 499.5))
+        #expect(placement.borderWidth == 14)
+        #expect(placement.borderSize == CGSize(width: 568, height: 298))
+        #expect(placement.center == CGPoint(x: 341, y: 500))
+        #expect(placement.rect == CGRect(x: 192, y: 216, width: 298, height: 568))
         #expect(shape.cornerRadiusPixels(placement.size) == 0)
     }
 

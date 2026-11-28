@@ -95,10 +95,15 @@ class VideoEffect: NSObject, @unchecked Sendable {
                                       _ backgroundImageExtent: CGRect,
                                       _ info: VideoEffectInfo) -> CIImage
     {
-        let resizedImage = applyEarlyEffects(image, info)
-            .resizeMirror(sceneWidget.layout, backgroundImageExtent.size, mirror)
-        return applyEffects(resizedImage, info)
-            .move(sceneWidget.layout, backgroundImageExtent.size)
+        let image = applyEarlyEffects(image, info)
+        var shape = WidgetShape(contentRegion: image.extent)
+        for effect in effects {
+            effect.modifyWidgetShape(&shape)
+        }
+        shape.contentRegion = image.extent
+        let placement = shape.placement(sceneWidget.layout, backgroundImageExtent.size)
+        return applyEffects(image.resized(to: placement.size, mirror: mirror), info)
+            .placed(in: placement.rect, backgroundImageExtent.size)
             .cropped(to: backgroundImageExtent)
     }
 

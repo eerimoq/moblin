@@ -134,6 +134,19 @@ func layoutPosition(_ layout: SettingsWidgetLayout, _ size: CGSize, _ streamSize
                                    alignment.isTop()))
 }
 
+func snapToPixels(_ rect: CGRect) -> CGRect {
+    let minX = rect.minX.rounded()
+    let minY = rect.minY.rounded()
+    return CGRect(x: minX,
+                  y: minY,
+                  width: max(rect.maxX.rounded() - minX, 1),
+                  height: max(rect.maxY.rounded() - minY, 1))
+}
+
+func layoutRect(_ layout: SettingsWidgetLayout, _ size: CGSize, _ streamSize: CGSize) -> CGRect {
+    snapToPixels(CGRect(origin: layoutPosition(layout, size, streamSize), size: size))
+}
+
 func layoutCenter(_ layout: SettingsWidgetLayout, _ size: CGSize, _ streamSize: CGSize) -> CGPoint {
     let position = layoutPosition(layout, size, streamSize)
     return CGPoint(x: position.x + size.width / 2, y: position.y + size.height / 2)
@@ -202,44 +215,30 @@ extension MTIImage {
 }
 
 extension CIImage {
-    func resizeMirror(_ layout: SettingsWidgetLayout,
-                      _ streamSize: CGSize,
-                      _ mirror: Bool,
-                      _ resize: Bool = true) -> CIImage
-    {
-        guard resize else {
-            return self
-        }
-        let scale = layoutScale(layout, extent.size, streamSize)
-        let scaledImage = scaled(x: mirror ? -scale : scale, y: scale)
-        if mirror {
-            return scaledImage.translated(x: scaledImage.extent.width, y: 0)
+    func resized(to size: CGSize, mirror: Bool) -> CIImage {
+        let scaleX = size.width / extent.width
+        let scaleY = size.height / extent.height
+        let image = translated(x: -extent.minX, y: -extent.minY).clampedToExtent()
+        let scaledImage = if mirror {
+            image.scaled(x: -scaleX, y: scaleY).translated(x: size.width, y: 0)
         } else {
-            return scaledImage
+            image.scaled(x: scaleX, y: scaleY)
         }
+        return scaledImage.cropped(to: CGRect(origin: .zero, size: size))
+    }
+
+    func placed(in rect: CGRect, _ streamSize: CGSize) -> CIImage {
+        translated(x: (rect.midX - extent.midX).rounded(),
+                   y: (streamSize.height - rect.midY - extent.midY).rounded())
+    }
+
+    func resizeMirrorMove(_ layout: SettingsWidgetLayout, _ streamSize: CGSize, _ mirror: Bool) -> CIImage {
+        let placement = WidgetShape(contentRegion: extent).placement(layout, streamSize)
+        return resized(to: placement.size, mirror: mirror).placed(in: placement.rect, streamSize)
     }
 
     func move(_ layout: SettingsWidgetLayout, _ streamSize: CGSize) -> CIImage {
-        let alignment = layout.alignment
-        var x = layoutOffset(layout.x,
-                             extent.width,
-                             streamSize.width,
-                             alignment.isHorizontalCenter(),
-                             alignment.isLeft()) - extent.minX
-        var y = layoutOffset(alignment.isVerticalCenter() ? -layout.y : layout.y,
-                             extent.height,
-                             streamSize.height,
-                             alignment.isVerticalCenter(),
-                             alignment.mirrorPositionVertically()) - extent.minY
-        // No idea why the extra pixel is needed to get to the right.
-        if alignment.mirrorPositionHorizontally(), x != 0 {
-            x += 1
-        }
-        // No idea why the extra pixel is needed to get to the top.
-        if alignment.isTop(), y != 0 {
-            y += 1
-        }
-        return translated(x: x, y: y)
+        placed(in: layoutRect(layout, extent.size, streamSize), streamSize)
     }
 
     func translated(x: Double, y: Double) -> CIImage {

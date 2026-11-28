@@ -237,8 +237,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
                                     width: crop.crop.width,
                                     height: crop.crop.height))
                 .translated(x: -Double(crop.crop.x), y: Double(y))
-                .resizeMirror(crop.sceneWidget.layout, image.extent.size, false)
-                .move(crop.sceneWidget.layout, image.extent.size)
+                .resizeMirrorMove(crop.sceneWidget.layout, image.extent.size, false)
                 .cropped(to: image.extent)
                 .composited(over: image)
         }

@@ -5,6 +5,14 @@ private func shapeBorderWidthPixels(_ borderWidth: Double, _ size: CGSize) -> Do
     0.025 * borderWidth * min(size.height, size.width)
 }
 
+private func shapeSnappedBorderWidthPixels(_ borderWidth: Double, _ size: CGSize) -> Double {
+    if borderWidth > 0 {
+        max(shapeBorderWidthPixels(borderWidth, size).rounded(), 1)
+    } else {
+        0
+    }
+}
+
 private func shapeCornerRadiusPixels(_ cornerRadius: Float, _ size: CGSize) -> Float {
     Float(min(size.height, size.width)) / 2 * cornerRadius
 }
@@ -20,7 +28,7 @@ struct ShapeEffectSettings {
     var cropHeight: Double = 1.0
 
     func borderWidthAndScale(_ image: CGRect) -> (Double, Double, Double) {
-        let borderWidth = shapeBorderWidthPixels(borderWidth, image.size)
+        let borderWidth = shapeSnappedBorderWidthPixels(borderWidth, image.size)
         let scaleX = (image.width + 2 * borderWidth) / image.width
         let scaleY = (image.height + 2 * borderWidth) / image.height
         return (borderWidth, scaleX, scaleY)
@@ -40,6 +48,7 @@ struct WidgetShapePlacement {
     let borderWidth: Double
     let borderSize: CGSize
     let center: CGPoint
+    let rect: CGRect
 }
 
 struct WidgetShape {
@@ -62,15 +71,26 @@ struct WidgetShape {
                    _ streamSize: CGSize,
                    _ resize: Bool = true) -> WidgetShapePlacement
     {
-        let scale = resize ? layoutScale(layout, rotated(contentRegion.size), streamSize) : 1
-        let size = CGSize(width: contentRegion.width * scale, height: contentRegion.height * scale)
-        let borderWidth = shapeBorderWidthPixels(borderWidth, size)
-        let borderSize = CGSize(width: size.width + 2 * borderWidth, height: size.height + 2 * borderWidth)
+        let contentSize = rotated(contentRegion.size)
+        let scale = resize ? layoutScale(layout, contentSize, streamSize) : 1
+        let size = CGSize(width: contentSize.width * scale, height: contentSize.height * scale)
+        let unsnappedBorderWidth = shapeBorderWidthPixels(borderWidth, size)
+        let position = layoutPosition(layout,
+                                      CGSize(width: size.width + 2 * unsnappedBorderWidth,
+                                             height: size.height + 2 * unsnappedBorderWidth),
+                                      streamSize)
+        let contentRect = snapToPixels(CGRect(x: position.x + unsnappedBorderWidth,
+                                              y: position.y + unsnappedBorderWidth,
+                                              width: size.width,
+                                              height: size.height))
+        let borderWidth = shapeSnappedBorderWidthPixels(borderWidth, contentRect.size)
+        let rect = contentRect.insetBy(dx: -borderWidth, dy: -borderWidth)
         return WidgetShapePlacement(scale: scale,
-                                    size: size,
+                                    size: rotated(contentRect.size),
                                     borderWidth: borderWidth,
-                                    borderSize: borderSize,
-                                    center: layoutCenter(layout, rotated(borderSize), streamSize))
+                                    borderSize: rotated(rect.size),
+                                    center: CGPoint(x: rect.midX, y: rect.midY),
+                                    rect: rect)
     }
 
     func cornerRadiusPixels(_ size: CGSize) -> Float {
