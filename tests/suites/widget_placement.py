@@ -15,6 +15,7 @@ from ..utils.generate_device_settings import RECORD_STREAM_SETTINGS
 from ..utils.generate_device_settings import Alignment
 from ..utils.generate_device_settings import CameraPosition
 from ..utils.generate_device_settings import GraphicsImplementation
+from ..utils.generate_device_settings import VideoEffectType
 from ..utils.generate_device_settings import WidgetType
 from ..utils.generate_device_settings import scene_widget_settings
 from ..utils.generate_device_settings import uuid
@@ -44,12 +45,13 @@ GRID_X = 30.5
 GRID_Y = 27
 SEAM_LINES = range(-2, 2)
 STEP_INTERVAL = 3
-STEP_FRAME_OFFSET = 2
+STEP_FRAME_OFFSET = 1.5
 STREAM_ID = uuid()
 BACKGROUND_STREAM_ID = uuid()
 MARKER_WIDGET_ID = uuid()
 VIDEO_SOURCE_WIDGET_IDS = [uuid() for _ in range(8)]
 IMAGE_WIDGET_IDS = [uuid() for _ in range(8)]
+BORDERED_IMAGE_WIDGET_IDS = [uuid() for _ in range(8)]
 
 
 class Edge(StrEnum):
@@ -169,6 +171,7 @@ STEPS: list[Step | AdjacentStep] = [
     for name, widget_ids in [("Video source", VIDEO_SOURCE_WIDGET_IDS), ("Image", IMAGE_WIDGET_IDS)]
     for alignment in ALIGNMENT_ANCHORS
 ]
+STEPS += [Step("Bordered image", BORDERED_IMAGE_WIDGET_IDS, alignment) for alignment in ALIGNMENT_ANCHORS]
 STEPS += [AdjacentStep(alignment, [alignment] * GRID_SIDE**2) for alignment in ALIGNMENT_ANCHORS]
 STEPS.append(
     AdjacentStep(
@@ -422,7 +425,8 @@ class WidgetPlacement(GraphicsImplementationTestCase):
     once per widget type and alignment, each time with one widget in each corner and one
     in the middle of each edge of the canvas. Validate for every configuration that every
     widget is rendered where expected and that no background is visible between the
-    widgets and the canvas edges they are positioned at. Then configure a grid of image
+    widgets and the canvas edges they are positioned at. Do the same with image widgets
+    with border and rounded corners, which must fill their size. Then configure a grid of image
     and video source widgets positioned edge to edge, as when snapped to each other in the
     scene editor, once per alignment and once with mixed alignments. Validate that no
     background is visible between the widgets.
@@ -433,6 +437,7 @@ class WidgetPlacement(GraphicsImplementationTestCase):
         image_file = FILES_DIR / "white.png"
         write_png(image_file, IMAGE_WIDTH, IMAGE_HEIGHT, bytes([255]) * 4 * IMAGE_WIDTH * IMAGE_HEIGHT)
         image_widget_ids = IMAGE_WIDGET_IDS + [MARKER_WIDGET_ID]
+        all_image_widget_ids = image_widget_ids + BORDERED_IMAGE_WIDGET_IDS
         self.moblin.import_settings(
             overrides={
                 "graphicsImplementation": self.graphics_implementation,
@@ -455,6 +460,25 @@ class WidgetPlacement(GraphicsImplementationTestCase):
                 + [
                     {"id": widget_id, "name": f"Image {number}", "type": WidgetType.IMAGE}
                     for number, widget_id in enumerate(image_widget_ids)
+                ]
+                + [
+                    {
+                        "id": widget_id,
+                        "name": f"Bordered image {number}",
+                        "type": WidgetType.IMAGE,
+                        "effects": [
+                            {
+                                "type": VideoEffectType.SHAPE,
+                                "enabled": True,
+                                "shape": {
+                                    "cornerRadius": 0.1,
+                                    "borderWidth": 1.0,
+                                    "borderColor": {"red": 255, "green": 255, "blue": 255},
+                                },
+                            }
+                        ],
+                    }
+                    for number, widget_id in enumerate(BORDERED_IMAGE_WIDGET_IDS)
                 ],
                 "rtmpServer": {
                     "enabled": True,
@@ -465,7 +489,7 @@ class WidgetPlacement(GraphicsImplementationTestCase):
                     ],
                 },
             },
-            files={f"Images/{widget_id}": image_file for widget_id in image_widget_ids},
+            files={f"Images/{widget_id}": image_file for widget_id in all_image_widget_ids},
         )
         self.moblin.wait_for_tcp_ports(RTMP_SERVER_PORT)
 
@@ -491,6 +515,7 @@ class WidgetPlacement(GraphicsImplementationTestCase):
                     scene["widgets"] = step.scene_widgets(number)
                     self.assert_in("ok", self.moblin.update_scene(scene), step.title())
                     time.sleep(STEP_INTERVAL)
+                time.sleep(1)
         self.assert_video_size(recorder.recording, WIDTH, HEIGHT)
         failures = []
         for number, (step, step_time) in enumerate(zip(STEPS, step_times)):

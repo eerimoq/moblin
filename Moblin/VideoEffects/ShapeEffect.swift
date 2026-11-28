@@ -7,10 +7,18 @@ private func shapeBorderWidthPixels(_ borderWidth: Double, _ size: CGSize) -> Do
 
 private func shapeSnappedBorderWidthPixels(_ borderWidth: Double, _ size: CGSize) -> Double {
     if borderWidth > 0 {
-        max(shapeBorderWidthPixels(borderWidth, size).rounded(), 1)
+        max(min(max(borderWidth.rounded(), 1), ((min(size.height, size.width) - 1) / 2).rounded(.down)), 0)
     } else {
         0
     }
+}
+
+private func shapeRoundedRectangle(_ extent: CGRect, _ color: CIColor, _ radius: Float) -> CIImage? {
+    let generator = CIFilter.roundedRectangleGenerator()
+    generator.color = color
+    generator.extent = extent
+    generator.radius = radius
+    return generator.outputImage
 }
 
 private func shapeCornerRadiusPixels(_ cornerRadius: Float, _ size: CGSize) -> Float {
@@ -26,13 +34,6 @@ struct ShapeEffectSettings {
     var cropY: Double = 0.0
     var cropWidth: Double = 0.5
     var cropHeight: Double = 1.0
-
-    func borderWidthAndScale(_ image: CGRect) -> (Double, Double, Double) {
-        let borderWidth = shapeSnappedBorderWidthPixels(borderWidth, image.size)
-        let scaleX = (image.width + 2 * borderWidth) / image.width
-        let scaleY = (image.height + 2 * borderWidth) / image.height
-        return (borderWidth, scaleX, scaleY)
-    }
 
     func cropRegion(_ region: CGRect) -> CGRect {
         CGRect(x: region.minX + cropX * region.width,
@@ -67,34 +68,74 @@ struct WidgetShape {
         borderColor = settings.borderColor
     }
 
+    func unsnappedSize(_ layout: SettingsWidgetLayout, _ streamSize: CGSize,
+                       _ resize: Bool = true) -> CGSize
+    {
+        let contentSize = rotated(contentRegion.size)
+        let scale = contentScale(layout, streamSize, resize)
+        return CGSize(width: contentSize.width * scale, height: contentSize.height * scale)
+    }
+
     func placement(_ layout: SettingsWidgetLayout,
                    _ streamSize: CGSize,
                    _ resize: Bool = true) -> WidgetShapePlacement
     {
-        let contentSize = rotated(contentRegion.size)
-        let scale = resize ? layoutScale(layout, contentSize, streamSize) : 1
-        let size = CGSize(width: contentSize.width * scale, height: contentSize.height * scale)
-        let unsnappedBorderWidth = shapeBorderWidthPixels(borderWidth, size)
-        let position = layoutPosition(layout,
-                                      CGSize(width: size.width + 2 * unsnappedBorderWidth,
-                                             height: size.height + 2 * unsnappedBorderWidth),
-                                      streamSize)
-        let contentRect = snapToPixels(CGRect(x: position.x + unsnappedBorderWidth,
-                                              y: position.y + unsnappedBorderWidth,
-                                              width: size.width,
-                                              height: size.height))
-        let borderWidth = shapeSnappedBorderWidthPixels(borderWidth, contentRect.size)
-        let rect = contentRect.insetBy(dx: -borderWidth, dy: -borderWidth)
-        return WidgetShapePlacement(scale: scale,
-                                    size: rotated(contentRect.size),
+        let size = unsnappedSize(layout, streamSize, resize)
+        let rect = snapToPixels(CGRect(origin: layoutPosition(layout, size, streamSize), size: size))
+        let borderWidth = shapeSnappedBorderWidthPixels(shapeBorderWidthPixels(borderWidth, size), rect.size)
+        return WidgetShapePlacement(scale: contentScale(layout, streamSize, resize),
+                                    size: rotated(rect.insetBy(dx: borderWidth, dy: borderWidth).size),
                                     borderWidth: borderWidth,
                                     borderSize: rotated(rect.size),
                                     center: CGPoint(x: rect.midX, y: rect.midY),
                                     rect: rect)
     }
 
+    private func contentScale(_ layout: SettingsWidgetLayout,
+                              _ streamSize: CGSize,
+                              _ resize: Bool) -> Double
+    {
+        resize ? layoutScale(layout, rotated(contentRegion.size), streamSize) : 1
+    }
+
+    func visibleContentRegion(_ placement: WidgetShapePlacement) -> CGRect {
+        contentRegion.insetBy(dx: placement.borderWidth * contentRegion.width / placement.borderSize.width,
+                              dy: placement.borderWidth * contentRegion.height / placement.borderSize.height)
+    }
+
+    func bordered(_ image: CIImage, _ placement: WidgetShapePlacement) -> CIImage {
+        guard cornerRadius != 0 || placement.borderWidth != 0 else {
+            return image
+        }
+        let extent = CGRect(origin: .zero, size: placement.rect.size)
+        let contentExtent = extent.insetBy(dx: placement.borderWidth, dy: placement.borderWidth)
+        var image = image.translated(x: -image.extent.minX, y: -image.extent.minY)
+        var borderImage = CIImage(color: borderColor).cropped(to: extent)
+        if cornerRadius != 0 {
+            let roundedCornersBlender = CIFilter.blendWithMask()
+            roundedCornersBlender.inputImage = image
+            roundedCornersBlender.maskImage = shapeRoundedRectangle(contentExtent,
+                                                                    .white,
+                                                                    contentCornerRadiusPixels(placement))
+            image = roundedCornersBlender.outputImage ?? image
+            borderImage = shapeRoundedRectangle(extent, borderColor, cornerRadiusPixels(extent.size))
+                ?? borderImage
+        } else {
+            image = image.cropped(to: contentExtent)
+        }
+        if placement.borderWidth != 0 {
+            return image.composited(over: borderImage)
+        } else {
+            return image
+        }
+    }
+
     func cornerRadiusPixels(_ size: CGSize) -> Float {
         shapeCornerRadiusPixels(cornerRadius, size)
+    }
+
+    func contentCornerRadiusPixels(_ placement: WidgetShapePlacement) -> Float {
+        max(cornerRadiusPixels(placement.borderSize) - Float(placement.borderWidth), 0)
     }
 
     func rotated(_ size: CGSize) -> CGSize {
@@ -122,94 +163,12 @@ struct WidgetShape {
     }
 }
 
-private struct MaskImage {
-    var extent: CGRect?
-    var cornerRadius: Float?
-    var image: CIImage?
-
-    func get(extent: CGRect, settings: ShapeEffectSettings) -> CIImage? {
-        guard extent == self.extent, settings.cornerRadius == cornerRadius else {
-            return nil
-        }
-        return image
-    }
-
-    mutating func set(extent: CGRect, settings: ShapeEffectSettings, image: CIImage?) {
-        self.extent = extent
-        cornerRadius = settings.cornerRadius
-        self.image = image
-    }
-}
-
 final class ShapeEffect: VideoEffect, @unchecked Sendable {
     private var settings: ShapeEffectSettings = .init()
-    private var cachedMask = MaskImage()
-    private var cachedBorderMask = MaskImage()
 
     func setSettings(settings: ShapeEffectSettings) {
         processorPipelineQueue.async {
             self.settings = settings
-        }
-    }
-
-    private func makeMaskImage(_ extent: CGRect,
-                               _ settings: ShapeEffectSettings,
-                               _ cache: inout MaskImage) -> CIImage?
-    {
-        if let image = cache.get(extent: extent, settings: settings) {
-            return image
-        }
-        let roundedRectangleGenerator = CIFilter.roundedRectangleGenerator()
-        roundedRectangleGenerator.color = .green
-        // Slightly smaller to remove ~1px black line around image.
-        var maskExtent = extent
-        maskExtent.origin.x += 1
-        maskExtent.origin.y += 1
-        maskExtent.size.width -= 2
-        maskExtent.size.height -= 2
-        roundedRectangleGenerator.extent = maskExtent
-        roundedRectangleGenerator.radius = shapeCornerRadiusPixels(settings.cornerRadius, extent.size)
-        cache.set(extent: extent, settings: settings, image: roundedRectangleGenerator.outputImage)
-        return cache.get(extent: extent, settings: settings)
-    }
-
-    private func makeSharpCornersImage(_ image: CIImage, _ settings: ShapeEffectSettings) -> CIImage {
-        if settings.borderWidth == 0 {
-            return image
-        } else {
-            let (borderWidth, scaleX, scaleY) = settings.borderWidthAndScale(image.extent)
-            let borderImage = CIImage(color: settings.borderColor)
-                .cropped(to: image.extent)
-                .scaled(x: scaleX, y: scaleY)
-                .translated(x: -borderWidth, y: -borderWidth)
-            return image.composited(over: borderImage)
-        }
-    }
-
-    private func makeRoundedCornersImage(_ image: CIImage, _ settings: ShapeEffectSettings) -> CIImage {
-        if settings.borderWidth == 0 {
-            let roundedCornersBlender = CIFilter.blendWithMask()
-            roundedCornersBlender.inputImage = image
-            roundedCornersBlender.maskImage = makeMaskImage(image.extent, settings, &cachedMask)
-            return roundedCornersBlender.outputImage ?? image
-        } else {
-            let (borderWidth, scaleX, scaleY) = settings.borderWidthAndScale(image.extent)
-            let borderImage = CIImage(color: settings.borderColor)
-                .cropped(to: image.extent)
-                .scaled(x: scaleX, y: scaleY)
-                .translated(x: -borderWidth, y: -borderWidth)
-            let roundedCornersBlender = CIFilter.blendWithMask()
-            roundedCornersBlender.inputImage = borderImage
-            roundedCornersBlender.maskImage = makeMaskImage(borderImage.extent, settings, &cachedBorderMask)
-            guard let roundedBorderImage = roundedCornersBlender.outputImage else {
-                return image
-            }
-            roundedCornersBlender.inputImage = image
-            roundedCornersBlender.maskImage = makeMaskImage(image.extent, settings, &cachedMask)
-            guard let widgetImage = roundedCornersBlender.outputImage else {
-                return image
-            }
-            return widgetImage.composited(over: roundedBorderImage)
         }
     }
 
@@ -226,14 +185,6 @@ final class ShapeEffect: VideoEffect, @unchecked Sendable {
             crop(image)
         } else {
             image
-        }
-    }
-
-    override func execute(_ image: CIImage, _: VideoEffectInfo) -> CIImage {
-        if settings.cornerRadius == 0 {
-            makeSharpCornersImage(image, settings)
-        } else {
-            makeRoundedCornersImage(image, settings)
         }
     }
 

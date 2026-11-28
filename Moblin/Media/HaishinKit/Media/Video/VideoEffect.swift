@@ -102,9 +102,12 @@ class VideoEffect: NSObject, @unchecked Sendable {
         }
         shape.contentRegion = image.extent
         let placement = shape.placement(sceneWidget.layout, backgroundImageExtent.size)
-        return applyEffects(image.resized(to: placement.size, mirror: mirror), info)
-            .placed(in: placement.rect, backgroundImageExtent.size)
-            .cropped(to: backgroundImageExtent)
+        return shape.bordered(
+            applyEffects(image.resized(to: placement.rect.size, mirror: mirror), info),
+            placement
+        )
+        .placed(in: placement.rect, backgroundImageExtent.size)
+        .cropped(to: backgroundImageExtent)
     }
 
     func applyEffectsResizeMirrorMoveMetalPetal(_ image: MTIImage,

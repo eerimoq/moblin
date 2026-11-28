@@ -201,12 +201,12 @@ extension MTIImage {
                                                     alpha: Float(shape.borderColor.alpha))))
         }
         layers.append(.init(content: self,
-                            contentRegion: shape.contentRegion,
+                            contentRegion: shape.visibleContentRegion(placement),
                             contentFlipOptions: mirror ? shape.mirrorFlipOptions() : [],
                             position: placement.center,
                             size: placement.size,
                             rotation: rotation,
-                            cornerRadius: MTICornerRadius(shape.cornerRadiusPixels(placement.size))))
+                            cornerRadius: MTICornerRadius(shape.contentCornerRadiusPixels(placement))))
         let filter = MTIMultilayerCompositingFilter()
         filter.inputBackgroundImage = backgroundImage
         filter.layers = layers
@@ -234,7 +234,7 @@ extension CIImage {
 
     func resizeMirrorMove(_ layout: SettingsWidgetLayout, _ streamSize: CGSize, _ mirror: Bool) -> CIImage {
         let placement = WidgetShape(contentRegion: extent).placement(layout, streamSize)
-        return resized(to: placement.size, mirror: mirror).placed(in: placement.rect, streamSize)
+        return resized(to: placement.rect.size, mirror: mirror).placed(in: placement.rect, streamSize)
     }
 
     func move(_ layout: SettingsWidgetLayout, _ streamSize: CGSize) -> CIImage {

@@ -200,12 +200,28 @@ struct EffectUtilsSuite {
         shape.borderWidth = 2
         let placement = shape.placement(layout, streamSize)
         #expect(placement.scale == 1.35)
-        #expect(placement.size == CGSize(width: 540, height: 270))
+        #expect(placement.size == CGSize(width: 512, height: 242))
         #expect(placement.borderWidth == 14)
-        #expect(placement.borderSize == CGSize(width: 568, height: 298))
-        #expect(placement.center == CGPoint(x: 341, y: 500))
-        #expect(placement.rect == CGRect(x: 192, y: 216, width: 298, height: 568))
-        #expect(shape.cornerRadiusPixels(placement.size) == 0)
+        #expect(placement.borderSize == CGSize(width: 540, height: 270))
+        #expect(placement.center == CGPoint(x: 327, y: 486))
+        #expect(placement.rect == CGRect(x: 192, y: 216, width: 270, height: 540))
+        #expect(shape.visibleContentRegion(placement) == CGRect(x: 14 * 400.0 / 540,
+                                                                y: 14 * 200.0 / 270,
+                                                                width: 400 - 28 * 400.0 / 540,
+                                                                height: 200 - 28 * 200.0 / 270))
+        #expect(shape.contentCornerRadiusPixels(placement) == 0)
+    }
+
+    @Test
+    func widgetShapeContentCornerRadiusGivesUniformBorderWidth() {
+        var layout = layout(.topLeft)
+        layout.size = 50
+        var shape = WidgetShape(contentRegion: CGRect(x: 0, y: 0, width: 400, height: 200), cornerRadius: 0.5)
+        shape.borderWidth = 2
+        let placement = shape.placement(layout, streamSize)
+        #expect(placement.borderWidth == 24)
+        #expect(shape.cornerRadiusPixels(placement.borderSize) == 120)
+        #expect(shape.contentCornerRadiusPixels(placement) == 96)
     }
 
     @Test

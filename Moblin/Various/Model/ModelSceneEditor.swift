@@ -216,6 +216,26 @@ extension Model {
                                    _ layout: SettingsWidgetLayout,
                                    _ canvasSize: CGSize) -> CGSize?
     {
+        guard let size = widgetContentOutlineSize(widget, layout, canvasSize) else {
+            return nil
+        }
+        let shapeEffects = widget.effects.filter { $0.enabled && $0.type == .shape }
+        guard !shapeEffects.isEmpty,
+              [.image, .browser, .map, .qrCode, .videoSource, .snapshot].contains(widget.type)
+        else {
+            return size
+        }
+        var shape = WidgetShape(contentRegion: CGRect(origin: .zero, size: size))
+        for effect in shapeEffects {
+            shape.apply(effect.shape.toSettings())
+        }
+        return shape.unsnappedSize(layout, canvasSize)
+    }
+
+    private func widgetContentOutlineSize(_ widget: SettingsWidget,
+                                          _ layout: SettingsWidgetLayout,
+                                          _ canvasSize: CGSize) -> CGSize?
+    {
         let box = CGSize(width: toPixels(layout.size, canvasSize.width),
                          height: toPixels(layout.size, canvasSize.height))
         let side = toPixels(layout.size, canvasSize.minimum())

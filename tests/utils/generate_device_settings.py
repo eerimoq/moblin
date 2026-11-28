@@ -101,6 +101,7 @@ class BitrateRateControl(StrEnum):
 
 class VideoEffectType(StrEnum):
     LUT = "lut"
+    SHAPE = "shape"
 
 
 class ColorSpace(StrEnum):
