@@ -89,24 +89,6 @@ extension Model {
         sceneUpdatedThrottled()
     }
 
-    func sceneEditorSetWidgetCrop(widget: SettingsWidget,
-                                  sceneWidget: SettingsSceneWidget,
-                                  crop: SettingsWidgetLayoutCrop)
-    {
-        let layout = sceneWidget.layout
-        let canvasSize = sceneEditor.canvasSize
-        guard let size = widgetOutlineSize(widget, layout, canvasSize) else {
-            sceneWidget.layout.crop = crop
-            sceneUpdatedThrottled()
-            return
-        }
-        let rect = CGRect(origin: layoutPosition(layout, size, canvasSize), size: size)
-        let uncroppedRect = sceneEditorUncroppedRect(rect, layout.crop)
-        sceneEditorCropWidget(sceneWidget: sceneWidget,
-                              rect: crop.region(uncroppedRect),
-                              uncroppedRect: uncroppedRect)
-    }
-
     func sceneEditorToggleWidgetEnabled(widget: SettingsWidget) {
         widget.enabled.toggle()
         reloadSpeechToText()
