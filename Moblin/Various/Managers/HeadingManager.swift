@@ -2,19 +2,26 @@ import CoreMotion
 
 /// Device-motion-derived heading (true-north-relative degrees), used as a fallback
 /// for the server-side map overlay when GPS course isn't meaningful (stationary, or
-/// too slow for CLLocation's course to mean anything). Mirrors GForceManager's shape
-/// — a thin wrapper around a shared CMMotionManager instance.
+/// too slow for CLLocation's course to mean anything).
+///
+/// Deliberately owns a DEDICATED CMMotionManager instance, not the one shared with
+/// GForceManager/Model's own motion-based features (startMotionDetection()'s manual-
+/// focus-shake detection in particular) — CMMotionManager only supports one active
+/// startDeviceMotionUpdates registration at a time, and startMotionDetection() calls
+/// stopDeviceMotionUpdates() + registers its own handler (no explicit reference
+/// frame) whenever manual focus engages, which silently evicted this manager's
+/// handler forever with no way for it to notice (confirmed live, 2026-11-29: the
+/// server-side map overlay's heading froze at one exact value until the phone's
+/// camera was no longer in manual focus). Multiple independent CMMotionManager
+/// instances can each run their own device-motion stream concurrently with no
+/// conflict — this is the correct fix, not a workaround.
 class HeadingManager {
-    private let motionManager: CMMotionManager
+    private let motionManager = CMMotionManager()
     private var latest: Double?
     private var started = false
 
-    init(motionManager: CMMotionManager) {
-        self.motionManager = motionManager
-    }
-
     func start() {
-        guard !started, CMMotionManager().isDeviceMotionAvailable else {
+        guard !started, motionManager.isDeviceMotionAvailable else {
             return
         }
         started = true
