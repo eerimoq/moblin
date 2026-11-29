@@ -19,7 +19,12 @@ struct FeatureVideo: Identifiable {
         id: "QWYT2eC-cio",
         thumbnail: "FeatureVideoFindQuickButtons"
     )
+    static let widgetPositioning = FeatureVideo(
+        id: "LvI8mal2Rk4",
+        thumbnail: "FeatureVideoWidgetPositioning"
+    )
     static let all: [FeatureVideo] = [
+        .widgetPositioning,
         .findQuickButtons,
         .webcamInObs,
         .chatSnapshotsToDiscord,
