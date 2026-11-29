@@ -905,14 +905,17 @@ private struct SceneEditorToolbarView: View {
         }
     }
 
-    @ViewBuilder
-    private func buttons() -> some View {
+    private func closeButton() -> some View {
         group {
             SceneEditorButtonView(image: "xmark") {
                 model.presentingSceneEditor = false
             }
         }
-        separator()
+        .padding(4)
+    }
+
+    @ViewBuilder
+    private func buttons() -> some View {
         group {
             SceneEditorScenesButtonView(model: model, database: database, scene: scene, selection: selection)
         }
@@ -940,24 +943,34 @@ private struct SceneEditorToolbarView: View {
     }
 
     var body: some View {
-        ScrollView(vertical ? .vertical : .horizontal) {
-            if #available(iOS 26, *) {
-                let layout = stackLayout(vertical: vertical, spacing: 8)
-                GlassEffectContainer(spacing: 8) {
+        let layout = stackLayout(vertical: vertical, spacing: 0)
+        layout {
+            if vertical {
+                closeButton()
+            }
+            ScrollView(vertical ? .vertical : .horizontal) {
+                if #available(iOS 26, *) {
+                    let layout = stackLayout(vertical: vertical, spacing: 8)
+                    GlassEffectContainer(spacing: 8) {
+                        layout {
+                            buttons()
+                        }
+                    }
+                    .padding(4)
+                } else {
+                    let layout = stackLayout(vertical: vertical, spacing: 2)
                     layout {
                         buttons()
                     }
+                    .padding(4)
                 }
-                .padding(4)
-            } else {
-                let layout = stackLayout(vertical: vertical, spacing: 2)
-                layout {
-                    buttons()
-                }
-                .padding(4)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: vertical ? .vertical : .horizontal)
+            if !vertical {
+                closeButton()
             }
         }
-        .scrollBounceBehavior(.basedOnSize, axes: vertical ? .vertical : .horizontal)
+        .padding(vertical ? .top : .horizontal, 8)
         .frame(width: vertical ? 52 : nil, height: vertical ? nil : 52)
     }
 }
