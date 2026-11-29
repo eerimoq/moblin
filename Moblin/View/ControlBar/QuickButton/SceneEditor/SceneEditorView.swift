@@ -364,15 +364,24 @@ private struct SceneEditorCanvasView: View {
         return sceneEditorCroppedEdges(outline.sceneWidget.layout.crop)
     }
 
-    private func croppedEdgesView(_ outline: WidgetOutline) -> some View {
-        Path { path in
-            for edge in croppedEdges(outline) {
-                let (start, end) = sceneEditorEdgeLine(currentRect(outline), edge)
-                path.move(to: viewPoint(start))
-                path.addLine(to: viewPoint(end))
-            }
+    private func croppedEdgesView(_ outline: WidgetOutline, _ rect: CGRect, _ dash: [CGFloat]) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle()
+                .stroke(.orange, style: StrokeStyle(lineWidth: 2, dash: dash))
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
         }
-        .stroke(.orange, lineWidth: 2)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .mask {
+            Path { path in
+                for edge in croppedEdges(outline) {
+                    let (start, end) = sceneEditorEdgeLine(currentRect(outline), edge)
+                    path.move(to: viewPoint(start))
+                    path.addLine(to: viewPoint(end))
+                }
+            }
+            .stroke(lineWidth: 2)
+        }
     }
 
     private func cropHandleView(_ outline: WidgetOutline, _ edge: SceneEditorEdge) -> some View {
@@ -429,7 +438,7 @@ private struct SceneEditorCanvasView: View {
                     .frame(width: rect.width, height: rect.height)
                     .offset(x: rect.minX, y: rect.minY)
                 if selected {
-                    croppedEdgesView(outline)
+                    croppedEdgesView(outline, rect, dash)
                 }
             } else {
                 Circle()
