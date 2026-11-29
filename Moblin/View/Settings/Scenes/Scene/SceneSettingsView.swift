@@ -361,6 +361,7 @@ struct SceneSettingsView: View {
             QuickSwitchGroupView(database: database, scene: scene)
             SceneMicView(model: model, database: database, scene: scene)
             SceneColorView(model: model, scene: scene)
+            FeatureVideosSectionView(videos: [.widgetPositioning])
         }
         .navigationTitle("Scene")
     }
