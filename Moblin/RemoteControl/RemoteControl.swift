@@ -90,6 +90,8 @@ enum RemoteControlRequest: Codable {
     case deleteStream(id: UUID)
     case getChat(secrets: Bool)
     case updateChat(chat: SettingsChat, secrets: Bool)
+    case getMacros
+    case updateMacros(macros: [SettingsMacrosMacro])
     case getAlertsMediaGallery
     case getVideoSources
     case getEditorOptions
@@ -133,6 +135,7 @@ enum RemoteControlResponse: Codable {
     case getWidgets(widgets: [SettingsWidget])
     case getStream(stream: SettingsStream)
     case getChat(chat: SettingsChat)
+    case getMacros(macros: [SettingsMacrosMacro])
     case getAlertsMediaGallery(gallery: SettingsAlertsMediaGallery)
     case getVideoSources(videoSources: [RemoteControlVideoSource])
     case getEditorOptions(options: RemoteControlEditorOptions)
@@ -1109,6 +1112,7 @@ struct RemoteControlEditorOptions: Codable {
     let webRemote: RemoteControlWebRemote
     let workoutDevices: [RemoteControlNamedItem]
     let streamDeckLayouts: [RemoteControlNamedItem]
+    let djiDevices: [RemoteControlNamedItem]
     let appleVoices: [RemoteControlAppleVoices]
     let showAllSettings: Bool
     let isPhone: Bool

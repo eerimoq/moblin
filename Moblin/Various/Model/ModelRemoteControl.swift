@@ -1377,6 +1377,14 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateChat(chat: chat, secrets: secrets)
     }
 
+    func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
+        remoteControlGetMacros()
+    }
+
+    func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool {
+        remoteControlUpdateMacros(macros: macros)
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets)
     }
