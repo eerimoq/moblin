@@ -223,6 +223,12 @@ struct WidgetWizardSettingsView: View {
                                                            scoreboard: createWidgetWizard.widget.scoreboard,
                                                            createWidgetWizard: createWidgetWizard,
                                                            presentingCreateWizard: $presentingCreateWizard)
+                    case .scene:
+                        WidgetWizardSceneSettingsView(model: model,
+                                                      database: database,
+                                                      scene: createWidgetWizard.widget.scene,
+                                                      createWidgetWizard: createWidgetWizard,
+                                                      presentingCreateWizard: $presentingCreateWizard)
                     default:
                         SelectScenesView(model: model,
                                          database: database,
