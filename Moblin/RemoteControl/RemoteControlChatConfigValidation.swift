@@ -47,6 +47,7 @@ private func isValidBotUpdate(_ chat: SettingsChat, _ new: SettingsChat) -> Bool
         .allSatisfy { isValidPermissionsUpdate($0, $1) }
         && hasUniqueIds(new.customCommands.map(\.id))
         && new.customCommands.allSatisfy { isValidCustomCommand(chat, $0) }
+        && hasUniqueIds(new.aliases.map(\.id))
         && new.aliases.allSatisfy { isValidAlias(chat, $0) }
 }
 
@@ -68,7 +69,9 @@ private func isValidCustomCommand(_ chat: SettingsChat, _ new: SettingsChatBotCu
 }
 
 private func isValidAlias(_ chat: SettingsChat, _ new: SettingsChatBotAlias) -> Bool {
-    (chat.aliases.contains { $0.alias == new.alias } || isValidChatBotAlias(alias: new.alias))
-        && (chat.aliases.contains { $0.replacement == new.replacement }
-            || isValidChatBotAliasReplacement(replacement: new.replacement))
+    let alias = chat.aliases.first(where: { $0.id == new.id }) ?? SettingsChatBotAlias()
+    return isValidChange(alias.alias, new.alias) { isValidChatBotAlias(alias: $0) }
+        && isValidChange(alias.replacement, new.replacement) {
+            isValidChatBotAliasReplacement(replacement: $0)
+        }
 }

@@ -51,7 +51,7 @@ struct RemoteControlChatConfigValidationSuite {
         init() {
             chat.filters = [SettingsChatFilter(), SettingsChatFilter()]
             chat.nicknames.nicknames = [SettingsChatNickname(), SettingsChatNickname()]
-            chat.aliases = [alias("!myalias", "!moblin")]
+            chat.aliases = [alias("!old", "!moblinx"), alias("!scene", "!moblin scene Main")]
             chat.customCommands = [customCommand("first"), customCommand("")]
             chat.botCommandSnapshot.webRemoteControlUrl = ""
             chat.botCommandPermissions.fix.cooldown = 7
@@ -87,6 +87,19 @@ struct RemoteControlChatConfigValidationSuite {
         }
         updateChatBotPermissions(chat.botCommandPermissions, new.botCommandPermissions)
         #expect(encoded(chat.botCommandPermissions) == encoded(new.botCommandPermissions))
+    }
+
+    @Test
+    func existingAliasIsUpdatedInPlace() {
+        let fixture = Fixture()
+        let alias = fixture.chat.aliases[1]
+        let new = modified(fixture.chat) {
+            $0.aliases[1].alias = "!main"
+            $0.aliases.reverse()
+        }
+        updateChatBotAliases(fixture.chat, new.aliases)
+        #expect(fixture.chat.aliases[0] === alias)
+        #expect(encoded(fixture.chat.aliases) == encoded(new.aliases))
     }
 
     @Test
@@ -134,7 +147,14 @@ struct RemoteControlChatConfigValidationSuite {
         ChatCase("Alias starting with !moblin") { $0.aliases[0].alias = "!moblinx" },
         ChatCase("Alias of two words") { $0.aliases[0].alias = "!my alias" },
         ChatCase("Replacement not starting with !moblin") { $0.aliases[0].replacement = "!other tts on" },
-        ChatCase("New replacement of one word") { $0.aliases.append(alias("!other", "!moblinx")) },
+        ChatCase("New replacement of one word") { $0.aliases.append(alias("!other", "!moblintts")) },
+        ChatCase("New alias with the old replacement of another alias") {
+            $0.aliases.append(alias("!other", "!moblinx"))
+        },
+        ChatCase("Replacement set to the old replacement of another alias") {
+            $0.aliases[1].replacement = "!moblinx"
+        },
+        ChatCase("Two aliases with the same id") { $0.aliases[1].id = $0.aliases[0].id },
     ])
     func invalidChangeIsRefused(testCase: ChatCase) {
         let fixture = Fixture()
@@ -161,6 +181,9 @@ struct RemoteControlChatConfigValidationSuite {
         ChatCase("Removed custom command") { $0.customCommands.removeFirst() },
         ChatCase("New alias") { $0.aliases.append(alias("!scene", "!moblin scene Main")) },
         ChatCase("Alias next to an old one word replacement") { $0.aliases[0].alias = "!other" },
+        ChatCase("New alias with default values") { $0.aliases.append(SettingsChatBotAlias()) },
+        ChatCase("Removed alias") { $0.aliases.removeFirst() },
+        ChatCase("Reordered aliases") { $0.aliases.reverse() },
         ChatCase("Removed filter") { $0.filters.removeLast() },
         ChatCase("Reordered nicknames") { $0.nicknames.nicknames.reverse() },
     ])
