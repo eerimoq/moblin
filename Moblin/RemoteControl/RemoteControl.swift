@@ -494,6 +494,10 @@ struct RemoteControlRemoteSceneSettingsSceneWidgetLayout: Codable, Equatable {
     let y: Double
     let size: Double
     let alignment: SettingsAlignment
+    var cropX: Double?
+    var cropY: Double?
+    var cropWidth: Double?
+    var cropHeight: Double?
 }
 
 struct RemoteControlRemoteSceneSettingsSceneWidget: Codable, Equatable {
@@ -505,7 +509,11 @@ struct RemoteControlRemoteSceneSettingsSceneWidget: Codable, Equatable {
         layout = RemoteControlRemoteSceneSettingsSceneWidgetLayout(x: widget.layout.x,
                                                                    y: widget.layout.y,
                                                                    size: widget.layout.size,
-                                                                   alignment: widget.layout.alignment)
+                                                                   alignment: widget.layout.alignment,
+                                                                   cropX: widget.layout.crop.x,
+                                                                   cropY: widget.layout.crop.y,
+                                                                   cropWidth: widget.layout.crop.width,
+                                                                   cropHeight: widget.layout.crop.height)
     }
 
     func toSettings() -> SettingsSceneWidget {
@@ -514,6 +522,10 @@ struct RemoteControlRemoteSceneSettingsSceneWidget: Codable, Equatable {
         widget.layout.y = layout.y
         widget.layout.size = layout.size
         widget.layout.alignment = layout.alignment
+        widget.layout.crop = .init(x: layout.cropX ?? 0,
+                                   y: layout.cropY ?? 0,
+                                   width: layout.cropWidth ?? 1,
+                                   height: layout.cropHeight ?? 1)
         return widget
     }
 }

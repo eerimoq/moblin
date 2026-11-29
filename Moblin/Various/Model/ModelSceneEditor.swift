@@ -81,6 +81,32 @@ extension Model {
         sceneUpdatedThrottled()
     }
 
+    func sceneEditorCropWidget(sceneWidget: SettingsSceneWidget, rect: CGRect, uncroppedRect: CGRect) {
+        sceneWidget.layout = sceneEditorCroppedLayout(sceneWidget.layout,
+                                                      rect,
+                                                      uncroppedRect,
+                                                      sceneEditor.canvasSize)
+        sceneUpdatedThrottled()
+    }
+
+    func sceneEditorSetWidgetCrop(widget: SettingsWidget,
+                                  sceneWidget: SettingsSceneWidget,
+                                  crop: SettingsWidgetLayoutCrop)
+    {
+        let layout = sceneWidget.layout
+        let canvasSize = sceneEditor.canvasSize
+        guard let size = widgetOutlineSize(widget, layout, canvasSize) else {
+            sceneWidget.layout.crop = crop
+            sceneUpdatedThrottled()
+            return
+        }
+        let rect = CGRect(origin: layoutPosition(layout, size, canvasSize), size: size)
+        let uncroppedRect = sceneEditorUncroppedRect(rect, layout.crop)
+        sceneEditorCropWidget(sceneWidget: sceneWidget,
+                              rect: crop.region(uncroppedRect),
+                              uncroppedRect: uncroppedRect)
+    }
+
     func sceneEditorToggleWidgetEnabled(widget: SettingsWidget) {
         widget.enabled.toggle()
         reloadSpeechToText()
@@ -216,19 +242,16 @@ extension Model {
                                    _ layout: SettingsWidgetLayout,
                                    _ canvasSize: CGSize) -> CGSize?
     {
-        guard let size = widgetContentOutlineSize(widget, layout, canvasSize) else {
+        guard widget.hasCrop(), !layout.crop.isFull() else {
+            return widgetContentOutlineSize(widget, layout, canvasSize)
+        }
+        var fullSizeLayout = layout
+        fullSizeLayout.size = 100
+        guard let size = widgetContentOutlineSize(widget, fullSizeLayout, canvasSize) else {
             return nil
         }
-        let shapeEffects = widget.effects.filter { $0.enabled && $0.type == .shape }
-        guard !shapeEffects.isEmpty,
-              [.image, .browser, .map, .qrCode, .videoSource, .snapshot].contains(widget.type)
-        else {
-            return size
-        }
         var shape = WidgetShape(contentRegion: CGRect(origin: .zero, size: size))
-        for effect in shapeEffects {
-            shape.apply(effect.shape.toSettings())
-        }
+        shape.crop(layout.crop, false)
         return shape.unsnappedSize(layout, canvasSize)
     }
 

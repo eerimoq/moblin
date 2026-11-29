@@ -107,7 +107,7 @@ class SettingsVideoEffectShape: Codable, ObservableObject {
     @Published var borderWidth: Double = 0
     var borderColor: RgbColor = .init(red: 0, green: 0, blue: 0)
     @Published var borderColorColor: Color
-    @Published var cropEnabled: Bool = false
+    var cropEnabled: Bool = false
     var cropX: Double = 0.25
     var cropY: Double = 0.0
     var cropWidth: Double = 0.5
@@ -133,11 +133,6 @@ class SettingsVideoEffectShape: Codable, ObservableObject {
         try container.encode(.cornerRadius, cornerRadius)
         try container.encode(.borderWidth, borderWidth)
         try container.encode(.borderColor, borderColor)
-        try container.encode(.cropEnabled, cropEnabled)
-        try container.encode(.cropX, cropX)
-        try container.encode(.cropY, cropY)
-        try container.encode(.cropWidth, cropWidth)
-        try container.encode(.cropHeight, cropHeight)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -160,12 +155,11 @@ class SettingsVideoEffectShape: Codable, ObservableObject {
                   red: Double(borderColor.red) / 255,
                   green: Double(borderColor.green) / 255,
                   blue: Double(borderColor.blue) / 255
-              ),
-              cropEnabled: cropEnabled,
-              cropX: cropX,
-              cropY: cropY,
-              cropWidth: cropWidth,
-              cropHeight: cropHeight)
+              ))
+    }
+
+    func layoutCrop() -> SettingsWidgetLayoutCrop {
+        .init(x: cropX, y: cropY, width: cropWidth, height: cropHeight)
     }
 }
 
@@ -2831,6 +2825,39 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             .pomodoroTimer,
         ].contains(type)
     }
+
+    func hasCrop() -> Bool {
+        [.image, .browser, .map, .qrCode, .videoSource, .snapshot].contains(type)
+    }
+}
+
+struct SettingsWidgetLayoutCrop: Equatable {
+    var x: Double = 0.0
+    var y: Double = 0.0
+    var width: Double = 1.0
+    var height: Double = 1.0
+
+    func isFull() -> Bool {
+        self == .init()
+    }
+
+    func region(_ region: CGRect) -> CGRect {
+        CGRect(x: region.minX + x * region.width,
+               y: region.minY + y * region.height,
+               width: width * region.width,
+               height: height * region.height)
+    }
+
+    func cropped(_ crop: SettingsWidgetLayoutCrop) -> SettingsWidgetLayoutCrop {
+        .init(x: x + crop.x * width,
+              y: y + crop.y * height,
+              width: crop.width * width,
+              height: crop.height * height)
+    }
+
+    func mirrored() -> SettingsWidgetLayoutCrop {
+        .init(x: 1 - x - width, y: y, width: width, height: height)
+    }
 }
 
 struct SettingsWidgetLayout: Equatable {
@@ -2838,6 +2865,7 @@ struct SettingsWidgetLayout: Equatable {
     var y: Double = 0.0
     var size: Double = 100.0
     var alignment: SettingsAlignment = .topLeft
+    var crop: SettingsWidgetLayoutCrop = .init()
 
     func extent() -> CGRect {
         .init(x: x, y: y, width: size, height: size)
@@ -2925,6 +2953,10 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         case y
         case size
         case alignment
+        case cropX
+        case cropY
+        case cropWidth
+        case cropHeight
         case centerOffsetMigrated
     }
 
@@ -2936,6 +2968,10 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         try container.encode(.y, layout.y)
         try container.encode(.size, layout.size)
         try container.encode(.alignment, layout.alignment)
+        try container.encode(.cropX, layout.crop.x)
+        try container.encode(.cropY, layout.crop.y)
+        try container.encode(.cropWidth, layout.crop.width)
+        try container.encode(.cropHeight, layout.crop.height)
         try container.encode(.centerOffsetMigrated, centerOffsetMigrated)
     }
 
@@ -2947,6 +2983,10 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         layout.y = container.decode(.y, Double.self, 0.0)
         layout.size = container.decode(.size, Double.self, 100.0)
         layout.alignment = container.decode(.alignment, SettingsAlignment.self, .topLeft)
+        layout.crop.x = container.decode(.cropX, Double.self, 0.0)
+        layout.crop.y = container.decode(.cropY, Double.self, 0.0)
+        layout.crop.width = container.decode(.cropWidth, Double.self, 1.0)
+        layout.crop.height = container.decode(.cropHeight, Double.self, 1.0)
         centerOffsetMigrated = container.decode(.centerOffsetMigrated, Bool.self, false)
         if !centerOffsetMigrated {
             layout.resetCenterOffsets()

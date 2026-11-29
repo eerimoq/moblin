@@ -227,15 +227,60 @@ struct EffectUtilsSuite {
     @Test
     func widgetShapeApplySettings() {
         var shape = WidgetShape(contentRegion: CGRect(x: 100, y: 50, width: 400, height: 200))
-        shape.apply(ShapeEffectSettings(cornerRadius: 0.5,
-                                        borderWidth: 2,
-                                        cropEnabled: true,
-                                        cropX: 0.25,
-                                        cropY: 0.5,
-                                        cropWidth: 0.5,
-                                        cropHeight: 0.25))
-        #expect(shape.contentRegion == CGRect(x: 200, y: 150, width: 200, height: 50))
+        shape.apply(ShapeEffectSettings(cornerRadius: 0.5, borderWidth: 2))
+        #expect(shape.contentRegion == CGRect(x: 100, y: 50, width: 400, height: 200))
         #expect(shape.borderWidth == 2)
         #expect(shape.cornerRadiusPixels(CGSize(width: 200, height: 50)) == 12.5)
+    }
+
+    struct CropCase: CustomTestStringConvertible {
+        let rotation: Double
+        let mirror: Bool
+        let expected: CGRect
+
+        var testDescription: String {
+            "Rotation \(Int(rotation))\(mirror ? " mirrored" : "")"
+        }
+    }
+
+    @Test(arguments: [
+        CropCase(rotation: 0, mirror: false, expected: CGRect(x: 140, y: 150, width: 200, height: 50)),
+        CropCase(rotation: 0, mirror: true, expected: CGRect(x: 260, y: 150, width: 200, height: 50)),
+        CropCase(rotation: 90, mirror: false, expected: CGRect(x: 300, y: 130, width: 100, height: 100)),
+        CropCase(rotation: 90, mirror: true, expected: CGRect(x: 300, y: 70, width: 100, height: 100)),
+        CropCase(rotation: 180, mirror: false, expected: CGRect(x: 260, y: 100, width: 200, height: 50)),
+        CropCase(rotation: 270, mirror: false, expected: CGRect(x: 200, y: 70, width: 100, height: 100)),
+    ])
+    func widgetShapeCropIsAsSeenAfterRotationAndMirror(testCase: CropCase) {
+        var shape = WidgetShape(contentRegion: CGRect(x: 100, y: 50, width: 400, height: 200),
+                                rotation: testCase.rotation)
+        shape.crop(SettingsWidgetLayoutCrop(x: 0.1, y: 0.5, width: 0.5, height: 0.25), testCase.mirror)
+        let region = shape.contentRegion
+        let expected = testCase.expected
+        #expect(areEqual([region.minX, region.minY, region.width, region.height],
+                         [expected.minX, expected.minY, expected.width, expected.height],
+                         epsilon: 0.001))
+    }
+
+    @Test
+    func widgetShapePlacementOfCroppedContentFitsLayoutSize() {
+        var layout = layout(.topLeft)
+        layout.size = 40
+        var shape = WidgetShape(contentRegion: CGRect(x: 0, y: 0, width: 960, height: 540))
+        shape.crop(SettingsWidgetLayoutCrop(x: 0.25, y: 0, width: 0.5, height: 1), false)
+        #expect(shape.placement(layout, streamSize).rect == CGRect(x: 0, y: 0, width: 384, height: 432))
+    }
+
+    @Test
+    func coreImageCropKeepsCroppedContentAtOrigin() {
+        let image = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 400, height: 200))
+        let cropped = image.cropped(SettingsWidgetLayoutCrop(x: 0.1, y: 0.5, width: 0.5, height: 0.25), false)
+        #expect(cropped.extent == CGRect(x: 0, y: 0, width: 200, height: 50))
+    }
+
+    @Test
+    func coreImageFullCropKeepsImage() {
+        let image = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 400, height: 200))
+        #expect(image.cropped(SettingsWidgetLayoutCrop(), false).extent == image.extent)
     }
 }

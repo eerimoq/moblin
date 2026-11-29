@@ -227,6 +227,19 @@ extension CIImage {
         return scaledImage.cropped(to: CGRect(origin: .zero, size: size))
     }
 
+    func cropped(_ crop: SettingsWidgetLayoutCrop, _ mirror: Bool) -> CIImage {
+        guard !crop.isFull() else {
+            return self
+        }
+        var shape = WidgetShape(contentRegion: CGRect(origin: .zero, size: extent.size))
+        shape.crop(crop, mirror)
+        let region = shape.contentRegion
+        let y = extent.height - region.maxY
+        return translated(x: -extent.minX, y: -extent.minY)
+            .cropped(to: CGRect(x: region.minX, y: y, width: region.width, height: region.height))
+            .translated(x: -region.minX, y: -y)
+    }
+
     func placed(in rect: CGRect, _ streamSize: CGSize) -> CIImage {
         translated(x: (rect.midX - extent.midX).rounded(),
                    y: (streamSize.height - rect.midY - extent.midY).rounded())

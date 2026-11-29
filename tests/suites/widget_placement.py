@@ -43,6 +43,10 @@ GRID_SIDE = 3
 GRID_SIZE = 12.3
 GRID_X = 30.5
 GRID_Y = 27
+CROP = (0.25, 0, 0.5, 1)
+CROPPED_SIZE = 40
+CROPPED_Y = 10
+CROPPED_XS = [10, 50]
 SEAM_LINES = range(-2, 2)
 STEP_INTERVAL = 3
 STEP_FRAME_OFFSET = 1.5
@@ -151,6 +155,37 @@ class AdjacentStep:
         return scene_widgets + [marker_scene_widget(number)]
 
 
+@dataclass(frozen=True)
+class CroppedStep:
+    alignment: Alignment
+
+    def title(self) -> str:
+        return f"Cropped {self.alignment}"
+
+    def failures(self, frame: "Frame") -> list[str]:
+        failures = []
+        for name, x in zip(["image", "video source"], CROPPED_XS):
+            failures += inner_side_failures(frame, PlacedWidget(f"cropped {name}", cropped_rect(x), []))
+        return failures
+
+    def scene_widgets(self, number: int) -> list[dict]:
+        horizontal_anchor, vertical_anchor = ALIGNMENT_ANCHORS[self.alignment]
+        scene_widgets = []
+        for widget_id, x in zip([IMAGE_WIDGET_IDS[0], VIDEO_SOURCE_WIDGET_IDS[0]], CROPPED_XS):
+            rect = cropped_rect(x)
+            scene_widgets.append(
+                scene_widget_settings(
+                    widget_id,
+                    x=editor_layout_offset(horizontal_anchor, rect.x, rect.width, WIDTH),
+                    y=editor_layout_offset(vertical_anchor, rect.y, rect.height, HEIGHT),
+                    size=CROPPED_SIZE,
+                    alignment=self.alignment,
+                    crop=CROP,
+                )
+            )
+        return scene_widgets + [marker_scene_widget(number)]
+
+
 SLOTS = [
     Slot("top left", -1, -1, CORNER_SIZE),
     Slot("top right", 1, -1, CORNER_SIZE),
@@ -166,13 +201,14 @@ ALIGNMENT_ANCHORS = {
     Alignment.CENTER: (0, 0),
     Alignment.BOTTOM_RIGHT: (1, 1),
 }
-STEPS: list[Step | AdjacentStep] = [
+STEPS: list[Step | AdjacentStep | CroppedStep] = [
     Step(name, widget_ids, alignment)
     for name, widget_ids in [("Video source", VIDEO_SOURCE_WIDGET_IDS), ("Image", IMAGE_WIDGET_IDS)]
     for alignment in ALIGNMENT_ANCHORS
 ]
 STEPS += [Step("Bordered image", BORDERED_IMAGE_WIDGET_IDS, alignment) for alignment in ALIGNMENT_ANCHORS]
 STEPS += [AdjacentStep(alignment, [alignment] * GRID_SIDE**2) for alignment in ALIGNMENT_ANCHORS]
+STEPS += [CroppedStep(alignment) for alignment in ALIGNMENT_ANCHORS]
 STEPS.append(
     AdjacentStep(
         "mixed alignments",
@@ -231,6 +267,14 @@ def grid_rect() -> Rect:
     first = grid_cell_rect(0, 0)
     last = grid_cell_rect(GRID_SIDE - 1, GRID_SIDE - 1)
     return Rect(first.x, first.y, last.x + last.width - first.x, last.y + last.height - first.y)
+
+
+def cropped_rect(x: float) -> Rect:
+    _, _, crop_width, crop_height = CROP
+    width = IMAGE_WIDTH * crop_width
+    height = IMAGE_HEIGHT * crop_height
+    scale = min(WIDTH * CROPPED_SIZE / 100 / width, HEIGHT * CROPPED_SIZE / 100 / height)
+    return Rect(WIDTH * x / 100, HEIGHT * CROPPED_Y / 100, width * scale, height * scale)
 
 
 def is_marker_visible(frame: Frame, number: int) -> bool:
@@ -429,7 +473,9 @@ class WidgetPlacement(GraphicsImplementationTestCase):
     with border and rounded corners, which must fill their size. Then configure a grid of image
     and video source widgets positioned edge to edge, as when snapped to each other in the
     scene editor, once per alignment and once with mixed alignments. Validate that no
-    background is visible between the widgets.
+    background is visible between the widgets. Finally configure a cropped image widget and a
+    cropped video source widget once per alignment and validate that both are rendered with the
+    size and at the position of the cropped content.
 
     """
 

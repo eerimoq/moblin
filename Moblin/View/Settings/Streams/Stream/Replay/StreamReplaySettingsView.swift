@@ -113,7 +113,7 @@ private struct LayoutView: View {
     private func generalAndAlignmentPicker() -> some View {
         HStack {
             HStack {
-                CopyPasteLayoutView(layout: $replay.layout)
+                CopyPasteLayoutView(layout: $replay.layout, hasCrop: false)
                 Spacer()
             }
             Divider()

@@ -15,6 +15,31 @@ private func isEqual(_ actual: CGPoint, _ expected: CGPoint) -> Bool {
     areEqual([actual.x, actual.y], [expected.x, expected.y], epsilon: 0.001)
 }
 
+private func isEqualLayout(_ actual: SettingsWidgetLayout, _ expected: SettingsWidgetLayout) -> Bool {
+    actual.alignment == expected.alignment
+        && areEqual(
+            [
+                actual.x,
+                actual.y,
+                actual.size,
+                actual.crop.x,
+                actual.crop.y,
+                actual.crop.width,
+                actual.crop.height,
+            ],
+            [
+                expected.x,
+                expected.y,
+                expected.size,
+                expected.crop.x,
+                expected.crop.y,
+                expected.crop.width,
+                expected.crop.height,
+            ],
+            epsilon: 0.001
+        )
+}
+
 struct SceneEditorGeometrySuite {
     @Test(arguments: [SettingsAlignment.topLeft, .topRight, .bottomLeft, .bottomRight])
     func layoutPositionMatchesRect(alignment: SettingsAlignment) {
@@ -216,5 +241,122 @@ struct SceneEditorGeometrySuite {
         #expect(sceneEditorTapSelection(hits, medium, true) == big)
         #expect(sceneEditorTapSelection(hits, big, true) == nil)
         #expect(sceneEditorTapSelection(hits, nil, true) == small)
+    }
+
+    private static let uncroppedRect = CGRect(x: 480, y: 270, width: 960, height: 540)
+    private static let croppedRect = CGRect(x: 720, y: 270, width: 480, height: 540)
+
+    @Test
+    func uncroppedRectContainsCroppedRectAtCrop() {
+        let crop = SettingsWidgetLayoutCrop(x: 0.25, y: 0.5, width: 0.5, height: 0.25)
+        #expect(sceneEditorUncroppedRect(CGRect(x: 200, y: 150, width: 200, height: 50), crop)
+            == CGRect(x: 100, y: 50, width: 400, height: 200))
+    }
+
+    @Test(arguments: SettingsAlignment.allCases)
+    func croppedLayoutKeepsRemainingContentInPlace(alignment: SettingsAlignment) {
+        let layout = sceneEditorCroppedLayout(makeLayout(alignment),
+                                              Self.croppedRect,
+                                              Self.uncroppedRect,
+                                              canvasSize)
+        #expect(isEqual(layoutPosition(layout, Self.croppedRect.size, canvasSize), Self.croppedRect.origin))
+    }
+
+    @Test
+    func croppedLayoutKeepsContentScale() {
+        let layout = sceneEditorCroppedLayout(makeLayout(.topLeft),
+                                              Self.croppedRect,
+                                              Self.uncroppedRect,
+                                              canvasSize)
+        #expect(layoutScale(layout, CGSize(width: 480, height: 540), canvasSize) == 1)
+    }
+
+    @Test
+    func croppedLayoutCropIsFractionOfUncroppedRect() {
+        let layout = sceneEditorCroppedLayout(makeLayout(.topLeft),
+                                              Self.croppedRect,
+                                              Self.uncroppedRect,
+                                              canvasSize)
+        #expect(layout.crop == SettingsWidgetLayoutCrop(x: 0.25, y: 0, width: 0.5, height: 1))
+    }
+
+    @Test(arguments: SettingsAlignment.allCases)
+    func uncroppingRestoresLayout(alignment: SettingsAlignment) {
+        var original = makeLayout(alignment)
+        original.size = 50
+        original = sceneEditorLayout(original, Self.uncroppedRect, canvasSize)
+        let cropped = sceneEditorCroppedLayout(original, Self.croppedRect, Self.uncroppedRect, canvasSize)
+        #expect(isEqualLayout(
+            sceneEditorCroppedLayout(cropped, Self.uncroppedRect, Self.uncroppedRect, canvasSize),
+            original
+        ))
+    }
+
+    @Test
+    func croppedLayoutLargerThanCanvasIsScaledDownToFullSize() {
+        let rect = CGRect(x: 0, y: 0, width: 3840, height: 1080)
+        let layout = sceneEditorCroppedLayout(makeLayout(.topLeft), rect, rect, canvasSize)
+        #expect(layout.size == 100)
+    }
+
+    @Test(arguments: [
+        (SceneEditorEdge.left, 480.0 ... 1152.0),
+        (.right, 768 ... 1440),
+        (.top, 270 ... 783),
+        (.bottom, 297 ... 810),
+    ])
+    func cropEdgeStaysInsideUncroppedRectWithMinimumSize(
+        edge: SceneEditorEdge,
+        expected: ClosedRange<Double>
+    ) {
+        #expect(sceneEditorCropEdgeRange(Self.croppedRect, Self.uncroppedRect, canvasSize, edge) == expected)
+    }
+
+    @Test
+    func cropEdgeDoesNotMakeWidgetLargerThanCanvas() {
+        let rect = CGRect(x: 0, y: 0, width: 1000, height: 540)
+        let uncroppedRect = CGRect(x: -1000, y: 0, width: 4000, height: 540)
+        #expect(sceneEditorCropEdgeRange(rect, uncroppedRect, canvasSize, .right) == 200 ... 1920)
+    }
+
+    @Test(arguments: [
+        (SceneEditorEdge.left, CGRect(x: 800, y: 270, width: 400, height: 540)),
+        (.right, CGRect(x: 720, y: 270, width: 80, height: 540)),
+        (.top, CGRect(x: 720, y: 800, width: 480, height: 10)),
+        (.bottom, CGRect(x: 720, y: 270, width: 480, height: 530)),
+    ])
+    func croppedRectMovesOnlyDraggedEdge(edge: SceneEditorEdge, expected: CGRect) {
+        #expect(sceneEditorCroppedRect(Self.croppedRect, edge, 800) == expected)
+    }
+
+    @Test
+    func cropEdgeSnapsToCloseTarget() {
+        let snap = sceneEditorSnapEdge(957, 480 ... 1152, 4, [100, 960])
+        #expect(snap.position == 960)
+        #expect(snap.guide == 960)
+    }
+
+    @Test
+    func cropEdgeDoesNotSnapToTargetOutsideRange() {
+        let snap = sceneEditorSnapEdge(1151, 480 ... 1152, 4, [1153])
+        #expect(snap.position == 1151)
+        #expect(snap.guide == nil)
+    }
+
+    @Test
+    func cropEdgeIsClampedToRange() {
+        #expect(sceneEditorSnapEdge(2000, 480 ... 1152, 4, []).position == 1152)
+    }
+
+    @Test(arguments: [
+        (SettingsWidgetLayoutCrop(), [SceneEditorEdge]()),
+        (SettingsWidgetLayoutCrop(x: 0.1, y: 0, width: 0.9, height: 1), [.left]),
+        (SettingsWidgetLayoutCrop(x: 0, y: 0, width: 0.9, height: 1), [.right]),
+        (SettingsWidgetLayoutCrop(x: 0, y: 0.1, width: 1, height: 0.9), [.top]),
+        (SettingsWidgetLayoutCrop(x: 0, y: 0, width: 1, height: 0.9), [.bottom]),
+        (SettingsWidgetLayoutCrop(x: 0.1, y: 0.1, width: 0.8, height: 0.8), [.left, .right, .top, .bottom]),
+    ])
+    func croppedEdgesAreEdgesInsideContent(crop: SettingsWidgetLayoutCrop, expected: [SceneEditorEdge]) {
+        #expect(sceneEditorCroppedEdges(crop) == expected)
     }
 }

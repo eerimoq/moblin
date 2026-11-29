@@ -11,10 +11,27 @@ private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> B
     old == new || isValid(new)
 }
 
-private func isValidLayoutChange(_ old: SettingsWidgetLayout, _ new: SettingsWidgetLayout) -> Bool {
+private func isValidLayoutCrop(_ crop: SettingsWidgetLayoutCrop, _ widget: SettingsWidget?) -> Bool {
+    if crop.isFull() {
+        return true
+    }
+    return widget?.hasCrop() == true
+        && crop.x >= 0
+        && crop.y >= 0
+        && crop.width > 0
+        && crop.height > 0
+        && crop.x + crop.width <= 1
+        && crop.y + crop.height <= 1
+}
+
+private func isValidLayoutChange(_ old: SettingsWidgetLayout,
+                                 _ new: SettingsWidgetLayout,
+                                 _ widget: SettingsWidget?) -> Bool
+{
     isValidChange(old.x, new.x) { (-100 ... 100).contains($0) }
         && isValidChange(old.y, new.y) { (-100 ... 100).contains($0) }
         && isValidChange(old.size, new.size) { (1 ... 100).contains($0) }
+        && isValidChange(old.crop, new.crop) { isValidLayoutCrop($0, widget) }
 }
 
 func remoteControlAllAlerts(_ alerts: SettingsWidgetAlerts) -> [SettingsWidgetAlertsAlert] {
@@ -117,15 +134,16 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
                                      cameras: RemoteControlCameras) -> Bool
 {
     for sceneWidget in new.widgets {
+        let widget = database.findWidget(id: sceneWidget.widgetId)
         if let oldSceneWidget = scene.widgets.first(where: { $0.id == sceneWidget.id }) {
             guard oldSceneWidget.widgetId == sceneWidget.widgetId,
-                  isValidLayoutChange(oldSceneWidget.layout, sceneWidget.layout)
+                  isValidLayoutChange(oldSceneWidget.layout, sceneWidget.layout, widget)
             else {
                 return false
             }
         } else {
-            guard database.findWidget(id: sceneWidget.widgetId) != nil,
-                  isValidLayoutChange(SettingsWidgetLayout(), sceneWidget.layout)
+            guard widget != nil,
+                  isValidLayoutChange(SettingsWidgetLayout(), sceneWidget.layout, widget)
             else {
                 return false
             }
@@ -467,10 +485,6 @@ private func isValidEffectUpdate(_ old: SettingsVideoEffect,
         let newShape = new.shape
         return isValidChange(oldShape.cornerRadius, newShape.cornerRadius) { (0 ... 1).contains($0) }
             && isValidChange(oldShape.borderWidth, newShape.borderWidth) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropX, newShape.cropX) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropY, newShape.cropY) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropWidth, newShape.cropWidth) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropHeight, newShape.cropHeight) { (0 ... 1).contains($0) }
     case .dewarp360:
         let oldDewarp = old.dewarp360
         let newDewarp = new.dewarp360

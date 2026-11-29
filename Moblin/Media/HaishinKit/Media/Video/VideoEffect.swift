@@ -95,7 +95,7 @@ class VideoEffect: NSObject, @unchecked Sendable {
                                       _ backgroundImageExtent: CGRect,
                                       _ info: VideoEffectInfo) -> CIImage
     {
-        let image = applyEarlyEffects(image, info)
+        let image = applyEarlyEffects(image, info).cropped(sceneWidget.layout.crop, mirror)
         var shape = WidgetShape(contentRegion: image.extent)
         for effect in effects {
             effect.modifyWidgetShape(&shape)
@@ -118,6 +118,7 @@ class VideoEffect: NSObject, @unchecked Sendable {
                                                 _ widgetShape: WidgetShape? = nil) -> MTIImage
     {
         var shape = widgetShape ?? WidgetShape(contentRegion: image.extent)
+        shape.crop(sceneWidget.layout.crop, mirror)
         let image = applyEffectsMetalPetal(image, info)
         for effect in effects {
             effect.modifyWidgetShape(&shape)

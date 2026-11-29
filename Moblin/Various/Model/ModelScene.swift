@@ -880,6 +880,7 @@ extension Model {
                 shape: WidgetShape(contentRegion: CGRect(origin: .zero, size: media.getCanvasSize()),
                                    rotation: videoSource.rotation)
             )
+            previewWidget.shape.crop(widget.sceneWidget.layout.crop, videoSource.mirror)
             for effect in widget.widget.effects where effect.enabled && effect.type == .shape {
                 previewWidget.shape.apply(effect.shape.toSettings())
             }

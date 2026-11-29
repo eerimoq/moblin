@@ -1781,6 +1781,7 @@ class Database: Codable, ObservableObject {
         let httpProxyDefault = SettingsHttpProxy()
         httpProxyDefault.enabled = debug.httpProxyToBeRemoved
         httpProxy = container.decode(.httpProxy, SettingsHttpProxy.self, httpProxyDefault)
+        migrateShapeEffectCropsToLayouts()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1789,6 +1790,29 @@ class Database: Codable, ObservableObject {
 
     func findWidget(id: UUID) -> SettingsWidget? {
         widgets.first { $0.id == id }
+    }
+
+    func migrateShapeEffectCropsToLayouts() {
+        for widget in widgets where widget.hasCrop() {
+            var crop = SettingsWidgetLayoutCrop()
+            for effect in widget.effects
+                where effect.enabled && effect.type == .shape && effect.shape.cropEnabled
+            {
+                crop = crop.cropped(effect.shape.layoutCrop())
+                effect.shape.cropEnabled = false
+            }
+            guard !crop.isFull() else {
+                continue
+            }
+            if widget.type == .videoSource, widget.videoSource.mirror {
+                crop = crop.mirrored()
+            }
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    sceneWidget.layout.crop = crop
+                }
+            }
+        }
     }
 }
 

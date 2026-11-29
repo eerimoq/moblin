@@ -3,6 +3,7 @@ import SwiftUI
 private enum SceneEditorEditMode {
     case move
     case resize
+    case crop
 }
 
 private struct SceneEditorEdit {
@@ -13,6 +14,8 @@ private struct SceneEditorEdit {
     var rect: CGRect
     var guideX: Double?
     var guideY: Double?
+    var edge: SceneEditorEdge = .left
+    var uncroppedRect: CGRect = .zero
 }
 
 private class SceneEditorSelection: ObservableObject {
@@ -300,6 +303,113 @@ private struct SceneEditorCanvasView: View {
         resize(factor: distance(current, fixed) / startDistance)
     }
 
+    private func isCroppable(_ outline: WidgetOutline) -> Bool {
+        outline.sized && outline.widget.hasCrop()
+    }
+
+    private func cropEdges(_ outline: WidgetOutline) -> [SceneEditorEdge] {
+        let rect = viewRect(currentRect(outline))
+        return SceneEditorEdge.allCases.filter {
+            (edit?.mode == .crop && edit?.edge == $0) || ($0.isHorizontal() ? rect.height : rect.width) >= 76
+        }
+    }
+
+    private func cropHandleChanged(_ outline: WidgetOutline,
+                                   _ edge: SceneEditorEdge,
+                                   _ value: DragGesture.Value)
+    {
+        if edit == nil {
+            edit = SceneEditorEdit(outline: outline,
+                                   mode: .crop,
+                                   anchor: outline.alignment,
+                                   startSize: outline.sceneWidget.layout.size,
+                                   rect: outline.rect,
+                                   edge: edge,
+                                   uncroppedRect: sceneEditorUncroppedRect(outline.rect,
+                                                                           outline.sceneWidget.layout.crop))
+        }
+        guard var edit, edit.mode == .crop else {
+            return
+        }
+        let edge = edit.edge
+        let rect = edit.outline.rect
+        let delta = canvasDelta(value.translation)
+        let start = sceneEditorEdgePoint(rect, edge)
+        let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
+        let positions = sceneEditorCropEdgeRange(rect, edit.uncroppedRect, canvasSize, edge)
+        let snap = if edge.isHorizontal() {
+            sceneEditorSnapEdge(start.x + delta.width,
+                                positions,
+                                snapThreshold,
+                                [0, canvasSize.width / 2, canvasSize.width] + others.flatMap(snapTargetsX))
+        } else {
+            sceneEditorSnapEdge(start.y + delta.height,
+                                positions,
+                                snapThreshold,
+                                [0, canvasSize.height / 2, canvasSize.height] + others.flatMap(snapTargetsY))
+        }
+        edit.rect = sceneEditorCroppedRect(rect, edge, snap.position)
+        edit.guideX = edge.isHorizontal() ? snap.guide : nil
+        edit.guideY = edge.isHorizontal() ? nil : snap.guide
+        self.edit = edit
+        model.sceneEditorCropWidget(sceneWidget: edit.outline.sceneWidget,
+                                    rect: edit.rect,
+                                    uncroppedRect: edit.uncroppedRect)
+    }
+
+    private func croppedEdges(_ outline: WidgetOutline) -> [SceneEditorEdge] {
+        guard isCroppable(outline) else {
+            return []
+        }
+        return sceneEditorCroppedEdges(outline.sceneWidget.layout.crop)
+    }
+
+    private func croppedEdgesView(_ outline: WidgetOutline) -> some View {
+        Path { path in
+            for edge in croppedEdges(outline) {
+                let (start, end) = sceneEditorEdgeLine(currentRect(outline), edge)
+                path.move(to: viewPoint(start))
+                path.addLine(to: viewPoint(end))
+            }
+        }
+        .stroke(.orange, lineWidth: 2)
+    }
+
+    private func cropHandleView(_ outline: WidgetOutline, _ edge: SceneEditorEdge) -> some View {
+        let point = viewPoint(sceneEditorEdgePoint(currentRect(outline), edge))
+        let horizontal = edge.isHorizontal()
+        return Capsule()
+            .fill(croppedEdges(outline).contains(edge) ? Color.orange : Color.accentColor)
+            .overlay(Capsule().stroke(.white, lineWidth: 2))
+            .frame(width: horizontal ? 10 : 24, height: horizontal ? 24 : 10)
+            .frame(width: horizontal ? 44 : 32, height: horizontal ? 32 : 44)
+            .contentShape(Rectangle())
+            .position(x: point.x, y: point.y)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        cropHandleChanged(outline, edge, value)
+                    }
+                    .onEnded { _ in
+                        edit = nil
+                    }
+            )
+    }
+
+    private func uncroppedView() -> some View {
+        ZStack(alignment: .topLeading) {
+            if let edit, edit.mode == .crop {
+                let rect = viewRect(edit.uncroppedRect)
+                Rectangle()
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
     private func outlineView(_ outline: WidgetOutline) -> some View {
         let selected = outline.id == selectedId
         let rect = viewRect(currentRect(outline))
@@ -318,6 +428,9 @@ private struct SceneEditorCanvasView: View {
                     }
                     .frame(width: rect.width, height: rect.height)
                     .offset(x: rect.minX, y: rect.minY)
+                if selected {
+                    croppedEdgesView(outline)
+                }
             } else {
                 Circle()
                     .fill(selected ? selectedFill : .clear)
@@ -400,7 +513,13 @@ private struct SceneEditorCanvasView: View {
             if let outline = sceneEditor.outlines.first(where: { $0.id == selectedId }) {
                 outlineView(outline)
             }
+            uncroppedView()
             guidesView()
+            if let selectedOutline, isCroppable(selectedOutline), edit?.mode != .move {
+                ForEach(cropEdges(selectedOutline), id: \.self) { edge in
+                    cropHandleView(selectedOutline, edge)
+                }
+            }
             if let selectedOutline, isResizable(selectedOutline), edit?.mode != .move {
                 ForEach([SettingsAlignment.topLeft, .topRight, .bottomLeft, .bottomRight],
                         id: \.self)

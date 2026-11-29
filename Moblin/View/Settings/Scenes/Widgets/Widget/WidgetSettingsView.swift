@@ -67,10 +67,21 @@ struct CopyLayoutButtonView: View {
 struct PasteLayoutButtonView: View {
     @EnvironmentObject private var model: Model
     @Binding var layout: SettingsWidgetLayout
+    let hasCrop: Bool
+
+    private func paste() {
+        guard var newLayout = model.layout else {
+            return
+        }
+        if !hasCrop {
+            newLayout.crop = .init()
+        }
+        layout = newLayout
+    }
 
     var body: some View {
         Button {
-            layout = model.layout ?? layout
+            paste()
             model.sceneUpdated()
         } label: {
             HStack {
@@ -90,14 +101,103 @@ struct PasteLayoutButtonView: View {
 
 struct CopyPasteLayoutView: View {
     @Binding var layout: SettingsWidgetLayout
+    let hasCrop: Bool
 
     var body: some View {
         VStack(alignment: .leading) {
             Spacer()
             CopyLayoutButtonView(layout: $layout)
             Spacer()
-            PasteLayoutButtonView(layout: $layout)
+            PasteLayoutButtonView(layout: $layout, hasCrop: hasCrop)
             Spacer()
+        }
+    }
+}
+
+private struct WidgetLayoutCropView: View {
+    let model: Model
+    @ObservedObject var sceneWidget: SettingsSceneWidget
+    let widget: SettingsWidget
+    @State private var previewImage: UIImage?
+    @State private var positionOffset: CGSize = .init(width: 0, height: 0)
+    @State private var positionAnchorPoint: AnchorPoint?
+
+    private var crop: SettingsWidgetLayoutCrop {
+        sceneWidget.layout.crop
+    }
+
+    private func setCrop(_ crop: SettingsWidgetLayoutCrop) {
+        model.sceneEditorSetWidgetCrop(widget: widget, sceneWidget: sceneWidget, crop: crop)
+    }
+
+    private func dragChanged(location: CGPoint, size: CGSize) {
+        if positionAnchorPoint == nil {
+            (positionAnchorPoint, positionOffset) = calculatePositioningAnchorPoint(
+                location,
+                size,
+                crop.x,
+                crop.y,
+                crop.width,
+                crop.height
+            )
+        }
+        let (xTopLeft, yTopLeft, xBottomRight, yBottomRight) = calculatePositioningRectangle(
+            positionAnchorPoint,
+            crop.x,
+            crop.y,
+            crop.width,
+            crop.height,
+            location,
+            size,
+            positionOffset
+        )
+        setCrop(.init(x: xTopLeft,
+                      y: yTopLeft,
+                      width: xBottomRight - xTopLeft,
+                      height: yBottomRight - yTopLeft))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ZStack {
+                    if let previewImage {
+                        Image(uiImage: previewImage)
+                            .resizable()
+                            .aspectRatio(model.stream.portrait ? 9 / 16 : 16 / 9, contentMode: .fit)
+                    } else {
+                        Image("GamlaLinkoping")
+                            .resizable()
+                            .aspectRatio(model.stream.portrait ? 9 / 16 : 16 / 9, contentMode: .fit)
+                    }
+                    GeometryReader { reader in
+                        Canvas { context, size in
+                            drawPositioningRectangle(context, crop.region(CGRect(origin: .zero, size: size)))
+                        }
+                        .gesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    dragChanged(location: value.location, size: reader.size)
+                                }
+                                .onEnded { _ in
+                                    positionAnchorPoint = nil
+                                }
+                        )
+                    }
+                }
+            }
+            Section {
+                TextButtonView("Reset") {
+                    setCrop(.init())
+                }
+                .disabled(crop.isFull())
+            }
+        }
+        .navigationTitle("Crop")
+        .onAppear {
+            model.takeVideoSourcePreviewImage(widget: widget) { image in
+                previewImage = image
+            }
         }
     }
 }
@@ -129,7 +229,7 @@ struct WidgetLayoutView: View {
     private func generalAndAlignmentPicker() -> some View {
         HStack {
             HStack {
-                CopyPasteLayoutView(layout: $sceneWidget.layout)
+                CopyPasteLayoutView(layout: $sceneWidget.layout, hasCrop: widget.hasCrop())
                 Spacer()
             }
             Divider()
@@ -177,7 +277,7 @@ struct WidgetLayoutView: View {
                 } else {
                     HStack {
                         CopyLayoutButtonView(layout: $sceneWidget.layout)
-                        PasteLayoutButtonView(layout: $sceneWidget.layout)
+                        PasteLayoutButtonView(layout: $sceneWidget.layout, hasCrop: widget.hasCrop())
                     }
                 }
                 if widget.hasPosition() {
@@ -193,6 +293,13 @@ struct WidgetLayoutView: View {
                             model.sceneUpdatedThrottled()
                         }
                     )
+                }
+                if widget.hasCrop() {
+                    NavigationLink {
+                        WidgetLayoutCropView(model: model, sceneWidget: sceneWidget, widget: widget)
+                    } label: {
+                        Text("Crop")
+                    }
                 }
             } header: {
                 Text("Layout")

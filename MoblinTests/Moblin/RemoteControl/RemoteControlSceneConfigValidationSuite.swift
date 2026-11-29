@@ -568,6 +568,56 @@ struct RemoteControlSceneConfigValidationSuite {
                                                  cameras: fixture.cameras))
     }
 
+    @Test(arguments: [
+        (-0.1, 0.0, 0.5, 0.5),
+        (0, -0.1, 0.5, 0.5),
+        (0, 0, 0, 0.5),
+        (0, 0, 0.5, 0),
+        (0.6, 0, 0.5, 0.5),
+        (0, 0.6, 0.5, 0.5),
+    ])
+    func sceneWidgetCropOutsideContentIsRejected(x: Double, y: Double, width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.targetScene,
+                                                 new: modified(fixture.targetScene) {
+                                                     let cropped = sceneWidget(fixture.browser.id)
+                                                     cropped.layout.crop = .init(x: x,
+                                                                                 y: y,
+                                                                                 width: width,
+                                                                                 height: height)
+                                                     $0.widgets.append(cropped)
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
+    @Test
+    func sceneWidgetCropInsideContentIsAccepted() {
+        let fixture = Fixture()
+        #expect(isValidRemoteControlSceneUpdate(scene: fixture.targetScene,
+                                                new: modified(fixture.targetScene) {
+                                                    let cropped = sceneWidget(fixture.browser.id)
+                                                    cropped.layout.crop = .init(x: 0.5,
+                                                                                y: 0.5,
+                                                                                width: 0.5,
+                                                                                height: 0.5)
+                                                    $0.widgets.append(cropped)
+                                                },
+                                                database: fixture.database,
+                                                cameras: fixture.cameras))
+    }
+
+    @Test
+    func sceneWidgetCropOfWidgetWithoutCropIsRejected() {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                 new: modified(fixture.mainScene) {
+                                                     $0.widgets[0].layout.crop.width = 0.5
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
     @Test
     func sceneWidgetAtCanvasEdgeIsAccepted() {
         let fixture = Fixture()

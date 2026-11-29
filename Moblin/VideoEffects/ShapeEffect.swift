@@ -29,18 +29,6 @@ struct ShapeEffectSettings {
     var cornerRadius: Float = 0
     var borderWidth: Double = 1.0
     var borderColor: CIColor = .black
-    var cropEnabled: Bool = false
-    var cropX: Double = 0.25
-    var cropY: Double = 0.0
-    var cropWidth: Double = 0.5
-    var cropHeight: Double = 1.0
-
-    func cropRegion(_ region: CGRect) -> CGRect {
-        CGRect(x: region.minX + cropX * region.width,
-               y: region.minY + cropY * region.height,
-               width: cropWidth * region.width,
-               height: cropHeight * region.height)
-    }
 }
 
 struct WidgetShapePlacement {
@@ -59,10 +47,25 @@ struct WidgetShape {
     var borderColor: CIColor = .black
     var rotation: Double = 0
 
-    mutating func apply(_ settings: ShapeEffectSettings) {
-        if settings.cropEnabled {
-            contentRegion = settings.cropRegion(contentRegion)
+    mutating func crop(_ crop: SettingsWidgetLayoutCrop, _ mirror: Bool) {
+        var crop = mirror ? crop.mirrored() : crop
+        switch rotation {
+        case 90:
+            crop = .init(x: crop.y, y: 1 - crop.x - crop.width, width: crop.height, height: crop.width)
+        case 180:
+            crop = .init(x: 1 - crop.x - crop.width,
+                         y: 1 - crop.y - crop.height,
+                         width: crop.width,
+                         height: crop.height)
+        case 270:
+            crop = .init(x: 1 - crop.y - crop.height, y: crop.x, width: crop.height, height: crop.width)
+        default:
+            break
         }
+        contentRegion = crop.region(contentRegion)
+    }
+
+    mutating func apply(_ settings: ShapeEffectSettings) {
         cornerRadius = settings.cornerRadius
         borderWidth = settings.borderWidth
         borderColor = settings.borderColor
@@ -169,22 +172,6 @@ final class ShapeEffect: VideoEffect, @unchecked Sendable {
     func setSettings(settings: ShapeEffectSettings) {
         processorPipelineQueue.async {
             self.settings = settings
-        }
-    }
-
-    private func crop(_ image: CIImage) -> CIImage {
-        let region = settings.cropRegion(CGRect(origin: .zero, size: image.extent.size))
-        let cropY = image.extent.height - region.maxY
-        return image
-            .cropped(to: .init(x: region.minX, y: cropY, width: region.width, height: region.height))
-            .translated(x: -region.minX, y: -cropY)
-    }
-
-    override func executeEarly(_ image: CIImage, _: VideoEffectInfo) -> CIImage {
-        if settings.cropEnabled {
-            crop(image)
-        } else {
-            image
         }
     }
 

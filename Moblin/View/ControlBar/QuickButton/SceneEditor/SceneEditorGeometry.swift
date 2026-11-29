@@ -82,6 +82,112 @@ func sceneEditorResizedRect(_ rect: CGRect, _ fixed: CGPoint, _ factor: Double) 
            height: rect.height * factor)
 }
 
+enum SceneEditorEdge: CaseIterable {
+    case left
+    case right
+    case top
+    case bottom
+
+    func isHorizontal() -> Bool {
+        self == .left || self == .right
+    }
+}
+
+func sceneEditorEdgePoint(_ rect: CGRect, _ edge: SceneEditorEdge) -> CGPoint {
+    switch edge {
+    case .left:
+        CGPoint(x: rect.minX, y: rect.midY)
+    case .right:
+        CGPoint(x: rect.maxX, y: rect.midY)
+    case .top:
+        CGPoint(x: rect.midX, y: rect.minY)
+    case .bottom:
+        CGPoint(x: rect.midX, y: rect.maxY)
+    }
+}
+
+func sceneEditorEdgeLine(_ rect: CGRect, _ edge: SceneEditorEdge) -> (CGPoint, CGPoint) {
+    switch edge {
+    case .left:
+        (CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.minX, y: rect.maxY))
+    case .right:
+        (CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY))
+    case .top:
+        (CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY))
+    case .bottom:
+        (CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY))
+    }
+}
+
+func sceneEditorCroppedEdges(_ crop: SettingsWidgetLayoutCrop) -> [SceneEditorEdge] {
+    SceneEditorEdge.allCases.filter { edge in
+        switch edge {
+        case .left:
+            crop.x > 0.0001
+        case .right:
+            crop.x + crop.width < 0.9999
+        case .top:
+            crop.y > 0.0001
+        case .bottom:
+            crop.y + crop.height < 0.9999
+        }
+    }
+}
+
+func sceneEditorUncroppedRect(_ rect: CGRect, _ crop: SettingsWidgetLayoutCrop) -> CGRect {
+    let width = rect.width / crop.width
+    let height = rect.height / crop.height
+    return CGRect(x: rect.minX - crop.x * width, y: rect.minY - crop.y * height, width: width, height: height)
+}
+
+func sceneEditorCropEdgeRange(_ rect: CGRect,
+                              _ uncroppedRect: CGRect,
+                              _ canvasSize: CGSize,
+                              _ edge: SceneEditorEdge) -> ClosedRange<Double>
+{
+    let minimumWidth = min(0.05 * uncroppedRect.width, rect.width)
+    let minimumHeight = min(0.05 * uncroppedRect.height, rect.height)
+    let limits: (Double, Double) = switch edge {
+    case .left:
+        (max(uncroppedRect.minX, rect.maxX - canvasSize.width), rect.maxX - minimumWidth)
+    case .right:
+        (rect.minX + minimumWidth, min(uncroppedRect.maxX, rect.minX + canvasSize.width))
+    case .top:
+        (max(uncroppedRect.minY, rect.maxY - canvasSize.height), rect.maxY - minimumHeight)
+    case .bottom:
+        (rect.minY + minimumHeight, min(uncroppedRect.maxY, rect.minY + canvasSize.height))
+    }
+    return min(limits.0, limits.1) ... max(limits.0, limits.1)
+}
+
+func sceneEditorSnapEdge(_ position: Double,
+                         _ positions: ClosedRange<Double>,
+                         _ threshold: Double,
+                         _ targets: [Double]) -> SceneEditorSnap
+{
+    let position = position.clamped(to: positions)
+    let closest = targets
+        .filter { positions.contains($0) }
+        .min { abs($0 - position) < abs($1 - position) }
+    if let closest, abs(closest - position) < threshold {
+        return SceneEditorSnap(position: closest, guide: closest)
+    }
+    return SceneEditorSnap(position: position)
+}
+
+func sceneEditorCroppedRect(_ rect: CGRect, _ edge: SceneEditorEdge, _ position: Double) -> CGRect {
+    switch edge {
+    case .left:
+        CGRect(x: position, y: rect.minY, width: rect.maxX - position, height: rect.height)
+    case .right:
+        CGRect(x: rect.minX, y: rect.minY, width: position - rect.minX, height: rect.height)
+    case .top:
+        CGRect(x: rect.minX, y: position, width: rect.width, height: rect.maxY - position)
+    case .bottom:
+        CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: position - rect.minY)
+    }
+}
+
 private func layoutOffsetFromPosition(_ position: Double,
                                       _ size: Double,
                                       _ streamSize: Double,
@@ -114,6 +220,24 @@ func sceneEditorLayout(_ layout: SettingsWidgetLayout,
                                         alignment.isVerticalCenter(),
                                         alignment.isTop())
     return layout
+}
+
+func sceneEditorCroppedLayout(_ layout: SettingsWidgetLayout,
+                              _ rect: CGRect,
+                              _ uncroppedRect: CGRect,
+                              _ canvasSize: CGSize) -> SettingsWidgetLayout
+{
+    var layout = layout
+    let x = ((rect.minX - uncroppedRect.minX) / uncroppedRect.width).clamped(to: 0 ... 1)
+    let y = ((rect.minY - uncroppedRect.minY) / uncroppedRect.height).clamped(to: 0 ... 1)
+    layout.crop = SettingsWidgetLayoutCrop(x: x,
+                                           y: y,
+                                           width: min(rect.width / uncroppedRect.width, 1 - x),
+                                           height: min(rect.height / uncroppedRect.height, 1 - y))
+    let size = 100 * max(rect.width / canvasSize.width, rect.height / canvasSize.height)
+    layout.size = size.clamped(to: 1 ... 100)
+    let fixed = sceneEditorFixedPoint(rect, layout.alignment, layout.alignment)
+    return sceneEditorLayout(layout, sceneEditorResizedRect(rect, fixed, layout.size / size), canvasSize)
 }
 
 func sceneEditorAlignedLayout(_ layout: SettingsWidgetLayout,

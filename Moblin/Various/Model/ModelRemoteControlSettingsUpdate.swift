@@ -722,11 +722,6 @@ extension Model {
             if changes.apply(&shape.borderColor, new.shape.borderColor) {
                 shape.borderColorColor = shape.borderColor.color()
             }
-            changes.apply(&shape.cropEnabled, new.shape.cropEnabled)
-            changes.apply(&shape.cropX, new.shape.cropX)
-            changes.apply(&shape.cropY, new.shape.cropY)
-            changes.apply(&shape.cropWidth, new.shape.cropWidth)
-            changes.apply(&shape.cropHeight, new.shape.cropHeight)
         case .dewarp360:
             let dewarp360 = effect.dewarp360
             changes.apply(&dewarp360.pan, new.dewarp360.pan)
