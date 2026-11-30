@@ -7,6 +7,8 @@ struct StreamDoinkSettingsView: View {
     @State private var streamKey = ""
     @State private var ingest: DoinkApiIngest?
     @State private var info: DoinkApiStream?
+    @State private var urlToConfirm: String?
+    @State private var presentingOverwriteConfirm = false
 
     private func credential() -> String? {
         loggedIn ? stream.doinkAccessToken : doinkStreamKey(url: stream.url)
@@ -62,11 +64,22 @@ struct StreamDoinkSettingsView: View {
             guard case let .success(ingest) = $0, streamKey == self.streamKey.trim() else {
                 return
             }
-            stream.url = ingest.srtlaUrl
-            stream.doinkChannelName = ingest.handle
             self.ingest = ingest
-            model.reloadStreamIfEnabled(stream: stream)
+            setUrl(url: ingest.srtlaUrl)
         }
+    }
+
+    private func setUrl(url: String) {
+        urlToConfirm = url
+        presentingOverwriteConfirm = true
+    }
+
+    private func applyUrl(url: String) {
+        stream.url = url
+        if let ingest {
+            stream.doinkChannelName = ingest.handle
+        }
+        model.reloadStreamIfEnabled(stream: stream)
     }
 
     var body: some View {
@@ -110,8 +123,7 @@ struct StreamDoinkSettingsView: View {
                         DoinkIngestView(ingest: ingest, url: Binding(get: {
                             stream.url
                         }, set: {
-                            stream.url = $0
-                            model.reloadStreamIfEnabled(stream: stream)
+                            setUrl(url: $0)
                         }))
                         .disabled(model.isLive)
                     } else {
@@ -140,6 +152,19 @@ struct StreamDoinkSettingsView: View {
             }
         }
         .navigationTitle(String("doink.tv"))
+        .alert(
+            "Overwrite Settings → Streams → \(stream.name) → URL?",
+            isPresented: $presentingOverwriteConfirm
+        ) {
+            Button("Yes", role: .destructive) {
+                if let urlToConfirm {
+                    applyUrl(url: urlToConfirm)
+                }
+            }
+            Button("No", role: .cancel) {
+                streamKey = ""
+            }
+        }
         .onAppear {
             loggedIn = !stream.doinkAccessToken.isEmpty
             loadIngest()
