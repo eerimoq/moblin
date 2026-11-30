@@ -833,12 +833,7 @@ final class Model: NSObject, ObservableObject {
     var cameraManEffect = CameraManEffect(moveVertically: false, speed: 1, alwaysMove: false)
     var pollEffect: PollEffect?
     var fixedHorizonEffect = FixedHorizonEffect()
-    var glassesEffect: AlertsEffect?
-    var sparkleEffect: AlertsEffect?
-    var popeHatEffect: AlertsEffect?
-    var chefHatEffect: AlertsEffect?
-    var moustacheEffect: AlertsEffect?
-    var poopEffect: AlertsEffect?
+    let reactionEffect = ReactionEffect()
     var beautyEffect = BeautyEffect(fps: 30)
     var replayEffect: ReplayEffect?
     var locationManager = Location()
@@ -3393,28 +3388,6 @@ final class Model: NSObject, ObservableObject {
         database.face.showMoblin.toggle()
         toggleFilterQuickButton(type: .moblinInMouth)
         updateFaceFilterSettings()
-    }
-
-    func triggerGlasses() {
-        triggerQuickButtonEffect(type: .glasses, effect: glassesEffect, duration: 5.8)
-    }
-
-    func triggerSparkle() {
-        triggerQuickButtonEffect(type: .sparkle, effect: sparkleEffect, duration: 1.3)
-    }
-
-    private func triggerQuickButtonEffect(type: SettingsQuickButtonType,
-                                          effect: AlertsEffect?,
-                                          duration: Double)
-    {
-        guard getQuickButton(type: type)?.isOn == false else {
-            return
-        }
-        setQuickButton(type: type, isOn: true)
-        effect?.play(alert: .quickButton)
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
-            self.setQuickButton(type: type, isOn: false)
-        }
     }
 
     func handleWorkout(stats: WatchProtocolWorkoutStats) {

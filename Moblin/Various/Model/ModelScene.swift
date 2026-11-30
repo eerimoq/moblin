@@ -917,12 +917,6 @@ extension Model {
         whirlpoolEffect = WhirlpoolEffect(angle: database.whirlpoolAngle)
         pinchEffect = PinchEffect(scale: database.pinchScale)
         fixedHorizonEffect = FixedHorizonEffect()
-        glassesEffect = createGlassesEffect()
-        sparkleEffect = createSparkleEffect()
-        popeHatEffect = createPopeHatEffect()
-        chefHatEffect = createChefHatEffect()
-        moustacheEffect = createMoustacheEffect()
-        poopEffect = createPoopEffect()
         beautyEffect = BeautyEffect(fps: Float(stream.fps))
         beautyEffect.setSmoothnessSettings(radius: database.beauty.smoothnessRadius,
                                            strength: database.beauty.smoothnessStrength)
@@ -931,112 +925,8 @@ extension Model {
                                       strength: database.beauty.shapeStrength)
     }
 
-    private func createGlassesEffect() -> AlertsEffect {
-        let settings = SettingsWidgetAlerts()
-        settings.disableAll()
-        settings.quickButton.enabled = true
-        settings.quickButton.positionType = .face
-        settings.quickButton.facePosition.x = 0.24
-        settings.quickButton.facePosition.y = 0.30
-        settings.quickButton.facePosition.width = 0.49
-        settings.quickButton.facePosition.height = 0.49
-        settings.quickButton.imageId = database.alertsMediaGallery.getGlassesImageId()
-        settings.quickButton.imageLoopCount = 3
-        return AlertsEffect(settings: settings,
-                            delegate: self,
-                            mediaStorage: alertMediaStorage,
-                            bundledImages: database.alertsMediaGallery.bundledImages,
-                            bundledSounds: database.alertsMediaGallery.bundledSounds)
-    }
-
-    private func createPopeHatEffect() -> AlertsEffect {
-        createFaceReactionEffect(imageId: database.alertsMediaGallery.getPopeHatImageId(),
-                                 landmark: alertsEffectBackgroundFaceRectangle,
-                                 centerY: -1.05,
-                                 height: 1.8)
-    }
-
-    private func createChefHatEffect() -> AlertsEffect {
-        createFaceReactionEffect(imageId: database.alertsMediaGallery.getChefHatImageId(),
-                                 landmark: alertsEffectBackgroundFaceRectangle,
-                                 centerY: -0.85,
-                                 height: 1.45)
-    }
-
-    private func createMoustacheEffect() -> AlertsEffect {
-        createFaceReactionEffect(imageId: database.alertsMediaGallery.getMoustacheImageId(),
-                                 landmark: alertsEffectBackgroundMouthRectangle,
-                                 centerY: 0.05,
-                                 height: 0.3)
-    }
-
-    private func createPoopEffect() -> AlertsEffect {
-        createFaceReactionEffect(imageId: database.alertsMediaGallery.getPoopImageId(),
-                                 landmark: alertsEffectBackgroundFaceRectangle,
-                                 centerY: -0.95,
-                                 height: 1.21)
-    }
-
-    private func createFaceReactionEffect(imageId: UUID,
-                                          landmark: AlertsEffectBackgroundLandmarkRectangle,
-                                          centerY: Double,
-                                          height: Double) -> AlertsEffect
-    {
-        let settings = SettingsWidgetAlerts()
-        settings.disableAll()
-        settings.quickButton.enabled = true
-        settings.quickButton.positionType = .face
-        let size = height * alertsEffectBackgroundFaceRectangle.height()
-        settings.quickButton.facePosition.x = (landmark.topLeftX + landmark.bottomRightX) / 2 - size / 2
-        settings.quickButton.facePosition.y = landmark.topLeftY + centerY * landmark.height() - size / 2
-        settings.quickButton.facePosition.width = size
-        settings.quickButton.facePosition.height = size
-        settings.quickButton.imageId = imageId
-        return AlertsEffect(settings: settings,
-                            delegate: self,
-                            mediaStorage: alertMediaStorage,
-                            bundledImages: database.alertsMediaGallery.bundledImages,
-                            bundledSounds: database.alertsMediaGallery.bundledSounds)
-    }
-
-    private func createSparkleEffect() -> AlertsEffect {
-        let settings = SettingsWidgetAlerts()
-        settings.disableAll()
-        settings.quickButton.enabled = true
-        settings.quickButton.positionType = .face
-        settings.quickButton.facePosition.x = (alertsEffectBackgroundRightEyeRectangle.topLeftX
-            + alertsEffectBackgroundRightEyeRectangle.bottomRightX) / 2 + 0.01
-        settings.quickButton.facePosition.y = alertsEffectBackgroundRightEyeRectangle.topLeftY + 0.03
-        settings.quickButton.facePosition.width = alertsEffectBackgroundRightEyeRectangle.width() * 0.8
-        settings.quickButton.facePosition.height = alertsEffectBackgroundRightEyeRectangle.height() * 0.8
-        settings.quickButton.imageId = database.alertsMediaGallery.getWhiteStarImageId()
-        return AlertsEffect(settings: settings,
-                            delegate: self,
-                            mediaStorage: alertMediaStorage,
-                            bundledImages: database.alertsMediaGallery.bundledImages,
-                            bundledSounds: database.alertsMediaGallery.bundledSounds)
-    }
-
     private func registerGlobalVideoEffects(scene: SettingsScene) -> [VideoEffect] {
-        var effects: [VideoEffect] = []
-        if let sparkleEffect {
-            effects.append(sparkleEffect)
-        }
-        if let glassesEffect {
-            effects.append(glassesEffect)
-        }
-        if let popeHatEffect {
-            effects.append(popeHatEffect)
-        }
-        if let chefHatEffect {
-            effects.append(chefHatEffect)
-        }
-        if let moustacheEffect {
-            effects.append(moustacheEffect)
-        }
-        if let poopEffect {
-            effects.append(poopEffect)
-        }
+        var effects: [VideoEffect] = [reactionEffect]
         let fixedHorizonStatus: String
         if isFixedHorizonEnabled(scene: scene) {
             fixedHorizonEffect.start(portrait: stream.portrait)

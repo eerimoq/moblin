@@ -21,7 +21,6 @@ enum AlertsEffectAlert {
     case moblinCloudTip(name: String, message: String, amount: String, currency: String)
     case chatBotCommand(String, String)
     case speechToTextString(UUID)
-    case quickButton
 }
 
 protocol AlertsEffectDelegate: AnyObject {
@@ -74,7 +73,6 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
     private var moblinCloudTipMedia = AlertsEffectMedia()
     private var chatBotCommandsMedias: [AlertsEffectMedia] = []
     private var speechToTextStringsMedias: [AlertsEffectMedia] = []
-    private var quickButtonMedias = AlertsEffectMedia()
     private let bundledImages: [SettingsAlertsMediaGalleryItem]
     private let bundledSounds: [SettingsAlertsMediaGalleryItem]
     private var aiBaseUrl: URL?
@@ -151,7 +149,6 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         setMoblinCloudSettings(moblinCloud: settings.moblinCloud)
         setChatBotSettings(settings: settings)
         setSpeechToTextSettings(settings: settings)
-        setQuickButtonSettings(alert: settings.quickButton)
         aiBaseUrl = URL(string: settings.ai.baseUrl)
         self.settings = settings
     }
@@ -168,18 +165,8 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
 
     @MainActor
     func play(alert: AlertsEffectAlert) {
-        guard shouldAppendAlert(alert: alert) else {
-            return
-        }
         alertsQueue.append(alert)
         tryPlayNextAlert()
-    }
-
-    private func shouldAppendAlert(alert: AlertsEffectAlert) -> Bool {
-        guard case .quickButton = alert else {
-            return true
-        }
-        return !isPlaying
     }
 
     private func setChatBotSettings(settings: SettingsWidgetAlerts) {
@@ -238,8 +225,6 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
             playChatBotCommand(command: command, name: name)
         case let .speechToTextString(id):
             playSpeechToTextString(id: id)
-        case .quickButton:
-            playQuickButton()
         }
     }
 
@@ -459,51 +444,13 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         }
     }
 
-    private func isInRectangle(_ x: Double,
-                               _ y: Double,
-                               _ rectangle: AlertsEffectBackgroundLandmarkRectangle) -> Bool
-    {
-        x > rectangle.topLeftX && x < rectangle.bottomRightX && y > rectangle.topLeftY && y < rectangle
-            .bottomRightY
-    }
-
-    private func calculateLandmark(settings: SettingsWidgetAlertsAlert) -> AlertsEffectFaceLandmark {
-        let centerX = settings.facePosition.x + settings.facePosition.width / 2
-        let centerY = settings.facePosition.y + settings.facePosition.height / 2
-        if isInRectangle(centerX, centerY, alertsEffectBackgroundLeftEyeRectangle) {
-            return .leftEye
-        } else if isInRectangle(centerX, centerY, alertsEffectBackgroundRightEyeRectangle) {
-            return .rightEye
-        } else if isInRectangle(centerX, centerY, alertsEffectBackgroundMouthRectangle) {
-            return .mouth
-        } else {
-            return .face
-        }
-    }
-
     private func calculateLandmarkSettings(settings: SettingsWidgetAlertsAlert)
         -> AlertsEffectLandmarkSettings?
     {
         if settings.positionType == .face {
-            let landmark = calculateLandmark(settings: settings)
-            let centerX = settings.facePosition.x + settings.facePosition.width / 2
-            let centerY = settings.facePosition.y + settings.facePosition.height / 2
-            let landmarkRectangle: AlertsEffectBackgroundLandmarkRectangle = switch landmark {
-            case .face:
-                alertsEffectBackgroundFaceRectangle
-            case .leftEye:
-                alertsEffectBackgroundLeftEyeRectangle
-            case .rightEye:
-                alertsEffectBackgroundRightEyeRectangle
-            case .mouth:
-                alertsEffectBackgroundMouthRectangle
-            }
-            let x = (centerX - landmarkRectangle.topLeftX) / landmarkRectangle.width()
-            let y = (centerY - landmarkRectangle.topLeftY) / landmarkRectangle.height()
-            let height = settings.facePosition.height / alertsEffectBackgroundFaceRectangle.height()
-            return AlertsEffectLandmarkSettings(landmark: landmark, height: height, centerX: x, centerY: y)
+            calculateAlertsEffectLandmarkSettings(facePosition: settings.facePosition)
         } else {
-            return nil
+            nil
         }
     }
 
@@ -524,67 +471,6 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         }
     }
 
-    private func calcFacePlacement(
-        _ detection: VNFaceObservation,
-        _ imageSize: CGSize,
-        _ landmarkSettings: AlertsEffectLandmarkSettings
-    ) -> (center: CGPoint, height: Double, rotation: CGFloat)? {
-        guard let rotationAngle = detection.calcFaceAngle(imageSize: imageSize),
-              let boundingBox = detection.stableBoundingBox(
-                  imageSize: imageSize,
-                  rotationAngle: rotationAngle
-              )
-        else {
-            return nil
-        }
-        let faceMinX = boundingBox.minX
-        let faceMaxY = boundingBox.maxY
-        let faceWidth = boundingBox.width
-        let faceHeight = boundingBox.height
-        let alertImageHeight = faceHeight * landmarkSettings.height
-        var centerX: Double
-        var centerY: Double
-        switch landmarkSettings.landmark {
-        case .face:
-            centerX = faceMinX + landmarkSettings.centerX * faceWidth
-            centerY = faceMaxY - landmarkSettings.centerY * faceHeight
-        case .leftEye:
-            guard let leftEye = detection.landmarks?.leftEye else {
-                return nil
-            }
-            var points = leftEye.pointsInImage(imageSize: imageSize)
-            points = rotateFace(allPoints: points, rotationAngle: -rotationAngle)
-            guard let boundingBox = calcBoundingBox(points: points) else {
-                return nil
-            }
-            centerX = boundingBox.minX + landmarkSettings.centerX * boundingBox.width
-            centerY = boundingBox.minY - landmarkSettings.centerY * boundingBox.height
-        case .rightEye:
-            guard let rightEye = detection.landmarks?.rightEye else {
-                return nil
-            }
-            var points = rightEye.pointsInImage(imageSize: imageSize)
-            points = rotateFace(allPoints: points, rotationAngle: -rotationAngle)
-            guard let boundingBox = calcBoundingBox(points: points) else {
-                return nil
-            }
-            centerX = boundingBox.minX + landmarkSettings.centerX * boundingBox.width
-            centerY = boundingBox.minY - landmarkSettings.centerY * boundingBox.height
-        case .mouth:
-            guard let outerLips = detection.landmarks?.outerLips else {
-                return nil
-            }
-            var points = outerLips.pointsInImage(imageSize: imageSize)
-            points = rotateFace(allPoints: points, rotationAngle: -rotationAngle)
-            guard let boundingBox = calcBoundingBox(points: points) else {
-                return nil
-            }
-            centerX = boundingBox.minX + landmarkSettings.centerX * boundingBox.width
-            centerY = boundingBox.minY - landmarkSettings.centerY * boundingBox.height
-        }
-        return (CGPoint(x: centerX, y: centerY), alertImageHeight, rotationAngle)
-    }
-
     private func executePositionFace(
         _ image: CIImage,
         _ faceDetections: [VNFaceObservation]?,
@@ -596,20 +482,15 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         }
         var outputImage = image
         for detection in faceDetections {
-            guard let placement = calcFacePlacement(detection, image.extent.size, landmarkSettings) else {
+            guard let placement = calcAlertsEffectFacePlacement(
+                detection,
+                image.extent.size,
+                landmarkSettings
+            )
+            else {
                 continue
             }
-            let scale = placement.height / alertImage.extent.height
-            let moblinImage = alertImage.scaled(x: scale, y: scale)
-            let centerPoint = rotatePoint(
-                point: .init(x: placement.center.x - moblinImage.extent.midX,
-                             y: placement.center.y - moblinImage.extent.midY),
-                alpha: placement.rotation
-            )
-            outputImage = moblinImage
-                .transformed(by: CGAffineTransform(rotationAngle: placement.rotation))
-                .translated(x: centerPoint.x, y: centerPoint.y)
-                .composited(over: outputImage)
+            outputImage = compositeAlertsEffectFaceImage(alertImage, placement, outputImage)
         }
         return outputImage.cropped(to: image.extent)
     }
@@ -625,21 +506,10 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         }
         let imageSize = image.extent.size
         let layers: [MTILayer] = faceDetections.compactMap { detection in
-            guard let placement = calcFacePlacement(detection, imageSize, landmarkSettings) else {
+            guard let placement = calcAlertsEffectFacePlacement(detection, imageSize, landmarkSettings) else {
                 return nil
             }
-            let scale = placement.height / alertImage.extent.height
-            let size = CGSize(width: alertImage.extent.width * scale, height: placement.height)
-            let centerPoint = rotatePoint(point: .init(x: placement.center.x - size.width / 2,
-                                                       y: placement.center.y - size.height / 2),
-                                          alpha: placement.rotation)
-            let rotatedCenter = rotatePoint(point: .init(x: size.width / 2, y: size.height / 2),
-                                            alpha: placement.rotation)
-            let center = CGPoint(x: rotatedCenter.x + centerPoint.x, y: rotatedCenter.y + centerPoint.y)
-            return .init(content: alertImage,
-                         position: CGPoint(x: center.x, y: imageSize.height - center.y),
-                         size: size,
-                         rotation: Float(-placement.rotation))
+            return makeAlertsEffectFaceLayer(alertImage, imageSize, placement)
         }
         guard !layers.isEmpty else {
             return image
@@ -979,23 +849,5 @@ extension AlertsEffect {
              username: name,
              message: text,
              settings: settings.moblinCloud.tips)
-    }
-}
-
-extension AlertsEffect {
-    private func setQuickButtonSettings(alert: SettingsWidgetAlertsAlert) {
-        quickButtonMedias.update(alert, mediaStorage, bundledImages, bundledSounds)
-    }
-
-    @MainActor
-    private func playQuickButton() {
-        guard settings.quickButton.enabled else {
-            return
-        }
-        play(media: quickButtonMedias,
-             username: "",
-             message: "",
-             settings: settings.quickButton,
-             delayAfterPlaying: 0)
     }
 }

@@ -560,7 +560,6 @@ extension Model {
         }
         newAlerts.twitch.cheers = alerts.twitch.cheers
         newAlerts.twitch.redemptions = alerts.twitch.redemptions
-        newAlerts.quickButton = alerts.quickButton
         newAlerts.needsSubtitles = alerts.needsSubtitles
         newAlerts.ttsMonster = alerts.ttsMonster
         widget.alerts = newAlerts

@@ -384,11 +384,11 @@ struct QuickButtonsInnerView: View {
     }
 
     private func glassesAction() {
-        model.triggerGlasses()
+        model.reactionEffect.play(reaction: .glasses)
     }
 
     private func sparkleAction() {
-        model.triggerSparkle()
+        model.reactionEffect.play(reaction: .sparkle)
     }
 
     private func beautyAction() {

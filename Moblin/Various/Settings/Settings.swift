@@ -1017,30 +1017,6 @@ class SettingsAlertsMediaGallery: Codable, ObservableObject {
         customSounds = container.decode(.customSounds, [SettingsAlertsMediaGalleryItem].self, [])
     }
 
-    func getWhiteStarImageId() -> UUID {
-        bundledImages[3].id
-    }
-
-    func getGlassesImageId() -> UUID {
-        bundledImages[5].id
-    }
-
-    func getPopeHatImageId() -> UUID {
-        bundledImages[8].id
-    }
-
-    func getChefHatImageId() -> UUID {
-        bundledImages[9].id
-    }
-
-    func getMoustacheImageId() -> UUID {
-        bundledImages[10].id
-    }
-
-    func getPoopImageId() -> UUID {
-        bundledImages[11].id
-    }
-
     func allImages() -> [SettingsAlertsMediaGalleryItem] {
         bundledImages + customImages
     }

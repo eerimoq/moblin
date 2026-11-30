@@ -92,10 +92,10 @@ class AlertsEffectMedia: @unchecked Sendable {
             switch image {
             case let .bundledName(name):
                 if let url = Bundle.main.url(forResource: "Alerts.bundle/\(name)", withExtension: "gif") {
-                    images = self.loadGifImages(url: url, loopCount: loopCount)
+                    images = loadAlertsEffectGifImages(url: url, loopCount: loopCount)
                 }
             case let .customUrl(url):
-                images = self.loadGifImages(url: url, loopCount: loopCount)
+                images = loadAlertsEffectGifImages(url: url, loopCount: loopCount)
             case let .image(image):
                 images = self.loadGifImages(image: image, loopCount: loopCount)
             }
@@ -134,28 +134,6 @@ class AlertsEffectMedia: @unchecked Sendable {
         }
     }
 
-    private func loadGifImages(url: URL, loopCount: Int) -> Deque<AlertsEffectGifImage> {
-        var images: Deque<AlertsEffectGifImage> = []
-        guard let data = try? Data(contentsOf: url), let animatedImage = SDAnimatedImage(data: data) else {
-            return images
-        }
-        var frames: [(image: EffectImageCiImage, duration: Double)] = []
-        for index in 0 ..< animatedImage.animatedImageFrameCount {
-            if let cgImage = animatedImage.animatedImageFrame(at: index)?.cgImage {
-                let image = CIImage(cgImage: cgImage).toEffectImage(isOpaque: false)
-                frames.append((image, animatedImage.animatedImageDuration(at: index)))
-            }
-        }
-        var timeOffset = 0.0
-        for _ in 0 ..< loopCount {
-            for frame in frames {
-                timeOffset += frame.duration
-                images.append(AlertsEffectGifImage(image: frame.image, timeOffset: timeOffset))
-            }
-        }
-        return images
-    }
-
     private func loadGifImages(image: CIImage, loopCount: Int) -> Deque<AlertsEffectGifImage> {
         var timeOffset = 0.0
         var images: Deque<AlertsEffectGifImage> = []
@@ -166,6 +144,28 @@ class AlertsEffectMedia: @unchecked Sendable {
         }
         return images
     }
+}
+
+func loadAlertsEffectGifImages(url: URL, loopCount: Int) -> Deque<AlertsEffectGifImage> {
+    var images: Deque<AlertsEffectGifImage> = []
+    guard let data = try? Data(contentsOf: url), let animatedImage = SDAnimatedImage(data: data) else {
+        return images
+    }
+    var frames: [(image: EffectImageCiImage, duration: Double)] = []
+    for index in 0 ..< animatedImage.animatedImageFrameCount {
+        if let cgImage = animatedImage.animatedImageFrame(at: index)?.cgImage {
+            let image = CIImage(cgImage: cgImage).toEffectImage(isOpaque: false)
+            frames.append((image, animatedImage.animatedImageDuration(at: index)))
+        }
+    }
+    var timeOffset = 0.0
+    for _ in 0 ..< loopCount {
+        for frame in frames {
+            timeOffset += frame.duration
+            images.append(AlertsEffectGifImage(image: frame.image, timeOffset: timeOffset))
+        }
+    }
+    return images
 }
 
 protocol AlertsEffectImages {

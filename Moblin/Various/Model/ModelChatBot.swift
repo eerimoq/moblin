@@ -679,16 +679,15 @@ extension Model {
         } else {
             switch reaction {
             case .glasses:
-                triggerGlasses()
+                reactionEffect.play(reaction: .glasses)
             case .sparkle:
-                triggerSparkle()
+                reactionEffect.play(reaction: .sparkle)
             case .pope:
-                popeHatEffect?.play(alert: .quickButton)
+                reactionEffect.play(reaction: .pope)
             case .pizzaChef:
-                chefHatEffect?.play(alert: .quickButton)
-                moustacheEffect?.play(alert: .quickButton)
+                reactionEffect.play(reaction: .pizzaChef)
             case .poop:
-                poopEffect?.play(alert: .quickButton)
+                reactionEffect.play(reaction: .poop)
             default:
                 break
             }
