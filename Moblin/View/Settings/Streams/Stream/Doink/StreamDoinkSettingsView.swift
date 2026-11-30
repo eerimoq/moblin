@@ -74,21 +74,21 @@ struct StreamDoinkSettingsView: View {
             if let credential = credential() {
                 DoinkEndStreamView(model: model, api: DoinkApi(accessTokenOrStreamKey: credential))
             }
-            Section {
-                if loggedIn {
-                    TextButtonView("Logout") {
-                        logout()
-                    }
-                } else {
-                    TextButtonView("Login") {
-                        model.doinkLogin(stream: stream, onComplete: onLoggedIn) {
-                            model.showDoinkAuth = true
+            if #available(iOS 17.4, *) {
+                Section {
+                    if loggedIn {
+                        TextButtonView("Logout") {
+                            logout()
+                        }
+                    } else {
+                        TextButtonView("Login") {
+                            model.doinkLogin(stream: stream, onComplete: onLoggedIn)
                         }
                     }
-                }
-            } footer: {
-                if !loggedIn {
-                    Text("Optional, but simplifies the setup.")
+                } footer: {
+                    if !loggedIn {
+                        Text("Optional, but simplifies the setup.")
+                    }
                 }
             }
             if credential() == nil {

@@ -1,113 +1,94 @@
 import AuthenticationServices
-import SwiftUI
-import WebKit
+import CryptoKit
 
 private let authorizeUrl = "https://doink.tv/oauth/authorize"
+private let tokenUrl = "https://doink.tv/oauth/token"
 private let doinkMoblinAppClientId = "moblin"
-private let browserRedirectHost = "localhost"
-private let browserRedirectUri = "https://\(browserRedirectHost)"
-private let sessionRedirectHost = "mys-lang.org"
-private let sessionRedirectPath = "/auth"
-private let sessionRedirectUri = "https://\(sessionRedirectHost)\(sessionRedirectPath)"
+private let redirectHost = "mys-lang.org"
+private let redirectPath = "/auth"
+private let redirectUri = "https://\(redirectHost)\(redirectPath)"
 private let doinkAuthServer = "doink.tv"
 
-private struct DoinkAuthView: UIViewRepresentable {
-    let doinkAuth: DoinkAuth
-
-    func makeUIView(context _: Context) -> WKWebView {
-        doinkAuth.getWebBrowser()
-    }
-
-    func updateUIView(_: WKWebView, context _: Context) {}
+private struct DoinkAuthToken: Decodable {
+    let access_token: String
 }
 
-struct DoinkLoginView: View {
-    let model: Model
-    @Binding var presenting: Bool
-
-    var body: some View {
-        ZStack {
-            ScrollView {
-                DoinkAuthView(doinkAuth: model.doinkAuth)
-                    .frame(height: 2500)
-            }
-            CloseButtonTopRightView {
-                presenting = false
-            }
-        }
-    }
+private func base64Url(data: Data) -> String {
+    data.base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "=", with: "")
 }
 
 @MainActor
 class DoinkAuth: NSObject {
-    private var webBrowser: WKWebView?
     private var session: ASWebAuthenticationSession?
     private var onAccessToken: ((String) -> Void)?
-    private var showWebBrowser: (() -> Void)?
 
-    func login(showWebBrowser: @escaping () -> Void) {
-        self.showWebBrowser = showWebBrowser
-        if !startSession() {
-            showWebBrowser()
-        }
-    }
-
-    private func startSession() -> Bool {
-        guard #available(iOS 17.4, *), let url = buildAuthUrl(redirectUri: sessionRedirectUri) else {
-            return false
-        }
-        let session = ASWebAuthenticationSession(
-            url: url,
-            callback: .https(host: sessionRedirectHost, path: sessionRedirectPath)
-        ) { @Sendable url, error in
-            DispatchQueue.main.async {
-                self.handleSessionCompleted(url: url, error: error)
-            }
-        }
-        session.presentationContextProvider = self
-        self.session = session
-        return session.start()
-    }
-
-    private func handleSessionCompleted(url: URL?, error: Error?) {
-        session = nil
-        if let error {
-            logger.info("doink: auth: Session failed with \(error)")
-            if !isCanceledByUser(error: error) {
-                showWebBrowser?()
-            }
-            return
-        }
-        guard let url, let accessToken = extractAccessToken(url: url) else {
-            return
-        }
-        onAccessToken?(accessToken)
-    }
-
-    func getWebBrowser() -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
-        webBrowser = WKWebView(frame: .zero, configuration: configuration)
-        webBrowser!.navigationDelegate = self
-        webBrowser!.load(URLRequest(url: buildAuthUrl(redirectUri: browserRedirectUri)!))
-        return webBrowser!
-    }
-
-    func setOnAccessToken(onAccessToken: @escaping ((String) -> Void)) {
+    @available(iOS 17.4, *)
+    func login(onAccessToken: @escaping (String) -> Void) {
         self.onAccessToken = onAccessToken
-    }
-
-    private func buildAuthUrl(redirectUri: String) -> URL? {
+        let state = randomHumanString()
+        let codeVerifier = base64Url(data: Data.random(length: 32))
         guard var urlComponents = URLComponents(string: authorizeUrl) else {
-            return nil
+            return
         }
         urlComponents.queryItems = [
             .init(name: "client_id", value: doinkMoblinAppClientId),
             .init(name: "redirect_uri", value: redirectUri),
-            .init(name: "response_type", value: "token"),
-            .init(name: "state", value: randomHumanString()),
+            .init(name: "response_type", value: "code"),
+            .init(
+                name: "code_challenge",
+                value: base64Url(data: Data(SHA256.hash(data: codeVerifier.utf8Data)))
+            ),
+            .init(name: "code_challenge_method", value: "S256"),
+            .init(name: "state", value: state),
         ]
-        return urlComponents.url
+        guard let url = urlComponents.url else {
+            return
+        }
+        let session = ASWebAuthenticationSession(
+            url: url,
+            callback: .https(host: redirectHost, path: redirectPath)
+        ) { @Sendable url, error in
+            DispatchQueue.main.async {
+                self.handleSessionCompleted(url: url, error: error, state: state, codeVerifier: codeVerifier)
+            }
+        }
+        session.presentationContextProvider = self
+        self.session = session
+        session.start()
+    }
+
+    private func handleSessionCompleted(url: URL?, error: Error?, state: String, codeVerifier: String) {
+        session = nil
+        guard let url,
+              let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              queryItems.first(where: { $0.name == "state" })?.value == state,
+              let code = queryItems.first(where: { $0.name == "code" })?.value
+        else {
+            logger.info("doink: auth: Session failed with \(String(describing: error))")
+            return
+        }
+        var body = URLComponents()
+        body.queryItems = [
+            .init(name: "grant_type", value: "authorization_code"),
+            .init(name: "client_id", value: doinkMoblinAppClientId),
+            .init(name: "redirect_uri", value: redirectUri),
+            .init(name: "code", value: code),
+            .init(name: "code_verifier", value: codeVerifier),
+        ]
+        var request = URLRequest(url: URL(string: tokenUrl)!)
+        request.httpMethod = "POST"
+        request.setContentType("application/x-www-form-urlencoded")
+        request.httpBody = body.percentEncodedQuery?.utf8Data
+        httpRequest(request: request) { data, _, _ in
+            guard let token = try? JSONDecoder().decode(DoinkAuthToken.self, from: data ?? Data()) else {
+                logger.info("doink: auth: Token request failed")
+                return
+            }
+            self.onAccessToken?(token.access_token)
+        }
     }
 }
 
@@ -115,36 +96,6 @@ extension DoinkAuth: ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for _: ASWebAuthenticationSession) -> ASPresentationAnchor {
         getWindow() ?? ASPresentationAnchor()
     }
-}
-
-extension DoinkAuth: WKNavigationDelegate {
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation _: WKNavigation!) {
-        guard let url = webView.url, url.host() == browserRedirectHost,
-              let accessToken = extractAccessToken(url: url)
-        else {
-            return
-        }
-        onAccessToken?(accessToken)
-    }
-}
-
-private func isCanceledByUser(error: Error) -> Bool {
-    let error = error as NSError
-    guard error.domain == ASWebAuthenticationSessionErrorDomain,
-          error.code == ASWebAuthenticationSessionError.canceledLogin.rawValue
-    else {
-        return false
-    }
-    return error.userInfo[NSLocalizedFailureReasonErrorKey] == nil
-}
-
-private func extractAccessToken(url: URL) -> String? {
-    guard let fragment = url.fragment(),
-          let urlComponents = URLComponents(string: "foo:///?\(fragment)")
-    else {
-        return nil
-    }
-    return urlComponents.queryItems?.first(where: { $0.name == "access_token" })?.value
 }
 
 func storeDoinkAccessTokenInKeychain(streamId: UUID, accessToken: String) {

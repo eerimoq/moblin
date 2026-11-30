@@ -727,9 +727,6 @@ struct MainView: View {
             .sheet(isPresented: $model.showTwitchAuth) {
                 TwitchLoginView(model: model, presenting: $model.showTwitchAuth)
             }
-            .sheet(isPresented: $model.showDoinkAuth) {
-                DoinkLoginView(model: model, presenting: $model.showDoinkAuth)
-            }
             .sheet(isPresented: $model.presentingModeration) {
                 QuickButtonChatModerationView(model: model, presentingModeration: $model.presentingModeration)
             }

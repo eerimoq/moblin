@@ -496,7 +496,6 @@ final class Model: NSObject, ObservableObject {
     @Published var portraitVideoOffsetFromTop = 0.0
     @Published var currentStreamId = UUID()
     @Published var showTwitchAuth = false
-    @Published var showDoinkAuth = false
     @Published var showModerationAuth = false
     @Published var presentingModeration = false
     @Published var presentingPredefinedMessages: Bool = false
@@ -707,7 +706,6 @@ final class Model: NSObject, ObservableObject {
     let twitchAuth = TwitchAuth()
     var twitchAuthOnComplete: ((_ accessToken: String) -> Void)?
     let doinkAuth = DoinkAuth()
-    var doinkAuthOnComplete: ((_ accessToken: String) -> Void)?
     var kickAuthOnComplete: ((_ accessToken: String) -> Void)?
     var twitchPlatformStatus: PlatformStatus = .unknown
     let twitchSearchCategoriesTimer = MainTimer()
@@ -1305,7 +1303,6 @@ final class Model: NSObject, ObservableObject {
         autoStartWorkoutDevices()
         autoStartBlackSharkCoolerDevices()
         twitchAuth.setOnAccessToken(onAccessToken: handleTwitchAccessToken)
-        doinkAuth.setOnAccessToken(onAccessToken: handleDoinkAccessToken)
         MoblinShortcuts.updateAppShortcutParameters()
         bonding.statisticsFormatter.setNetworkInterfaceNames(database.networkInterfaceNames)
         reloadTeslaVehicle()

@@ -31,21 +31,21 @@ struct StreamWizardDoinkSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                if stream.doinkAccessToken.isEmpty {
-                    TextButtonView("Login") {
-                        model.doinkLogin(stream: stream, onComplete: onLoginComplete) {
-                            createStreamWizard.showDoinkAuth = true
+            if #available(iOS 17.4, *) {
+                Section {
+                    if stream.doinkAccessToken.isEmpty {
+                        TextButtonView("Login") {
+                            model.doinkLogin(stream: stream, onComplete: onLoginComplete)
+                        }
+                    } else {
+                        TextButtonView("Logout") {
+                            model.doinkLogout(stream: stream)
+                            ingest = nil
                         }
                     }
-                } else {
-                    TextButtonView("Logout") {
-                        model.doinkLogout(stream: stream)
-                        ingest = nil
-                    }
+                } footer: {
+                    Text("Optional, but simplifies the setup.")
                 }
-            } footer: {
-                Text("Optional, but simplifies the setup.")
             }
             if stream.doinkAccessToken.isEmpty {
                 Section {
@@ -88,9 +88,6 @@ struct StreamWizardDoinkSettingsView: View {
                 }
                 .disabled(ingest == nil)
             }
-        }
-        .sheet(isPresented: $createStreamWizard.showDoinkAuth) {
-            DoinkLoginView(model: model, presenting: $createStreamWizard.showDoinkAuth)
         }
         .onAppear {
             if platform != nil {
