@@ -5,7 +5,6 @@ import SDWebImage
 enum AlertsEffectMediaItem {
     case bundledName(String)
     case customUrl(URL)
-    case image(CIImage)
 }
 
 struct AlertsEffectGifImage {
@@ -96,8 +95,6 @@ class AlertsEffectMedia: @unchecked Sendable {
                 }
             case let .customUrl(url):
                 images = loadAlertsEffectGifImages(url: url, loopCount: loopCount)
-            case let .image(image):
-                images = self.loadGifImages(image: image, loopCount: loopCount)
             }
             DispatchQueue.main.async {
                 self.gifImages = images
@@ -129,20 +126,7 @@ class AlertsEffectMedia: @unchecked Sendable {
             } else {
                 soundUrl = nil
             }
-        case .image:
-            break
         }
-    }
-
-    private func loadGifImages(image: CIImage, loopCount: Int) -> Deque<AlertsEffectGifImage> {
-        var timeOffset = 0.0
-        var images: Deque<AlertsEffectGifImage> = []
-        let effectImage = image.toEffectImage(isOpaque: false)
-        for _ in 0 ..< loopCount {
-            timeOffset += 1
-            images.append(AlertsEffectGifImage(image: effectImage, timeOffset: timeOffset))
-        }
-        return images
     }
 }
 

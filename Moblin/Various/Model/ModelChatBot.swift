@@ -658,8 +658,7 @@ extension Model {
 
     @MainActor
     private func handleChatBotMessageReaction(command: ChatBotCommand) {
-        guard #available(iOS 17, *),
-              let reaction = command.popFirstArgument(ChatBotReactionArgument.self),
+        guard let reaction = command.popFirstArgument(ChatBotReactionArgument.self),
               let reaction = SettingsReaction(value: reaction.rawValue)
         else {
             return

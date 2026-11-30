@@ -15,7 +15,6 @@ enum SettingsReaction: Codable, CaseIterable {
     case pizzaChef
     case poop
 
-    @available(iOS 17, *)
     init?(value: String?) {
         switch value {
         case "fireworks":

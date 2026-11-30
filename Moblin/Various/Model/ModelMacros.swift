@@ -477,9 +477,6 @@ extension Model {
     }
 
     private func executeReaction(action: SettingsMacrosAction) -> Bool {
-        guard #available(iOS 17, *) else {
-            return true
-        }
         triggerReaction(reaction: action.reaction)
         return true
     }
