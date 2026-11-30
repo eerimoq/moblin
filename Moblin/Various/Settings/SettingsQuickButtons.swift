@@ -56,8 +56,6 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
     case blurText = "Blur text"
     case privacy = "Privacy"
     case moblinInMouth = "Moblin in mouth"
-    case glasses = "Glasses"
-    case sparkle = "Sparkle"
     case beauty = "Beauty filter"
     case cameraMan = "Camera man"
     case videoPreview = "Video preview"
@@ -68,11 +66,14 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
     case photoShoot = "Photo shoot"
     case sceneEditor = "Scene editor"
     case soundBoard = "Sound board"
+    case reactions = "Reactions"
 
     init(from decoder: any Decoder) throws {
         var value = try decoder.singleValueContainer().decode(RawValue.self)
         if value == "Pause chat" {
             value = "Chat"
+        } else if value == "Glasses" {
+            value = "Reactions"
         }
         self = SettingsQuickButtonType(rawValue: value) ?? .unknown
     }
@@ -119,10 +120,6 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
             String(localized: "Blur background")
         case .blurText:
             String(localized: "Blur text")
-        case .glasses:
-            String(localized: "Glasses")
-        case .sparkle:
-            String(localized: "Sparkle")
         case .movie:
             String(localized: "Movie")
         case .fourThree:
@@ -211,6 +208,8 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
             String(localized: "Scene editor")
         case .soundBoard:
             String(localized: "Sound board")
+        case .reactions:
+            String(localized: "Reactions")
         }
     }
 

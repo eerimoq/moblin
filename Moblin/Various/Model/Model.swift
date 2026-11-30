@@ -44,6 +44,7 @@ enum ShowingPanel {
     case live
     case macros
     case soundBoard
+    case reactions
 
     func buttonsBackgroundColor() -> Color {
         if self == .chat {
@@ -962,6 +963,7 @@ final class Model: NSObject, ObservableObject {
             .live,
             .macros,
             .soundBoard,
+            .reactions,
         ].contains(type)
     }
 

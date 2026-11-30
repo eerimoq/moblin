@@ -65,6 +65,15 @@ enum SettingsReaction: Codable, CaseIterable {
         }
     }
 
+    func isApple() -> Bool {
+        switch self {
+        case .fireworks, .balloons, .hearts, .confetti, .lasers, .rain:
+            true
+        default:
+            false
+        }
+    }
+
     func toString() -> String {
         switch self {
         case .fireworks:

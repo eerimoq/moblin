@@ -2000,6 +2000,15 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOn: "chart.bar.xaxis",
                                  page: page)
     updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .reactions,
+                                 imageOn: "face.smiling",
+                                 imageOff: "face.smiling.inverse",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .pixellate,
+                                 imageOn: "squareshape.split.2x2",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .pinch,
                                  imageOn: "hand.pinch.fill",
                                  imageOff: "hand.pinch",
@@ -2024,16 +2033,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOff: "text.redaction",
                                  page: page)
     updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .glasses,
-                                 imageOn: "sunglasses",
-                                 imageOff: "sunglasses",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .sparkle,
-                                 imageOn: "eye",
-                                 imageOff: "eye",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .movie,
                                  imageOn: "film.fill",
                                  imageOff: "film",
@@ -2046,10 +2045,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .crt,
                                  imageOn: "tv",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .pixellate,
-                                 imageOn: "squareshape.split.2x2",
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .grayScale,
@@ -2072,10 +2067,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOff: "person.2",
                                  page: page)
     updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .moblinInMouth,
-                                 imageOn: "mouth",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .cameraMan,
                                  imageOn: "video.fill",
                                  imageOff: "video",
@@ -2083,6 +2074,10 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .beauty,
                                  imageOn: "wand.and.stars",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .moblinInMouth,
+                                 imageOn: "mouth",
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .luts,

@@ -87,9 +87,7 @@ extension Model {
             return false
         case .moblinInMouth:
             return false
-        case .glasses:
-            return false
-        case .sparkle:
+        case .reactions:
             return false
         case .beauty:
             return false

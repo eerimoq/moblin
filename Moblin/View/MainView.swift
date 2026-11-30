@@ -245,6 +245,11 @@ private struct MenuView: View {
                 QuickButtonSoundBoardView(model: model, gallery: model.database.alertsMediaGallery)
                     .navigationBarTitleDisplayMode(.inline)
             }
+        case .reactions:
+            NavigationStack {
+                QuickButtonReactionsView(model: model)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         case .none:
             EmptyView()
         }

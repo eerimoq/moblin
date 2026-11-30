@@ -672,9 +672,8 @@ extension Model {
         }
     }
 
-    @available(iOS 17, *)
     func triggerReaction(reaction: SettingsReaction) {
-        if let reaction = reaction.toSystem() {
+        if #available(iOS 17, *), let reaction = reaction.toSystem() {
             triggerAppleReaction(reaction: reaction)
         } else {
             switch reaction {
