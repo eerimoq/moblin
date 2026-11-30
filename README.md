@@ -488,6 +488,7 @@ Messages passed to `onmessage` are defined by `Message` in
 # Similar software
 
 - https://irlpro.app/
+- https://irl.lols.gg/
 - Twitch app.
 - https://softvelum.com/larix/ios/
 
