@@ -21,7 +21,6 @@ capabilities = ["same-page-concurrent-audio"]
 [general]
 tester-ip-address = "macpro.home"
 remote-control-port = 2345
-receiver-remote-control-port = 2346
 generic-stream-urls = [
     "srt://eu.srt.belabox.net:4000?streamid=275092837459082734590872345"
 ]

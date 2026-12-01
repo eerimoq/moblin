@@ -170,8 +170,6 @@ class Moblin:
         moving_picture: bool = False,
         dji_camera: bool = False,
         interactive: bool = False,
-        ip_address: str | None = None,
-        remote_control_port: int | None = None,
     ):
         self.config = config
         self.device_name = device_name
@@ -179,9 +177,7 @@ class Moblin:
         self.video_decode_errors = VideoDecodeErrors()
         self.buffered_video_buffers = BufferedBuffers("video")
         self.buffered_audio_buffers = BufferedBuffers("audio")
-        self._remote_control_port = (
-            remote_control_port if remote_control_port is not None else config.remote_control_port()
-        )
+        self._remote_control_port = config.remote_control_port()
         self._server = ManagedProcess(
             [
                 sys.executable,
@@ -198,7 +194,7 @@ class Moblin:
             ready=self._wait_until_streamer_is_connected,
         )
         self._events = AssistantEvents(self._remote_control_port, self._handle_log_entry)
-        self.ip_address = ip_address if ip_address is not None else config.moblin_ip_address(device_name)
+        self.ip_address = config.moblin_ip_address(device_name)
         self._tester_ip_address = config.tester_ip_address()
         self._interactive = interactive
         self._moving_picture = moving_picture
@@ -758,15 +754,6 @@ class Moblin:
         wait_until(check, "streamer to connect", ignore_errors=True)
         if log:
             LOGGER.info("Remote control streamer connected")
-
-
-def create_receiver(config: Config) -> Moblin:
-    return Moblin(
-        config,
-        "receiver",
-        ip_address=config.tester_ip_address(),
-        remote_control_port=config.receiver_remote_control_port(),
-    )
 
 
 @dataclass

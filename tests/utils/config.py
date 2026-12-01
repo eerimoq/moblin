@@ -25,7 +25,6 @@ TESTER_RTMP_PORT = 1935
 TESTER_RTSP_PORT = 8554
 TESTER_SRT_PORT = 8890
 TESTER_SRTLA_PORT = 5000
-TESTER_SRTLA_SRT_PORT = 4008
 SRT_CLIENT_1_RELAYED_SERVER_PORT = 4009
 SRT_CLIENT_STABILITY_RELAYED_SERVER_PORT = 4010
 TESTER_RIST_RELAYED_PORT = 6602
@@ -115,12 +114,6 @@ class Config:
 
     def tester_ip_address(self):
         return self.general()["tester-ip-address"]
-
-    def has_receiver(self) -> bool:
-        return "receiver-remote-control-port" in self.general()
-
-    def receiver_remote_control_port(self) -> int:
-        return self.general()["receiver-remote-control-port"]
 
     def capabilities(self, device_name: str):
         return self._device(device_name)["capabilities"]
