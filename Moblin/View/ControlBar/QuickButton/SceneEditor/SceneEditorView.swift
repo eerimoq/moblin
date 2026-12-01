@@ -16,6 +16,7 @@ private struct SceneEditorEdit {
     var guideY: Double?
     var edge: SceneEditorEdge = .left
     var uncroppedRect: CGRect = .zero
+    var startTranslation: CGSize?
 }
 
 private class SceneEditorSelection: ObservableObject {
@@ -133,6 +134,15 @@ private struct SceneEditorCanvasView: View {
         viewRect(CGRect(origin: point, size: .zero)).origin
     }
 
+    private func editDelta(_ edit: inout SceneEditorEdit, _ value: DragGesture.Value) -> CGSize {
+        if edit.startTranslation == nil, value.translation != .zero {
+            edit.startTranslation = value.translation
+        }
+        let start = edit.startTranslation ?? value.translation
+        return canvasDelta(CGSize(width: value.translation.width - start.width,
+                                  height: value.translation.height - start.height))
+    }
+
     private func canvasDelta(_ translation: CGSize) -> CGSize {
         CGSize(width: translation.width * scale * (mirror ? -1 : 1), height: translation.height * scale)
     }
@@ -210,9 +220,13 @@ private struct SceneEditorCanvasView: View {
         outline.sized ? [outline.rect.minY, outline.rect.midY, outline.rect.maxY] : [outline.rect.minY]
     }
 
+    private func isTap(_ value: DragGesture.Value) -> Bool {
+        hypot(value.translation.width, value.translation.height) < 2
+    }
+
     private func moveChanged(_ value: DragGesture.Value) {
         if edit == nil {
-            guard let outline = selectedOutline, outline.widget.hasPosition() else {
+            guard !isTap(value), let outline = selectedOutline, outline.widget.hasPosition() else {
                 return
             }
             startEdit(outline, .move, outline.alignment)
@@ -220,7 +234,7 @@ private struct SceneEditorCanvasView: View {
         guard var edit, edit.mode == .move else {
             return
         }
-        let delta = canvasDelta(value.translation)
+        let delta = editDelta(&edit, value)
         let rect = edit.outline.rect
         let position = CGPoint(x: rect.minX + delta.width, y: rect.minY + delta.height)
         let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
@@ -288,13 +302,14 @@ private struct SceneEditorCanvasView: View {
         if edit == nil {
             startEdit(outline, .resize, anchor)
         }
-        guard let edit else {
+        guard var edit else {
             return
         }
         let outline = edit.outline
         let fixed = sceneEditorFixedPoint(outline.rect, outline.alignment, edit.anchor)
         let start = sceneEditorHandlePoint(outline.rect, edit.anchor)
-        let delta = canvasDelta(value.translation)
+        let delta = editDelta(&edit, value)
+        self.edit = edit
         let current = CGPoint(x: start.x + delta.width, y: start.y + delta.height)
         let startDistance = distance(start, fixed)
         guard startDistance > 0 else {
@@ -333,7 +348,7 @@ private struct SceneEditorCanvasView: View {
         }
         let edge = edit.edge
         let rect = edit.outline.rect
-        let delta = canvasDelta(value.translation)
+        let delta = editDelta(&edit, value)
         let start = sceneEditorEdgePoint(rect, edge)
         let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
         let positions = sceneEditorCropEdgeRange(rect, edit.uncroppedRect, canvasSize, edge)
@@ -513,9 +528,18 @@ private struct SceneEditorCanvasView: View {
         ZStack {
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture(coordinateSpace: .local) { location in
-                    selectOutline(at: location)
-                }
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            moveChanged(value)
+                        }
+                        .onEnded { value in
+                            if edit == nil, isTap(value) {
+                                selectOutline(at: value.location)
+                            }
+                            edit = nil
+                        }
+                )
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
                 outlineView(outline)
             }
@@ -539,15 +563,6 @@ private struct SceneEditorCanvasView: View {
         }
         .frame(width: size.width, height: size.height)
         .clipped()
-        .gesture(
-            DragGesture(minimumDistance: 5)
-                .onChanged { value in
-                    moveChanged(value)
-                }
-                .onEnded { _ in
-                    edit = nil
-                }
-        )
     }
 }
 
