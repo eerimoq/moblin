@@ -268,7 +268,7 @@ struct EffectUtilsSuite {
         layout.size = 40
         var shape = WidgetShape(contentRegion: CGRect(x: 0, y: 0, width: 960, height: 540))
         shape.crop(SettingsWidgetLayoutCrop(x: 0.25, y: 0, width: 0.5, height: 1), false)
-        #expect(shape.placement(layout, streamSize).rect == CGRect(x: 0, y: 0, width: 384, height: 432))
+        #expect(shape.placement(layout, streamSize).rect == CGRect(x: 192, y: 216, width: 384, height: 432))
     }
 
     @Test
