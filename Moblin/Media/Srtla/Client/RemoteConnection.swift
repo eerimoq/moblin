@@ -30,7 +30,7 @@ protocol RemoteConnectionDelegate: AnyObject {
     func remoteConnectionOnReg2(groupId: Data)
     func remoteConnectionOnRegistered()
     func remoteConnectionPacketHandler(packet: Data)
-    func remoteConnectionOnSrtAck(sn: UInt32)
+    func remoteConnectionOnSrtAck(number: UInt32, sn: UInt32) -> Bool
     func remoteConnectionOnSrtNak(sn: UInt32)
     func remoteConnectionOnSrtlaAck(sn: UInt32)
     func remoteConnectionOnMoblinkReconnect(connection: RemoteConnection)
@@ -382,11 +382,13 @@ class RemoteConnection: @unchecked Sendable {
         keepAliveSendBaseTime.duration(to: .now).milliseconds
     }
 
-    private func handleSrtAck(packet: Data) {
+    private func handleSrtAck(packet: Data) -> Bool {
         guard packet.count >= 20 else {
-            return
+            return true
         }
-        delegate?.remoteConnectionOnSrtAck(sn: getSrtSequenceNumber(packet: packet[16 ..< 20]))
+        let number = packet.getUInt32Be(offset: 4)
+        let sn = packet.getUInt32Be(offset: 16)
+        return delegate?.remoteConnectionOnSrtAck(number: number, sn: sn) ?? true
     }
 
     private func handleSrtNak(packet: Data) {
@@ -480,17 +482,18 @@ class RemoteConnection: @unchecked Sendable {
         }
     }
 
-    private func handleSrtControlPacket(type: SrtPacketType, packet: Data) {
+    private func handleSrtControlPacket(type: SrtPacketType, packet: Data) -> Bool {
         guard packet.count >= 16 else {
-            return
+            return true
         }
         switch type {
         case .ack:
-            handleSrtAck(packet: packet)
+            return handleSrtAck(packet: packet)
         case .nak:
             handleSrtNak(packet: packet)
+            return true
         default:
-            break
+            return true
         }
     }
 
@@ -500,7 +503,9 @@ class RemoteConnection: @unchecked Sendable {
             handleSrtlaControlPacket(type: type, packet: packet)
         } else {
             if let type = SrtPacketType(rawValue: type) {
-                handleSrtControlPacket(type: type, packet: packet)
+                guard handleSrtControlPacket(type: type, packet: packet) else {
+                    return
+                }
             }
             delegate?.remoteConnectionPacketHandler(packet: packet)
         }

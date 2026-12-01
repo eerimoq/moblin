@@ -202,7 +202,8 @@ final class Media: NSObject, @unchecked Sendable {
         packetPadding: Bool,
         networkInterfaceNames: [SettingsNetworkInterfaceName],
         connectionPriorities: SettingsStreamSrtConnectionPriorities,
-        dnsLookupStrategy: SettingsDnsLookupStrategy
+        dnsLookupStrategy: SettingsDnsLookupStrategy,
+        srtlaImplementation: SettingsStreamSrtlaImplementation
     ) {
         srtUrl = url
         srtInitStream(
@@ -216,7 +217,8 @@ final class Media: NSObject, @unchecked Sendable {
             mpegtsPacketsPerPacket: mpegtsPacketsPerPacket,
             packetPadding: packetPadding,
             networkInterfaceNames: networkInterfaceNames,
-            connectionPriorities: connectionPriorities
+            connectionPriorities: connectionPriorities,
+            srtlaImplementation: srtlaImplementation
         )
         srtlaClient!.start(uri: url, timeout: reconnectTime + 1, dnsLookupStrategy: dnsLookupStrategy)
         srtTransportBitrate = Int64(targetBitrate)
@@ -233,7 +235,8 @@ final class Media: NSObject, @unchecked Sendable {
         mpegtsPacketsPerPacket: Int,
         packetPadding: Bool,
         networkInterfaceNames: [SettingsNetworkInterfaceName],
-        connectionPriorities: SettingsStreamSrtConnectionPriorities
+        connectionPriorities: SettingsStreamSrtConnectionPriorities,
+        srtlaImplementation: SettingsStreamSrtlaImplementation
     ) {
         srtConnected = false
         self.latency = latency
@@ -251,7 +254,8 @@ final class Media: NSObject, @unchecked Sendable {
             packetPadding: packetPadding,
             networkInterfaceNames: networkInterfaceNames,
             connectionPriorities: connectionPriorities,
-            srtImplementation: srtImplementation
+            srtImplementation: srtImplementation,
+            srtlaImplementation: srtlaImplementation
         )
         srtSetAdaptiveBitrateAlgorithm(
             targetBitrate: targetBitrate,

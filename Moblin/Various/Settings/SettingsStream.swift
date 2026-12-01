@@ -198,6 +198,20 @@ enum SettingsStreamSrtImplementation: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsStreamSrtlaImplementation: String, Codable, CaseIterable {
+    case classic = "Classic"
+    case experimental = "Experimental"
+
+    func toString() -> String {
+        switch self {
+        case .classic:
+            String(localized: "Classic")
+        case .experimental:
+            String(localized: "Experimental")
+        }
+    }
+}
+
 enum SettingsStreamAudioCodec: String, Codable, CaseIterable {
     case aac = "AAC"
     case opus = "OPUS"
@@ -518,6 +532,7 @@ class SettingsStreamSrt: Codable, ObservableObject {
     var connectionPriorities: SettingsStreamSrtConnectionPriorities = .init()
     @Published var dnsLookupStrategy: SettingsDnsLookupStrategy = .system
     @Published var implementation: SettingsStreamSrtImplementation = .moblin
+    @Published var srtlaImplementation: SettingsStreamSrtlaImplementation = .classic
     @Published var bigPackets: Bool = true
 
     init() {}
@@ -531,6 +546,7 @@ class SettingsStreamSrt: Codable, ObservableObject {
         case connectionPriorities
         case dnsLookupStrategy
         case implementation
+        case srtlaImplementation
         case bigPackets
     }
 
@@ -544,6 +560,7 @@ class SettingsStreamSrt: Codable, ObservableObject {
         try container.encode(.connectionPriorities, connectionPriorities)
         try container.encode(.dnsLookupStrategy, dnsLookupStrategy)
         try container.encode(.implementation, implementation)
+        try container.encode(.srtlaImplementation, srtlaImplementation)
         try container.encode(.bigPackets, bigPackets)
     }
 
@@ -559,6 +576,9 @@ class SettingsStreamSrt: Codable, ObservableObject {
                                                 .init())
         dnsLookupStrategy = container.decode(.dnsLookupStrategy, SettingsDnsLookupStrategy.self, .system)
         implementation = container.decode(.implementation, SettingsStreamSrtImplementation.self, .moblin)
+        srtlaImplementation = container.decode(.srtlaImplementation,
+                                               SettingsStreamSrtlaImplementation.self,
+                                               .classic)
         bigPackets = container.decode(.bigPackets, Bool.self, true)
     }
 
@@ -580,6 +600,7 @@ class SettingsStreamSrt: Codable, ObservableObject {
         new.connectionPriorities = connectionPriorities.clone()
         new.dnsLookupStrategy = dnsLookupStrategy
         new.implementation = implementation
+        new.srtlaImplementation = srtlaImplementation
         new.bigPackets = bigPackets
         return new
     }

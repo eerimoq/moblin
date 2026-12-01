@@ -140,6 +140,7 @@ private func isValidSrtUpdate(_ srt: SettingsStreamSrt, _ newSrt: SettingsStream
         && isValidChange(srt.bigPackets, newSrt.bigPackets, disabled: locks.live)
         && isValidChange(srt.dnsLookupStrategy, newSrt.dnsLookupStrategy, disabled: locks.live)
         && isValidChange(srt.implementation, newSrt.implementation, disabled: locks.live)
+        && isValidChange(srt.srtlaImplementation, newSrt.srtlaImplementation, disabled: locks.live)
         && isValidSrtAdaptiveBitrateUpdate(srt.adaptiveBitrate, newSrt.adaptiveBitrate)
         && isValidConnectionPrioritiesUpdate(srt.connectionPriorities, newSrt.connectionPriorities)
 }

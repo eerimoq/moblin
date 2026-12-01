@@ -243,7 +243,8 @@ extension Model {
             packetPadding: database.debug.packetPadding,
             networkInterfaceNames: database.networkInterfaceNames,
             connectionPriorities: srt.connectionPriorities,
-            dnsLookupStrategy: srt.dnsLookupStrategy
+            dnsLookupStrategy: srt.dnsLookupStrategy,
+            srtlaImplementation: srt.srtlaImplementation
         )
         updateAdaptiveBitrateSrt(srt: srt)
     }

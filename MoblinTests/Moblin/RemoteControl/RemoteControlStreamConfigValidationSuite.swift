@@ -126,6 +126,9 @@ struct RemoteControlStreamConfigValidationSuite {
         StreamCase("SRT big packets while live", "Main", live) { $0.srt.bigPackets = false },
         StreamCase("SRT DNS lookup strategy while live", "Main", live) { $0.srt.dnsLookupStrategy = .ipv4 },
         StreamCase("SRT implementation while live", "Main", live) { $0.srt.implementation = .official },
+        StreamCase("SRTLA implementation while live", "Main", live) {
+            $0.srt.srtlaImplementation = .experimental
+        },
         StreamCase("Fast IRL packets in flight") {
             $0.srt.adaptiveBitrate.fastIrlSettings.packetsInFlight = 100
         },

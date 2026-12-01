@@ -52,7 +52,9 @@ class SrtlaClient: NSObject, @unchecked Sendable {
     private var networkInterfaces: SrtlaNetworkInterfaces
     private var connectionPriorities: [SettingsStreamSrtConnectionPriority]
     private var latestFlushDataPacketsTime = ContinuousClock.now
+    private var srtAckDeduplicator = SrtAckDeduplicator()
     private let srtImplementation: SettingsStreamSrtImplementation
+    private let srtlaImplementation: SettingsStreamSrtlaImplementation
 
     init(
         delegate: any SrtlaDelegate,
@@ -61,7 +63,8 @@ class SrtlaClient: NSObject, @unchecked Sendable {
         packetPadding: Bool,
         networkInterfaceNames: [SettingsNetworkInterfaceName],
         connectionPriorities: SettingsStreamSrtConnectionPriorities,
-        srtImplementation: SettingsStreamSrtImplementation
+        srtImplementation: SettingsStreamSrtImplementation,
+        srtlaImplementation: SettingsStreamSrtlaImplementation
     ) {
         self.delegate = delegate
         self.passThrough = passThrough
@@ -70,6 +73,7 @@ class SrtlaClient: NSObject, @unchecked Sendable {
         networkInterfaces = .init()
         self.connectionPriorities = .init()
         self.srtImplementation = srtImplementation
+        self.srtlaImplementation = srtlaImplementation
         super.init()
         setNetworkInterfaceNames(networkInterfaceNames: networkInterfaceNames)
         updateConnectionPriorities(connectionPriorities: connectionPriorities)
@@ -114,6 +118,7 @@ class SrtlaClient: NSObject, @unchecked Sendable {
                 self.networkPathMonitor.start(queue: srtlaClientQueue)
             }
             self.totalByteCount = 0
+            self.srtAckDeduplicator = .init()
             self.host = host
             self.port = port
             logger.info("srtla: Using destination address \(host) and port \(port)")
@@ -478,10 +483,14 @@ extension SrtlaClient: RemoteConnectionDelegate {
         totalByteCount += Int64(packet.count)
     }
 
-    func remoteConnectionOnSrtAck(sn: UInt32) {
+    func remoteConnectionOnSrtAck(number: UInt32, sn: UInt32) -> Bool {
+        if srtlaImplementation == .experimental, srtAckDeduplicator.isDuplicate(number: number, sn: sn) {
+            return false
+        }
         for connection in remoteConnections {
             connection.handleSrtAckSn(sn: sn)
         }
+        return true
     }
 
     func remoteConnectionOnSrtNak(sn: UInt32) {
