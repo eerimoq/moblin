@@ -485,12 +485,6 @@ Topics to subscribe to are defined by `SubscribeTopic` in
 Messages passed to `onmessage` are defined by `Message` in
 [BrowserEffectServer.swift](https://github.com/eerimoq/moblin/blob/main/Moblin/VideoEffects/Browser/BrowserEffectServer.swift).
 
-# Similar software
-
-- https://irlpro.app/
-- Twitch app.
-- https://softvelum.com/larix/ios/
-
 # Development environment setup
 
 ## Build the project
