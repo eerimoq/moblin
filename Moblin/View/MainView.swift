@@ -518,6 +518,7 @@ struct MainView: View {
     @ObservedObject var toast: Toast
     @ObservedObject var orientation: Orientation
     @ObservedObject var quickButtons: SettingsQuickButtons
+    @State private var pinchStartAmount: CGFloat?
 
     init(webBrowserController: WebBrowserController,
          streamView: StreamView,
@@ -628,10 +629,14 @@ struct MainView: View {
         .gesture(
             MagnificationGesture()
                 .onChanged { amount in
-                    model.changeZoomX(amount: Float(amount))
+                    if pinchStartAmount == nil {
+                        pinchStartAmount = amount
+                    }
+                    model.changeZoomX(amount: Float(amount / (pinchStartAmount ?? amount)))
                 }
                 .onEnded { amount in
-                    model.commitZoomX(amount: Float(amount))
+                    model.commitZoomX(amount: Float(amount / (pinchStartAmount ?? amount)))
+                    pinchStartAmount = nil
                 }
         )
     }
