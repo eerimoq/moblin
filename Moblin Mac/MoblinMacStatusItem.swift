@@ -9,9 +9,11 @@ final class MoblinMacStatusItem: NSObject, MacStatusItem {
     private let statusMenuItem = NSMenuItem()
     private let streamMenuItem = NSMenuItem()
     private let recordingMenuItem = NSMenuItem()
+    private let quitMenuItem = NSMenuItem()
 
-    func start(iconData: Data, delegate: MacStatusItemDelegate) {
+    func start(iconData: Data, quitTitle: String, delegate: MacStatusItemDelegate) {
         self.delegate = delegate
+        quitMenuItem.title = quitTitle
         icon = NSImage(data: iconData)
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.menu = makeMenu()
@@ -50,6 +52,11 @@ final class MoblinMacStatusItem: NSObject, MacStatusItem {
         recordingMenuItem.target = self
         recordingMenuItem.action = #selector(toggleRecording)
         menu.addItem(recordingMenuItem)
+        menu.addItem(.separator())
+        quitMenuItem.target = self
+        quitMenuItem.action = #selector(quit)
+        quitMenuItem.keyEquivalent = "q"
+        menu.addItem(quitMenuItem)
         return menu
     }
 
@@ -77,6 +84,10 @@ final class MoblinMacStatusItem: NSObject, MacStatusItem {
 
     @objc private func toggleRecording() {
         delegate?.macStatusItemToggleRecording()
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
     }
 }
 

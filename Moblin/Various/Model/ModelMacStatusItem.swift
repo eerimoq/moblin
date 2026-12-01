@@ -16,7 +16,11 @@ extension Model: MacStatusItemDelegate {
             return
         }
         macStatusItem = statusItem
-        statusItem.start(iconData: iconData, delegate: self)
+        statusItem.start(
+            iconData: iconData,
+            quitTitle: String(localized: "Quit"),
+            delegate: self
+        )
         updateMacStatusItem()
     }
 
