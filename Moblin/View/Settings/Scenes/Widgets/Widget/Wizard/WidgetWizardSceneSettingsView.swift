@@ -2,10 +2,17 @@ import SwiftUI
 
 struct WidgetWizardSceneSettingsView: View {
     let model: Model
-    let database: Database
+    @ObservedObject var database: Database
     @ObservedObject var scene: SettingsWidgetScene
     let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool
+    @State private var presentingCreateSceneWizard = false
+
+    private func sceneCreated(newScene: SettingsScene) {
+        newScene.enabled = false
+        model.sceneEnabledChanged(scene: newScene)
+        scene.sceneId = newScene.id
+    }
 
     var body: some View {
         Form {
@@ -20,6 +27,19 @@ struct WidgetWizardSceneSettingsView: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
+                TextButtonView("Create scene") {
+                    model.createSceneWizard.reset()
+                    presentingCreateSceneWizard = true
+                }
+                .sheet(isPresented: $presentingCreateSceneWizard) {
+                    SceneWizardSheetView(model: model,
+                                         database: database,
+                                         presentingCreateWizard: $presentingCreateSceneWizard,
+                                         nameOnly: true)
+                    { newScene in
+                        sceneCreated(newScene: newScene)
+                    }
+                }
             } header: {
                 Text("Scene")
             }
