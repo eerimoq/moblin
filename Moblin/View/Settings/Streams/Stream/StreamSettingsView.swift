@@ -62,6 +62,12 @@ struct SoopLogoAndNameView: View {
     }
 }
 
+struct DoinkLogoAndNameView: View {
+    var body: some View {
+        PlatformLogoAndNameView(logo: "DoinkLogo", name: "doink.tv")
+    }
+}
+
 struct ObsLogoAndNameView: View {
     var body: some View {
         PlatformLogoAndNameView(logo: "ObsLogo", name: String(localized: "OBS"))
@@ -166,6 +172,17 @@ struct StreamPlatformsSettingsView: View {
             StreamOpenStreamingPlatformSettingsView(stream: stream)
         } label: {
             OpenStreamingPlatformLogoAndNameView()
+        }
+        NavigationLink {
+            StreamDoinkSettingsView(stream: stream)
+        } label: {
+            HStack {
+                DoinkLogoAndNameView()
+                Spacer()
+                if !stream.doinkAccessToken.isEmpty {
+                    GrayTextView(text: stream.doinkChannelName)
+                }
+            }
         }
     }
 }

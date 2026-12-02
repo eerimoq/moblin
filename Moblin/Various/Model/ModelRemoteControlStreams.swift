@@ -65,6 +65,7 @@ extension Model {
         removeTwitchAccessTokenInKeychain(streamId: newStream.id)
         removeKickAccessTokenInKeychain(streamId: newStream.id)
         removeYouTubeAuthStateInKeychain(streamId: newStream.id)
+        removeDoinkAccessTokenInKeychain(streamId: newStream.id)
         database.streams.append(newStream)
         return true
     }

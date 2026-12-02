@@ -706,6 +706,7 @@ final class Model: NSObject, ObservableObject {
     var speechToText: SpeechToText?
     let twitchAuth = TwitchAuth()
     var twitchAuthOnComplete: ((_ accessToken: String) -> Void)?
+    let doinkAuth = DoinkAuth()
     var kickAuthOnComplete: ((_ accessToken: String) -> Void)?
     var twitchPlatformStatus: PlatformStatus = .unknown
     let twitchSearchCategoriesTimer = MainTimer()
@@ -1151,6 +1152,7 @@ final class Model: NSObject, ObservableObject {
         let streamIds = database.streams.map(\.id)
         removeUnusedTwitchAccessTokensInKeychain(usedStreamIds: streamIds)
         removeUnusedKickAccessTokensInKeychain(usedStreamIds: streamIds)
+        removeUnusedDoinkAccessTokensInKeychain(usedStreamIds: streamIds)
         removeUnusedYouTubeAuthStatesInKeychain(usedStreamIds: streamIds)
     }
 

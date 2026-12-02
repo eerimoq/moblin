@@ -69,6 +69,13 @@ struct StreamWizardSettingsView: View {
                 } label: {
                     ObsLogoAndNameView()
                 }
+                NavigationLink {
+                    StreamWizardDoinkSettingsView(model: model,
+                                                  createStreamWizard: createStreamWizard,
+                                                  stream: createStreamWizard.doinkStream)
+                } label: {
+                    DoinkLogoAndNameView()
+                }
             } header: {
                 Text("Platform to stream to")
             }

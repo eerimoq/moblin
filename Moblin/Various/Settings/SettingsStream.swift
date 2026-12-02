@@ -1289,6 +1289,8 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var youTubeScheduleStreamAutoStop: Bool = true
     @Published var soopChannelName: String = ""
     var soopStreamId: String = ""
+    @Published var doinkAccessToken: String = ""
+    @Published var doinkChannelName: String = ""
     var openStreamingPlatformUrl: String = ""
     var openStreamingPlatformChannelId: String = ""
     @Published var obsWebSocketEnabled: Bool = false
@@ -1388,6 +1390,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case youTubeScheduleStreamAutoStop
         case afreecaTvChannelName
         case afreecaTvStreamId
+        case doinkChannelName
         case openStreamingPlatformUrl
         case openStreamingPlatformChannelId
         case obsWebSocketEnabled
@@ -1483,6 +1486,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.youTubeScheduleStreamAutoStop, youTubeScheduleStreamAutoStop)
         try container.encode(.afreecaTvChannelName, soopChannelName)
         try container.encode(.afreecaTvStreamId, soopStreamId)
+        try container.encode(.doinkChannelName, doinkChannelName)
         try container.encode(.openStreamingPlatformUrl, openStreamingPlatformUrl)
         try container.encode(.openStreamingPlatformChannelId, openStreamingPlatformChannelId)
         try container.encode(.obsWebSocketEnabled, obsWebSocketEnabled)
@@ -1585,6 +1589,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         youTubeScheduleStreamAutoStop = container.decode(.youTubeScheduleStreamAutoStop, Bool.self, true)
         soopChannelName = container.decode(.afreecaTvChannelName, String.self, "")
         soopStreamId = container.decode(.afreecaTvStreamId, String.self, "")
+        doinkChannelName = container.decode(.doinkChannelName, String.self, "")
         openStreamingPlatformUrl = container.decode(.openStreamingPlatformUrl, String.self, "")
         openStreamingPlatformChannelId = container.decode(.openStreamingPlatformChannelId, String.self, "")
         obsWebSocketEnabled = container.decode(.obsWebSocketEnabled, Bool.self, false)
@@ -1706,6 +1711,11 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         new.youTubeScheduleStreamAutoStop = youTubeScheduleStreamAutoStop
         new.soopChannelName = soopChannelName
         new.soopStreamId = soopStreamId
+        new.doinkAccessToken = doinkAccessToken
+        new.doinkChannelName = doinkChannelName
+        if !doinkAccessToken.isEmpty {
+            storeDoinkAccessTokenInKeychain(streamId: new.id, accessToken: doinkAccessToken)
+        }
         new.openStreamingPlatformUrl = openStreamingPlatformUrl
         new.openStreamingPlatformChannelId = openStreamingPlatformChannelId
         new.obsWebSocketEnabled = obsWebSocketEnabled
@@ -1893,6 +1903,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     func removeAccessTokens() {
         twitchAccessToken = ""
         kickAccessToken = ""
+        doinkAccessToken = ""
     }
 
     func removeSecrets() {
@@ -1933,6 +1944,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
         twitchAccessToken = old.twitchAccessToken
         kickAccessToken = old.kickAccessToken
+        doinkAccessToken = old.doinkAccessToken
     }
 
     private func secretsRemoved(url: String) -> String {
@@ -1949,6 +1961,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     func loadFromKeychain() {
         twitchAccessToken = loadTwitchAccessTokenFromKeychain(streamId: id) ?? ""
         kickAccessToken = loadKickAccessTokenFromKeychain(streamId: id) ?? ""
+        doinkAccessToken = loadDoinkAccessTokenFromKeychain(streamId: id) ?? ""
         if let encoded = loadYouTubeAuthStateFromKeychain(streamId: id) {
             youTubeAuthState = decodeYouTubeAuthState(encoded: Data(base64Encoded: encoded))
         }
