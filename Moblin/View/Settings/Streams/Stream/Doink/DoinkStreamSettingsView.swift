@@ -21,14 +21,15 @@ struct DoinkEndStreamView: View {
                         case .authError:
                             break
                         case let .error(message):
-                            model
-                                .makeErrorToast(title: message ?? String(localized: "Failed to update doink"))
+                            model.makeErrorToast(
+                                title: message ?? String(localized: "Failed to update doink.tv")
+                            )
                         }
                     }
                 }
             }
         } footer: {
-            Text("Ends doink fallback.")
+            Text("Ends the doink.tv fallback.")
         }
     }
 }
@@ -38,6 +39,7 @@ struct DoinkStreamSettingsView: View {
     @ObservedObject var stream: SettingsStream
     let api: DoinkApi
     @Binding var info: DoinkApiStream?
+    let loadError: String?
     let reload: () -> Void
     let logout: () -> Void
     @State private var presentingRotateStreamKey = false
@@ -49,7 +51,7 @@ struct DoinkStreamSettingsView: View {
         case .authError:
             logout()
         case let .error(message):
-            model.makeErrorToast(title: message ?? String(localized: "Failed to update doink"))
+            model.makeErrorToast(title: message ?? String(localized: "Failed to update doink.tv"))
             reload()
         }
     }
@@ -61,7 +63,9 @@ struct DoinkStreamSettingsView: View {
         change(&info)
         self.info = info
         api.updateStream(stream: info) {
-            handle(result: $0)
+            handle(result: $0) { _ in
+                reload()
+            }
         }
     }
 
@@ -91,7 +95,11 @@ struct DoinkStreamSettingsView: View {
                 HStack {
                     Text("Title")
                     Spacer()
-                    ProgressView()
+                    if let loadError {
+                        Text(loadError)
+                    } else {
+                        ProgressView()
+                    }
                 }
             }
         }
@@ -106,7 +114,10 @@ struct DoinkStreamSettingsView: View {
             }, set: { minutes in
                 update { $0.fallbackMinutes = minutes }
             })) {
-                ForEach(fallbackMinutes, id: \.self) {
+                ForEach(
+                    Set(fallbackMinutes + [info?.fallbackMinutes ?? fallbackMinutes[0]]).sorted(),
+                    id: \.self
+                ) {
                     Text("\($0) min")
                 }
             }
@@ -114,7 +125,10 @@ struct DoinkStreamSettingsView: View {
             Text("Keeps your stream online for this long when you disconnect.")
         }
         .disabled(info == nil)
-        DoinkTargetsView(api: api, targets: info?.targets ?? [], targetLimit: info?.targetLimit ?? 0) {
+        if info?.fallbackEnabled == true {
+            DoinkEndStreamView(model: model, api: api)
+        }
+        DoinkTargetsView(api: api, info: $info) {
             handle(result: $0) { _ in
                 reload()
             }

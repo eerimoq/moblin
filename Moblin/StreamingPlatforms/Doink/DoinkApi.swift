@@ -40,6 +40,8 @@ enum DoinkApiResult<T> {
     case error(String?)
 }
 
+let doinkStreamKeyMinimumLength = 35
+
 func doinkStreamKey(url: String) -> String? {
     guard let components = URLComponents(string: url),
           components.host?.hasSuffix("ingest.doink.tv") == true,

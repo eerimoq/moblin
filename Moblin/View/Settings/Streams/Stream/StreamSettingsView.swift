@@ -142,15 +142,6 @@ struct StreamPlatformsSettingsView: View {
             }
         }
         NavigationLink {
-            StreamDoinkSettingsView(stream: stream)
-        } label: {
-            HStack {
-                DoinkLogoAndNameView()
-                Spacer()
-                GrayTextView(text: stream.doinkChannelName.isEmpty ? "" : "/\(stream.doinkChannelName)")
-            }
-        }
-        NavigationLink {
             StreamKickSettingsView(model: model, stream: stream)
         } label: {
             HStack {
@@ -181,6 +172,15 @@ struct StreamPlatformsSettingsView: View {
             StreamOpenStreamingPlatformSettingsView(stream: stream)
         } label: {
             OpenStreamingPlatformLogoAndNameView()
+        }
+        NavigationLink {
+            StreamDoinkSettingsView(stream: stream)
+        } label: {
+            HStack {
+                DoinkLogoAndNameView()
+                Spacer()
+                GrayTextView(text: stream.doinkChannelName)
+            }
         }
     }
 }

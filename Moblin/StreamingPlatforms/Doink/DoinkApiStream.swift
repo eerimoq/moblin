@@ -5,15 +5,16 @@ struct DoinkApiTarget: Decodable {
     let name: String?
     let platform: String
     let rtmp_url: String
-    let enabled: Int
+    var enabled: Int
 }
 
 struct DoinkApiStream: Decodable {
     var title: String
     var fallbackEnabled: Bool
     var fallbackMinutes: Int
-    let targets: [DoinkApiTarget]
+    var targets: [DoinkApiTarget]
     let targetLimit: Int
+    let enabledTargetLimit: Int
 }
 
 struct DoinkApiOk: Decodable {}

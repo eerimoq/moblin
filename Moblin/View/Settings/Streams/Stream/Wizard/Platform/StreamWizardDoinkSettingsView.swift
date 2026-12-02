@@ -6,6 +6,7 @@ struct StreamWizardDoinkSettingsView: View {
     @ObservedObject var stream: SettingsStream
     var platform: String?
     @State private var streamKey = ""
+    @State private var loggedIn = false
     @State private var ingest: DoinkApiIngest?
 
     private func loadIngest(credential: String) {
@@ -26,6 +27,7 @@ struct StreamWizardDoinkSettingsView: View {
     }
 
     private func onLoginComplete() {
+        loggedIn = true
         loadIngest(credential: stream.doinkAccessToken)
     }
 
@@ -33,13 +35,15 @@ struct StreamWizardDoinkSettingsView: View {
         Form {
             if #available(iOS 17.4, *) {
                 Section {
-                    if stream.doinkAccessToken.isEmpty {
+                    if !loggedIn {
                         TextButtonView("Login") {
                             model.doinkLogin(stream: stream, onComplete: onLoginComplete)
                         }
                     } else {
                         TextButtonView("Logout") {
                             model.doinkLogout(stream: stream)
+                            loggedIn = false
+                            streamKey = ""
                             ingest = nil
                         }
                     }
@@ -47,13 +51,15 @@ struct StreamWizardDoinkSettingsView: View {
                     Text("Optional, but simplifies the setup.")
                 }
             }
-            if stream.doinkAccessToken.isEmpty {
+            if !loggedIn {
                 Section {
                     TextField(String("dk_okF4f455GRWEF443fFr23GRbt5rEvokF4f455GRWEF443"), text: $streamKey)
                         .textInputAutocapitalization(.never)
                         .disableAutocorrection(true)
                         .onChange(of: streamKey) { _ in
-                            loadIngest(credential: streamKey.trim().count >= 35 ? streamKey.trim() : "")
+                            let streamKey = streamKey.trim()
+                            loadIngest(credential: streamKey
+                                .count >= doinkStreamKeyMinimumLength ? streamKey : "")
                         }
                 } header: {
                     Text("Stream key")
@@ -71,7 +77,6 @@ struct StreamWizardDoinkSettingsView: View {
                 }
                 Section {
                     DoinkIngestView(ingest: ingest, url: $stream.url)
-                    TextItemLocalizedView(name: "URL", value: stream.url, sensitive: true)
                 }
             }
             Section {
@@ -98,6 +103,7 @@ struct StreamWizardDoinkSettingsView: View {
                 createStreamWizard.name = makeUniqueName(name: String("doink.tv"),
                                                          existingNames: model.database.streams)
             }
+            loggedIn = !stream.doinkAccessToken.isEmpty
             if ingest == nil {
                 loadIngest(credential: stream.doinkAccessToken)
             }

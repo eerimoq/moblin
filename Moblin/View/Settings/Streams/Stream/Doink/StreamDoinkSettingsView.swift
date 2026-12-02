@@ -7,6 +7,7 @@ struct StreamDoinkSettingsView: View {
     @State private var streamKey = ""
     @State private var ingest: DoinkApiIngest?
     @State private var info: DoinkApiStream?
+    @State private var loadError: String?
     @State private var urlToConfirm: String?
     @State private var presentingOverwriteConfirm = false
 
@@ -16,7 +17,7 @@ struct StreamDoinkSettingsView: View {
 
     private func onLoggedIn() {
         loggedIn = true
-        loadIngest()
+        loadIngest(overwriteUrl: true)
     }
 
     private func logout() {
@@ -25,7 +26,8 @@ struct StreamDoinkSettingsView: View {
         loadIngest()
     }
 
-    private func loadIngest() {
+    private func loadIngest(overwriteUrl: Bool = false) {
+        loadError = nil
         guard let credential = credential() else {
             ingest = nil
             info = nil
@@ -34,8 +36,13 @@ struct StreamDoinkSettingsView: View {
         }
         if loggedIn {
             DoinkApi(accessTokenOrStreamKey: credential).getStream {
-                if case let .success(info) = $0 {
+                switch $0 {
+                case let .success(info):
                     self.info = info
+                case .authError:
+                    break
+                case .error:
+                    loadError = String(localized: "Failed to load")
                 }
             }
         } else {
@@ -46,26 +53,44 @@ struct StreamDoinkSettingsView: View {
             case let .success(ingest):
                 self.ingest = ingest
                 stream.doinkChannelName = ingest.handle
+                if overwriteUrl, !ingest.regions.contains(where: { $0.srtlaUrl == stream.url }) {
+                    setUrl(url: ingest.srtlaUrl)
+                }
             case .authError:
                 if loggedIn {
                     logout()
+                } else {
+                    loadError = String(localized: "Invalid stream key")
                 }
             case .error:
-                break
+                loadError = String(localized: "Failed to load")
             }
         }
     }
 
+    private func streamKeyFailed(message: String) {
+        streamKey = ""
+        model.makeErrorToast(title: message)
+    }
+
     private func loadStreamKey(streamKey: String) {
-        guard streamKey.count >= 35 else {
+        guard streamKey.count >= doinkStreamKeyMinimumLength else {
+            streamKeyFailed(message: String(localized: "Invalid stream key"))
             return
         }
         DoinkApi(accessTokenOrStreamKey: streamKey).getIngest {
-            guard case let .success(ingest) = $0, streamKey == self.streamKey.trim() else {
+            guard streamKey == self.streamKey else {
                 return
             }
-            self.ingest = ingest
-            setUrl(url: ingest.srtlaUrl)
+            switch $0 {
+            case let .success(ingest):
+                self.ingest = ingest
+                setUrl(url: ingest.srtlaUrl)
+            case .authError:
+                streamKeyFailed(message: String(localized: "Invalid stream key"))
+            case .error:
+                streamKeyFailed(message: String(localized: "Failed to load"))
+            }
         }
     }
 
@@ -84,9 +109,6 @@ struct StreamDoinkSettingsView: View {
 
     var body: some View {
         Form {
-            if let credential = credential() {
-                DoinkEndStreamView(model: model, api: DoinkApi(accessTokenOrStreamKey: credential))
-            }
             if #available(iOS 17.4, *) {
                 Section {
                     if loggedIn {
@@ -106,15 +128,14 @@ struct StreamDoinkSettingsView: View {
             }
             if credential() == nil {
                 Section {
-                    TextField(String("dk_okF4f455GRWEF443fFr23GRbt5rEvokF4f455GRWEF443"), text: $streamKey)
-                        .textInputAutocapitalization(.never)
-                        .disableAutocorrection(true)
-                        .onChange(of: streamKey) { _ in
-                            loadStreamKey(streamKey: streamKey.trim())
-                        }
+                    TextEditNavigationView(title: String(localized: "Stream key"),
+                                           value: streamKey,
+                                           onSubmit: {
+                                               streamKey = $0
+                                               loadStreamKey(streamKey: $0)
+                                           },
+                                           sensitive: true)
                         .disabled(model.isLive)
-                } header: {
-                    Text("Stream key")
                 }
             }
             if credential() != nil {
@@ -130,24 +151,27 @@ struct StreamDoinkSettingsView: View {
                         HStack {
                             Text("Region")
                             Spacer()
-                            ProgressView()
+                            if let loadError {
+                                Text(loadError)
+                            } else {
+                                ProgressView()
+                            }
                         }
-                    }
-                    NavigationLink {
-                        StreamUrlSettingsView(stream: stream)
-                    } label: {
-                        TextItemLocalizedView(name: "URL", value: stream.url, sensitive: true)
                     }
                 } header: {
                     Text("Ingest")
                 }
+            }
+            if !loggedIn, let credential = credential() {
+                DoinkEndStreamView(model: model, api: DoinkApi(accessTokenOrStreamKey: credential))
             }
             if loggedIn {
                 DoinkStreamSettingsView(model: model,
                                         stream: stream,
                                         api: DoinkApi(accessTokenOrStreamKey: stream.doinkAccessToken),
                                         info: $info,
-                                        reload: loadIngest,
+                                        loadError: loadError,
+                                        reload: { loadIngest() },
                                         logout: logout)
             }
         }

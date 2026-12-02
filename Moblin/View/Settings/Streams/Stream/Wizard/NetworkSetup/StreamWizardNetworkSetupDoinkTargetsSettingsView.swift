@@ -49,13 +49,12 @@ struct StreamWizardNetworkSetupDoinkTargetsSettingsView: View {
                     Text("doink.tv sends your stream to these destinations. Add \(platform) to stream there.")
                 }
                 DoinkTargetsView(api: DoinkApi(accessTokenOrStreamKey: accessToken()),
-                                 targets: info?.targets ?? [],
-                                 targetLimit: info?.targetLimit ?? 0,
+                                 info: $info,
                                  platform: targetPlatform(),
                                  key: targetKey())
                 { result in
                     if case let .error(message) = result {
-                        model.makeErrorToast(title: message ?? String(localized: "Failed to update doink"))
+                        model.makeErrorToast(title: message ?? String(localized: "Failed to update doink.tv"))
                     }
                     load()
                 }

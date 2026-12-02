@@ -28,33 +28,25 @@ private struct DoinkAddTargetView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Optional", text: $name)
-                    .disableAutocorrection(true)
-            } header: {
-                Text("Name")
-            }
-            Section {
+                TextEditNavigationView(title: String(localized: "Name"),
+                                       value: name,
+                                       onSubmit: { name = $0 },
+                                       placeholder: String(localized: "Optional"))
                 Picker("Platform", selection: $platform) {
                     ForEach(platforms, id: \.self) {
                         Text(platformName(platform: $0))
                     }
                 }
-            }
-            if platform == "custom" {
-                Section {
-                    TextField(String("rtmp://foobar.org:3321/app"), text: $url)
-                        .textInputAutocapitalization(.never)
-                        .disableAutocorrection(true)
-                } header: {
-                    Text("URL")
+                if platform == "custom" {
+                    TextEditNavigationView(title: String(localized: "URL"),
+                                           value: url,
+                                           onSubmit: { url = $0 },
+                                           placeholder: "rtmp://foobar.org:3321/app")
                 }
-            }
-            Section {
-                TextField("", text: $key)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-            } header: {
-                Text("Stream key")
+                TextEditNavigationView(title: String(localized: "Stream key"),
+                                       value: key,
+                                       onSubmit: { key = $0 },
+                                       sensitive: true)
             }
             Section {
                 TextButtonView("Add") {
@@ -70,20 +62,29 @@ private struct DoinkAddTargetView: View {
 
 struct DoinkTargetsView: View {
     let api: DoinkApi
-    let targets: [DoinkApiTarget]
-    let targetLimit: Int
+    @Binding var info: DoinkApiStream?
     var platform = "twitch"
     var key = ""
     let onComplete: (DoinkApiResult<DoinkApiOk>) -> Void
 
     var body: some View {
+        let targets = info?.targets ?? []
+        let enabledLimit = info?.enabledTargetLimit ?? 0
+        let enabledLimitReached = targets.filter { $0.enabled != 0 }.count >= enabledLimit
         Section {
             List {
                 ForEach(targets, id: \.target_id) { target in
                     Toggle(isOn: Binding(get: {
                         target.enabled != 0
-                    }, set: {
-                        api.setTargetEnabled(targetId: target.target_id, enabled: $0, onComplete: onComplete)
+                    }, set: { enabled in
+                        if let index = targets.firstIndex(where: { $0.target_id == target.target_id }) {
+                            info?.targets[index].enabled = enabled ? 1 : 0
+                        }
+                        api.setTargetEnabled(
+                            targetId: target.target_id,
+                            enabled: enabled,
+                            onComplete: onComplete
+                        )
                     })) {
                         VStack(alignment: .leading) {
                             Text(target.name ?? platformName(platform: target.platform))
@@ -92,14 +93,16 @@ struct DoinkTargetsView: View {
                                 .foregroundStyle(.gray)
                         }
                     }
+                    .disabled(target.enabled == 0 && enabledLimitReached)
                 }
                 .onDelete { offsets in
+                    info?.targets.remove(atOffsets: offsets)
                     for offset in offsets {
                         api.deleteTarget(targetId: targets[offset].target_id, onComplete: onComplete)
                     }
                 }
             }
-            if targets.count < targetLimit {
+            if targets.count < info?.targetLimit ?? 0 {
                 NavigationLink {
                     DoinkAddTargetView(platform: platform, key: key) { name, platform, url, key in
                         api.addTarget(
@@ -117,7 +120,12 @@ struct DoinkTargetsView: View {
         } header: {
             Text("Multi streaming")
         } footer: {
-            SwipeLeftToDeleteHelpView(kind: String(localized: "a destination"))
+            VStack(alignment: .leading) {
+                if info != nil {
+                    Text("Up to \(enabledLimit) destinations can be enabled at the same time.")
+                }
+                SwipeLeftToDeleteHelpView(kind: String(localized: "a destination"))
+            }
         }
     }
 }

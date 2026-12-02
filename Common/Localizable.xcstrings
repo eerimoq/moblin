@@ -99707,7 +99707,7 @@
         }
       }
     },
-    "Ends doink fallback." : {
+    "Ends the doink.tv fallback." : {
 
     },
     "Enter assistant's address and port. For example ws://132.23.43.43:2345." : {
@@ -107062,6 +107062,9 @@
         }
       }
     },
+    "Failed to load" : {
+
+    },
     "Failed to load .cube file" : {
       "localizations" : {
         "de" : {
@@ -109260,7 +109263,7 @@
         }
       }
     },
-    "Failed to update doink" : {
+    "Failed to update doink.tv" : {
 
     },
     "Failed to upload snapshot to Discord" : {
@@ -137252,6 +137255,9 @@
           }
         }
       }
+    },
+    "Invalid stream key" : {
+
     },
     "Inverted" : {
       "comment" : "A toggle that inverts the mask.",
@@ -304558,6 +304564,9 @@
           }
         }
       }
+    },
+    "Up to %lld destinations can be enabled at the same time." : {
+
     },
     "Up to 50 Mbps. Set to 0 for automatic." : {
       "localizations" : {

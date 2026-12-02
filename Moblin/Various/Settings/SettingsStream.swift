@@ -1251,8 +1251,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var kickChatroomChannelId: String?
     @Published var kickSlug: String?
     var kickAccessToken: String = ""
-    var doinkAccessToken: String = ""
-    @Published var doinkChannelName: String = ""
     @Published var kickLoggedIn: Bool = false
     var kickWantsToBeLoggedIn: Bool = false
     var kickNotLoggedInCount: Int = 0
@@ -1268,6 +1266,8 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var youTubeScheduleStreamAutoStop: Bool = true
     @Published var soopChannelName: String = ""
     var soopStreamId: String = ""
+    var doinkAccessToken: String = ""
+    @Published var doinkChannelName: String = ""
     var openStreamingPlatformUrl: String = ""
     var openStreamingPlatformChannelId: String = ""
     @Published var obsWebSocketEnabled: Bool = false
@@ -1352,7 +1352,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case kickChannelId
         case kickChatroomChannelId
         case kickSlug
-        case doinkChannelName
         case kickAccessToken
         case kickLoggedIn
         case kickWantsToBeLoggedIn
@@ -1368,6 +1367,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case youTubeScheduleStreamAutoStop
         case afreecaTvChannelName
         case afreecaTvStreamId
+        case doinkChannelName
         case openStreamingPlatformUrl
         case openStreamingPlatformChannelId
         case obsWebSocketEnabled
@@ -1448,7 +1448,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.kickChannelId, kickChannelId)
         try container.encode(.kickChatroomChannelId, kickChatroomChannelId)
         try container.encode(.kickSlug, kickSlug)
-        try container.encode(.doinkChannelName, doinkChannelName)
         try container.encode(.kickAccessToken, kickAccessToken)
         try container.encode(.kickLoggedIn, kickLoggedIn)
         try container.encode(.kickWantsToBeLoggedIn, kickWantsToBeLoggedIn)
@@ -1464,6 +1463,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.youTubeScheduleStreamAutoStop, youTubeScheduleStreamAutoStop)
         try container.encode(.afreecaTvChannelName, soopChannelName)
         try container.encode(.afreecaTvStreamId, soopStreamId)
+        try container.encode(.doinkChannelName, doinkChannelName)
         try container.encode(.openStreamingPlatformUrl, openStreamingPlatformUrl)
         try container.encode(.openStreamingPlatformChannelId, openStreamingPlatformChannelId)
         try container.encode(.obsWebSocketEnabled, obsWebSocketEnabled)
@@ -1549,7 +1549,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         kickChannelId = container.decode(.kickChannelId, String?.self, nil)
         kickChatroomChannelId = container.decode(.kickChatroomChannelId, String?.self, nil)
         kickSlug = container.decode(.kickSlug, String?.self, nil)
-        doinkChannelName = container.decode(.doinkChannelName, String.self, "")
         kickAccessToken = container.decode(.kickAccessToken, String.self, "")
         kickLoggedIn = container.decode(.kickLoggedIn, Bool.self, false)
         kickWantsToBeLoggedIn = container.decode(.kickWantsToBeLoggedIn, Bool.self, kickLoggedIn)
@@ -1567,6 +1566,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         youTubeScheduleStreamAutoStop = container.decode(.youTubeScheduleStreamAutoStop, Bool.self, true)
         soopChannelName = container.decode(.afreecaTvChannelName, String.self, "")
         soopStreamId = container.decode(.afreecaTvStreamId, String.self, "")
+        doinkChannelName = container.decode(.doinkChannelName, String.self, "")
         openStreamingPlatformUrl = container.decode(.openStreamingPlatformUrl, String.self, "")
         openStreamingPlatformChannelId = container.decode(.openStreamingPlatformChannelId, String.self, "")
         obsWebSocketEnabled = container.decode(.obsWebSocketEnabled, Bool.self, false)
@@ -1676,11 +1676,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         if kickLoggedIn {
             storeKickAccessTokenInKeychain(streamId: new.id, accessToken: kickAccessToken)
         }
-        new.doinkAccessToken = doinkAccessToken
-        new.doinkChannelName = doinkChannelName
-        if !doinkAccessToken.isEmpty {
-            storeDoinkAccessTokenInKeychain(streamId: new.id, accessToken: doinkAccessToken)
-        }
         new.kickChatAlerts = kickChatAlerts.clone()
         new.kickToastAlerts = kickToastAlerts.clone()
         new.youTubeAuthState = youTubeAuthState
@@ -1693,6 +1688,11 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         new.youTubeScheduleStreamAutoStop = youTubeScheduleStreamAutoStop
         new.soopChannelName = soopChannelName
         new.soopStreamId = soopStreamId
+        new.doinkAccessToken = doinkAccessToken
+        new.doinkChannelName = doinkChannelName
+        if !doinkAccessToken.isEmpty {
+            storeDoinkAccessTokenInKeychain(streamId: new.id, accessToken: doinkAccessToken)
+        }
         new.openStreamingPlatformUrl = openStreamingPlatformUrl
         new.openStreamingPlatformChannelId = openStreamingPlatformChannelId
         new.obsWebSocketEnabled = obsWebSocketEnabled
