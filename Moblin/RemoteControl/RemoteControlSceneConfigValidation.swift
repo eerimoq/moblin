@@ -166,6 +166,19 @@ func isValidRemoteControlScene(scene: SettingsScene, scenes: [SettingsScene], da
     isValidRemoteControlName(scene, scenes, database.scenes)
         && hasUniqueRemoteControlIds(scene.widgets)
         && !introducesDuplicatedWidgets(scenes: scenes, widgets: database.widgets, database: database)
+        && !addsSceneWidgetShowingItsScene(scene, database)
+}
+
+private func addsSceneWidgetShowingItsScene(_ scene: SettingsScene, _ database: Database) -> Bool {
+    let oldWidgetIds = Set(database.findScene(id: scene.id)?.widgets.map(\.widgetId) ?? [])
+    return scene.widgets.contains { sceneWidget in
+        guard !oldWidgetIds.contains(sceneWidget.widgetId),
+              let widget = database.findWidget(id: sceneWidget.widgetId)
+        else {
+            return false
+        }
+        return isSceneWidgetShowing(widget: widget, scene: scene)
+    }
 }
 
 func isValidRemoteControlWidgetScenes(widget: SettingsWidget, sceneIds: [UUID], database: Database) -> Bool {

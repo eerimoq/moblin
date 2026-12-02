@@ -6,6 +6,7 @@ struct WidgetOutline: Identifiable {
         sceneWidget.id
     }
 
+    let scene: SettingsScene
     let sceneWidget: SettingsSceneWidget
     let widget: SettingsWidget
     let rect: CGRect
@@ -151,7 +152,7 @@ extension Model {
         guard let index = scene.widgets.firstIndex(where: { $0.id == sceneWidget.id }) else {
             return nil
         }
-        let shownSceneWidgetIds = Set(sceneEditor.outlines.filter(\.inScene).map(\.id))
+        let shownSceneWidgetIds = Set(sceneEditor.outlines.map(\.id))
         let step = up ? 1 : -1
         var newIndex = index + step
         while scene.widgets.indices.contains(newIndex),
@@ -215,7 +216,8 @@ extension Model {
             guard scene.widgets.contains(where: { $0 === drawnWidget.sceneWidget }) else {
                 continue
             }
-            outlines.append(WidgetOutline(sceneWidget: drawnWidget.sceneWidget,
+            outlines.append(WidgetOutline(scene: drawnWidget.scene,
+                                          sceneWidget: drawnWidget.sceneWidget,
                                           widget: drawnWidget.widget,
                                           rect: CGRect(origin: .zero, size: canvasSize),
                                           alignment: drawnWidget.sceneWidget.layout.alignment,
@@ -230,7 +232,8 @@ extension Model {
             }
             let layout = drawnWidget.sceneWidget.layout
             let size = widgetOutlineSize(widget, layout, canvasSize)
-            outlines.append(WidgetOutline(sceneWidget: drawnWidget.sceneWidget,
+            outlines.append(WidgetOutline(scene: drawnWidget.scene,
+                                          sceneWidget: drawnWidget.sceneWidget,
                                           widget: widget,
                                           rect: CGRect(
                                               origin: layoutPosition(layout, size ?? .zero, canvasSize),
@@ -361,7 +364,8 @@ extension Model {
             return false
         }
         return zip(first, second).allSatisfy {
-            $0.sceneWidget === $1.sceneWidget
+            $0.scene === $1.scene
+                && $0.sceneWidget === $1.sceneWidget
                 && $0.widget === $1.widget
                 && $0.rect == $1.rect
                 && $0.alignment == $1.alignment

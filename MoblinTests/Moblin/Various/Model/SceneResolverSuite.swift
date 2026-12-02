@@ -124,6 +124,28 @@ struct SceneResolverSuite {
     }
 
     @Test
+    func addableWidgetConflicts() {
+        let text = makeWidget("Text")
+        let image = makeWidget("Image")
+        let nested = makeScene("Nested", [image])
+        let sceneWidget = makeSceneWidget("Scene", scene: nested)
+        let main = makeScene("Main", [text, sceneWidget])
+        let resolver = SceneResolver(scenes: [main, nested], widgets: [text, image, sceneWidget])
+        #expect(resolver.addableWidgetConflicts(scene: nested).map {
+            "\($0.widget.name): \($0.conflictingScene?.name ?? "")"
+        } == ["Text: Main"])
+    }
+
+    @Test
+    func sceneWidgetShowingSceneIsNotAddable() {
+        let text = makeWidget("Text")
+        let scene = makeScene("Scene", [])
+        let sceneWidget = makeSceneWidget("Scene widget", scene: scene)
+        let resolver = SceneResolver(scenes: [scene], widgets: [text, sceneWidget])
+        #expect(resolver.addableWidgets(scene: scene).map(\.name) == ["Text"])
+    }
+
+    @Test
     func addableWidgetsWithOldDuplicates() {
         let text = makeWidget("Text")
         let image = makeWidget("Image")

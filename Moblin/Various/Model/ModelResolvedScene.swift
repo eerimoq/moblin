@@ -21,6 +21,10 @@ struct ResolvedSceneWidget: Identifiable {
     }
 }
 
+func isSceneWidgetShowing(widget: SettingsWidget, scene: SettingsScene) -> Bool {
+    widget.type == .scene && widget.scene.sceneId == scene.id
+}
+
 struct ResolvedScene {
     var widgets: [ResolvedSceneWidget] = []
     var sceneIds: Set<UUID> = []
@@ -41,6 +45,19 @@ struct ResolvedScene {
         widgets.filter { !$0.first }.reduce(into: [:]) { counts, widget in
             counts[widget.widget.id, default: 0] += 1
         }
+    }
+}
+
+struct AddableWidget: Identifiable {
+    var id: UUID {
+        widget.id
+    }
+
+    let widget: SettingsWidget
+    let conflictingScene: SettingsScene?
+
+    var conflictText: String? {
+        conflictingScene.map { String(localized: "Already in \($0.name)") }
     }
 }
 
@@ -87,10 +104,19 @@ final class SceneResolver {
     }
 
     func addableWidgets(scene: SettingsScene) -> [SettingsWidget] {
+        addableWidgetConflicts(scene: scene).filter { $0.conflictingScene == nil }.map(\.widget)
+    }
+
+    func addableWidgetConflicts(scene: SettingsScene) -> [AddableWidget] {
         let before = resolveAllScenes()
-        return widgets.filter {
-            !introducesDuplicatedWidgets(.add(sceneId: scene.id, widgetId: $0.id), before)
-        }
+        return widgets
+            .filter { !isSceneWidgetShowing(widget: $0, scene: scene) }
+            .map {
+                AddableWidget(widget: $0,
+                              conflictingScene: duplicatingScene(.add(sceneId: scene.id, widgetId: $0.id),
+                                                                 before))
+            }
+            .filter { $0.conflictingScene !== scene }
     }
 
     func selectableScenes(widget: SettingsWidget) -> [SettingsScene] {
@@ -107,7 +133,19 @@ final class SceneResolver {
     private func introducesDuplicatedWidgets(_ change: SceneWidgetsChange,
                                              _ before: [ResolvedScene]) -> Bool
     {
-        zip(scenes, before).contains { scene, before in
+        duplicatingScene(change, before) != nil
+    }
+
+    private func duplicatingScene(_ change: SceneWidgetsChange,
+                                  _ before: [ResolvedScene]) -> SettingsScene?
+    {
+        var candidates = Array(zip(scenes, before))
+        if case let .add(sceneId, _) = change,
+           let index = candidates.firstIndex(where: { $0.0.id == sceneId })
+        {
+            candidates.insert(candidates.remove(at: index), at: 0)
+        }
+        return candidates.first { scene, before in
             switch change {
             case let .add(sceneId, _):
                 guard before.sceneIds.contains(sceneId) else {
@@ -122,7 +160,7 @@ final class SceneResolver {
             return resolve(scene, nil, true, change).duplicatedWidgetCounts().contains { widgetId, count in
                 count > beforeCounts[widgetId, default: 0]
             }
-        }
+        }?.0
     }
 
     private func resolve(_ scene: SettingsScene,
@@ -226,6 +264,10 @@ extension Model {
 
     func addableWidgets(scene: SettingsScene) -> [SettingsWidget] {
         SceneResolver(scenes: database.scenes, widgets: database.widgets).addableWidgets(scene: scene)
+    }
+
+    func addableWidgetConflicts(scene: SettingsScene) -> [AddableWidget] {
+        SceneResolver(scenes: database.scenes, widgets: database.widgets).addableWidgetConflicts(scene: scene)
     }
 
     func selectableScenes(widget: SettingsWidget) -> [SettingsScene] {

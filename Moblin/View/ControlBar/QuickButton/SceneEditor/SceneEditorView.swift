@@ -118,12 +118,8 @@ private struct SceneEditorCanvasView: View {
         4 * scale
     }
 
-    private var editableOutlines: [WidgetOutline] {
-        sceneEditor.outlines.filter(\.inScene)
-    }
-
     private var selectedOutline: WidgetOutline? {
-        editableOutlines.first(where: { $0.id == selectedId })
+        sceneEditor.outlines.first(where: { $0.id == selectedId })
     }
 
     private func viewRect(_ rect: CGRect) -> CGRect {
@@ -180,7 +176,7 @@ private struct SceneEditorCanvasView: View {
     }
 
     private func outlines(at location: CGPoint) -> [WidgetOutline] {
-        editableOutlines
+        sceneEditor.outlines
             .reversed()
             .map { ($0, hitRect($0)) }
             .filter { $0.1.contains(location) }
@@ -550,8 +546,8 @@ private struct SceneEditorCanvasView: View {
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
                 outlineView(outline)
             }
-            if let outline = sceneEditor.outlines.first(where: { $0.id == selectedId }) {
-                outlineView(outline)
+            if let selectedOutline {
+                outlineView(selectedOutline)
             }
             uncroppedView()
             guidesView()
@@ -650,6 +646,7 @@ private struct SceneEditorDrawOrderButtonsView: View {
 private struct SceneEditorPopoverRowView: View {
     let image: String
     let text: String
+    var detail: String?
     var checked = false
     let action: () -> Void
 
@@ -658,7 +655,14 @@ private struct SceneEditorPopoverRowView: View {
             action()
         } label: {
             HStack {
-                IconAndTextView(image: image, text: text)
+                VStack(alignment: .leading, spacing: 2) {
+                    IconAndTextView(image: image, text: text)
+                    if let detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 if checked {
                     Image(systemName: "checkmark")
@@ -743,10 +747,11 @@ private struct SceneEditorScenesButtonView: View {
                                               text: scene.name,
                                               checked: scene === self.scene)
                     {
-                        let widgetId = self.scene?.widgets
-                            .first(where: { $0.id == selection.sceneWidgetId })?.widgetId
-                        selection.sceneWidgetId = scene.widgets.first(where: { $0.widgetId == widgetId })?.id
+                        let widgetId = model.sceneEditor.outlines
+                            .first(where: { $0.id == selection.sceneWidgetId })?.widget.id
                         model.sceneEditorSelectScene(id: scene.id)
+                        selection.sceneWidgetId = model.sceneEditor.outlines
+                            .first(where: { $0.widget.id == widgetId })?.id
                         presentingScenes = false
                     }
                     .foregroundStyle(.primary)
@@ -823,7 +828,7 @@ private struct SceneEditorSelectWidgetButtonView: View {
     @State private var presentingWidgets = false
 
     var body: some View {
-        let outlines = sceneEditor.outlines.filter(\.inScene)
+        let outlines = sceneEditor.outlines
         SceneEditorButtonView(image: "list.bullet", disabled: outlines.isEmpty) {
             presentingWidgets = true
         }
@@ -845,6 +850,7 @@ private struct SceneEditorAddWidgetButtonView: View {
     let model: Model
     @ObservedObject var database: Database
     let scene: SettingsScene
+    let title: String
     let selection: SceneEditorSelection
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
@@ -854,22 +860,28 @@ private struct SceneEditorAddWidgetButtonView: View {
             presentingAddWidget = true
         }
         .popover(isPresented: $presentingAddWidget) {
-            SceneEditorPopoverListView(title: String(localized: "Add widget to scene")) {
-                let widgets = model.addableWidgets(scene: scene)
+            SceneEditorPopoverListView(title: title) {
+                let widgets = model.addableWidgetConflicts(scene: scene)
                 if widgets.isEmpty {
-                    Text("All widgets are already in this scene.")
+                    Text("No widgets to add.")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(11)
                 }
-                ForEach(widgets) { widget in
-                    SceneEditorPopoverRowView(image: widget.image(), text: widget.name) {
-                        model.appendWidgetToScene(scene: scene, widget: widget)
+                ForEach(widgets.filter { $0.conflictingScene == nil }) { addable in
+                    SceneEditorPopoverRowView(image: addable.widget.image(), text: addable.widget.name) {
+                        model.appendWidgetToScene(scene: scene, widget: addable.widget)
                         model.sceneSettingsPanelSceneId += 1
                         selection.sceneWidgetId = scene.widgets.last?.id
                         presentingAddWidget = false
                     }
                     .foregroundStyle(.primary)
+                }
+                ForEach(widgets.filter { $0.conflictingScene != nil }) { addable in
+                    SceneEditorPopoverRowView(image: addable.widget.image(),
+                                              text: addable.widget.name,
+                                              detail: addable.conflictText) {}
+                        .disabled(true)
                 }
             } footer: {
                 SceneEditorPopoverCreateRowView(text: String(localized: "Create widget")) {
@@ -901,11 +913,22 @@ private struct SceneEditorToolbarView: View {
     }
 
     @ViewBuilder
-    private func widgetButtons(_ scene: SettingsScene, _ selected: WidgetOutline) -> some View {
+    private func widgetButtons(_ selected: WidgetOutline) -> some View {
+        let scene = selected.scene
         let sceneWidget = selected.sceneWidget
         let widget = selected.widget
         SceneEditorEnableButtonView(model: model, widget: widget)
         SceneEditorDrawOrderButtonsView(model: model, scene: scene, sceneWidget: sceneWidget)
+        if widget.type == .scene,
+           let sceneId = widget.scene.sceneId,
+           let nestedScene = database.findScene(id: sceneId)
+        {
+            SceneEditorAddWidgetButtonView(model: model,
+                                           database: database,
+                                           scene: nestedScene,
+                                           title: String(localized: "Add widget to \(nestedScene.name)"),
+                                           selection: selection)
+        }
         SceneEditorButtonView(image: "slider.horizontal.3") {
             selection.showingSettings.toggle()
         }
@@ -953,25 +976,24 @@ private struct SceneEditorToolbarView: View {
             SceneEditorScenesButtonView(model: model, database: database, scene: scene, selection: selection)
             SceneEditorUndoButtonView(model: model, sceneEditor: model.sceneEditor)
         }
-        if let scene {
-            if let selected {
-                separator()
-                group {
-                    widgetButtons(scene, selected)
+        if let selected {
+            separator()
+            group {
+                widgetButtons(selected)
+            }
+        } else if let scene {
+            group {
+                SceneEditorEnableSceneButtonView(model: model, scene: scene)
+                SceneEditorAddWidgetButtonView(model: model,
+                                               database: database,
+                                               scene: scene,
+                                               title: String(localized: "Add widget to scene"),
+                                               selection: selection)
+                SceneEditorSelectWidgetButtonView(sceneEditor: model.sceneEditor, selection: selection)
+                SceneEditorButtonView(image: "slider.horizontal.3") {
+                    selection.showingSettings.toggle()
                 }
-            } else {
-                group {
-                    SceneEditorEnableSceneButtonView(model: model, scene: scene)
-                    SceneEditorAddWidgetButtonView(model: model,
-                                                   database: database,
-                                                   scene: scene,
-                                                   selection: selection)
-                    SceneEditorSelectWidgetButtonView(sceneEditor: model.sceneEditor, selection: selection)
-                    SceneEditorButtonView(image: "slider.horizontal.3") {
-                        selection.showingSettings.toggle()
-                    }
-                    SceneEditorDeleteSceneButtonView(model: model, scene: scene, selection: selection)
-                }
+                SceneEditorDeleteSceneButtonView(model: model, scene: scene, selection: selection)
             }
         }
     }
@@ -1038,7 +1060,7 @@ struct SceneEditorView: View {
     }
 
     private func selectedOutline() -> WidgetOutline? {
-        sceneEditor.outlines.first(where: { $0.id == selection.sceneWidgetId && $0.inScene })
+        sceneEditor.outlines.first(where: { $0.id == selection.sceneWidgetId })
     }
 
     private func videoArea(_ scene: SettingsScene?) -> some View {

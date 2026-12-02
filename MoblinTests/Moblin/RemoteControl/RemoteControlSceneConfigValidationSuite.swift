@@ -740,6 +740,15 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test
+    func addingSceneWidgetShowingItsSceneIsRejected() {
+        let fixture = Fixture()
+        let new = modified(fixture.mainScene) { $0.widgets.append(sceneWidget(fixture.mainInTarget.id)) }
+        #expect(!isValidRemoteControlScene(scene: new,
+                                           scenes: replacing(fixture.database.scenes, new),
+                                           database: fixture.database))
+    }
+
+    @Test
     func newSceneWithSameWidgetTwiceIsRejected() {
         let fixture = Fixture()
         let new = SettingsScene(name: "Twice")
