@@ -1337,6 +1337,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlGetScenes()
     }
 
+    func remoteControlStreamerSetMediaPlayerPlaying(on: Bool) -> Bool {
+        setMediaPlayerPlaying(on: on)
+    }
+
     func remoteControlStreamerGetWidgets(secrets: Bool) -> [SettingsWidget] {
         remoteControlGetWidgets(secrets: secrets)
     }
