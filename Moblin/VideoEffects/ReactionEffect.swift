@@ -15,7 +15,19 @@ enum ReactionEffectReaction: CaseIterable {
 private struct ReactionEffectLayerDefinition {
     let imageName: String
     let loopCount: Int
-    let facePosition: SettingsWidgetAlertFacePosition
+    let landmarkSettings: AlertsEffectLandmarkSettings
+
+    init(imageName: String, loopCount: Int, landmarkSettings: AlertsEffectLandmarkSettings) {
+        self.imageName = imageName
+        self.loopCount = loopCount
+        self.landmarkSettings = landmarkSettings
+    }
+
+    init(imageName: String, loopCount: Int, facePosition: SettingsWidgetAlertFacePosition) {
+        self.imageName = imageName
+        self.loopCount = loopCount
+        landmarkSettings = calculateAlertsEffectLandmarkSettings(facePosition: facePosition)
+    }
 }
 
 private struct ReactionEffectLayer {
@@ -106,10 +118,14 @@ private func makeLayerDefinitions(reaction: ReactionEffectReaction) -> [Reaction
                                         landmark: alertsEffectBackgroundFaceRectangle,
                                         centerY: -0.45,
                                         height: 2.27),
-            makeCenteredLayerDefinition(imageName: "Clown nose",
-                                        landmark: alertsEffectBackgroundFaceRectangle,
-                                        centerY: 0.38,
-                                        height: 0.3),
+            ReactionEffectLayerDefinition(
+                imageName: "Clown nose",
+                loopCount: 1,
+                landmarkSettings: AlertsEffectLandmarkSettings(landmark: .nose,
+                                                               height: 0.3,
+                                                               centerX: 0.5,
+                                                               centerY: 0.58)
+            ),
         ]
     case .poop:
         return [
@@ -131,10 +147,7 @@ private func loadLayer(definition: ReactionEffectLayerDefinition) -> ReactionEff
     guard !images.isEmpty else {
         return nil
     }
-    return ReactionEffectLayer(
-        images: images,
-        landmarkSettings: calculateAlertsEffectLandmarkSettings(facePosition: definition.facePosition)
-    )
+    return ReactionEffectLayer(images: images, landmarkSettings: definition.landmarkSettings)
 }
 
 private func addSmoothClosedPath(_ context: CGContext, _ points: [CGPoint]) {
@@ -186,8 +199,21 @@ private func makeMouthOpening(_ outerLips: [CGPoint], _ innerLips: [CGPoint]) ->
     return angles.map { makePoint($0, top) } + angles.reversed().map { makePoint($0, bottom) }
 }
 
+private struct ReactionEffectLipstickColor {
+    let red: Double
+    let green: Double
+    let blue: Double
+}
+
+private let lipstickColors = [
+    ReactionEffectLipstickColor(red: 0.8, green: 0.04, blue: 0.12),
+    ReactionEffectLipstickColor(red: 0.18, green: 0.37, blue: 0.75),
+    ReactionEffectLipstickColor(red: 0.16, green: 0.49, blue: 0.39),
+]
+
 private func makeLipstickImage(_ detection: VNFaceObservation,
-                               _ imageSize: CGSize) -> (image: CGImage, rect: CGRect)?
+                               _ imageSize: CGSize,
+                               _ color: ReactionEffectLipstickColor) -> (image: CGImage, rect: CGRect)?
 {
     guard let outerLips = detection.landmarks?.outerLips?.pointsInImage(imageSize: imageSize),
           let boundingBox = calcBoundingBox(points: outerLips)
@@ -215,7 +241,7 @@ private func makeLipstickImage(_ detection: VNFaceObservation,
     context.scaleBy(x: width / rect.width, y: height / rect.height)
     context.translateBy(x: -rect.minX, y: -rect.minY)
     addSmoothClosedPath(context, outerLips)
-    context.setFillColor(red: 0.8, green: 0.04, blue: 0.12, alpha: 0.8)
+    context.setFillColor(red: color.red, green: color.green, blue: color.blue, alpha: 0.8)
     context.fillPath()
     if let innerLips = detection.landmarks?.innerLips?.pointsInImage(imageSize: imageSize) {
         let opening = makeMouthOpening(outerLips, innerLips)
@@ -232,12 +258,16 @@ private func makeLipstickImage(_ detection: VNFaceObservation,
     return (image, rect)
 }
 
+private func sortFacesLeftToRight(_ detections: [VNFaceObservation]) -> [VNFaceObservation] {
+    detections.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+}
+
 final class ReactionEffect: VideoEffect, @unchecked Sendable {
     private var reactionsLayers: [ReactionEffectReaction: [ReactionEffectLayer]] = [:]
     private var queue: Deque<ReactionEffectReaction> = []
     private var current: ReactionEffectReaction?
     private var playingLayers: [ReactionEffectLayer] = []
-    private var playingLipstick = false
+    private var playingLipstickColorOffset: Int?
     private var basePresentationTimeStamp: Double?
 
     override init() {
@@ -273,9 +303,10 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
             completeCurrent()
             return
         }
+        let lipstickColorOffset = reaction == .clown ? lipstickColors.indices.randomElement() : nil
         processorPipelineQueue.async {
             self.playingLayers = layers
-            self.playingLipstick = reaction == .clown
+            self.playingLipstickColorOffset = lipstickColorOffset
             self.basePresentationTimeStamp = nil
         }
     }
@@ -304,8 +335,14 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
             return image
         }
         var outputImage = image
-        for detection in faceDetections {
-            if playingLipstick, let lipstick = makeLipstickImage(detection, image.extent.size) {
+        for (index, detection) in sortFacesLeftToRight(faceDetections).enumerated() {
+            if let playingLipstickColorOffset,
+               let lipstick = makeLipstickImage(
+                   detection,
+                   image.extent.size,
+                   lipstickColors[(playingLipstickColorOffset + index) % lipstickColors.count]
+               )
+            {
                 outputImage = CIImage(cgImage: lipstick.image)
                     .scaled(x: lipstick.rect.width / Double(lipstick.image.width),
                             y: lipstick.rect.height / Double(lipstick.image.height))
@@ -335,8 +372,14 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         }
         let imageSize = image.extent.size
         var layers: [MTILayer] = []
-        for detection in faceDetections {
-            if playingLipstick, let lipstick = makeLipstickImage(detection, imageSize) {
+        for (index, detection) in sortFacesLeftToRight(faceDetections).enumerated() {
+            if let playingLipstickColorOffset,
+               let lipstick = makeLipstickImage(
+                   detection,
+                   imageSize,
+                   lipstickColors[(playingLipstickColorOffset + index) % lipstickColors.count]
+               )
+            {
                 layers.append(MTILayer(
                     content: MTIImage(cgImage: lipstick.image, options: [.SRGB: false], isOpaque: false),
                     position: CGPoint(x: lipstick.rect.midX, y: imageSize.height - lipstick.rect.midY),

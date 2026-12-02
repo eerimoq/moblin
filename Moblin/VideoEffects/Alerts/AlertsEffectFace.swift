@@ -61,6 +61,7 @@ enum AlertsEffectFaceLandmark {
     case leftEye
     case rightEye
     case mouth
+    case nose
 }
 
 struct AlertsEffectLandmarkSettings {
@@ -105,7 +106,7 @@ func calculateAlertsEffectLandmarkSettings(facePosition: SettingsWidgetAlertFace
     let centerX = facePosition.x + facePosition.width / 2
     let centerY = facePosition.y + facePosition.height / 2
     let landmarkRectangle: AlertsEffectBackgroundLandmarkRectangle = switch landmark {
-    case .face:
+    case .face, .nose:
         alertsEffectBackgroundFaceRectangle
     case .leftEye:
         alertsEffectBackgroundLeftEyeRectangle
@@ -157,10 +158,12 @@ func calcAlertsEffectFacePlacement(
     case .face:
         center = CGPoint(x: faceBoundingBox.minX + landmarkSettings.centerX * faceBoundingBox.width,
                          y: faceBoundingBox.maxY - landmarkSettings.centerY * faceHeight)
-    case .leftEye, .rightEye, .mouth:
+    case .leftEye, .rightEye, .mouth, .nose:
         let landmark = switch landmarkSettings.landmark {
         case .leftEye:
             detection.landmarks?.leftEye
+        case .nose:
+            detection.landmarks?.nose
         case .rightEye:
             detection.landmarks?.rightEye
         default:
