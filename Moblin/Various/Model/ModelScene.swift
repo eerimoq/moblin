@@ -519,7 +519,7 @@ extension Model {
         guard let scene = getSelectedScene() else {
             return []
         }
-        return resolveScene(scene, includeDisabledSceneWidgets: true).firstWidgets()
+        return resolveScene(scene).drawnWidgets().filter { $0.widget.hasQuickButtonControls() }
     }
 
     func switchToNextSceneRoundRobin() {

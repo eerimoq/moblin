@@ -2715,6 +2715,23 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         type.image()
     }
 
+    func hasQuickButtonControls() -> Bool {
+        switch type {
+        case .text:
+            !text.timers.isEmpty
+                || !text.stopwatches.isEmpty
+                || !text.checkboxes.isEmpty
+                || !text.ratings.isEmpty
+                || !text.lapTimes.isEmpty
+        case .scoreboard:
+            [.generic, .padel].contains(scoreboard.sport)
+        case .wheelOfLuck, .bingoCard, .pomodoroTimer:
+            true
+        default:
+            false
+        }
+    }
+
     func hasPosition() -> Bool {
         [
             .image,

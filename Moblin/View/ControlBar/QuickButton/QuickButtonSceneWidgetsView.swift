@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 private struct WidgetView: View {
@@ -6,21 +5,11 @@ private struct WidgetView: View {
     @ObservedObject var widget: SettingsWidget
 
     var body: some View {
-        NavigationLink {
-            WidgetSettingsView(model: model, database: model.database, widget: widget)
-        } label: {
-            Toggle(isOn: $widget.enabled) {
-                IconAndTextView(
-                    image: widget.image(),
-                    text: widget.name,
-                    longDivider: true
-                )
-            }
-            .onChange(of: widget.enabled) { _ in
-                model.reloadSpeechToText()
-                model.sceneUpdated(attachCamera: model.isCaptureDeviceWidget(widget: widget))
-            }
-        }
+        IconAndTextView(
+            image: widget.image(),
+            text: widget.name,
+            longDivider: true
+        )
         switch widget.type {
         case .text:
             WidgetTextQuickButtonControlsView(model: model,
@@ -53,7 +42,7 @@ struct QuickButtonSceneWidgetsView: View {
         Form {
             Section {
                 if widgets.isEmpty {
-                    Text("No widgets in this scene")
+                    Text("No widgets with controls in this scene")
                 } else {
                     List {
                         ForEach(widgets) {
@@ -63,6 +52,6 @@ struct QuickButtonSceneWidgetsView: View {
                 }
             }
         }
-        .navigationTitle("Scene widgets")
+        .navigationTitle("Widget controls")
     }
 }

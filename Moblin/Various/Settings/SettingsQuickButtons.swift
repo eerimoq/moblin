@@ -95,7 +95,7 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
         case .snapshot:
             String(localized: "Snapshot")
         case .widgets:
-            String(localized: "Scene widgets")
+            String(localized: "Widget controls")
         case .localOverlays:
             String(localized: "Local overlays")
         case .blackScreen:
