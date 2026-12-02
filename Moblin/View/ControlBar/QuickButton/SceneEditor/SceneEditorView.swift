@@ -437,6 +437,11 @@ private struct SceneEditorCanvasView: View {
         .allowsHitTesting(false)
     }
 
+    private func sceneWidgetLabelOffset(_ outline: WidgetOutline) -> Double {
+        let sceneWidgetOutlines = sceneEditor.outlines.filter { $0.widget.type == .scene }
+        return 24 * Double(sceneWidgetOutlines.firstIndex(where: { $0.id == outline.id }) ?? 0)
+    }
+
     private func outlineView(_ outline: WidgetOutline) -> some View {
         let selected = outline.id == selectedId
         let rect = viewRect(currentRect(outline))
@@ -472,15 +477,22 @@ private struct SceneEditorCanvasView: View {
                     .frame(width: dotSize, height: dotSize)
                     .offset(x: rect.minX - dotSize / 2, y: rect.minY - dotSize / 2)
             }
-            KeepInsideLayout(position: CGPoint(
-                x: rect.minX + 4,
-                y: rect.minY > 24 && !outline.sized ? rect.minY - 24 : rect.minY + 4
-            )) {
-                WidgetOutlineLabelView(widget: outline.widget, selected: selected)
-            }
-            .frame(width: size.width, height: size.height)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    private func outlineLabelView(_ outline: WidgetOutline) -> some View {
+        let rect = viewRect(currentRect(outline))
+        return KeepInsideLayout(position: CGPoint(
+            x: rect.minX + 4,
+            y: rect.minY > 24 && !outline.sized
+                ? rect.minY - 24
+                : rect.minY + 4 + sceneWidgetLabelOffset(outline)
+        )) {
+            WidgetOutlineLabelView(widget: outline.widget, selected: outline.id == selectedId)
+        }
+        .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
     }
 
@@ -548,6 +560,12 @@ private struct SceneEditorCanvasView: View {
             }
             if let selectedOutline {
                 outlineView(selectedOutline)
+            }
+            ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
+                outlineLabelView(outline)
+            }
+            if let selectedOutline {
+                outlineLabelView(selectedOutline)
             }
             uncroppedView()
             guidesView()

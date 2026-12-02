@@ -213,17 +213,14 @@ extension Model {
         let resolver = resolver ?? makeSceneResolver()
         let resolved = resolver.resolve(scene, includeRemote: true, includeDisabledSceneWidgets: true)
         for drawnWidget in resolved.firstWidgets() where drawnWidget.widget.type == .scene {
-            guard scene.widgets.contains(where: { $0 === drawnWidget.sceneWidget }) else {
-                continue
-            }
             outlines.append(WidgetOutline(scene: drawnWidget.scene,
                                           sceneWidget: drawnWidget.sceneWidget,
                                           widget: drawnWidget.widget,
                                           rect: CGRect(origin: .zero, size: canvasSize),
                                           alignment: drawnWidget.sceneWidget.layout.alignment,
                                           sized: true,
-                                          inScene: true,
-                                          enabled: drawnWidget.widget.enabled))
+                                          inScene: drawnWidget.scene === scene,
+                                          enabled: drawnWidget.enabled))
         }
         for drawnWidget in resolved.firstWidgets() {
             let widget = drawnWidget.widget
