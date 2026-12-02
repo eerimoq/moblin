@@ -90,7 +90,7 @@ private func makeLayerDefinitions(reaction: ReactionEffectReaction) -> [Reaction
         return [
             makeCenteredLayerDefinition(imageName: "Pope hat",
                                         landmark: alertsEffectBackgroundFaceRectangle,
-                                        centerY: -1.05,
+                                        centerY: -1.0,
                                         height: 1.8),
         ]
     case .pizzaChef:
@@ -131,7 +131,7 @@ private func makeLayerDefinitions(reaction: ReactionEffectReaction) -> [Reaction
         return [
             makeCenteredLayerDefinition(imageName: "Poop",
                                         landmark: alertsEffectBackgroundFaceRectangle,
-                                        centerY: -0.95,
+                                        centerY: -0.75,
                                         height: 1.21),
         ]
     }
