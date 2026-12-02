@@ -14,15 +14,15 @@ struct StreamWizardDoinkSettingsView: View {
         guard !credential.isEmpty else {
             return
         }
-        DoinkApi(accessTokenOrStreamKey: credential).getIngest {
-            guard case let .success(ingest) = $0,
+        DoinkApi(accessTokenOrStreamKey: credential).getStream {
+            guard case let .success(doinkStream) = $0,
                   credential == streamKey.trim() || credential == stream.doinkAccessToken
             else {
                 return
             }
-            stream.url = ingest.srtlaUrl
-            stream.doinkChannelName = ingest.handle
-            self.ingest = ingest
+            ingest = doinkStream.ingest
+            stream.url = doinkStream.ingest.srtlaUrl
+            stream.doinkChannelName = doinkStream.ingest.handle
         }
     }
 
@@ -99,7 +99,7 @@ struct StreamWizardDoinkSettingsView: View {
                 createStreamWizard.networkSetup = .doink
             } else {
                 createStreamWizard.platform = .doink
-                createStreamWizard.networkSetup = .direct
+                createStreamWizard.networkSetup = .doink
                 createStreamWizard.name = makeUniqueName(name: String("doink.tv"),
                                                          existingNames: model.database.streams)
             }

@@ -148862,6 +148862,9 @@
         }
       }
     },
+    "Login failed" : {
+
+    },
     "Login to Twitch or Kick to send chat messages" : {
       "localizations" : {
         "de" : {

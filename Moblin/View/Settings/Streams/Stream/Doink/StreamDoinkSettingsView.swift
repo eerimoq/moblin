@@ -6,7 +6,7 @@ struct StreamDoinkSettingsView: View {
     @State private var loggedIn = false
     @State private var streamKey = ""
     @State private var ingest: DoinkApiIngest?
-    @State private var info: DoinkApiStream?
+    @State private var info: DoinkApiSettings?
     @State private var loadError: String?
     @State private var urlToConfirm: String?
     @State private var presentingOverwriteConfirm = false
@@ -34,27 +34,14 @@ struct StreamDoinkSettingsView: View {
             stream.doinkChannelName = ""
             return
         }
-        if loggedIn {
-            DoinkApi(accessTokenOrStreamKey: credential).getStream {
-                switch $0 {
-                case let .success(info):
-                    self.info = info
-                case .authError:
-                    break
-                case .error:
-                    loadError = String(localized: "Failed to load")
-                }
-            }
-        } else {
-            info = nil
-        }
-        DoinkApi(accessTokenOrStreamKey: credential).getIngest {
+        DoinkApi(accessTokenOrStreamKey: credential).getStream {
             switch $0 {
-            case let .success(ingest):
-                self.ingest = ingest
-                stream.doinkChannelName = ingest.handle
-                if overwriteUrl, !ingest.regions.contains(where: { $0.srtlaUrl == stream.url }) {
-                    setUrl(url: ingest.srtlaUrl)
+            case let .success(doinkStream):
+                ingest = doinkStream.ingest
+                info = doinkStream.settings
+                stream.doinkChannelName = doinkStream.ingest.handle
+                if overwriteUrl, !doinkStream.ingest.regions.contains(where: { $0.srtlaUrl == stream.url }) {
+                    setUrl(url: doinkStream.ingest.srtlaUrl)
                 }
             case .authError:
                 if loggedIn {
@@ -74,18 +61,17 @@ struct StreamDoinkSettingsView: View {
     }
 
     private func loadStreamKey(streamKey: String) {
-        guard streamKey.count >= doinkStreamKeyMinimumLength else {
-            streamKeyFailed(message: String(localized: "Invalid stream key"))
+        guard !streamKey.isEmpty else {
             return
         }
-        DoinkApi(accessTokenOrStreamKey: streamKey).getIngest {
+        DoinkApi(accessTokenOrStreamKey: streamKey).getStream {
             guard streamKey == self.streamKey else {
                 return
             }
             switch $0 {
-            case let .success(ingest):
-                self.ingest = ingest
-                setUrl(url: ingest.srtlaUrl)
+            case let .success(doinkStream):
+                ingest = doinkStream.ingest
+                setUrl(url: doinkStream.ingest.srtlaUrl)
             case .authError:
                 streamKeyFailed(message: String(localized: "Invalid stream key"))
             case .error:
@@ -119,6 +105,7 @@ struct StreamDoinkSettingsView: View {
                         TextButtonView("Login") {
                             model.doinkLogin(stream: stream, onComplete: onLoggedIn)
                         }
+                        .disabled(model.isLive || model.isRecording)
                     }
                 } footer: {
                     if !loggedIn {
@@ -130,12 +117,17 @@ struct StreamDoinkSettingsView: View {
                 Section {
                     TextEditNavigationView(title: String(localized: "Stream key"),
                                            value: streamKey,
+                                           onChange: {
+                                               $0.isEmpty || $0.count >= doinkStreamKeyMinimumLength
+                                                   ? nil
+                                                   : String(localized: "Invalid stream key")
+                                           },
                                            onSubmit: {
                                                streamKey = $0
                                                loadStreamKey(streamKey: $0)
                                            },
                                            sensitive: true)
-                        .disabled(model.isLive)
+                        .disabled(model.isLive || model.isRecording)
                 }
             }
             if credential() != nil {
@@ -146,7 +138,7 @@ struct StreamDoinkSettingsView: View {
                         }, set: {
                             setUrl(url: $0)
                         }))
-                        .disabled(model.isLive)
+                        .disabled(model.isLive || model.isRecording)
                     } else {
                         HStack {
                             Text("Region")

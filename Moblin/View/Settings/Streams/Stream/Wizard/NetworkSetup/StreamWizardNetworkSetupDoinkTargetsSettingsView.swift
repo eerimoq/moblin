@@ -4,7 +4,7 @@ struct StreamWizardNetworkSetupDoinkTargetsSettingsView: View {
     let model: Model
     @ObservedObject var createStreamWizard: CreateStreamWizard
     let platform: String
-    @State private var info: DoinkApiStream?
+    @State private var info: DoinkApiSettings?
 
     private func accessToken() -> String {
         createStreamWizard.doinkStream.doinkAccessToken
@@ -15,8 +15,8 @@ struct StreamWizardNetworkSetupDoinkTargetsSettingsView: View {
             return
         }
         DoinkApi(accessTokenOrStreamKey: accessToken()).getStream {
-            if case let .success(info) = $0 {
-                self.info = info
+            if case let .success(doinkStream) = $0 {
+                info = doinkStream.settings
             }
         }
     }

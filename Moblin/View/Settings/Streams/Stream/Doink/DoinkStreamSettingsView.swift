@@ -19,7 +19,7 @@ struct DoinkEndStreamView: View {
                         case .success:
                             model.makeToast(title: String(localized: "Ended"))
                         case .authError:
-                            break
+                            model.makeErrorToast(title: String(localized: "Failed to update doink.tv"))
                         case let .error(message):
                             model.makeErrorToast(
                                 title: message ?? String(localized: "Failed to update doink.tv")
@@ -38,7 +38,7 @@ struct DoinkStreamSettingsView: View {
     let model: Model
     @ObservedObject var stream: SettingsStream
     let api: DoinkApi
-    @Binding var info: DoinkApiStream?
+    @Binding var info: DoinkApiSettings?
     let loadError: String?
     let reload: () -> Void
     let logout: () -> Void
@@ -56,13 +56,13 @@ struct DoinkStreamSettingsView: View {
         }
     }
 
-    private func update(change: (inout DoinkApiStream) -> Void) {
+    private func update(change: (inout DoinkApiSettings) -> Void) {
         guard var info else {
             return
         }
         change(&info)
         self.info = info
-        api.updateStream(stream: info) {
+        api.updateStream(settings: info) {
             handle(result: $0) { _ in
                 reload()
             }
@@ -137,7 +137,7 @@ struct DoinkStreamSettingsView: View {
             TextButtonView("Rotate stream key") {
                 presentingRotateStreamKey = true
             }
-            .disabled(model.isLive)
+            .disabled(model.isLive || model.isRecording)
             .confirmationDialog("", isPresented: $presentingRotateStreamKey) {
                 Button("Rotate stream key", role: .destructive) {
                     rotateStreamKey()

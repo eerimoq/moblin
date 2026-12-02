@@ -23,10 +23,10 @@ private func base64Url(data: Data) -> String {
 @MainActor
 class DoinkAuth: NSObject {
     private var session: ASWebAuthenticationSession?
-    private var onAccessToken: ((String) -> Void)?
+    private var onAccessToken: ((String?) -> Void)?
 
     @available(iOS 17.4, *)
-    func login(onAccessToken: @escaping (String) -> Void) {
+    func login(onAccessToken: @escaping (String?) -> Void) {
         self.onAccessToken = onAccessToken
         let state = randomHumanString()
         let codeVerifier = base64Url(data: Data.random(length: 32))
@@ -85,6 +85,7 @@ class DoinkAuth: NSObject {
         httpRequest(request: request) { data, _, _ in
             guard let token = try? JSONDecoder().decode(DoinkAuthToken.self, from: data ?? Data()) else {
                 logger.info("doink: auth: Token request failed")
+                self.onAccessToken?(nil)
                 return
             }
             self.onAccessToken?(token.access_token)

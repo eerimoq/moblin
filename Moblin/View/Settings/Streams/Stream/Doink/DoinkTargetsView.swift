@@ -62,7 +62,7 @@ private struct DoinkAddTargetView: View {
 
 struct DoinkTargetsView: View {
     let api: DoinkApi
-    @Binding var info: DoinkApiStream?
+    @Binding var info: DoinkApiSettings?
     var platform = "twitch"
     var key = ""
     let onComplete: (DoinkApiResult<DoinkApiOk>) -> Void

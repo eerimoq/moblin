@@ -110,8 +110,6 @@ extension Model {
             }
         case .mobcam:
             url = "mobcam://localhost:\(DefaultTcpPorts.mobcamStream)"
-        case .doink:
-            url = createStreamWizard.doinkStream.url
         default:
             switch createStreamWizard.networkSetup {
             case .obs:
@@ -217,8 +215,6 @@ extension Model {
             stream.bitrate = database.getHighestBitratePreset()
             stream.audioCodec = .aac
             stream.audioBitrate = 192_000
-        case .doink:
-            stream.codec = .h264avc
         default:
             switch createStreamWizard.networkSetup {
             case .obs:

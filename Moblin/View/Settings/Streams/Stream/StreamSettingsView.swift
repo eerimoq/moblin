@@ -179,7 +179,9 @@ struct StreamPlatformsSettingsView: View {
             HStack {
                 DoinkLogoAndNameView()
                 Spacer()
-                GrayTextView(text: stream.doinkChannelName)
+                if doinkStreamKey(url: stream.url) != nil || !stream.doinkAccessToken.isEmpty {
+                    GrayTextView(text: stream.doinkChannelName)
+                }
             }
         }
     }

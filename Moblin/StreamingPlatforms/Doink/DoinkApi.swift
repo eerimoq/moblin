@@ -30,6 +30,40 @@ struct DoinkApiIngest: Decodable {
     let regions: [DoinkApiRegion]
 }
 
+struct DoinkApiTarget: Decodable {
+    let target_id: String
+    let name: String?
+    let platform: String
+    let rtmp_url: String
+    var enabled: Int
+}
+
+struct DoinkApiSettings: Decodable {
+    var title: String
+    var fallbackEnabled: Bool
+    var fallbackMinutes: Int
+    var targets: [DoinkApiTarget]
+    let targetLimit: Int
+    let enabledTargetLimit: Int
+}
+
+struct DoinkApiStream: Decodable {
+    let ingest: DoinkApiIngest
+    // Only available when logged in.
+    let settings: DoinkApiSettings?
+
+    init(from decoder: Decoder) throws {
+        ingest = try DoinkApiIngest(from: decoder)
+        settings = try? DoinkApiSettings(from: decoder)
+    }
+}
+
+struct DoinkApiOk: Decodable {}
+
+struct DoinkApiStreamKey: Decodable {
+    let streamKey: String
+}
+
 private struct DoinkApiError: Decodable {
     let error: String
 }
@@ -53,6 +87,7 @@ func doinkStreamKey(url: String) -> String? {
     return String(streamId.dropFirst("publish:".count))
 }
 
+@MainActor
 class DoinkApi {
     private let credential: String
 
@@ -60,14 +95,53 @@ class DoinkApi {
         credential = accessTokenOrStreamKey
     }
 
-    func getIngest(onComplete: @escaping (DoinkApiResult<DoinkApiIngest>) -> Void) {
+    func getStream(onComplete: @escaping (DoinkApiResult<DoinkApiStream>) -> Void) {
         doRequest(onComplete)
     }
 
-    func doRequest<T: Decodable>(method: String = "GET",
-                                 subPath: String = "",
-                                 body: [String: Any]? = nil,
-                                 _ onComplete: @escaping (DoinkApiResult<T>) -> Void)
+    func updateStream(settings: DoinkApiSettings,
+                      onComplete: @escaping (DoinkApiResult<DoinkApiOk>) -> Void)
+    {
+        doRequest(method: "PATCH", body: [
+            "title": settings.title,
+            "fallbackEnabled": settings.fallbackEnabled,
+            "fallbackMinutes": settings.fallbackMinutes,
+        ], onComplete)
+    }
+
+    func rotateStreamKey(onComplete: @escaping (DoinkApiResult<DoinkApiStreamKey>) -> Void) {
+        doRequest(method: "POST", subPath: "/rotate-key", onComplete)
+    }
+
+    func endStream(onComplete: @escaping (DoinkApiResult<DoinkApiOk>) -> Void) {
+        doRequest(method: "POST", subPath: "/end", onComplete)
+    }
+
+    func addTarget(name: String,
+                   platform: String,
+                   url: String,
+                   key: String,
+                   onComplete: @escaping (DoinkApiResult<DoinkApiOk>) -> Void)
+    {
+        let body = ["name": name, "platform": platform, "url": url, "key": key]
+        doRequest(method: "POST", subPath: "/targets", body: body, onComplete)
+    }
+
+    func setTargetEnabled(targetId: String,
+                          enabled: Bool,
+                          onComplete: @escaping (DoinkApiResult<DoinkApiOk>) -> Void)
+    {
+        doRequest(method: "PATCH", subPath: "/targets/\(targetId)", body: ["enabled": enabled], onComplete)
+    }
+
+    func deleteTarget(targetId: String, onComplete: @escaping (DoinkApiResult<DoinkApiOk>) -> Void) {
+        doRequest(method: "DELETE", subPath: "/targets/\(targetId)", onComplete)
+    }
+
+    private func doRequest<T: Decodable>(method: String = "GET",
+                                         subPath: String = "",
+                                         body: [String: Any]? = nil,
+                                         _ onComplete: @escaping (DoinkApiResult<T>) -> Void)
     {
         var request = URLRequest(url: URL(string: "https://doink.tv/api/app/stream\(subPath)")!)
         request.httpMethod = method
