@@ -7,6 +7,7 @@ struct PositionEditView: View {
     let decrementImageName: String
     let mirror: Bool
     let total: Double
+    var onEditing: (Bool) -> Void = { _ in }
 
     var body: some View {
         ValueEditCompactView(
@@ -17,7 +18,8 @@ struct PositionEditView: View {
             onSubmit: onSubmit,
             incrementImageName: incrementImageName,
             decrementImageName: decrementImageName,
-            mirror: mirror
+            mirror: mirror,
+            onEditing: onEditing
         )
     }
 }

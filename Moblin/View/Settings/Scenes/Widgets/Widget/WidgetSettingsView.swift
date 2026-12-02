@@ -68,6 +68,7 @@ struct PasteLayoutButtonView: View {
     @EnvironmentObject private var model: Model
     @Binding var layout: SettingsWidgetLayout
     let hasCrop: Bool
+    var onEditing: (Bool) -> Void = { _ in }
 
     private func paste() {
         guard var newLayout = model.layout else {
@@ -81,7 +82,9 @@ struct PasteLayoutButtonView: View {
 
     var body: some View {
         Button {
+            onEditing(true)
             paste()
+            onEditing(false)
             model.sceneUpdated()
         } label: {
             HStack {
@@ -102,13 +105,14 @@ struct PasteLayoutButtonView: View {
 struct CopyPasteLayoutView: View {
     @Binding var layout: SettingsWidgetLayout
     let hasCrop: Bool
+    var onEditing: (Bool) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading) {
             Spacer()
             CopyLayoutButtonView(layout: $layout)
             Spacer()
-            PasteLayoutButtonView(layout: $layout, hasCrop: hasCrop)
+            PasteLayoutButtonView(layout: $layout, hasCrop: hasCrop, onEditing: onEditing)
             Spacer()
         }
     }
@@ -122,6 +126,14 @@ struct WidgetLayoutView: View {
 
     private var layout: SettingsWidgetLayout {
         sceneWidget.layout
+    }
+
+    private func editingChanged(_ editing: Bool) {
+        if editing {
+            model.sceneEditorLayoutChangeStarted(sceneWidget: sceneWidget)
+        } else {
+            model.sceneEditorLayoutChangeEnded()
+        }
     }
 
     private func dimensions() -> CMVideoDimensions {
@@ -141,7 +153,9 @@ struct WidgetLayoutView: View {
     private func generalAndAlignmentPicker() -> some View {
         HStack {
             HStack {
-                CopyPasteLayoutView(layout: $sceneWidget.layout, hasCrop: widget.hasCrop())
+                CopyPasteLayoutView(layout: $sceneWidget.layout,
+                                    hasCrop: widget.hasCrop(),
+                                    onEditing: editingChanged)
                 Spacer()
             }
             Divider()
@@ -164,7 +178,8 @@ struct WidgetLayoutView: View {
             incrementImageName: "arrow.forward.circle",
             decrementImageName: "arrow.backward.circle",
             mirror: layout.alignment.mirrorPositionHorizontally(),
-            total: Double(dimensions().width)
+            total: Double(dimensions().width),
+            onEditing: editingChanged
         )
     }
 
@@ -177,7 +192,8 @@ struct WidgetLayoutView: View {
             incrementImageName: "arrow.down.circle",
             decrementImageName: "arrow.up.circle",
             mirror: layout.alignment.mirrorPositionVertically(),
-            total: Double(dimensions().height)
+            total: Double(dimensions().height),
+            onEditing: editingChanged
         )
     }
 
@@ -189,7 +205,9 @@ struct WidgetLayoutView: View {
                 } else {
                     HStack {
                         CopyLayoutButtonView(layout: $sceneWidget.layout)
-                        PasteLayoutButtonView(layout: $sceneWidget.layout, hasCrop: widget.hasCrop())
+                        PasteLayoutButtonView(layout: $sceneWidget.layout,
+                                              hasCrop: widget.hasCrop(),
+                                              onEditing: editingChanged)
                     }
                 }
                 if widget.hasPosition() {
@@ -203,7 +221,8 @@ struct WidgetLayoutView: View {
                         total: width(size: 100),
                         onSubmit: {
                             model.sceneUpdatedThrottled()
-                        }
+                        },
+                        onEditing: editingChanged
                     )
                 }
             } header: {

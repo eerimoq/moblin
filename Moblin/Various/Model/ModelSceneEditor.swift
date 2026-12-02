@@ -15,9 +15,16 @@ struct WidgetOutline: Identifiable {
     let enabled: Bool
 }
 
+struct SceneEditorUndo {
+    let sceneWidget: SettingsSceneWidget
+    let layout: SettingsWidgetLayout
+}
+
 @MainActor
 class SceneEditor: ObservableObject {
     @Published var sceneId: UUID?
+    @Published var undos: [SceneEditorUndo] = []
+    var layoutChangeUndo: SceneEditorUndo?
     @Published var enabled = false
     @Published var outlines: [WidgetOutline] = []
     @Published var canvasSize: CGSize = .init(width: 1920, height: 1080)
@@ -27,6 +34,7 @@ class SceneEditor: ObservableObject {
 extension Model {
     func sceneEditorPresentationChanged() {
         sceneEditor.sceneId = nil
+        sceneEditor.undos = []
         media.setShowCameraPreview(updateShowCameraPreview())
         setSceneEditorWidgetOutlinesEnabled(presentingSceneEditor)
         updateWidgetOutlines()
@@ -43,6 +51,9 @@ extension Model {
         guard let scene = database.findScene(id: id) else {
             return
         }
+        if scene !== sceneEditorScene() {
+            sceneEditor.undos = []
+        }
         if scene.enabled {
             sceneEditor.sceneId = nil
             selectScene(id: id)
@@ -58,6 +69,32 @@ extension Model {
         sceneEditorSelectScene(id: scene.id)
     }
 
+    func sceneEditorLayoutChangeStarted(sceneWidget: SettingsSceneWidget) {
+        sceneEditor.layoutChangeUndo = SceneEditorUndo(sceneWidget: sceneWidget, layout: sceneWidget.layout)
+    }
+
+    func sceneEditorLayoutChangeEnded() {
+        guard let undo = sceneEditor.layoutChangeUndo else {
+            return
+        }
+        sceneEditor.layoutChangeUndo = nil
+        guard undo.sceneWidget.layout != undo.layout else {
+            return
+        }
+        sceneEditor.undos.append(undo)
+        if sceneEditor.undos.count > 50 {
+            sceneEditor.undos.removeFirst()
+        }
+    }
+
+    func sceneEditorUndo() {
+        guard let undo = sceneEditor.undos.popLast() else {
+            return
+        }
+        undo.sceneWidget.layout = undo.layout
+        sceneUpdated()
+    }
+
     func sceneEditorMoveWidget(sceneWidget: SettingsSceneWidget, rect: CGRect) {
         sceneWidget.layout = sceneEditorLayout(sceneWidget.layout, rect, sceneEditor.canvasSize)
         sceneUpdatedThrottled()
@@ -67,10 +104,12 @@ extension Model {
                                        size: CGSize,
                                        alignment: SettingsAlignment)
     {
+        sceneEditorLayoutChangeStarted(sceneWidget: sceneWidget)
         sceneWidget.layout = sceneEditorAlignedLayout(sceneWidget.layout,
                                                       alignment,
                                                       size,
                                                       sceneEditor.canvasSize)
+        sceneEditorLayoutChangeEnded()
         sceneUpdated()
     }
 

@@ -210,6 +210,12 @@ private struct SceneEditorCanvasView: View {
                                anchor: anchor,
                                startSize: outline.sceneWidget.layout.size,
                                rect: outline.rect)
+        model.sceneEditorLayoutChangeStarted(sceneWidget: outline.sceneWidget)
+    }
+
+    private func endEdit() {
+        model.sceneEditorLayoutChangeEnded()
+        edit = nil
     }
 
     private func snapTargetsX(_ outline: WidgetOutline) -> [Double] {
@@ -342,6 +348,7 @@ private struct SceneEditorCanvasView: View {
                                    edge: edge,
                                    uncroppedRect: sceneEditorUncroppedRect(outline.rect,
                                                                            outline.sceneWidget.layout.crop))
+            model.sceneEditorLayoutChangeStarted(sceneWidget: outline.sceneWidget)
         }
         guard var edit, edit.mode == .crop else {
             return
@@ -415,7 +422,7 @@ private struct SceneEditorCanvasView: View {
                         cropHandleChanged(outline, edge, value)
                     }
                     .onEnded { _ in
-                        edit = nil
+                        endEdit()
                     }
             )
     }
@@ -519,7 +526,7 @@ private struct SceneEditorCanvasView: View {
                         handleChanged(outline, anchor, value)
                     }
                     .onEnded { _ in
-                        edit = nil
+                        endEdit()
                     }
             )
     }
@@ -537,7 +544,7 @@ private struct SceneEditorCanvasView: View {
                             if edit == nil, isTap(value) {
                                 selectOutline(at: value.location)
                             }
-                            edit = nil
+                            endEdit()
                         }
                 )
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
@@ -764,6 +771,17 @@ private struct SceneEditorScenesButtonView: View {
     }
 }
 
+private struct SceneEditorUndoButtonView: View {
+    let model: Model
+    @ObservedObject var sceneEditor: SceneEditor
+
+    var body: some View {
+        SceneEditorButtonView(image: "arrow.uturn.backward", disabled: sceneEditor.undos.isEmpty) {
+            model.sceneEditorUndo()
+        }
+    }
+}
+
 private struct SceneEditorEnableSceneButtonView: View {
     let model: Model
     @ObservedObject var scene: SettingsScene
@@ -933,6 +951,7 @@ private struct SceneEditorToolbarView: View {
     private func buttons() -> some View {
         group {
             SceneEditorScenesButtonView(model: model, database: database, scene: scene, selection: selection)
+            SceneEditorUndoButtonView(model: model, sceneEditor: model.sceneEditor)
         }
         if let scene {
             if let selected {

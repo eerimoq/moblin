@@ -80,10 +80,12 @@ struct ValueEditView: View {
 private struct RepeatButtonView: View {
     let image: String
     let disabled: Bool
+    let onEditing: (Bool) -> Void
     let action: () -> Void
     @State private var repeater: Task<Void, Never>?
 
     private func pressingChanged(_ pressing: Bool) {
+        onEditing(pressing)
         repeater?.cancel()
         repeater = nil
         guard pressing, !disabled else {
@@ -123,6 +125,7 @@ struct ValueEditCompactView: View {
     let incrementImageName: String
     let decrementImageName: String
     let mirror: Bool
+    var onEditing: (Bool) -> Void = { _ in }
     @State private var value = ""
 
     private func pixels(_ number: Double) -> Double {
@@ -141,7 +144,9 @@ struct ValueEditCompactView: View {
 
     private func submit() {
         if let pixels = Double(value.trim()) {
+            onEditing(true)
             set(pixels: pixels)
+            onEditing(false)
         } else {
             value = format(number)
         }
@@ -162,10 +167,16 @@ struct ValueEditCompactView: View {
             .onSubmit {
                 submit()
             }
-            RepeatButtonView(image: decrementImageName, disabled: number == (mirror ? maximum : minimum)) {
+            RepeatButtonView(image: decrementImageName,
+                             disabled: number == (mirror ? maximum : minimum),
+                             onEditing: onEditing)
+            {
                 add(offset: mirror ? 1 : -1)
             }
-            RepeatButtonView(image: incrementImageName, disabled: number == (mirror ? minimum : maximum)) {
+            RepeatButtonView(image: incrementImageName,
+                             disabled: number == (mirror ? minimum : maximum),
+                             onEditing: onEditing)
+            {
                 add(offset: mirror ? -1 : 1)
             }
         }

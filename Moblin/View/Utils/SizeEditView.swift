@@ -5,6 +5,7 @@ struct SizeEditView: View {
     var zero: Double = 0
     let total: Double
     let onSubmit: () -> Void
+    var onEditing: (Bool) -> Void = { _ in }
 
     var body: some View {
         ValueEditCompactView(
@@ -16,7 +17,8 @@ struct SizeEditView: View {
             onSubmit: onSubmit,
             incrementImageName: "square.resize.up",
             decrementImageName: "square.resize.down",
-            mirror: false
+            mirror: false,
+            onEditing: onEditing
         )
     }
 }
