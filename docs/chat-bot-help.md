@@ -65,6 +65,7 @@
 | !moblin reaction sparkle | Trigger sparkle reaction. |
 | !moblin reaction pope | Trigger pope reaction. |
 | !moblin reaction pizzachef | Trigger pizza chef reaction. |
+| !moblin reaction clown | Trigger clown reaction. |
 | !moblin reaction poop | Trigger poop reaction. |
 | !moblin macro run \<name> | Run given macro. |
 | !moblin macro cancel \<name> | Cancel given macro. |

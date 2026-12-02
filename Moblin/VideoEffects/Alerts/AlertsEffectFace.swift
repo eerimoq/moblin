@@ -135,7 +135,8 @@ private func calcLandmarkBoundingBox(_ landmark: VNFaceLandmarkRegion2D?,
 func calcAlertsEffectFacePlacement(
     _ detection: VNFaceObservation,
     _ imageSize: CGSize,
-    _ landmarkSettings: AlertsEffectLandmarkSettings
+    _ landmarkSettings: AlertsEffectLandmarkSettings,
+    heightFromWidth: Bool = false
 ) -> AlertsEffectFacePlacement? {
     guard let rotationAngle = detection.calcFaceAngle(imageSize: imageSize),
           let faceBoundingBox = detection.stableBoundingBox(
@@ -145,12 +146,17 @@ func calcAlertsEffectFacePlacement(
     else {
         return nil
     }
-    let height = faceBoundingBox.height * landmarkSettings.height
+    let faceHeight = if heightFromWidth {
+        faceBoundingBox.width * 1.2
+    } else {
+        faceBoundingBox.height
+    }
+    let height = faceHeight * landmarkSettings.height
     let center: CGPoint
     switch landmarkSettings.landmark {
     case .face:
         center = CGPoint(x: faceBoundingBox.minX + landmarkSettings.centerX * faceBoundingBox.width,
-                         y: faceBoundingBox.maxY - landmarkSettings.centerY * faceBoundingBox.height)
+                         y: faceBoundingBox.maxY - landmarkSettings.centerY * faceHeight)
     case .leftEye, .rightEye, .mouth:
         let landmark = switch landmarkSettings.landmark {
         case .leftEye:

@@ -154,6 +154,7 @@ enum ChatBotReactionArgument: String, ChatBotArgument {
     case sparkle
     case pope
     case pizzaChef = "pizzachef"
+    case clown
     case poop
 }
 

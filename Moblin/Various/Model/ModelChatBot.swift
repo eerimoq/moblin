@@ -684,6 +684,8 @@ extension Model {
                 reactionEffect.play(reaction: .pope)
             case .pizzaChef:
                 reactionEffect.play(reaction: .pizzaChef)
+            case .clown:
+                reactionEffect.play(reaction: .clown)
             case .poop:
                 reactionEffect.play(reaction: .poop)
             default:

@@ -289,6 +289,7 @@ enum RemoteControlReaction: Codable, CaseIterable {
     case sparkle
     case pope
     case pizzaChef
+    case clown
     case poop
 
     func toSettings() -> SettingsReaction {
@@ -313,6 +314,8 @@ enum RemoteControlReaction: Codable, CaseIterable {
             .pope
         case .pizzaChef:
             .pizzaChef
+        case .clown:
+            .clown
         case .poop:
             .poop
         }
