@@ -25,15 +25,12 @@ struct RtmpServerStreamSettingsView: View {
     @ObservedObject var stream: SettingsRtmpServerStream
 
     private func changeStreamKey(value: String) -> String? {
-        if model.getRtmpStream(streamKey: value.trim()) == nil {
-            return nil
-        }
-        return String(localized: "Already in use")
+        streamKeyInUseError(streamKey: value.trim(), existingStreamKeys: rtmpServer.streams.map(\.streamKey))
     }
 
     private func submitStreamKey(value: String) {
         let streamKey = value.trim()
-        if model.getRtmpStream(streamKey: streamKey) != nil {
+        guard changeStreamKey(value: streamKey) == nil else {
             return
         }
         stream.streamKey = streamKey

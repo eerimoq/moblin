@@ -1,5 +1,12 @@
 import Foundation
 
+func streamKeyInUseError(streamKey: String, existingStreamKeys: [String]) -> String? {
+    if existingStreamKeys.contains(streamKey) {
+        return String(localized: "Already in use")
+    }
+    return nil
+}
+
 func isValidIngestLatency(value: String) -> String? {
     guard let latency = Int32(value) else {
         return String(localized: "Not a number")
