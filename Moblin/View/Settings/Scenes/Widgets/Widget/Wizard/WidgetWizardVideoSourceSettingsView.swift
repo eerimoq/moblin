@@ -4,6 +4,17 @@ struct WizardVideoSourcePickerView: View {
     var onChange: (String) -> Void
     var items: [InlinePickerItem]
     @State var selectedId: String
+    @State private var idsBeforeLeaving: [String]?
+
+    private func selectCreatedVideoSource() {
+        guard let idsBeforeLeaving else {
+            return
+        }
+        self.idsBeforeLeaving = nil
+        if let item = items.first(where: { !idsBeforeLeaving.contains($0.id) }) {
+            selectedId = item.id
+        }
+    }
 
     var body: some View {
         Picker("Video source", selection: $selectedId) {
@@ -18,6 +29,12 @@ struct WizardVideoSourcePickerView: View {
         }
         .onChange(of: selectedId) { item in
             onChange(item)
+        }
+        .onAppear {
+            selectCreatedVideoSource()
+        }
+        .onDisappear {
+            idsBeforeLeaving = items.map(\.id)
         }
     }
 }
@@ -44,6 +61,9 @@ struct WidgetWizardVideoSourceSettingsView: View {
                     },
                     selectedId: model.getCameraId(videoSourceWidget: videoSource)
                 )
+            }
+            ShortcutSectionView {
+                IngestsShortcutView(model: model)
             }
             WidgetWizardSelectScenesNavigationView(model: model,
                                                    database: database,

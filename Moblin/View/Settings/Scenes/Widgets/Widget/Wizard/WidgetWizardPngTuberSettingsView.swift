@@ -23,6 +23,9 @@ struct WidgetWizardPngTuberSettingsView: View {
                     selectedId: model.getCameraId(pngTuberWidget: pngTuber)
                 )
             }
+            ShortcutSectionView {
+                IngestsShortcutView(model: model)
+            }
             WidgetPngTuberPickerView(model: model, pngTuber: pngTuber)
             WidgetWizardSelectScenesNavigationView(model: model,
                                                    database: database,

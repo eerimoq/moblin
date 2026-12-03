@@ -109,6 +109,9 @@ private struct SceneWizardSettingsView: View {
                         selectedId: model.getCameraId(scene: createSceneWizard.scene)
                     )
                 }
+                ShortcutSectionView {
+                    IngestsShortcutView(model: model)
+                }
                 Section {
                     NavigationLink {
                         SelectWidgetsView(model: model,

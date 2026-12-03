@@ -23,6 +23,9 @@ struct WidgetWizardVTuberSettingsView: View {
                     selectedId: model.getCameraId(vTuberWidget: vTuber)
                 )
             }
+            ShortcutSectionView {
+                IngestsShortcutView(model: model)
+            }
             WidgetVTuberPickerView(model: model, vTuber: vTuber)
             WidgetWizardSelectScenesNavigationView(model: model,
                                                    database: database,
