@@ -18,6 +18,10 @@ final class EffectImageCgImage: EffectImage, @unchecked Sendable {
     private var ciImage: CIImage?
     private var metalPetalImage: MTIImage?
 
+    var size: CGSize {
+        CGSize(width: source.width, height: source.height)
+    }
+
     init(image: CGImage) {
         source = image
     }

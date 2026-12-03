@@ -1160,7 +1160,9 @@ extension Model {
                     )
                 }
             case .live2D:
-                vTuberEffects[widget.id] = VTuberLive2DEffect(directory: path)
+                vTuberEffects[widget.id] = VTuberLive2DEffect(directory: path) { [weak self] in
+                    self?.updateWidgetOutlines()
+                }
             }
         }
     }

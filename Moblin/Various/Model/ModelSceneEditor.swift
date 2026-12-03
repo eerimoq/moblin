@@ -328,7 +328,22 @@ extension Model {
         case .chat, .pomodoroTimer:
             return CGSize(width: toPixels(layout.width, canvasSize.width),
                           height: toPixels(layout.height, canvasSize.height))
-        case .videoSource, .snapshot, .slideshow, .vTuber, .pngTuber:
+        case .vTuber:
+            switch widget.vTuber.type {
+            case .vrm:
+                return CGSize(width: side, height: side)
+            case .live2D:
+                guard let contentSize = (vTuberEffects[widget.id] as? VTuberLive2DEffect)?.contentSize else {
+                    return box
+                }
+                return fitInLayout(contentSize, layout, canvasSize) ?? box
+            }
+        case .pngTuber:
+            guard let contentSize = pngTuberEffects[widget.id]?.contentSize else {
+                return box
+            }
+            return fitInLayout(contentSize, layout, canvasSize) ?? box
+        case .videoSource, .snapshot, .slideshow:
             return box
         case .text, .alerts, .scoreboard, .crop, .scene:
             return nil

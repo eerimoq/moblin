@@ -5,12 +5,14 @@ private struct Live2DLoaded: @unchecked Sendable {
     let model: AyagamiModel
     let renderer: Live2DRenderer
     let pool: CVPixelBufferPool
+    let size: CGSize
 }
 
 final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
     private var loaded: Live2DLoaded?
+    @MainActor private(set) var contentSize: CGSize?
 
-    init(directory: URL) {
+    init(directory: URL, onLoaded: @escaping @MainActor () -> Void) {
         super.init()
         DispatchQueue.global().async {
             guard let loaded = Self.load(directory: directory) else {
@@ -18,6 +20,10 @@ final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
             }
             processorPipelineQueue.async {
                 self.loaded = loaded
+            }
+            DispatchQueue.main.async {
+                self.contentSize = loaded.size
+                onLoaded()
             }
         }
     }
@@ -57,7 +63,10 @@ final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
         guard let pool else {
             return nil
         }
-        return Live2DLoaded(model: model, renderer: renderer, pool: pool)
+        return Live2DLoaded(model: model,
+                            renderer: renderer,
+                            pool: pool,
+                            size: CGSize(width: width, height: height))
     }
 
     private static func findModel3(directory: URL) -> URL? {
