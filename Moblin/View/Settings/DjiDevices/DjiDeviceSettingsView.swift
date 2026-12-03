@@ -32,7 +32,7 @@ func formatDjiDeviceState(state: DjiDeviceState?) -> String {
     }
 }
 
-private struct DjiDeviceSelectDeviceSettingsView: View {
+struct DjiDeviceSelectDeviceSettingsView: View {
     @ObservedObject private var djiScanner: DjiDeviceScanner = .shared
     @ObservedObject var device: SettingsDjiDevice
 
