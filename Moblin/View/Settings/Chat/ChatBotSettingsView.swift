@@ -700,6 +700,21 @@ private struct ChatBotCustomCommandTextSettingsView: View {
     }
 }
 
+private struct ChatBotCustomCommandTextLinkView: View {
+    @ObservedObject var customCommand: SettingsChatBotCustomCommand
+
+    var body: some View {
+        NavigationLink {
+            ChatBotCustomCommandTextSettingsView(
+                customCommand: customCommand,
+                value: customCommand.formatString
+            )
+        } label: {
+            TextItemLocalizedView(name: "Text", value: customCommand.formatString)
+        }
+    }
+}
+
 private struct ChatBotCustomCommandSettingsView: View {
     @ObservedObject var customCommand: SettingsChatBotCustomCommand
 
@@ -725,14 +740,7 @@ private struct ChatBotCustomCommandSettingsView: View {
                     } label: {
                         TextItemLocalizedView(name: "Name", value: customCommand.name)
                     }
-                    NavigationLink {
-                        ChatBotCustomCommandTextSettingsView(
-                            customCommand: customCommand,
-                            value: customCommand.formatString
-                        )
-                    } label: {
-                        TextItemLocalizedView(name: "Text", value: customCommand.formatString)
-                    }
+                    ChatBotCustomCommandTextLinkView(customCommand: customCommand)
                 } footer: {
                     Text("Send the text to chat when a user sends !moblin custom <name>.")
                 }
@@ -749,9 +757,55 @@ private struct ChatBotCustomCommandSettingsView: View {
     }
 }
 
+private struct CreateChatBotCustomCommandView: View {
+    let model: Model
+    let chat: SettingsChat
+    @Binding var presenting: Bool
+    @StateObject private var customCommand = SettingsChatBotCustomCommand()
+    @State private var name = ""
+
+    private func create() {
+        customCommand.name = name.trim()
+        chat.customCommands.append(customCommand)
+        model.chatBotCustomCommandsTextChanged()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String("myCommand"), text: $name)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Name")
+                } footer: {
+                    Text("Send the text to chat when a user sends !moblin custom <name>.")
+                }
+                Section {
+                    ChatBotCustomCommandTextLinkView(customCommand: customCommand)
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(name.trim().isEmpty)
+                }
+            }
+            .navigationTitle("Create command")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct ChatBotCustomCommandsSettingsView: View {
     let model: Model
     @ObservedObject var chat: SettingsChat
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -773,7 +827,10 @@ private struct ChatBotCustomCommandsSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    chat.customCommands.append(SettingsChatBotCustomCommand())
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateChatBotCustomCommandView(model: model, chat: chat, presenting: $presentingCreate)
                 }
             } footer: {
                 VStack(alignment: .leading) {
