@@ -9,6 +9,7 @@ struct WidgetOutline: Identifiable {
     let scene: SettingsScene
     let sceneWidget: SettingsSceneWidget
     let widget: SettingsWidget
+    let parentSceneWidgetId: UUID?
     let rect: CGRect
     let alignment: SettingsAlignment
     let sized: Bool
@@ -224,6 +225,7 @@ extension Model {
             outlines.append(WidgetOutline(scene: resolvedWidget.scene,
                                           sceneWidget: resolvedWidget.sceneWidget,
                                           widget: resolvedWidget.widget,
+                                          parentSceneWidgetId: resolvedWidget.parentSceneWidget?.id,
                                           rect: CGRect(origin: .zero, size: canvasSize),
                                           alignment: resolvedWidget.sceneWidget.layout.alignment,
                                           sized: true,
@@ -241,6 +243,7 @@ extension Model {
             outlines.append(WidgetOutline(scene: resolvedWidget.scene,
                                           sceneWidget: resolvedWidget.sceneWidget,
                                           widget: widget,
+                                          parentSceneWidgetId: resolvedWidget.parentSceneWidget?.id,
                                           rect: CGRect(
                                               origin: layoutPosition(layout, size ?? .zero, canvasSize),
                                               size: size ?? .zero
@@ -374,6 +377,7 @@ extension Model {
             $0.scene === $1.scene
                 && $0.sceneWidget === $1.sceneWidget
                 && $0.widget === $1.widget
+                && $0.parentSceneWidgetId == $1.parentSceneWidgetId
                 && $0.rect == $1.rect
                 && $0.alignment == $1.alignment
                 && $0.sized == $1.sized

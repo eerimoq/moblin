@@ -254,6 +254,52 @@ struct SceneResolverSuite {
             } == testCase.widgets)
     }
 
+    struct ParentCase: CustomTestStringConvertible {
+        let testDescription: String
+        let scenes: [(String, [String])]
+        let widgets: [String]
+
+        init(_ description: String, _ scenes: [(String, [String])], _ widgets: [String]) {
+            testDescription = description
+            self.scenes = scenes
+            self.widgets = widgets
+        }
+    }
+
+    @Test(arguments: [
+        ParentCase("scene shown in front and nested behind",
+                   [("Main", ["Show First", "Show Second"]),
+                    ("First", ["Show Second", "Text"]),
+                    ("Second", ["Text"])],
+                   [
+                       "Show First in Main",
+                       "Show Second in First under Show First in Main",
+                       "Text in First under Show First in Main",
+                       "Show Second in Main",
+                       "Text in Second under Show Second in Main",
+                   ]),
+        ParentCase("scene shown behind and nested in front",
+                   [("Main", ["Show Second", "Show First"]),
+                    ("First", ["Show Second", "Text"]),
+                    ("Second", ["Text"])],
+                   [
+                       "Show Second in Main",
+                       "Show First in Main",
+                       "Show Second in First under Show First in Main",
+                       "Text in Second under Show Second in First",
+                       "Text in First under Show First in Main",
+                   ]),
+    ])
+    func parentSceneWidgets(_ testCase: ParentCase) {
+        let fixture = PriorityFixture(testCase.scenes)
+        let resolved = fixture.resolver.resolve(fixture.main)
+        #expect(resolved.widgets.map { widget in
+            let parent = resolved.widgets.first { $0.sceneWidget === widget.parentSceneWidget }
+            return "\(widget.widget.name) in \(widget.scene.name)"
+                + (parent.map { " under \($0.widget.name) in \($0.scene.name)" } ?? "")
+        } == testCase.widgets)
+    }
+
     @Test
     func sceneWidgetShowingSceneIsNotAddable() {
         let text = makeWidget("Text")

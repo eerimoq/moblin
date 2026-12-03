@@ -8,6 +8,7 @@ struct ResolvedSceneWidget: Identifiable {
     let scene: SettingsScene
     let sceneWidget: SettingsSceneWidget
     let widget: SettingsWidget
+    let parentSceneWidget: SettingsSceneWidget?
     let parentsEnabled: Bool
     var front = false
     let remote: Bool
@@ -103,9 +104,9 @@ final class SceneResolver {
         var walk = SceneWalk(includeDisabledSceneWidgets: includeDisabledSceneWidgets)
         walk.visited.insert(SceneVisit(sceneId: scene.id, enabled: true, remote: false))
         if includeRemote, let remoteWidgetId {
-            walk.visit(scene, [SettingsSceneWidget(widgetId: remoteWidgetId)], true, true, self)
+            walk.visit(scene, [SettingsSceneWidget(widgetId: remoteWidgetId)], nil, true, true, self)
         }
-        walk.visit(scene, scene.widgets, true, false, self)
+        walk.visit(scene, scene.widgets, nil, true, false, self)
         walk.resolved.widgets.reverse()
         walk.resolved.markFrontWidgets()
         resolved[key] = walk.resolved
@@ -140,6 +141,7 @@ private struct SceneWalk {
 
     mutating func visit(_ scene: SettingsScene,
                         _ sceneWidgets: [SettingsSceneWidget],
+                        _ parentSceneWidget: SettingsSceneWidget?,
                         _ parentsEnabled: Bool,
                         _ remote: Bool,
                         _ resolver: SceneResolver)
@@ -155,11 +157,12 @@ private struct SceneWalk {
                let nestedScene = resolver.findScene(id: nestedSceneId),
                visited.insert(SceneVisit(sceneId: nestedScene.id, enabled: enabled, remote: remote)).inserted
             {
-                visit(nestedScene, nestedScene.widgets, enabled, remote, resolver)
+                visit(nestedScene, nestedScene.widgets, sceneWidget, enabled, remote, resolver)
             }
             resolved.widgets.append(ResolvedSceneWidget(scene: scene,
                                                         sceneWidget: sceneWidget,
                                                         widget: widget,
+                                                        parentSceneWidget: parentSceneWidget,
                                                         parentsEnabled: parentsEnabled,
                                                         remote: remote))
         }

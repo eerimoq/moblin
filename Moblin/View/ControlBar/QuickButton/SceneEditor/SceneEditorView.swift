@@ -94,6 +94,39 @@ private struct WidgetOutlineLabelView: View {
     }
 }
 
+private func sceneEditorSceneWidgetColors(_ outlines: [WidgetOutline],
+                                          _ database: Database) -> [UUID: Color]
+{
+    let palette: [Color] = [.green, .pink, .purple, .mint, .brown, .indigo]
+    let sceneIndexes = Dictionary(database.scenes.enumerated().map { ($1.id, $0) },
+                                  uniquingKeysWith: { first, _ in first })
+    let widgetIndexes = Dictionary(database.widgets.enumerated().map { ($1.id, $0) },
+                                   uniquingKeysWith: { first, _ in first })
+    func order(_ outline: WidgetOutline) -> (Int, Int) {
+        (sceneIndexes[outline.scene.id] ?? .max, widgetIndexes[outline.widget.id] ?? .max)
+    }
+    let sceneWidgetOutlines = outlines
+        .filter { $0.widget.type == .scene }
+        .sorted { order($0) < order($1) }
+    var colors: [UUID: Color] = [:]
+    for (index, outline) in sceneWidgetOutlines.enumerated() {
+        colors[outline.sceneWidget.id] = palette[index % palette.count]
+    }
+    return colors
+}
+
+private func sceneEditorSceneWidgetColor(_ outline: WidgetOutline, _ colors: [UUID: Color]) -> Color? {
+    if outline.widget.type == .scene {
+        return colors[outline.sceneWidget.id]
+    }
+    return outline.parentSceneWidgetId.flatMap { colors[$0] }
+}
+
+private struct SceneWidgetLabelRow {
+    let row: Int
+    let depth: Int
+}
+
 private struct SceneEditorCanvasView: View {
     let model: Model
     @ObservedObject var sceneEditor: SceneEditor
@@ -177,11 +210,15 @@ private struct SceneEditorCanvasView: View {
     }
 
     private func outlines(at location: CGPoint) -> [WidgetOutline] {
-        sceneEditor.outlines
-            .reversed()
-            .map { ($0, hitRect($0)) }
+        let labelRows = sceneWidgetLabelRows()
+        let outlines = sceneEditor.outlines
+        return outlines
+            .enumerated()
+            .map { index, outline in
+                (outline, hitRect(outline), labelRows[outline.id]?.row ?? outlines.count - index)
+            }
             .filter { $0.1.contains(location) }
-            .sorted { $0.1.width * $0.1.height < $1.1.width * $1.1.height }
+            .sorted { ($0.1.width * $0.1.height, $0.2) < ($1.1.width * $1.1.height, $1.2) }
             .map(\.0)
     }
 
@@ -438,34 +475,27 @@ private struct SceneEditorCanvasView: View {
         .allowsHitTesting(false)
     }
 
-    private func sceneWidgetLabelOffset(_ outline: WidgetOutline) -> Double {
+    private func sceneWidgetLabelRows() -> [UUID: SceneWidgetLabelRow] {
         let sceneWidgetOutlines = sceneEditor.outlines.filter { $0.widget.type == .scene }
-        return 24 * Double(sceneWidgetOutlines.firstIndex(where: { $0.id == outline.id }) ?? 0)
-    }
-
-    private func sceneColors() -> [UUID: Color] {
-        let palette: [Color] = [.green, .pink, .purple, .mint, .brown, .indigo]
-        var colors: [UUID: Color] = [:]
-        for outline in sceneEditor.outlines where outline.widget.type == .scene {
-            guard let sceneId = outline.widget.scene.sceneId, colors[sceneId] == nil else {
-                continue
+        var rows: [UUID: SceneWidgetLabelRow] = [:]
+        func addRows(_ outlines: [WidgetOutline], _ depth: Int) {
+            for outline in outlines.reversed() where rows[outline.id] == nil {
+                rows[outline.id] = SceneWidgetLabelRow(row: rows.count, depth: depth)
+                addRows(
+                    sceneWidgetOutlines.filter { $0.parentSceneWidgetId == outline.sceneWidget.id },
+                    depth + 1
+                )
             }
-            colors[sceneId] = palette[colors.count % palette.count]
         }
-        return colors
-    }
-
-    private func sceneColor(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> Color? {
-        if outline.widget.type == .scene, let sceneId = outline.widget.scene.sceneId {
-            return sceneColors[sceneId]
-        }
-        return outline.inScene ? nil : sceneColors[outline.scene.id]
+        addRows(sceneWidgetOutlines.filter { $0.parentSceneWidgetId == nil }, 0)
+        addRows(sceneWidgetOutlines, 0)
+        return rows
     }
 
     private func outlineView(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> some View {
         let selected = outline.id == selectedId
         let rect = viewRect(currentRect(outline))
-        let sceneColor = sceneColor(outline, sceneColors)
+        let sceneColor = sceneEditorSceneWidgetColor(outline, sceneColors)
         let color: Color = selected ? .accentColor : sceneColor ?? (outline.inScene ? .white : .gray)
         let selectedFill = Color.accentColor.opacity(0.25)
         let dash: [CGFloat] = outline.inScene && outline.enabled && outline.front ? [] : [4, 4]
@@ -503,17 +533,21 @@ private struct SceneEditorCanvasView: View {
         .allowsHitTesting(false)
     }
 
-    private func outlineLabelView(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> some View {
+    private func outlineLabelView(_ outline: WidgetOutline,
+                                  _ sceneColors: [UUID: Color],
+                                  _ labelRows: [UUID: SceneWidgetLabelRow]) -> some View
+    {
         let rect = viewRect(currentRect(outline))
+        let labelRow = labelRows[outline.id] ?? SceneWidgetLabelRow(row: 0, depth: 0)
         return KeepInsideLayout(position: CGPoint(
-            x: rect.minX + 4,
+            x: rect.minX + 4 + 16 * Double(labelRow.depth),
             y: rect.minY > 24 && !outline.sized
                 ? rect.minY - 24
-                : rect.minY + 4 + sceneWidgetLabelOffset(outline)
+                : rect.minY + 4 + 24 * Double(labelRow.row)
         )) {
             WidgetOutlineLabelView(widget: outline.widget,
                                    selected: outline.id == selectedId,
-                                   color: sceneColor(outline, sceneColors))
+                                   color: sceneEditorSceneWidgetColor(outline, sceneColors))
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
@@ -563,7 +597,8 @@ private struct SceneEditorCanvasView: View {
     }
 
     var body: some View {
-        let sceneColors = sceneColors()
+        let sceneColors = sceneEditorSceneWidgetColors(sceneEditor.outlines, model.database)
+        let labelRows = sceneWidgetLabelRows()
         ZStack {
             Color.clear
                 .contentShape(Rectangle())
@@ -586,10 +621,10 @@ private struct SceneEditorCanvasView: View {
                 outlineView(selectedOutline, sceneColors)
             }
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
-                outlineLabelView(outline, sceneColors)
+                outlineLabelView(outline, sceneColors, labelRows)
             }
             if let selectedOutline {
-                outlineLabelView(selectedOutline, sceneColors)
+                outlineLabelView(selectedOutline, sceneColors, labelRows)
             }
             uncroppedView()
             guidesView()
@@ -719,6 +754,30 @@ private struct SceneEditorPopoverTitleView: View {
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 4)
+    }
+}
+
+private struct SceneEditorPopoverSectionTitleView: View {
+    let text: String
+    let color: Color?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let color {
+                Circle()
+                    .fill(color)
+                    .frame(width: 8, height: 8)
+            }
+            Text(text)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .padding(.top, 12)
+        .padding(.bottom, 2)
     }
 }
 
@@ -856,10 +915,43 @@ private struct SceneEditorDeleteSceneButtonView: View {
     }
 }
 
+private struct SceneEditorWidgetSection: Identifiable {
+    let id: UUID?
+    let title: String?
+    let color: Color?
+    let outlines: [WidgetOutline]
+}
+
 private struct SceneEditorSelectWidgetButtonView: View {
+    let database: Database
     @ObservedObject var sceneEditor: SceneEditor
     let selection: SceneEditorSelection
     @State private var presentingWidgets = false
+
+    private func sections(_ outlines: [WidgetOutline]) -> [SceneEditorWidgetSection] {
+        let colors = sceneEditorSceneWidgetColors(outlines, database)
+        var parentIds: [UUID?] = [nil]
+        var outlinesByParentId: [UUID?: [WidgetOutline]] = [:]
+        for outline in outlines {
+            if outlinesByParentId[outline.parentSceneWidgetId] == nil, outline.parentSceneWidgetId != nil {
+                parentIds.append(outline.parentSceneWidgetId)
+            }
+            outlinesByParentId[outline.parentSceneWidgetId, default: []].append(outline)
+        }
+        return parentIds.compactMap { parentId in
+            guard let parentOutlines = outlinesByParentId[parentId] else {
+                return nil
+            }
+            guard let parentId else {
+                return SceneEditorWidgetSection(id: nil, title: nil, color: nil, outlines: parentOutlines)
+            }
+            let parent = outlines.first { $0.sceneWidget.id == parentId }
+            return SceneEditorWidgetSection(id: parentId,
+                                            title: parent?.widget.name ?? parentOutlines[0].scene.name,
+                                            color: colors[parentId],
+                                            outlines: parentOutlines)
+        }
+    }
 
     var body: some View {
         let outlines = sceneEditor.outlines
@@ -868,12 +960,17 @@ private struct SceneEditorSelectWidgetButtonView: View {
         }
         .popover(isPresented: $presentingWidgets) {
             SceneEditorPopoverListView(title: String(localized: "Select widget")) {
-                ForEach(outlines) { outline in
-                    SceneEditorPopoverRowView(image: outline.widget.image(), text: outline.widget.name) {
-                        selection.sceneWidgetId = outline.id
-                        presentingWidgets = false
+                ForEach(sections(outlines)) { section in
+                    if let title = section.title {
+                        SceneEditorPopoverSectionTitleView(text: title, color: section.color)
                     }
-                    .foregroundStyle(.primary)
+                    ForEach(section.outlines) { outline in
+                        SceneEditorPopoverRowView(image: outline.widget.image(), text: outline.widget.name) {
+                            selection.sceneWidgetId = outline.id
+                            presentingWidgets = false
+                        }
+                        .foregroundStyle(.primary)
+                    }
                 }
             }
         }
@@ -1017,7 +1114,9 @@ private struct SceneEditorToolbarView: View {
                                                scene: scene,
                                                title: String(localized: "Add widget to scene"),
                                                selection: selection)
-                SceneEditorSelectWidgetButtonView(sceneEditor: model.sceneEditor, selection: selection)
+                SceneEditorSelectWidgetButtonView(database: database,
+                                                  sceneEditor: model.sceneEditor,
+                                                  selection: selection)
                 SceneEditorButtonView(image: "slider.horizontal.3") {
                     selection.showingSettings.toggle()
                 }
