@@ -63,6 +63,37 @@ private struct GoProLaunchLiveStreamSettingsEntryView: View {
     }
 }
 
+private struct GoProWifiCredentialsSection: View {
+    @ObservedObject var wifiCredentials: SettingsGoProWifiCredentials
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                WiFiSsidEditView(value: wifiCredentials.ssid, required: true) {
+                    wifiCredentials.ssid = $0
+                }
+            } label: {
+                TextItemLocalizedView(name: "SSID", value: wifiCredentials.ssid)
+            }
+            NavigationLink {
+                TextEditView(
+                    title: String(localized: "Password"),
+                    value: wifiCredentials.password,
+                    onSubmit: {
+                        wifiCredentials.password = $0
+                    }
+                )
+            } label: {
+                TextItemLocalizedView(
+                    name: "Password",
+                    value: wifiCredentials.password,
+                    sensitive: true
+                )
+            }
+        }
+    }
+}
+
 private struct GoProWifiCredentialsSettingsView: View {
     @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var wifiCredentials: SettingsGoProWifiCredentials
@@ -81,37 +112,18 @@ private struct GoProWifiCredentialsSettingsView: View {
                 Section {
                     NameEditView(name: $wifiCredentials.name, existingNames: goPro.wifiCredentials)
                 }
-                Section {
-                    NavigationLink {
-                        WiFiSsidEditView(value: wifiCredentials.ssid) {
-                            wifiCredentials.ssid = $0
-                            generate()
-                        }
-                    } label: {
-                        TextItemLocalizedView(name: "SSID", value: wifiCredentials.ssid)
-                    }
-                    NavigationLink {
-                        TextEditView(
-                            title: String(localized: "Password"),
-                            value: wifiCredentials.password,
-                            onSubmit: {
-                                wifiCredentials.password = $0
-                                generate()
-                            }
-                        )
-                    } label: {
-                        TextItemLocalizedView(
-                            name: "Password",
-                            value: wifiCredentials.password,
-                            sensitive: true
-                        )
-                    }
-                }
+                GoProWifiCredentialsSection(wifiCredentials: wifiCredentials)
                 if let qrCode {
                     Section {
                         QrCodeImageView(image: qrCode, height: qrCodeHeight(metrics))
                     }
                 }
+            }
+            .onChange(of: wifiCredentials.ssid) { _ in
+                generate()
+            }
+            .onChange(of: wifiCredentials.password) { _ in
+                generate()
             }
             .onAppear {
                 generate()
@@ -327,9 +339,55 @@ private struct GoProLaunchLiveStream: View {
     }
 }
 
+private struct GoProCreateWifiCredentialsView: View {
+    let goPro: SettingsGoPro
+    @Binding var presenting: Bool
+    let onCreate: (SettingsGoProWifiCredentials) -> Void
+    @StateObject private var wifiCredentials = SettingsGoProWifiCredentials()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func create() {
+        wifiCredentials.name = makeCreateName(
+            name: name,
+            baseName: SettingsGoProWifiCredentials.baseName,
+            existingNames: goPro.wifiCredentials
+        )
+        presenting = false
+        onCreate(wifiCredentials)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsGoProWifiCredentials.baseName,
+                                      existingNames: existingNames)
+                GoProWifiCredentialsSection(wifiCredentials: wifiCredentials)
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || isValidNonEmpty(value: wifiCredentials.ssid) != nil)
+                }
+            }
+            .onAppear {
+                existingNames = goPro.wifiCredentials.map(\.name)
+            }
+            .navigationTitle("Create WiFi credentials")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct GoProWifiCredentials: View {
     @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var goProState: GoProState
+    @State private var presentingCreate = false
 
     private func deleteWifiCredentials(at offsets: IndexSet) {
         goPro.wifiCredentials.remove(atOffsets: offsets)
@@ -356,14 +414,18 @@ private struct GoProWifiCredentials: View {
                 .onDelete(perform: deleteWifiCredentials)
             }
             CreateButtonView {
-                let wifiCredentials = SettingsGoProWifiCredentials()
-                wifiCredentials.name = makeUniqueName(name: SettingsGoProWifiCredentials.baseName,
-                                                      existingNames: goPro.wifiCredentials)
-                if goPro.wifiCredentials.isEmpty {
-                    goPro.selectedWifiCredentials = wifiCredentials.id
-                    goProState.wifiCredentialsSelection = goPro.selectedWifiCredentials
+                presentingCreate = true
+            }
+            .sheet(isPresented: $presentingCreate) {
+                GoProCreateWifiCredentialsView(goPro: goPro,
+                                               presenting: $presentingCreate)
+                { wifiCredentials in
+                    if goPro.wifiCredentials.isEmpty {
+                        goPro.selectedWifiCredentials = wifiCredentials.id
+                        goProState.wifiCredentialsSelection = goPro.selectedWifiCredentials
+                    }
+                    goPro.wifiCredentials.append(wifiCredentials)
                 }
-                goPro.wifiCredentials.append(wifiCredentials)
             }
         } header: {
             Text("WiFi credentials")

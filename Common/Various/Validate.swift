@@ -7,6 +7,13 @@ func streamKeyInUseError(streamKey: String, existingStreamKeys: [String]) -> Str
     return nil
 }
 
+func isValidNonEmpty(value: String) -> String? {
+    if value.isEmpty {
+        return String(localized: "Empty")
+    }
+    return nil
+}
+
 func isValidIngestLatency(value: String) -> String? {
     guard let latency = Int32(value) else {
         return String(localized: "Not a number")
