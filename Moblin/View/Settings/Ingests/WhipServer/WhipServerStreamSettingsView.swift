@@ -8,15 +8,12 @@ struct WhipServerStreamSettingsView: View {
     @ObservedObject var stream: SettingsWhipServerStream
 
     private func changeStreamKey(value: String) -> String? {
-        if model.getWhipStream(streamKey: value.trim()) == nil {
-            return nil
-        }
-        return String(localized: "Already in use")
+        streamKeyInUseError(streamKey: value.trim(), existingStreamKeys: whipServer.streams.map(\.streamKey))
     }
 
     private func submitStreamKey(value: String) {
         let streamKey = value.trim()
-        if model.getWhipStream(streamKey: streamKey) != nil {
+        guard changeStreamKey(value: streamKey) == nil else {
             return
         }
         stream.streamKey = streamKey

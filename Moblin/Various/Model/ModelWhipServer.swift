@@ -29,12 +29,6 @@ extension Model {
         }
     }
 
-    func getWhipStream(streamKey: String) -> SettingsWhipServerStream? {
-        database.whipServer.streams.first { stream in
-            stream.streamKey == streamKey
-        }
-    }
-
     func isWhipStreamConnected(streamId: UUID) -> Bool {
         ingests.whip?.isStreamConnected(streamId: streamId) ?? false
     }
