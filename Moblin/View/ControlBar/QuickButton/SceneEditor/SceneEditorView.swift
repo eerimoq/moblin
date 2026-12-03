@@ -985,6 +985,13 @@ private struct SceneEditorAddWidgetButtonView: View {
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
 
+    private func selectCreatedWidget() {
+        let widgetId = model.createWidgetWizard.widget.id
+        if let sceneWidget = scene.widgets.first(where: { $0.widgetId == widgetId }) {
+            selection.sceneWidgetId = sceneWidget.id
+        }
+    }
+
     var body: some View {
         SceneEditorButtonView(image: "plus") {
             presentingAddWidget = true
@@ -1015,7 +1022,7 @@ private struct SceneEditorAddWidgetButtonView: View {
                 }
             }
         }
-        .sheet(isPresented: $presentingCreateWizard) {
+        .sheet(isPresented: $presentingCreateWizard, onDismiss: selectCreatedWidget) {
             WidgetWizardSheetView(model: model,
                                   database: database,
                                   presentingCreateWizard: $presentingCreateWizard)
