@@ -604,39 +604,47 @@ private struct ChatBotCommandsSettingsView: View {
     }
 }
 
+private func chatBotAliasError(value: String) -> String? {
+    guard !value.isEmpty else {
+        return String(localized: "The alias must not be empty.")
+    }
+    guard value.starts(with: "!") else {
+        return String(localized: "The alias must start with !.")
+    }
+    guard value.count > 1 else {
+        return String(localized: "The alias is too short.")
+    }
+    guard !value.starts(with: "!moblin") else {
+        return String(localized: "The alias must not start with !moblin.")
+    }
+    guard value.split(separator: " ").count == 1 else {
+        return String(localized: "The alias must be exactly one word.")
+    }
+    return nil
+}
+
+private func chatBotAliasReplacementError(value: String) -> String? {
+    guard !value.isEmpty else {
+        return String(localized: "The replacement must not be empty.")
+    }
+    guard value.starts(with: "!moblin") else {
+        return String(localized: "The replacement must start with !moblin.")
+    }
+    guard value.split(separator: " ").count > 1 else {
+        return String(localized: "The replacement must be more than one word.")
+    }
+    return nil
+}
+
 private struct ChatBotAliasSettingsView: View {
     @ObservedObject var alias: SettingsChatBotAlias
 
     private func onAliasChange(value: String) -> String? {
-        guard !value.isEmpty else {
-            return String(localized: "The alias must not be empty.")
-        }
-        guard value.starts(with: "!") else {
-            return String(localized: "The alias must start with !.")
-        }
-        guard value.count > 1 else {
-            return String(localized: "The alias is too short.")
-        }
-        guard !value.starts(with: "!moblin") else {
-            return String(localized: "The alias must not start with !moblin.")
-        }
-        guard value.split(separator: " ").count == 1 else {
-            return String(localized: "The alias must be exactly one word.")
-        }
-        return nil
+        chatBotAliasError(value: value)
     }
 
     private func onReplacementChange(value: String) -> String? {
-        guard !value.isEmpty else {
-            return String(localized: "The replacement must not be empty.")
-        }
-        guard value.starts(with: "!moblin") else {
-            return String(localized: "The replacement must start with !moblin.")
-        }
-        guard value.split(separator: " ").count > 1 else {
-            return String(localized: "The replacement must be more than one word.")
-        }
-        return nil
+        chatBotAliasReplacementError(value: value)
     }
 
     var body: some View {
@@ -843,8 +851,75 @@ private struct ChatBotCustomCommandsSettingsView: View {
     }
 }
 
+private struct CreateChatBotAliasView: View {
+    let chat: SettingsChat
+    @Binding var presenting: Bool
+    @State private var alias = ""
+    @State private var replacement = ""
+
+    private func aliasError() -> String? {
+        if alias.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasError(value: alias.trim())
+    }
+
+    private func replacementError() -> String? {
+        if replacement.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasReplacementError(value: replacement.trim())
+    }
+
+    private func create() {
+        let item = SettingsChatBotAlias()
+        item.alias = alias.trim()
+        item.replacement = replacement.trim()
+        chat.aliases.append(item)
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String("!myalias"), text: $alias)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Alias")
+                } footer: {
+                    FormFieldError(error: aliasError() ?? "")
+                }
+                Section {
+                    TextField(String("!moblin"), text: $replacement)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Replacement")
+                } footer: {
+                    FormFieldError(error: replacementError() ?? "")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(chatBotAliasError(value: alias.trim()) != nil
+                        || chatBotAliasReplacementError(value: replacement.trim()) != nil)
+                }
+            }
+            .navigationTitle("Create alias")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct ChatBotAliasesSettingsView: View {
     @ObservedObject var chat: SettingsChat
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -864,7 +939,10 @@ private struct ChatBotAliasesSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    chat.aliases.append(SettingsChatBotAlias())
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateChatBotAliasView(chat: chat, presenting: $presentingCreate)
                 }
             }
         }
