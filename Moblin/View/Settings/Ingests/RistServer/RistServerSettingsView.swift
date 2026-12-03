@@ -1,8 +1,76 @@
 import SwiftUI
 
+private struct CreateRistServerStreamView: View {
+    let model: Model
+    let ristServer: SettingsRistServer
+    @Binding var presenting: Bool
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+    @State private var virtualPort = ""
+    @State private var existingVirtualPorts: [UInt16] = []
+
+    private func idError() -> String? {
+        ristVirtualPortError(value: virtualPort.trim(), usedPorts: existingVirtualPorts)
+    }
+
+    private func create() {
+        let stream = SettingsRistServerStream()
+        stream.name = makeCreateName(
+            name: name,
+            baseName: SettingsRistServerStream.baseName,
+            existingNames: ristServer.streams
+        )
+        stream.virtualDestinationPort = UInt16(virtualPort.trim())!
+        ristServer.streams.append(stream)
+        model.updateRistVideoSourcesAndMics()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsRistServerStream.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    TextField("", text: $virtualPort)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                        .keyboardType(.numbersAndPunctuation)
+                } header: {
+                    Text("Virtual port")
+                } footer: {
+                    VStack(alignment: .leading) {
+                        FormFieldError(error: idError() ?? "")
+                        Text("The virtual destination port for this stream.")
+                    }
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || idError() != nil)
+                }
+            }
+            .onAppear {
+                existingNames = ristServer.streams.map(\.name)
+                existingVirtualPorts = ristServer.streams.map(\.virtualDestinationPort)
+                virtualPort = String(ristServer.makeUniqueVirtualDestinationPort())
+            }
+            .navigationTitle("Create stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct RistServerSettingsView: View {
     let model: Model
     @ObservedObject var ristServer: SettingsRistServer
+    @State private var presentingCreate = false
 
     private func submitPort(value: String) {
         guard let port = UInt16(value) else {
@@ -74,14 +142,16 @@ struct RistServerSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let stream = SettingsRistServerStream()
-                        stream.name = makeUniqueName(name: SettingsRistServerStream.baseName,
-                                                     existingNames: ristServer.streams)
-                        stream.virtualDestinationPort = ristServer.makeUniqueVirtualDestinationPort()
-                        ristServer.streams.append(stream)
-                        model.updateRistVideoSourcesAndMics()
+                        presentingCreate = true
                     }
                     .disabled(model.ristServerEnabled())
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateRistServerStreamView(
+                            model: model,
+                            ristServer: ristServer,
+                            presenting: $presentingCreate
+                        )
+                    }
                 } header: {
                     Text("Streams")
                 } footer: {
