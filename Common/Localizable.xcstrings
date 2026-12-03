@@ -157666,7 +157666,11 @@
         }
       }
     },
+    "May only contain letters and digits." : {
+
+    },
     "May only contain lower case letters." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

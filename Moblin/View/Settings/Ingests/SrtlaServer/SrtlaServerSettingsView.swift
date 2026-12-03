@@ -1,8 +1,77 @@
 import SwiftUI
 
+private struct CreateSrtlaServerStreamView: View {
+    let model: Model
+    let srtlaServer: SettingsSrtlaServer
+    @Binding var presenting: Bool
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+    @State private var streamId = ""
+    @State private var existingStreamIds: [String] = []
+
+    private func idError() -> String? {
+        srtlaStreamIdError(streamId: streamId.trim(), existingStreamIds: existingStreamIds)
+    }
+
+    private func create() {
+        let stream = SettingsSrtlaServerStream()
+        stream.name = makeCreateName(
+            name: name,
+            baseName: SettingsSrtlaServerStream.baseName,
+            existingNames: srtlaServer.streams
+        )
+        stream.streamId = streamId.trim()
+        srtlaServer.streams.append(stream)
+        model.updateSrtlaVideoSourcesAndMics()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsSrtlaServerStream.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    TextField("", text: $streamId)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Stream id")
+                } footer: {
+                    VStack(alignment: .leading) {
+                        FormFieldError(error: idError() ?? "")
+                        Text(srtlaStreamIdHelp())
+                    }
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || idError() != nil)
+                }
+            }
+            .onAppear {
+                existingNames = srtlaServer.streams.map(\.name)
+                existingStreamIds = srtlaServer.streams.map(\.streamId)
+                repeat {
+                    streamId = randomHumanString()
+                } while existingStreamIds.contains(streamId)
+            }
+            .navigationTitle("Create stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct SrtlaServerSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var srtlaServer: SettingsSrtlaServer
+    @State private var presentingCreate = false
 
     private func submitSrtPort(value: String) {
         guard let port = UInt16(value) else {
@@ -95,19 +164,16 @@ struct SrtlaServerSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let stream = SettingsSrtlaServerStream()
-                        stream.name = makeUniqueName(name: SettingsSrtlaServerStream.baseName,
-                                                     existingNames: srtlaServer.streams)
-                        while true {
-                            stream.streamId = randomHumanString()
-                            if model.getSrtlaStream(streamId: stream.streamId) == nil {
-                                break
-                            }
-                        }
-                        srtlaServer.streams.append(stream)
-                        model.updateSrtlaVideoSourcesAndMics()
+                        presentingCreate = true
                     }
                     .disabled(srtlaServer.enabled)
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateSrtlaServerStreamView(
+                            model: model,
+                            srtlaServer: srtlaServer,
+                            presenting: $presentingCreate
+                        )
+                    }
                 } header: {
                     Text("Streams")
                 } footer: {

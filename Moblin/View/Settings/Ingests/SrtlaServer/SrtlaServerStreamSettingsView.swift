@@ -1,6 +1,20 @@
 import Network
 import SwiftUI
 
+func srtlaStreamIdHelp() -> String {
+    String(localized: "May only contain letters and digits.")
+}
+
+func srtlaStreamIdError(streamId: String, existingStreamIds: [String]) -> String? {
+    guard streamId.wholeMatch(of: /[a-zA-Z0-9]*/) != nil else {
+        return String(localized: "Bad character")
+    }
+    guard !existingStreamIds.contains(streamId) else {
+        return String(localized: "Already in use")
+    }
+    return nil
+}
+
 struct SrtlaServerStreamSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var status: StatusOther
@@ -8,20 +22,16 @@ struct SrtlaServerStreamSettingsView: View {
     @ObservedObject var stream: SettingsSrtlaServerStream
 
     private func changeStreamId(value: String) -> String? {
-        let streamId = value.trim()
-        guard streamId.wholeMatch(of: /[a-zA-Z0-9]*/) != nil else {
-            return String(localized: "Bad character")
-        }
-        guard model.getSrtlaStream(streamId: streamId) == nil else {
-            return String(localized: "Already in use")
-        }
-        return nil
+        srtlaStreamIdError(streamId: value.trim(), existingStreamIds: srtlaServer.streams.map(\.streamId))
     }
 
     private func submitStreamId(value: String) {
         let streamId = value.trim()
-        guard streamId.wholeMatch(of: /[a-zA-Z0-9]*/) != nil,
-              model.getSrtlaStream(streamId: streamId) == nil
+        guard srtlaStreamIdError(
+            streamId: streamId,
+            existingStreamIds: srtlaServer.streams.map(\.streamId)
+        ) ==
+            nil
         else {
             return
         }
@@ -50,7 +60,7 @@ struct SrtlaServerStreamSettingsView: View {
                         value: stream.streamId,
                         onChange: changeStreamId,
                         onSubmit: submitStreamId,
-                        footers: [String(localized: "May only contain lower case letters.")]
+                        footers: [srtlaStreamIdHelp()]
                     )
                     .disabled(srtlaServer.enabled)
                 } footer: {
