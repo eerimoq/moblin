@@ -334,7 +334,7 @@ extension Model {
                 return CGSize(width: side, height: side)
             case .live2D:
                 guard let contentSize = (vTuberEffects[widget.id] as? VTuberLive2DEffect)?.contentSize else {
-                    return box
+                    return nil
                 }
                 return fitInLayout(contentSize, layout, canvasSize) ?? box
             }
