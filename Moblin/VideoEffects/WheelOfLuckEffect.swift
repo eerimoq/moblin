@@ -114,6 +114,7 @@ final class WheelOfLuckEffect: VideoEffect, @unchecked Sendable {
     private let showBeforeSpin: Double = 1.5
     private var onlyShowWhenSpinning = false
     private var sceneWidget = SettingsSceneWidget(widgetId: .init())
+    private var layoutSize = 37.0
     private let canvasSize: CGSize
     private let onResult: @MainActor (WheelOfLuckSpinResult) -> Void
 
@@ -123,6 +124,7 @@ final class WheelOfLuckEffect: VideoEffect, @unchecked Sendable {
     }
 
     func setSceneWidget(sceneWidget: SettingsSceneWidget) {
+        layoutSize = sceneWidget.layout.size
         processorPipelineQueue.async {
             self.sceneWidget = sceneWidget
         }
@@ -169,7 +171,7 @@ final class WheelOfLuckEffect: VideoEffect, @unchecked Sendable {
     }
 
     private func getSize() -> Double {
-        wheelSize * (canvasSize.width / 1920)
+        toPixels(layoutSize, canvasSize.minimum())
     }
 
     override func execute(_ image: CIImage, _ info: VideoEffectInfo) -> CIImage {

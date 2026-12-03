@@ -2139,11 +2139,13 @@ class SettingsWidgetWheelOfLuck: Codable, ObservableObject {
     @Published var options: [SettingsWidgetWheelOfLuckOption] = []
     @Published var text: String = ""
     @Published var results: [WheelOfLuckSpinResult] = []
+    var layoutMigrated: Bool = true
 
     enum CodingKeys: CodingKey {
         case advanced
         case onlyShowWhenSpinning
         case options
+        case layoutMigrated
     }
 
     init() {}
@@ -2153,6 +2155,7 @@ class SettingsWidgetWheelOfLuck: Codable, ObservableObject {
         try container.encode(.advanced, advanced)
         try container.encode(.onlyShowWhenSpinning, onlyShowWhenSpinning)
         try container.encode(.options, options)
+        try container.encode(.layoutMigrated, layoutMigrated)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -2160,6 +2163,7 @@ class SettingsWidgetWheelOfLuck: Codable, ObservableObject {
         advanced = container.decode(.advanced, Bool.self, false)
         onlyShowWhenSpinning = container.decode(.onlyShowWhenSpinning, Bool.self, false)
         options = container.decode(.options, [SettingsWidgetWheelOfLuckOption].self, [])
+        layoutMigrated = container.decode(.layoutMigrated, Bool.self, false)
         updateText()
         updateTotalWeight()
     }
@@ -2772,6 +2776,7 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             .slideshow,
             .bingoCard,
             .scoreboard,
+            .wheelOfLuck,
         ].contains(type)
     }
 
@@ -2913,6 +2918,7 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
             layout.alignment = .topRight
             layout.x = 1.3
             layout.y = 31
+            layout.size = 37
         case .bingoCard:
             layout.alignment = .topRight
             layout.x = 1.3

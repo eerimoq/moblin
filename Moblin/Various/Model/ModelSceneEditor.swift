@@ -324,8 +324,7 @@ extension Model {
         case .chatEmoteCombo:
             return CGSize(width: 2 * side, height: side)
         case .wheelOfLuck:
-            let wheelSide = 400 * canvasSize.width / 1920
-            return CGSize(width: wheelSide + 0.3 * wheelSide / 12, height: wheelSide)
+            return CGSize(width: side + 0.3 * side / 12, height: side)
         case .chat, .pomodoroTimer:
             return CGSize(width: toPixels(layout.width, canvasSize.width),
                           height: toPixels(layout.height, canvasSize.height))

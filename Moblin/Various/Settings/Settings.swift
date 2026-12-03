@@ -1764,6 +1764,7 @@ class Database: Codable, ObservableObject {
         migrateShapeEffectCropsToLayouts()
         migrateChatWidgetSizesToLayouts()
         migratePomodoroTimerWidthsToLayouts()
+        migrateWheelOfLuckSizesToLayouts()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1796,6 +1797,19 @@ class Database: Codable, ObservableObject {
                 }
             }
             pomodoroTimer.layoutMigrated = true
+        }
+    }
+
+    func migrateWheelOfLuckSizesToLayouts() {
+        let canvasSize = migrationCanvasSize()
+        for widget in widgets where widget.type == .wheelOfLuck && !widget.wheelOfLuck.layoutMigrated {
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    let side = 400 * canvasSize.width / 1920
+                    sceneWidget.layout.size = (100 * side / canvasSize.minimum()).clamped(to: 1 ... 100)
+                }
+            }
+            widget.wheelOfLuck.layoutMigrated = true
         }
     }
 

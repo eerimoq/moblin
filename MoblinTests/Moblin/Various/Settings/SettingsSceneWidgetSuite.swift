@@ -328,6 +328,93 @@ struct SettingsSceneWidgetSuite {
         #expect(decoded.layoutMigrated)
     }
 
+    struct WheelOfLuckSizeCase: CustomTestStringConvertible {
+        let resolution: SettingsStreamResolution
+        let portrait: Bool
+        let expectedSize: Double
+
+        var testDescription: String {
+            "\(resolution.rawValue)\(portrait ? " portrait" : "")"
+        }
+    }
+
+    final class WheelOfLuckSizeFixture {
+        let database = Database()
+        let widget = SettingsWidget(name: "Wheel of luck")
+        let stream = SettingsStream(name: "Stream")
+        let firstScene = SettingsScene(name: "First")
+        let secondScene = SettingsScene(name: "Second")
+        let firstSceneWidget = SettingsSceneWidget(widgetId: .init())
+        let secondSceneWidget = SettingsSceneWidget(widgetId: .init())
+
+        init(wheelOfLuckJson: String = "{}") throws {
+            widget.type = .wheelOfLuck
+            widget.wheelOfLuck = try JSONDecoder().decode(SettingsWidgetWheelOfLuck.self,
+                                                          from: Data(wheelOfLuckJson.utf8))
+            firstSceneWidget.widgetId = widget.id
+            secondSceneWidget.widgetId = widget.id
+            stream.enabled = true
+            firstScene.widgets = [firstSceneWidget]
+            secondScene.widgets = [SettingsSceneWidget(widgetId: .init()), secondSceneWidget]
+            database.widgets = [widget]
+            database.streams = [stream]
+            database.scenes = [firstScene, secondScene]
+        }
+    }
+
+    @Test(arguments: [
+        WheelOfLuckSizeCase(resolution: .r1920x1080, portrait: false, expectedSize: 4000 / 108),
+        WheelOfLuckSizeCase(resolution: .r1920x1080, portrait: true, expectedSize: 2500 / 120),
+        WheelOfLuckSizeCase(resolution: .r1280x720, portrait: false, expectedSize: 4000 / 108),
+    ])
+    func oldWheelOfLuckSceneWidgetSizeIsMigratedFromCanvasSize(_ testCase: WheelOfLuckSizeCase) throws {
+        let fixture = try WheelOfLuckSizeFixture()
+        fixture.stream.resolution = testCase.resolution
+        fixture.stream.portrait = testCase.portrait
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        #expect(areEqual([fixture.firstSceneWidget.layout.size], [testCase.expectedSize], epsilon: 0.0001))
+    }
+
+    @Test
+    func oldWheelOfLuckIsMigratedInEveryScene() throws {
+        let fixture = try WheelOfLuckSizeFixture()
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        #expect(areEqual([fixture.secondSceneWidget.layout.size], [4000 / 108], epsilon: 0.0001))
+    }
+
+    @Test
+    func wheelOfLuckMigrationLeavesOtherWidgetsUntouched() throws {
+        let fixture = try WheelOfLuckSizeFixture()
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        #expect(fixture.secondScene.widgets[0].layout == SettingsWidgetLayout())
+    }
+
+    @Test
+    func migratedWheelOfLuckIsNotMigratedAgain() throws {
+        let fixture = try WheelOfLuckSizeFixture(wheelOfLuckJson: #"{"layoutMigrated": true}"#)
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        #expect(fixture.firstSceneWidget.layout.size == 100)
+    }
+
+    @Test
+    func newWheelOfLuckIsNotMigrated() throws {
+        let fixture = try WheelOfLuckSizeFixture()
+        fixture.widget.wheelOfLuck = SettingsWidgetWheelOfLuck()
+        let sceneWidget = SettingsSceneWidget(widget: fixture.widget)
+        fixture.firstScene.widgets = [sceneWidget]
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        #expect(sceneWidget.layout.size == 37)
+    }
+
+    @Test
+    func migratedWheelOfLuckStaysMigratedAfterRoundTrip() throws {
+        let fixture = try WheelOfLuckSizeFixture()
+        fixture.database.migrateWheelOfLuckSizesToLayouts()
+        let decoded = try JSONDecoder().decode(SettingsWidgetWheelOfLuck.self,
+                                               from: JSONEncoder().encode(fixture.widget.wheelOfLuck))
+        #expect(decoded.layoutMigrated)
+    }
+
     @Test
     func widthAndHeightSurviveRoundTrip() throws {
         let sceneWidget = SettingsSceneWidget(widgetId: .init())
