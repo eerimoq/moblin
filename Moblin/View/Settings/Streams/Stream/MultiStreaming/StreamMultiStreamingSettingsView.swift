@@ -37,7 +37,7 @@ struct StreamMultiStreamingSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var stream: SettingsStream
     @ObservedObject var multiStreaming: SettingsStreamMultiStreaming
-    @State private var presentingCreateWizard = false
+    @State private var presentingCreate = false
 
     private func numberOfEnabledDestinations() -> String {
         let count = multiStreaming.destinations.count(where: \.enabled)
@@ -75,14 +75,22 @@ struct StreamMultiStreamingSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        presentingCreateWizard = true
+                        presentingCreate = true
                     }
                     .disabled(stream.enabled && (model.isLive || model.isRecording))
-                    .sheet(isPresented: $presentingCreateWizard) {
-                        StreamMultiStreamingDestinationWizardSheetView(
-                            multiStreaming: multiStreaming,
-                            presentingCreateWizard: $presentingCreateWizard
-                        ) { destination in
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNameUrlSheetView(
+                            title: "Create destination",
+                            existingItems: multiStreaming.destinations,
+                            baseName: SettingsStreamMultiStreamingDestination.baseName,
+                            placeholder: "rtmp://foobar.org:3321/app/5678",
+                            allowedSchemes: ["rtmp", "rtmps"],
+                            examples: rtmpExamples,
+                            presenting: $presentingCreate
+                        ) { name, url in
+                            let destination = SettingsStreamMultiStreamingDestination()
+                            destination.name = name
+                            destination.url = url
                             multiStreaming.destinations.append(destination)
                         }
                     }

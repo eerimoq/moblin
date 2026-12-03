@@ -10,7 +10,7 @@ let rtmpExamples: [(LocalizedStringKey, String)] = [
 ]
 
 @MainActor
-private let srtExamples: [(LocalizedStringKey, String)] = [
+let srtExamples: [(LocalizedStringKey, String)] = [
     ("OBS Media Source (SRT)", "srt://134.20.342.12:5000"),
     ("BELABOX cloud SRTLA", "srtla://uk.srt.belabox.net:5000?streamid=NtlPUqXGFV4Bcm448wgc4fUuLdvDB3"),
     ("BELABOX cloud SRT", "srt://uk.srt.belabox.net:4000?streamid=NtlPUqXGFV4Bcm448wgc4fUuLdvDB3"),
