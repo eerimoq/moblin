@@ -135,6 +135,7 @@ struct SceneResolverSuite {
 
     private struct PriorityFixture {
         let resolver: SceneResolver
+        let scenes: [SettingsScene]
         let main: SettingsScene
 
         init(_ sceneNames: [(String, [String])]) {
@@ -160,6 +161,7 @@ struct SceneResolverSuite {
                 scene.widgets = names.map { SettingsSceneWidget(widgetId: widget($0).id) }
             }
             resolver = SceneResolver(scenes: scenes, widgets: Array(widgets.values))
+            self.scenes = scenes
             main = scenes[0]
         }
     }
@@ -298,6 +300,38 @@ struct SceneResolverSuite {
             return "\(widget.widget.name) in \(widget.scene.name)"
                 + (parent.map { " under \($0.widget.name) in \($0.scene.name)" } ?? "")
         } == testCase.widgets)
+    }
+
+    struct ShowsSceneCase: CustomTestStringConvertible {
+        let testDescription: String
+        let scenes: [(String, [String])]
+        let shownScenes: [String]
+
+        init(_ description: String, _ scenes: [(String, [String])], _ shownScenes: [String]) {
+            testDescription = description
+            self.scenes = scenes
+            self.shownScenes = shownScenes
+        }
+    }
+
+    @Test(arguments: [
+        ShowsSceneCase("no scene widgets",
+                       [("Main", ["Text"]), ("Other", ["Text"])],
+                       []),
+        ShowsSceneCase("nested scene",
+                       [("Main", ["Show Nested"]), ("Nested", []), ("Other", [])],
+                       ["Nested"]),
+        ShowsSceneCase("deeper nested scene",
+                       [("Main", ["Show Nested"]), ("Nested", ["Show Inner"]), ("Inner", [])],
+                       ["Nested", "Inner"]),
+        ShowsSceneCase("scene in disabled scene widget",
+                       [("Main", ["Hide Nested"]), ("Nested", ["Show Inner"]), ("Inner", [])],
+                       []),
+    ])
+    func showsScene(_ testCase: ShowsSceneCase) {
+        let fixture = PriorityFixture(testCase.scenes)
+        let resolved = fixture.resolver.resolve(fixture.main)
+        #expect(fixture.scenes.filter { resolved.showsScene($0) }.map(\.name) == testCase.shownScenes)
     }
 
     @Test

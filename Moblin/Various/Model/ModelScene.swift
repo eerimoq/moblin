@@ -539,7 +539,7 @@ extension Model {
         }
         scene.widgets.append(SettingsSceneWidget(widget: widget))
         var attachCamera = false
-        if scene.id == getSelectedScene()?.id {
+        if isSceneShownInSelectedScene(scene: scene) {
             attachCamera = isCaptureDeviceWidget(widget: widget)
         }
         sceneUpdated(attachCamera: attachCamera)
@@ -1736,6 +1736,13 @@ extension Model {
         drawnWidgets
             .filter { $0.widget.type == .crop && $0.widget.crop.sourceWidgetId == sourceWidgetId }
             .map { WidgetCrop(crop: $0.widget.crop.clone(), sceneWidget: $0.sceneWidget.clone()) }
+    }
+
+    func isSceneShownInSelectedScene(scene: SettingsScene) -> Bool {
+        guard let selectedScene = getSelectedScene() else {
+            return false
+        }
+        return selectedScene === scene || resolveScene(selectedScene).showsScene(scene)
     }
 
     func isCaptureDeviceWidget(widget: SettingsWidget) -> Bool {

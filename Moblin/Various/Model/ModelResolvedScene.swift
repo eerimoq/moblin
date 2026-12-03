@@ -37,6 +37,10 @@ struct ResolvedScene {
         widgets.filter { $0.drawn && !$0.remote }
     }
 
+    func showsScene(_ scene: SettingsScene) -> Bool {
+        widgets.contains { $0.enabled && isSceneWidgetShowing(widget: $0.widget, scene: scene) }
+    }
+
     func uniqueSceneWidgets() -> [ResolvedSceneWidget] {
         func rank(_ resolved: ResolvedSceneWidget) -> Int {
             resolved.front ? 2 : resolved.parentsEnabled ? 1 : 0

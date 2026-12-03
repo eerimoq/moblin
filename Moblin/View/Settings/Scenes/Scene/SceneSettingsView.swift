@@ -273,7 +273,7 @@ private struct WidgetsView: View {
 
     private func deleteSceneWidget(at offsets: IndexSet) {
         var attachCamera = false
-        if scene.id == model.getSelectedScene()?.id {
+        if model.isSceneShownInSelectedScene(scene: scene) {
             for offset in offsets {
                 if let widget = model.findWidget(id: scene.widgets[offset].widgetId) {
                     attachCamera = model.isCaptureDeviceWidget(widget: widget)

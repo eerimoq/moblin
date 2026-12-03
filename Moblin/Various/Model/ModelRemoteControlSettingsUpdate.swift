@@ -660,7 +660,8 @@ extension Model {
             captureDeviceWidgetIds(new.widgets)
         scene.widgets = remoteControlMergeSceneWidgets(scene.widgets, new.widgets)
         if removedOrMoved || added || layoutsChanged {
-            sceneUpdated(attachCamera: getSelectedScene() === scene && captureDeviceWidgetsChanged)
+            sceneUpdated(attachCamera: isSceneShownInSelectedScene(scene: scene) &&
+                captureDeviceWidgetsChanged)
         }
         if removedOrMoved {
             sceneSettingsPanelSceneId += 1

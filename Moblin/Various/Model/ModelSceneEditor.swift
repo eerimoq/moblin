@@ -139,7 +139,7 @@ extension Model {
 
     func sceneEditorRemoveWidget(scene: SettingsScene, sceneWidget: SettingsSceneWidget) {
         var attachCamera = false
-        if scene.id == getSelectedScene()?.id, let widget = findWidget(id: sceneWidget.widgetId) {
+        if isSceneShownInSelectedScene(scene: scene), let widget = findWidget(id: sceneWidget.widgetId) {
             attachCamera = isCaptureDeviceWidget(widget: widget)
         }
         scene.widgets.removeAll(where: { $0.id == sceneWidget.id })
