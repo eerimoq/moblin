@@ -14,10 +14,35 @@ private func formatCatPrinterState(state: CatPrinterState?) -> String {
     }
 }
 
+struct CatPrinterSelectDeviceView: View {
+    @ObservedObject var device: SettingsCatPrinter
+
+    private func onDeviceChange(value: String) {
+        guard let deviceId = UUID(uuidString: value),
+              let peripheral = catPrinterScanner.discoveredPeripherals
+                  .first(where: { $0.identifier == deviceId })
+        else {
+            return
+        }
+        device.bluetoothPeripheralName = peripheral.name
+        device.bluetoothPeripheralId = deviceId
+    }
+
+    var body: some View {
+        NavigationLink {
+            CatPrinterScannerSettingsView(
+                onChange: onDeviceChange,
+                selectedId: device.bluetoothPeripheralId?.uuidString ?? String(localized: "Select device")
+            )
+        } label: {
+            GrayTextView(text: device.bluetoothPeripheralName ?? String(localized: "Select device"))
+        }
+    }
+}
+
 struct CatPrinterSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var catPrinters: SettingsCatPrinters
-    @ObservedObject private var scanner = catPrinterScanner
     @ObservedObject var device: SettingsCatPrinter
     @ObservedObject var status: StatusTopRight
 
@@ -29,32 +54,14 @@ struct CatPrinterSettingsView: View {
         device.bluetoothPeripheralId != nil
     }
 
-    private func onDeviceChange(value: String) {
-        guard let deviceId = UUID(uuidString: value),
-              let peripheral = scanner.discoveredPeripherals.first(where: { $0.identifier == deviceId })
-        else {
-            return
-        }
-        device.bluetoothPeripheralName = peripheral.name
-        device.bluetoothPeripheralId = deviceId
-    }
-
     var body: some View {
         Form {
             Section {
                 NameEditView(name: $device.name, existingNames: catPrinters.devices)
             }
             Section {
-                NavigationLink {
-                    CatPrinterScannerSettingsView(
-                        onChange: onDeviceChange,
-                        selectedId: device.bluetoothPeripheralId?
-                            .uuidString ?? String(localized: "Select device")
-                    )
-                } label: {
-                    GrayTextView(text: device.bluetoothPeripheralName ?? String(localized: "Select device"))
-                }
-                .disabled(model.isCatPrinterEnabled(device: device))
+                CatPrinterSelectDeviceView(device: device)
+                    .disabled(model.isCatPrinterEnabled(device: device))
             } header: {
                 Text("Device")
             }
