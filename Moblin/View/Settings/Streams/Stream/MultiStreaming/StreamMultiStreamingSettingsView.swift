@@ -37,6 +37,7 @@ struct StreamMultiStreamingSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var stream: SettingsStream
     @ObservedObject var multiStreaming: SettingsStreamMultiStreaming
+    @State private var presentingCreateWizard = false
 
     private func numberOfEnabledDestinations() -> String {
         let count = multiStreaming.destinations.count(where: \.enabled)
@@ -74,14 +75,17 @@ struct StreamMultiStreamingSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let destination = SettingsStreamMultiStreamingDestination()
-                        destination.name = makeUniqueName(
-                            name: SettingsStreamMultiStreamingDestination.baseName,
-                            existingNames: multiStreaming.destinations
-                        )
-                        multiStreaming.destinations.append(destination)
+                        presentingCreateWizard = true
                     }
                     .disabled(stream.enabled && (model.isLive || model.isRecording))
+                    .sheet(isPresented: $presentingCreateWizard) {
+                        StreamMultiStreamingDestinationWizardSheetView(
+                            multiStreaming: multiStreaming,
+                            presentingCreateWizard: $presentingCreateWizard
+                        ) { destination in
+                            multiStreaming.destinations.append(destination)
+                        }
+                    }
                 } footer: {
                     SwipeLeftToDeleteHelpView(kind: String(localized: "a destination"))
                 }

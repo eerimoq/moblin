@@ -1,7 +1,7 @@
 import SwiftUI
 
 @MainActor
-private let rtmpExamples: [(LocalizedStringKey, String)] = [
+let rtmpExamples: [(LocalizedStringKey, String)] = [
     ("Twitch", "rtmp://arn03.contribute.live-video.net/app/live_123321_sdfopjfwjfpawjefpjawef"),
     ("YouTube", "rtmp://a.rtmp.youtube.com/live2/1bk2-0d03-9683-7k65-e4d3"),
     ("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp/FB-11152522122511115-0-BctNCp9jzzz-AAA"),
