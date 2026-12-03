@@ -153,11 +153,8 @@ func layoutCenter(_ layout: SettingsWidgetLayout, _ size: CGSize, _ streamSize: 
 }
 
 extension MTIImage {
-    func moveComposited(_ layout: SettingsWidgetLayout,
-                        _ backgroundImage: MTIImage,
-                        _ contentRegion: CGRect? = nil) -> MTIImage
-    {
-        composited(layout, false, backgroundImage, .init(contentRegion: contentRegion ?? extent), false)
+    func moveComposited(_ layout: SettingsWidgetLayout, _ backgroundImage: MTIImage) -> MTIImage {
+        composited(layout, false, backgroundImage, .init(contentRegion: extent), false)
     }
 
     func positionComposited(_ position: CGPoint,

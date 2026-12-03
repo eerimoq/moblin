@@ -211,6 +211,17 @@ private class ChatRenderer {
     }
 }
 
+func chatEffectBox(_ layout: SettingsWidgetLayout, _ streamSize: CGSize) -> CGRect {
+    layoutRect(layout,
+               CGSize(width: toPixels(layout.width, streamSize.width),
+                      height: toPixels(layout.height, streamSize.height)),
+               streamSize)
+}
+
+func chatEffectRect(_ box: CGRect, _ chatSize: CGSize) -> CGRect {
+    CGRect(x: box.minX, y: box.maxY - chatSize.height, width: chatSize.width, height: chatSize.height)
+}
+
 final class ChatEffect: VideoEffect, @unchecked Sendable {
     private var sceneWidget = SettingsSceneWidget(widgetId: .init())
     private var chatImage: EffectImageCgImage?
@@ -284,17 +295,17 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         guard var chatImage = chatImage?.getCiImage() else {
             return image
         }
-        let height = toPixels(sceneWidget.layout.height, image.extent.height)
-        if chatImage.extent.height > height {
+        let box = chatEffectBox(sceneWidget.layout, image.extent.size)
+        if chatImage.extent.height > box.height {
             chatImage = chatImage.cropped(to: CGRect(
                 x: chatImage.extent.minX,
                 y: chatImage.extent.minY,
                 width: chatImage.extent.width,
-                height: height
+                height: box.height
             ))
         }
         return chatImage
-            .move(sceneWidget.layout, image.extent.size)
+            .placed(in: chatEffectRect(box, chatImage.extent.size), image.extent.size)
             .cropped(to: image.extent)
             .composited(over: image)
     }
@@ -304,13 +315,22 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
             return image
         }
         var contentRegion = chatImage.extent
-        let height = toPixels(sceneWidget.layout.height, image.extent.height)
-        if contentRegion.height > height {
+        let box = chatEffectBox(sceneWidget.layout, image.extent.size)
+        if contentRegion.height > box.height {
             contentRegion = CGRect(x: contentRegion.minX,
-                                   y: contentRegion.maxY - height,
+                                   y: contentRegion.maxY - box.height,
                                    width: contentRegion.width,
-                                   height: height)
+                                   height: box.height)
         }
-        return chatImage.moveComposited(sceneWidget.layout, image, contentRegion)
+        let rect = chatEffectRect(box, contentRegion.size)
+        let filter = MTIMultilayerCompositingFilter()
+        filter.inputBackgroundImage = image
+        filter.layers = [
+            .init(content: chatImage,
+                  contentRegion: contentRegion,
+                  position: CGPoint(x: rect.midX, y: rect.midY),
+                  size: rect.size),
+        ]
+        return filter.outputImage ?? image
     }
 }
