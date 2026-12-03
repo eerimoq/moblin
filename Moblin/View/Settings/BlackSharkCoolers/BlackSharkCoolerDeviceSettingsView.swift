@@ -21,9 +21,34 @@ private func formatBlackSharkCoolerDeviceState(state: BlackSharkCoolerDeviceStat
     }
 }
 
+struct BlackSharkCoolerSelectDeviceView: View {
+    @ObservedObject var device: SettingsBlackSharkCoolerDevice
+
+    private func onDeviceChange(value: String) {
+        guard let deviceId = UUID(uuidString: value),
+              let peripheral = blackSharkCoolerScanner.discoveredPeripherals
+                  .first(where: { $0.identifier == deviceId })
+        else {
+            return
+        }
+        device.bluetoothPeripheralName = peripheral.name
+        device.bluetoothPeripheralId = deviceId
+    }
+
+    var body: some View {
+        NavigationLink {
+            BlackSharkCoolerDeviceScannerSettingsView(
+                onChange: onDeviceChange,
+                selectedId: device.bluetoothPeripheralId?.uuidString ?? String(localized: "Select device")
+            )
+        } label: {
+            GrayTextView(text: device.bluetoothPeripheralName ?? String(localized: "Select device"))
+        }
+    }
+}
+
 struct BlackSharkCoolerDeviceSettingsView: View {
     let model: Model
-    @ObservedObject private var scanner = blackSharkCoolerScanner
     @ObservedObject var blackSharkCoolerDevices: SettingsBlackSharkCoolerDevices
     @ObservedObject var device: SettingsBlackSharkCoolerDevice
     @ObservedObject var status: StatusTopRight
@@ -34,16 +59,6 @@ struct BlackSharkCoolerDeviceSettingsView: View {
 
     private func canEnable() -> Bool {
         device.bluetoothPeripheralId != nil
-    }
-
-    private func onDeviceChange(value: String) {
-        guard let deviceId = UUID(uuidString: value),
-              let peripheral = scanner.discoveredPeripherals.first(where: { $0.identifier == deviceId })
-        else {
-            return
-        }
-        device.bluetoothPeripheralName = peripheral.name
-        device.bluetoothPeripheralId = deviceId
     }
 
     private func changeColor() {
@@ -84,18 +99,8 @@ struct BlackSharkCoolerDeviceSettingsView: View {
                     NameEditView(name: $device.name, existingNames: blackSharkCoolerDevices.devices)
                 }
                 Section {
-                    NavigationLink {
-                        BlackSharkCoolerDeviceScannerSettingsView(
-                            onChange: onDeviceChange,
-                            selectedId: device.bluetoothPeripheralId?
-                                .uuidString ?? String(localized: "Select device")
-                        )
-                    } label: {
-                        GrayTextView(
-                            text: device.bluetoothPeripheralName ?? String(localized: "Select device")
-                        )
-                    }
-                    .disabled(device.enabled)
+                    BlackSharkCoolerSelectDeviceView(device: device)
+                        .disabled(device.enabled)
                 } header: {
                     Text("Device")
                 } footer: {
