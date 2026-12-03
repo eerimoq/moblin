@@ -15,33 +15,26 @@ private struct SelectedKeyView: View {
 
 private struct KeyPickerView: View {
     @ObservedObject var key: SettingsKeyboardKey
+    @State private var text = ""
     @FocusState var editingText: Bool
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
-        TextField("No key set", text: $key.key)
+        TextField(key.key, text: $text)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($editingText)
-            .onChange(of: key.key) { _ in
-                guard !key.key.isEmpty else {
+            .onChange(of: text) { text in
+                guard !text.isEmpty else {
                     return
                 }
+                key.key = text
                 dismiss()
             }
             .onSubmit {
                 dismiss()
             }
-            .onChange(of: editingText) { _ in
-                guard editingText else {
-                    return
-                }
-                key.key = ""
-            }
             .onAppear {
-                guard key.key.isEmpty else {
-                    return
-                }
                 editingText = true
             }
     }
