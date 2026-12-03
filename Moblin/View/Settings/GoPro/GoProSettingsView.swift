@@ -146,21 +146,10 @@ private struct GoProWifiCredentialsSettingsEntryView: View {
     }
 }
 
-private struct GoProRtmpUrlSettingsView: View {
+private struct GoProRtmpUrlSection: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var status: StatusOther
     @ObservedObject var rtmpUrl: SettingsGoProRtmpUrl
-    @State var qrCode: UIImage?
-
-    private func generate() {
-        switch rtmpUrl.type {
-        case .server:
-            qrCode = GoPro.generateRtmpUrlQrCode(url: rtmpUrl.serverUrl)
-        case .custom:
-            qrCode = GoPro.generateRtmpUrlQrCode(url: rtmpUrl.customUrl)
-        }
-    }
 
     private func serverUrls() -> [String] {
         guard let stream = model.getRtmpStream(id: rtmpUrl.serverStreamId) else {
@@ -190,72 +179,91 @@ private struct GoProRtmpUrlSettingsView: View {
     }
 
     var body: some View {
+        Section {
+            Picker("Type", selection: $rtmpUrl.type) {
+                ForEach(SettingsDjiDeviceUrlType.allCases, id: \.self) {
+                    Text($0.toString())
+                }
+            }
+            if rtmpUrl.type == .server {
+                if model.database.rtmpServer.streams.isEmpty {
+                    Text("No RTMP server streams exists")
+                } else {
+                    Picker("Stream", selection: $rtmpUrl.serverStreamId) {
+                        ForEach(model.database.rtmpServer.streams) { stream in
+                            Text(stream.name)
+                                .tag(stream.id)
+                        }
+                    }
+                    .onChange(of: rtmpUrl.serverStreamId) { _ in
+                        rtmpUrl.serverUrl = serverUrls().first ?? ""
+                    }
+                    Picker("URL", selection: $rtmpUrl.serverUrl) {
+                        ForEach(serverUrls(), id: \.self) {
+                            Text($0)
+                                .tag($0)
+                        }
+                    }
+                    if !model.database.rtmpServer.enabled {
+                        Text("⚠️ The RTMP server is not enabled")
+                    }
+                }
+            } else if rtmpUrl.type == .custom {
+                TextEditNavigationView(
+                    title: String(localized: "URL"),
+                    value: rtmpUrl.customUrl,
+                    onChange: isValidNonEmpty,
+                    onSubmit: {
+                        rtmpUrl.customUrl = $0
+                    }
+                )
+            }
+        } header: {
+            Text("RTMP")
+        } footer: {
+            Text("""
+            Select \(String(localized: "Server")) if you want the GoPro camera to stream to \
+            Moblin's RTMP server on this device. Select \(String(localized: "Custom")) to \
+            make the GoPro camera stream to any destination.
+            """)
+        }
+        .onAppear {
+            let streams = model.database.rtmpServer.streams
+            if !streams.isEmpty {
+                if !streams.contains(where: { $0.id == rtmpUrl.serverStreamId }) {
+                    rtmpUrl.serverStreamId = streams.first!.id
+                }
+                if !serverUrls().contains(where: { $0 == rtmpUrl.serverUrl }) {
+                    rtmpUrl.serverUrl = serverUrls().first ?? ""
+                }
+            }
+        }
+    }
+}
+
+private struct GoProRtmpUrlSettingsView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var goPro: SettingsGoPro
+    @ObservedObject var status: StatusOther
+    @ObservedObject var rtmpUrl: SettingsGoProRtmpUrl
+    @State var qrCode: UIImage?
+
+    private func generate() {
+        switch rtmpUrl.type {
+        case .server:
+            qrCode = GoPro.generateRtmpUrlQrCode(url: rtmpUrl.serverUrl)
+        case .custom:
+            qrCode = GoPro.generateRtmpUrlQrCode(url: rtmpUrl.customUrl)
+        }
+    }
+
+    var body: some View {
         GeometryReader { metrics in
             Form {
                 Section {
                     NameEditView(name: $rtmpUrl.name, existingNames: goPro.rtmpUrls)
                 }
-                Section {
-                    Picker("Type", selection: $rtmpUrl.type) {
-                        ForEach(SettingsDjiDeviceUrlType.allCases, id: \.self) {
-                            Text($0.toString())
-                        }
-                    }
-                    .onChange(of: rtmpUrl.type) { _ in
-                        generate()
-                    }
-                    if rtmpUrl.type == .server {
-                        if model.database.rtmpServer.streams.isEmpty {
-                            Text("No RTMP server streams exists")
-                        } else {
-                            Picker("Stream", selection: $rtmpUrl.serverStreamId) {
-                                ForEach(model.database.rtmpServer.streams) { stream in
-                                    Text(stream.name)
-                                        .tag(stream.id)
-                                }
-                            }
-                            .onChange(of: rtmpUrl.serverStreamId) { _ in
-                                rtmpUrl.serverUrl = serverUrls().first ?? ""
-                            }
-                            Picker("URL", selection: $rtmpUrl.serverUrl) {
-                                ForEach(serverUrls(), id: \.self) {
-                                    Text($0)
-                                        .tag($0)
-                                }
-                            }
-                            if !model.database.rtmpServer.enabled {
-                                Text("⚠️ The RTMP server is not enabled")
-                            }
-                        }
-                    } else if rtmpUrl.type == .custom {
-                        TextEditNavigationView(
-                            title: String(localized: "URL"),
-                            value: rtmpUrl.customUrl,
-                            onSubmit: {
-                                rtmpUrl.customUrl = $0
-                            }
-                        )
-                    }
-                } header: {
-                    Text("RTMP")
-                } footer: {
-                    Text("""
-                    Select \(String(localized: "Server")) if you want the GoPro camera to stream to \
-                    Moblin's RTMP server on this device. Select \(String(localized: "Custom")) to \
-                    make the GoPro camera stream to any destination.
-                    """)
-                }
-                .onAppear {
-                    let streams = model.database.rtmpServer.streams
-                    if !streams.isEmpty {
-                        if !streams.contains(where: { $0.id == rtmpUrl.serverStreamId }) {
-                            rtmpUrl.serverStreamId = streams.first!.id
-                        }
-                        if !serverUrls().contains(where: { $0 == rtmpUrl.serverUrl }) {
-                            rtmpUrl.serverUrl = serverUrls().first ?? ""
-                        }
-                    }
-                }
+                GoProRtmpUrlSection(status: status, rtmpUrl: rtmpUrl)
                 ShortcutSectionView {
                     RtmpServerSettingsView(rtmpServer: model.database.rtmpServer)
                 }
@@ -264,6 +272,9 @@ private struct GoProRtmpUrlSettingsView: View {
                         QrCodeImageView(image: qrCode, height: qrCodeHeight(metrics))
                     }
                 }
+            }
+            .onChange(of: rtmpUrl.type) { _ in
+                generate()
             }
             .onChange(of: rtmpUrl.serverUrl) { _ in
                 generate()
@@ -435,10 +446,68 @@ private struct GoProWifiCredentials: View {
     }
 }
 
+private struct GoProCreateRtmpUrlView: View {
+    let goPro: SettingsGoPro
+    let status: StatusOther
+    @Binding var presenting: Bool
+    let onCreate: (SettingsGoProRtmpUrl) -> Void
+    @StateObject private var rtmpUrl = SettingsGoProRtmpUrl()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func createDisabled() -> Bool {
+        if nameInUseError(name: name.trim(), existingNames: existingNames) != nil {
+            return true
+        }
+        switch rtmpUrl.type {
+        case .server:
+            return rtmpUrl.serverUrl.isEmpty
+        case .custom:
+            return isValidNonEmpty(value: rtmpUrl.customUrl) != nil
+        }
+    }
+
+    private func create() {
+        rtmpUrl.name = makeCreateName(
+            name: name,
+            baseName: SettingsGoProRtmpUrl.baseName,
+            existingNames: goPro.rtmpUrls
+        )
+        presenting = false
+        onCreate(rtmpUrl)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsGoProRtmpUrl.baseName,
+                                      existingNames: existingNames)
+                GoProRtmpUrlSection(status: status, rtmpUrl: rtmpUrl)
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(createDisabled())
+                }
+            }
+            .onAppear {
+                existingNames = goPro.rtmpUrls.map(\.name)
+            }
+            .navigationTitle("Create RTMP URL")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct GoProRtmpUrls: View {
     @ObservedObject var status: StatusOther
     @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var goProState: GoProState
+    @State private var presentingCreate = false
 
     private func deleteRtmpUrl(at offsets: IndexSet) {
         goPro.rtmpUrls.remove(atOffsets: offsets)
@@ -465,16 +534,19 @@ private struct GoProRtmpUrls: View {
                 .onDelete(perform: deleteRtmpUrl)
             }
             CreateButtonView {
-                let rtmpUrl = SettingsGoProRtmpUrl()
-                rtmpUrl.name = makeUniqueName(
-                    name: SettingsGoProRtmpUrl.baseName,
-                    existingNames: goPro.rtmpUrls
-                )
-                if goPro.rtmpUrls.isEmpty {
-                    goPro.selectedRtmpUrl = rtmpUrl.id
-                    goProState.rtmpUrlSelection = goPro.selectedRtmpUrl
+                presentingCreate = true
+            }
+            .sheet(isPresented: $presentingCreate) {
+                GoProCreateRtmpUrlView(goPro: goPro,
+                                       status: status,
+                                       presenting: $presentingCreate)
+                { rtmpUrl in
+                    if goPro.rtmpUrls.isEmpty {
+                        goPro.selectedRtmpUrl = rtmpUrl.id
+                        goProState.rtmpUrlSelection = goPro.selectedRtmpUrl
+                    }
+                    goPro.rtmpUrls.append(rtmpUrl)
                 }
-                goPro.rtmpUrls.append(rtmpUrl)
             }
         } header: {
             Text("RTMP URLs")
