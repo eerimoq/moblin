@@ -503,8 +503,7 @@ private struct SceneEditorCanvasView: View {
         return ZStack(alignment: .topLeading) {
             if outline.sized {
                 Rectangle()
-                    .fill(selected ? selectedFill : outline.widget.type == .scene ? (sceneColor ?? .white)
-                        .opacity(0.1) : .clear)
+                    .fill(selected ? selectedFill : .clear)
                     .overlay {
                         Rectangle()
                             .stroke(color, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: dash))
