@@ -3,6 +3,7 @@ import SwiftUI
 struct SrtClientSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var srtClient: SettingsSrtClient
+    @State private var presentingCreate = false
 
     private func status() -> String {
         String(srtClient.streams.count(where: \.enabled))
@@ -30,11 +31,24 @@ struct SrtClientSettingsView: View {
                         .onDelete(perform: deleteStream)
                     }
                     CreateButtonView {
-                        let stream = SettingsSrtClientStream()
-                        stream.name = makeUniqueName(name: SettingsSrtClientStream.baseName,
-                                                     existingNames: srtClient.streams)
-                        srtClient.streams.append(stream)
-                        model.updateSrtClientVideoSourcesAndMics()
+                        presentingCreate = true
+                    }
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNameUrlSheetView(
+                            title: "Create stream",
+                            existingItems: srtClient.streams,
+                            baseName: SettingsSrtClientStream.baseName,
+                            placeholder: "srt://192.168.1.100:4000",
+                            allowedSchemes: ["srt"],
+                            examples: srtClientExamples,
+                            presenting: $presentingCreate
+                        ) { name, url in
+                            let stream = SettingsSrtClientStream()
+                            stream.name = name
+                            stream.url = url
+                            srtClient.streams.append(stream)
+                            model.updateSrtClientVideoSourcesAndMics()
+                        }
                     }
                 } header: {
                     Text("Streams")
