@@ -5,30 +5,35 @@ private struct Live2DLoaded: @unchecked Sendable {
     let model: AyagamiModel
     let renderer: Live2DRenderer
     let pool: CVPixelBufferPool
-    let size: CGSize
 }
 
 final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
     private var loaded: Live2DLoaded?
-    @MainActor private(set) var contentSize: CGSize?
+    let contentSize: CGSize?
 
-    init(directory: URL, onLoaded: @escaping @MainActor () -> Void) {
+    init(directory: URL) {
+        let model = Self.loadModel(directory: directory)
+        contentSize = model.map { model in
+            let height = 800
+            let width = 2 *
+                Int(Double(height) * Double(model.canvas.dimensions.x / model.canvas.dimensions.y) / 2)
+            return CGSize(width: width, height: height)
+        }
         super.init()
+        guard let model, let contentSize else {
+            return
+        }
         DispatchQueue.global().async {
-            guard let loaded = Self.load(directory: directory) else {
+            guard let loaded = Self.load(model: model, size: contentSize) else {
                 return
             }
             processorPipelineQueue.async {
                 self.loaded = loaded
             }
-            DispatchQueue.main.async {
-                self.contentSize = loaded.size
-                onLoaded()
-            }
         }
     }
 
-    private static func load(directory: URL) -> Live2DLoaded? {
+    private static func loadModel(directory: URL) -> AyagamiModel? {
         guard let model3Url = findModel3(directory: directory) else {
             logger.info("v-tuber: No model3.json found")
             return nil
@@ -40,22 +45,23 @@ final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
             logger.info("v-tuber: Failed to load Live2D model with error: \(error)")
             return nil
         }
-        guard let renderer = Live2DRenderer(model: model) else {
-            return nil
-        }
         guard model.canvas.dimensions.x > 0, model.canvas.dimensions.y > 0 else {
             logger.info("v-tuber: Bad Live2D canvas dimensions \(model.canvas.dimensions)")
             return nil
         }
-        let height = 800
-        let width = 2 *
-            Int(Double(height) * Double(model.canvas.dimensions.x / model.canvas.dimensions.y) / 2)
+        return model
+    }
+
+    private static func load(model: AyagamiModel, size: CGSize) -> Live2DLoaded? {
+        guard let renderer = Live2DRenderer(model: model) else {
+            return nil
+        }
         let attributes: [NSString: AnyObject] = [
             kCVPixelBufferPixelFormatTypeKey: NSNumber(value: kCVPixelFormatType_32BGRA),
             kCVPixelBufferIOSurfacePropertiesKey: NSDictionary(),
             kCVPixelBufferMetalCompatibilityKey: kCFBooleanTrue,
-            kCVPixelBufferWidthKey: NSNumber(value: width),
-            kCVPixelBufferHeightKey: NSNumber(value: height),
+            kCVPixelBufferWidthKey: NSNumber(value: Int(size.width)),
+            kCVPixelBufferHeightKey: NSNumber(value: Int(size.height)),
             kCVPixelBufferPoolMinimumBufferCountKey: NSNumber(value: 3),
         ]
         var pool: CVPixelBufferPool?
@@ -63,10 +69,7 @@ final class VTuberLive2DEffect: VTuberEffect, @unchecked Sendable {
         guard let pool else {
             return nil
         }
-        return Live2DLoaded(model: model,
-                            renderer: renderer,
-                            pool: pool,
-                            size: CGSize(width: width, height: height))
+        return Live2DLoaded(model: model, renderer: renderer, pool: pool)
     }
 
     private static func findModel3(directory: URL) -> URL? {
