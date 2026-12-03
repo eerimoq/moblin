@@ -4,6 +4,21 @@ func qrCodeHeight(_ metrics: GeometryProxy) -> Double {
     metrics.size.width * 0.5
 }
 
+private struct GoProLaunchLiveStreamSection: View {
+    @ObservedObject var launchLiveStream: SettingsGoProLaunchLiveStream
+
+    var body: some View {
+        Section {
+            Toggle("HERO 12/13", isOn: $launchLiveStream.isHero12Or13)
+            Picker("Resolution", selection: $launchLiveStream.resolution) {
+                ForEach(SettingsGoProLaunchLiveStreamResolution.allCases, id: \.self) { resolution in
+                    Text(resolution.rawValue)
+                }
+            }
+        }
+    }
+}
+
 private struct GoProLaunchLiveStreamSettingsView: View {
     @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var launchLiveStream: SettingsGoProLaunchLiveStream
@@ -20,27 +35,18 @@ private struct GoProLaunchLiveStreamSettingsView: View {
                 Section {
                     NameEditView(name: $launchLiveStream.name, existingNames: goPro.launchLiveStream)
                 }
-                Section {
-                    Toggle("HERO 12/13", isOn: Binding(get: {
-                        launchLiveStream.isHero12Or13
-                    }, set: { value in
-                        launchLiveStream.isHero12Or13 = value
-                        generate()
-                    }))
-                    Picker("Resolution", selection: $launchLiveStream.resolution) {
-                        ForEach(SettingsGoProLaunchLiveStreamResolution.allCases, id: \.self) { resolution in
-                            Text(resolution.rawValue)
-                        }
-                    }
-                    .onChange(of: launchLiveStream.resolution) { _ in
-                        generate()
-                    }
-                }
+                GoProLaunchLiveStreamSection(launchLiveStream: launchLiveStream)
                 if let qrCode {
                     Section {
                         QrCodeImageView(image: qrCode, height: qrCodeHeight(metrics))
                     }
                 }
+            }
+            .onChange(of: launchLiveStream.isHero12Or13) { _ in
+                generate()
+            }
+            .onChange(of: launchLiveStream.resolution) { _ in
+                generate()
             }
             .onAppear {
                 generate()
@@ -304,9 +310,54 @@ private struct GoProRtmpUrlSettingsEntryView: View {
     }
 }
 
+private struct GoProCreateLaunchLiveStreamView: View {
+    let goPro: SettingsGoPro
+    @Binding var presenting: Bool
+    let onCreate: (SettingsGoProLaunchLiveStream) -> Void
+    @StateObject private var launchLiveStream = SettingsGoProLaunchLiveStream()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func create() {
+        launchLiveStream.name = makeCreateName(
+            name: name,
+            baseName: SettingsGoProLaunchLiveStream.baseName,
+            existingNames: goPro.launchLiveStream
+        )
+        presenting = false
+        onCreate(launchLiveStream)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsGoProLaunchLiveStream.baseName,
+                                      existingNames: existingNames)
+                GoProLaunchLiveStreamSection(launchLiveStream: launchLiveStream)
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil)
+                }
+            }
+            .onAppear {
+                existingNames = goPro.launchLiveStream.map(\.name)
+            }
+            .navigationTitle("Create launch live stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct GoProLaunchLiveStream: View {
     @ObservedObject var goPro: SettingsGoPro
     @ObservedObject var goProState: GoProState
+    @State private var presentingCreate = false
 
     private func deleteLaunchLiveStream(at offsets: IndexSet) {
         goPro.launchLiveStream.remove(atOffsets: offsets)
@@ -333,14 +384,18 @@ private struct GoProLaunchLiveStream: View {
                 .onDelete(perform: deleteLaunchLiveStream)
             }
             CreateButtonView {
-                let launchLiveStream = SettingsGoProLaunchLiveStream()
-                launchLiveStream.name = makeUniqueName(name: SettingsGoProLaunchLiveStream.baseName,
-                                                       existingNames: goPro.launchLiveStream)
-                if goPro.launchLiveStream.isEmpty {
-                    goPro.selectedLaunchLiveStream = launchLiveStream.id
-                    goProState.launchLiveStreamSelection = goPro.selectedLaunchLiveStream
+                presentingCreate = true
+            }
+            .sheet(isPresented: $presentingCreate) {
+                GoProCreateLaunchLiveStreamView(goPro: goPro,
+                                                presenting: $presentingCreate)
+                { launchLiveStream in
+                    if goPro.launchLiveStream.isEmpty {
+                        goPro.selectedLaunchLiveStream = launchLiveStream.id
+                        goProState.launchLiveStreamSelection = goPro.selectedLaunchLiveStream
+                    }
+                    goPro.launchLiveStream.append(launchLiveStream)
                 }
-                goPro.launchLiveStream.append(launchLiveStream)
             }
         } header: {
             Text("Launch live streams")
