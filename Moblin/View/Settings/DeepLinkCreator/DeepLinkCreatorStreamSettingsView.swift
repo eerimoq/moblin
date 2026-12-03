@@ -225,6 +225,11 @@ private struct DeepLinkCreatorStreamKickView: View {
     }
 }
 
+let deepLinkCreatorStreamUrlPlaceholder = "srtla://foobar.org:4432"
+
+@MainActor
+let deepLinkCreatorStreamUrlExamples = rtmpExamples + srtExamples + whipExamples
+
 struct DeepLinkCreatorStreamSettingsView: View {
     @ObservedObject var deepLinkCreator: DeepLinkCreator
     @ObservedObject var stream: DeepLinkCreatorStream
@@ -234,11 +239,17 @@ struct DeepLinkCreatorStreamSettingsView: View {
             Form {
                 Section {
                     NameEditView(name: $stream.name, existingNames: deepLinkCreator.streams)
-                    TextEditNavigationView(title: String(localized: "URL"),
-                                           value: stream.url,
-                                           onSubmit: {
-                                               stream.url = $0
-                                           })
+                    NavigationLink {
+                        UrlSettingsView(disabled: false,
+                                        url: $stream.url,
+                                        value: stream.url,
+                                        placeholder: deepLinkCreatorStreamUrlPlaceholder,
+                                        allowedSchemes: nil,
+                                        examples: deepLinkCreatorStreamUrlExamples,
+                                        onSubmitted: {})
+                    } label: {
+                        TextItemLocalizedView(name: "URL", value: stream.url)
+                    }
                     NavigationLink {
                         DeepLinkCreatorStreamVideoView(video: stream.video)
                     } label: {
