@@ -20,7 +20,7 @@ struct WidgetWizardSceneSettingsView: View {
                 Picker("", selection: $scene.sceneId) {
                     Text("-- None --")
                         .tag(nil as UUID?)
-                    ForEach(model.selectableScenes(widget: createWidgetWizard.widget)) { selectableScene in
+                    ForEach(database.scenes) { selectableScene in
                         SceneNameView(scene: selectableScene)
                             .tag(selectableScene.id as UUID?)
                     }

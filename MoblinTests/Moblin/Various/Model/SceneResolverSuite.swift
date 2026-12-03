@@ -33,7 +33,6 @@ struct SceneResolverSuite {
         let resolved = resolver.resolve(main)
         #expect(resolved.widgets.map(\.widget.name) == ["Text", "Scene", "Image"])
         #expect(resolved.widgets.map(\.scene.name) == ["Main", "Main", "Nested"])
-        #expect(resolved.sceneIds == [main.id, nested.id])
     }
 
     @Test
@@ -75,9 +74,8 @@ struct SceneResolverSuite {
         let main = makeScene("Main", [text, sceneWidget])
         let resolver = SceneResolver(scenes: [main, nested], widgets: [text, sceneWidget])
         let resolved = resolver.resolve(main)
-        #expect(resolved.widgets.map(\.first) == [true, true, false])
-        #expect(resolved.firstWidgets().map(\.scene.name) == ["Main", "Main"])
-        #expect(resolved.duplicatedWidgetCounts() == [text.id: 1])
+        #expect(resolved.widgets.map(\.front) == [false, true, true])
+        #expect(resolved.widgets.filter(\.front).map(\.scene.name) == ["Main", "Nested"])
     }
 
     @Test
@@ -118,22 +116,142 @@ struct SceneResolverSuite {
         let main = makeScene("Main", [text, sceneWidget])
         let other = makeScene("Other", [])
         let resolver = SceneResolver(scenes: [main, nested, other], widgets: [text, image, sceneWidget])
-        #expect(resolver.addableWidgets(scene: main).isEmpty)
-        #expect(resolver.addableWidgets(scene: nested).isEmpty)
+        #expect(resolver.addableWidgets(scene: main).map(\.name) == ["Image"])
+        #expect(resolver.addableWidgets(scene: nested).map(\.name) == ["Text"])
         #expect(resolver.addableWidgets(scene: other).map(\.name) == ["Text", "Image", "Scene"])
     }
 
-    @Test
-    func addableWidgetConflicts() {
-        let text = makeWidget("Text")
-        let image = makeWidget("Image")
-        let nested = makeScene("Nested", [image])
-        let sceneWidget = makeSceneWidget("Scene", scene: nested)
-        let main = makeScene("Main", [text, sceneWidget])
-        let resolver = SceneResolver(scenes: [main, nested], widgets: [text, image, sceneWidget])
-        #expect(resolver.addableWidgetConflicts(scene: nested).map {
-            "\($0.widget.name): \($0.conflictingScene?.name ?? "")"
-        } == ["Text: Main"])
+    struct PriorityCase: CustomTestStringConvertible {
+        let testDescription: String
+        let scenes: [(String, [String])]
+        let frontWidgets: [String]
+
+        init(_ description: String, _ scenes: [(String, [String])], _ frontWidgets: [String]) {
+            testDescription = description
+            self.scenes = scenes
+            self.frontWidgets = frontWidgets
+        }
+    }
+
+    private struct PriorityFixture {
+        let resolver: SceneResolver
+        let main: SettingsScene
+
+        init(_ sceneNames: [(String, [String])]) {
+            let scenes = sceneNames.map { SettingsScene(name: $0.0) }
+            var widgets: [String: SettingsWidget] = [:]
+            func widget(_ name: String) -> SettingsWidget {
+                if let widget = widgets[name] {
+                    return widget
+                }
+                let widget: SettingsWidget = if let scene = scenes
+                    .first(where: { name == "Show \($0.name)" })
+                {
+                    makeSceneWidget(name, scene: scene)
+                } else if let scene = scenes.first(where: { name == "Hide \($0.name)" }) {
+                    makeSceneWidget(name, scene: scene, enabled: false)
+                } else {
+                    makeWidget(name)
+                }
+                widgets[name] = widget
+                return widget
+            }
+            for (scene, (_, names)) in zip(scenes, sceneNames) {
+                scene.widgets = names.map { SettingsSceneWidget(widgetId: widget($0).id) }
+            }
+            resolver = SceneResolver(scenes: scenes, widgets: Array(widgets.values))
+            main = scenes[0]
+        }
+    }
+
+    @Test(arguments: [
+        PriorityCase("widget behind scene widget",
+                     [("Main", ["Text", "Show Nested"]), ("Nested", ["Text"])],
+                     ["Show Nested in Main", "Text in Nested"]),
+        PriorityCase("widget in front of scene widget",
+                     [("Main", ["Show Nested", "Text"]), ("Nested", ["Text"])],
+                     ["Show Nested in Main", "Text in Main"]),
+        PriorityCase("deeper nested scene behind",
+                     [("Main", ["Show First", "Show Second"]),
+                      ("First", ["Show Inner"]),
+                      ("Inner", ["Text"]),
+                      ("Second", ["Text"])],
+                     ["Show First in Main", "Show Inner in First", "Show Second in Main", "Text in Second"]),
+        PriorityCase("deeper nested scene in front",
+                     [("Main", ["Show Second", "Show First"]),
+                      ("First", ["Show Inner"]),
+                      ("Inner", ["Text"]),
+                      ("Second", ["Text"])],
+                     ["Show Second in Main", "Show First in Main", "Show Inner in First", "Text in Inner"]),
+        PriorityCase("disabled copy in front of enabled copy",
+                     [("Main", ["Show First", "Hide Second"]), ("First", ["Text"]), ("Second", ["Text"])],
+                     ["Show First in Main", "Text in First", "Hide Second in Main, disabled"]),
+        PriorityCase("scene shown in front and nested behind",
+                     [("Main", ["Show First", "Show Second"]),
+                      ("First", ["Show Second", "Text"]),
+                      ("Second", ["Text"])],
+                     ["Show First in Main", "Show Second in Main", "Text in Second"]),
+        PriorityCase("scene shown behind and nested in front",
+                     [("Main", ["Show Second", "Show First"]),
+                      ("First", ["Show Second", "Text"]),
+                      ("Second", ["Text"])],
+                     ["Show First in Main", "Show Second in First", "Text in First"]),
+        PriorityCase("only disabled copies",
+                     [("Main", ["Hide First", "Hide Second"]), ("First", ["Text"]), ("Second", ["Text"])],
+                     [
+                         "Hide First in Main, disabled",
+                         "Hide Second in Main, disabled",
+                         "Text in Second, disabled",
+                     ]),
+        PriorityCase("scene shown by enabled and then disabled scene widget",
+                     [("Main", ["Show Nested", "Hide Nested"]), ("Nested", ["Text"])],
+                     ["Show Nested in Main", "Text in Nested", "Hide Nested in Main, disabled"]),
+        PriorityCase("scene shown by disabled and then enabled scene widget",
+                     [("Main", ["Hide Nested", "Show Nested"]), ("Nested", ["Text"])],
+                     ["Hide Nested in Main, disabled", "Show Nested in Main", "Text in Nested"]),
+    ])
+    func frontWidgetPriority(_ testCase: PriorityCase) {
+        let fixture = PriorityFixture(testCase.scenes)
+        #expect(fixture.resolver.resolve(fixture.main, includeDisabledSceneWidgets: true).widgets
+            .filter(\.front).map {
+                "\($0.widget.name) in \($0.scene.name)\($0.enabled ? "" : ", disabled")"
+            } == testCase.frontWidgets)
+    }
+
+    struct UniqueCase: CustomTestStringConvertible {
+        let testDescription: String
+        let scenes: [(String, [String])]
+        let widgets: [String]
+
+        init(_ description: String, _ scenes: [(String, [String])], _ widgets: [String]) {
+            testDescription = description
+            self.scenes = scenes
+            self.widgets = widgets
+        }
+    }
+
+    @Test(arguments: [
+        UniqueCase("copies in main and nested scene",
+                   [("Main", ["Text", "Show Nested"]), ("Nested", ["Text"])],
+                   ["Text in Main, hidden", "Show Nested in Main", "Text in Nested"]),
+        UniqueCase("scene shown by disabled and enabled scene widget",
+                   [("Main", ["Hide Nested", "Show Nested"]), ("Nested", ["Text"])],
+                   ["Hide Nested in Main, disabled", "Show Nested in Main", "Text in Nested"]),
+        UniqueCase("hidden copy in scene shown by disabled and enabled scene widget",
+                   [("Main", ["Hide Nested", "Show Nested", "Text"]), ("Nested", ["Text"])],
+                   [
+                       "Hide Nested in Main, disabled",
+                       "Show Nested in Main",
+                       "Text in Nested, hidden",
+                       "Text in Main",
+                   ]),
+    ])
+    func uniqueSceneWidgets(_ testCase: UniqueCase) {
+        let fixture = PriorityFixture(testCase.scenes)
+        #expect(fixture.resolver.resolve(fixture.main, includeDisabledSceneWidgets: true).uniqueSceneWidgets()
+            .map {
+                "\($0.widget.name) in \($0.scene.name)\($0.enabled ? "" : ", disabled")\($0.front ? "" : ", hidden")"
+            } == testCase.widgets)
     }
 
     @Test
@@ -155,18 +273,6 @@ struct SceneResolverSuite {
     }
 
     @Test
-    func selectableScenes() {
-        let text = makeWidget("Text")
-        let image = makeWidget("Image")
-        let withText = makeScene("With text", [text])
-        let withImage = makeScene("With image", [image])
-        let sceneWidget = makeSceneWidget("Scene", scene: withImage)
-        let main = makeScene("Main", [text, sceneWidget])
-        let resolver = SceneResolver(scenes: [main, withText, withImage], widgets: [text, image, sceneWidget])
-        #expect(resolver.selectableScenes(widget: sceneWidget).map(\.name) == ["Main", "With image"])
-    }
-
-    @Test
     func sceneWidgetWithoutScene() {
         let sceneWidget = makeWidget("Scene")
         sceneWidget.type = .scene
@@ -174,6 +280,5 @@ struct SceneResolverSuite {
         let resolver = SceneResolver(scenes: [main], widgets: [sceneWidget])
         let resolved = resolver.resolve(main)
         #expect(resolved.widgets.map(\.widget.name) == ["Scene"])
-        #expect(resolved.sceneIds == [main.id])
     }
 }

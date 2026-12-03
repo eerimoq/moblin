@@ -267,9 +267,8 @@ private struct WidgetsView: View {
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
 
-    private var widgets: [AddableWidget] {
-        let widgets = model.addableWidgetConflicts(scene: scene)
-        return widgets.filter { $0.conflictingScene == nil } + widgets.filter { $0.conflictingScene != nil }
+    private var widgets: [SettingsWidget] {
+        model.addableWidgets(scene: scene)
     }
 
     private func deleteSceneWidget(at offsets: IndexSet) {
@@ -311,29 +310,17 @@ private struct WidgetsView: View {
             .popover(isPresented: $presentingAddWidget) {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(widgets) { addable in
-                            let conflictText = addable.conflictText
+                        ForEach(widgets) { widget in
                             Button {
-                                model.appendWidgetToScene(scene: scene, widget: addable.widget)
+                                model.appendWidgetToScene(scene: scene, widget: widget)
                                 presentingAddWidget = false
                             } label: {
                                 HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        IconAndTextView(
-                                            image: addable.widget.image(),
-                                            text: addable.widget.name
-                                        )
-                                        if let conflictText {
-                                            Text(conflictText)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
+                                    IconAndTextView(image: widget.image(), text: widget.name)
                                     Spacer()
                                 }
                             }
-                            .foregroundStyle(conflictText == nil ? .primary : .secondary)
-                            .disabled(conflictText != nil)
+                            .foregroundStyle(.primary)
                             .padding(11)
                         }
                     }

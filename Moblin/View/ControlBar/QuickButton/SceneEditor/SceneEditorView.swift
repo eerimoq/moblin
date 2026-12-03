@@ -75,6 +75,7 @@ private struct KeepInsideLayout: Layout {
 private struct WidgetOutlineLabelView: View {
     @ObservedObject var widget: SettingsWidget
     var selected = false
+    var color: Color?
 
     var body: some View {
         HStack(spacing: 3) {
@@ -87,7 +88,7 @@ private struct WidgetOutlineLabelView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
-        .background(selected ? Color.accentColor : .black.opacity(0.6))
+        .background(selected ? Color.accentColor : color?.opacity(0.8) ?? .black.opacity(0.6))
         .cornerRadius(3)
         .fixedSize()
     }
@@ -442,17 +443,37 @@ private struct SceneEditorCanvasView: View {
         return 24 * Double(sceneWidgetOutlines.firstIndex(where: { $0.id == outline.id }) ?? 0)
     }
 
-    private func outlineView(_ outline: WidgetOutline) -> some View {
+    private func sceneColors() -> [UUID: Color] {
+        let palette: [Color] = [.green, .pink, .purple, .mint, .brown, .indigo]
+        var colors: [UUID: Color] = [:]
+        for outline in sceneEditor.outlines where outline.widget.type == .scene {
+            guard let sceneId = outline.widget.scene.sceneId, colors[sceneId] == nil else {
+                continue
+            }
+            colors[sceneId] = palette[colors.count % palette.count]
+        }
+        return colors
+    }
+
+    private func sceneColor(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> Color? {
+        if outline.widget.type == .scene, let sceneId = outline.widget.scene.sceneId {
+            return sceneColors[sceneId]
+        }
+        return outline.inScene ? nil : sceneColors[outline.scene.id]
+    }
+
+    private func outlineView(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> some View {
         let selected = outline.id == selectedId
         let rect = viewRect(currentRect(outline))
-        let color: Color = selected ? .accentColor : outline.inScene ? .white : .gray
+        let sceneColor = sceneColor(outline, sceneColors)
+        let color: Color = selected ? .accentColor : sceneColor ?? (outline.inScene ? .white : .gray)
         let selectedFill = Color.accentColor.opacity(0.25)
-        let dash: [CGFloat] = outline.inScene && outline.enabled ? [] : [4, 4]
+        let dash: [CGFloat] = outline.inScene && outline.enabled && outline.front ? [] : [4, 4]
         let dotSize = selected ? 12.0 : 8.0
         return ZStack(alignment: .topLeading) {
             if outline.sized {
                 Rectangle()
-                    .fill(selected ? selectedFill : outline.widget.type == .scene ? .white
+                    .fill(selected ? selectedFill : outline.widget.type == .scene ? (sceneColor ?? .white)
                         .opacity(0.1) : .clear)
                     .overlay {
                         Rectangle()
@@ -482,7 +503,7 @@ private struct SceneEditorCanvasView: View {
         .allowsHitTesting(false)
     }
 
-    private func outlineLabelView(_ outline: WidgetOutline) -> some View {
+    private func outlineLabelView(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> some View {
         let rect = viewRect(currentRect(outline))
         return KeepInsideLayout(position: CGPoint(
             x: rect.minX + 4,
@@ -490,7 +511,9 @@ private struct SceneEditorCanvasView: View {
                 ? rect.minY - 24
                 : rect.minY + 4 + sceneWidgetLabelOffset(outline)
         )) {
-            WidgetOutlineLabelView(widget: outline.widget, selected: outline.id == selectedId)
+            WidgetOutlineLabelView(widget: outline.widget,
+                                   selected: outline.id == selectedId,
+                                   color: sceneColor(outline, sceneColors))
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
@@ -540,6 +563,7 @@ private struct SceneEditorCanvasView: View {
     }
 
     var body: some View {
+        let sceneColors = sceneColors()
         ZStack {
             Color.clear
                 .contentShape(Rectangle())
@@ -556,16 +580,16 @@ private struct SceneEditorCanvasView: View {
                         }
                 )
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
-                outlineView(outline)
+                outlineView(outline, sceneColors)
             }
             if let selectedOutline {
-                outlineView(selectedOutline)
+                outlineView(selectedOutline, sceneColors)
             }
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
-                outlineLabelView(outline)
+                outlineLabelView(outline, sceneColors)
             }
             if let selectedOutline {
-                outlineLabelView(selectedOutline)
+                outlineLabelView(selectedOutline, sceneColors)
             }
             uncroppedView()
             guidesView()
@@ -664,7 +688,6 @@ private struct SceneEditorDrawOrderButtonsView: View {
 private struct SceneEditorPopoverRowView: View {
     let image: String
     let text: String
-    var detail: String?
     var checked = false
     let action: () -> Void
 
@@ -673,14 +696,7 @@ private struct SceneEditorPopoverRowView: View {
             action()
         } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    IconAndTextView(image: image, text: text)
-                    if let detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                IconAndTextView(image: image, text: text)
                 Spacer()
                 if checked {
                     Image(systemName: "checkmark")
@@ -769,7 +785,7 @@ private struct SceneEditorScenesButtonView: View {
                             .first(where: { $0.id == selection.sceneWidgetId })?.widget.id
                         model.sceneEditorSelectScene(id: scene.id)
                         selection.sceneWidgetId = model.sceneEditor.outlines
-                            .first(where: { $0.widget.id == widgetId })?.id
+                            .first(where: { $0.widget.id == widgetId && $0.front })?.id
                         presentingScenes = false
                     }
                     .foregroundStyle(.primary)
@@ -879,27 +895,21 @@ private struct SceneEditorAddWidgetButtonView: View {
         }
         .popover(isPresented: $presentingAddWidget) {
             SceneEditorPopoverListView(title: title) {
-                let widgets = model.addableWidgetConflicts(scene: scene)
+                let widgets = model.addableWidgets(scene: scene)
                 if widgets.isEmpty {
                     Text("No widgets to add.")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(11)
                 }
-                ForEach(widgets.filter { $0.conflictingScene == nil }) { addable in
-                    SceneEditorPopoverRowView(image: addable.widget.image(), text: addable.widget.name) {
-                        model.appendWidgetToScene(scene: scene, widget: addable.widget)
+                ForEach(widgets) { widget in
+                    SceneEditorPopoverRowView(image: widget.image(), text: widget.name) {
+                        model.appendWidgetToScene(scene: scene, widget: widget)
                         model.sceneSettingsPanelSceneId += 1
                         selection.sceneWidgetId = scene.widgets.last?.id
                         presentingAddWidget = false
                     }
                     .foregroundStyle(.primary)
-                }
-                ForEach(widgets.filter { $0.conflictingScene != nil }) { addable in
-                    SceneEditorPopoverRowView(image: addable.widget.image(),
-                                              text: addable.widget.name,
-                                              detail: addable.conflictText) {}
-                        .disabled(true)
                 }
             } footer: {
                 SceneEditorPopoverCreateRowView(text: String(localized: "Create widget")) {

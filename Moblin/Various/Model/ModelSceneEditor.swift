@@ -14,6 +14,7 @@ struct WidgetOutline: Identifiable {
     let sized: Bool
     let inScene: Bool
     let enabled: Bool
+    let front: Bool
 }
 
 struct SceneEditorUndo {
@@ -152,11 +153,10 @@ extension Model {
         guard let index = scene.widgets.firstIndex(where: { $0.id == sceneWidget.id }) else {
             return nil
         }
-        let shownSceneWidgetIds = Set(sceneEditor.outlines.map(\.id))
         let step = up ? 1 : -1
         var newIndex = index + step
         while scene.widgets.indices.contains(newIndex),
-              !shownSceneWidgetIds.contains(scene.widgets[newIndex].id)
+              !hasSceneEditorOutline(widgetId: scene.widgets[newIndex].widgetId)
         {
             newIndex += step
         }
@@ -164,6 +164,13 @@ extension Model {
             return nil
         }
         return newIndex
+    }
+
+    private func hasSceneEditorOutline(widgetId: UUID) -> Bool {
+        guard let widget = findWidget(id: widgetId) else {
+            return false
+        }
+        return widget.type == .scene || widget.hasPosition()
     }
 
     func sceneEditorCanMoveWidgetInDrawOrder(scene: SettingsScene,
@@ -212,25 +219,27 @@ extension Model {
         var outlines: [WidgetOutline] = []
         let resolver = resolver ?? makeSceneResolver()
         let resolved = resolver.resolve(scene, includeRemote: true, includeDisabledSceneWidgets: true)
-        for drawnWidget in resolved.firstWidgets() where drawnWidget.widget.type == .scene {
-            outlines.append(WidgetOutline(scene: drawnWidget.scene,
-                                          sceneWidget: drawnWidget.sceneWidget,
-                                          widget: drawnWidget.widget,
+        let sceneWidgets = resolved.uniqueSceneWidgets()
+        for resolvedWidget in sceneWidgets where resolvedWidget.widget.type == .scene {
+            outlines.append(WidgetOutline(scene: resolvedWidget.scene,
+                                          sceneWidget: resolvedWidget.sceneWidget,
+                                          widget: resolvedWidget.widget,
                                           rect: CGRect(origin: .zero, size: canvasSize),
-                                          alignment: drawnWidget.sceneWidget.layout.alignment,
+                                          alignment: resolvedWidget.sceneWidget.layout.alignment,
                                           sized: true,
-                                          inScene: drawnWidget.scene === scene,
-                                          enabled: drawnWidget.enabled))
+                                          inScene: resolvedWidget.scene === scene,
+                                          enabled: resolvedWidget.enabled,
+                                          front: resolvedWidget.front))
         }
-        for drawnWidget in resolved.firstWidgets() {
-            let widget = drawnWidget.widget
+        for resolvedWidget in sceneWidgets {
+            let widget = resolvedWidget.widget
             guard widget.hasPosition() else {
                 continue
             }
-            let layout = drawnWidget.sceneWidget.layout
+            let layout = resolvedWidget.sceneWidget.layout
             let size = widgetOutlineSize(widget, layout, canvasSize)
-            outlines.append(WidgetOutline(scene: drawnWidget.scene,
-                                          sceneWidget: drawnWidget.sceneWidget,
+            outlines.append(WidgetOutline(scene: resolvedWidget.scene,
+                                          sceneWidget: resolvedWidget.sceneWidget,
                                           widget: widget,
                                           rect: CGRect(
                                               origin: layoutPosition(layout, size ?? .zero, canvasSize),
@@ -238,8 +247,9 @@ extension Model {
                                           ),
                                           alignment: layout.alignment,
                                           sized: size != nil,
-                                          inScene: drawnWidget.scene === scene,
-                                          enabled: drawnWidget.enabled))
+                                          inScene: resolvedWidget.scene === scene,
+                                          enabled: resolvedWidget.enabled,
+                                          front: resolvedWidget.front))
         }
         if !widgetOutlinesEqual(outlines, sceneEditor.outlines) {
             sceneEditor.outlines = outlines
@@ -369,6 +379,7 @@ extension Model {
                 && $0.sized == $1.sized
                 && $0.inScene == $1.inScene
                 && $0.enabled == $1.enabled
+                && $0.front == $1.front
         }
     }
 }

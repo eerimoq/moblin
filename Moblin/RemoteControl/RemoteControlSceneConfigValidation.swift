@@ -88,7 +88,7 @@ func isValidRemoteControlWidgetUpdate(widget: SettingsWidget,
             && isValidChange(widget.map.delay, new.map.delay) { (0 ... 10).contains($0) }
             && isValidEffectsUpdate(widget, new, database)
     case .scene:
-        return isValidSceneWidgetUpdate(widget, new, creating, database)
+        return isValidSceneWidgetUpdate(widget.scene, new.scene, creating, database)
     case .qrCode, .image:
         return isValidEffectsUpdate(widget, new, database)
     case .snapshot:
@@ -165,8 +165,21 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
 func isValidRemoteControlScene(scene: SettingsScene, scenes: [SettingsScene], database: Database) -> Bool {
     isValidRemoteControlName(scene, scenes, database.scenes)
         && hasUniqueRemoteControlIds(scene.widgets)
-        && !introducesDuplicatedWidgets(scenes: scenes, widgets: database.widgets, database: database)
+        && !addsSameWidgetTwice(scene, database)
         && !addsSceneWidgetShowingItsScene(scene, database)
+}
+
+private func widgetCounts(_ sceneWidgets: [SettingsSceneWidget]) -> [UUID: Int] {
+    sceneWidgets.reduce(into: [:]) { counts, sceneWidget in
+        counts[sceneWidget.widgetId, default: 0] += 1
+    }
+}
+
+private func addsSameWidgetTwice(_ scene: SettingsScene, _ database: Database) -> Bool {
+    let oldCounts = widgetCounts(database.findScene(id: scene.id)?.widgets ?? [])
+    return widgetCounts(scene.widgets).contains { widgetId, count in
+        count > max(oldCounts[widgetId, default: 0], 1)
+    }
 }
 
 private func addsSceneWidgetShowingItsScene(_ scene: SettingsScene, _ database: Database) -> Bool {
@@ -181,26 +194,10 @@ private func addsSceneWidgetShowingItsScene(_ scene: SettingsScene, _ database: 
     }
 }
 
-func isValidRemoteControlWidgetScenes(widget: SettingsWidget, sceneIds: [UUID], database: Database) -> Bool {
-    guard Set(sceneIds).count == sceneIds.count,
-          sceneIds.allSatisfy({ database.findScene(id: $0) != nil })
-    else {
-        return false
-    }
-    let scenes = database.scenes.map { scene in
-        guard sceneIds.contains(scene.id) else {
-            return scene
-        }
-        let newScene = SettingsScene(name: scene.name)
-        newScene.id = scene.id
-        newScene.widgets = scene.widgets + [SettingsSceneWidget(widgetId: widget.id)]
-        return newScene
-    }
-    return !introducesDuplicatedWidgets(
-        scenes: scenes,
-        widgets: database.widgets + [widget],
-        database: database
-    )
+func isValidRemoteControlWidgetScenes(widget _: SettingsWidget, sceneIds: [UUID],
+                                      database: Database) -> Bool
+{
+    Set(sceneIds).count == sceneIds.count && sceneIds.allSatisfy { database.findScene(id: $0) != nil }
 }
 
 func remoteControlMergeSceneWidgets(_ sceneWidgets: [SettingsSceneWidget],
@@ -212,23 +209,6 @@ func remoteControlMergeSceneWidgets(_ sceneWidgets: [SettingsSceneWidget],
         }
         oldSceneWidget.layout = sceneWidget.layout
         return oldSceneWidget
-    }
-}
-
-private func introducesDuplicatedWidgets(scenes: [SettingsScene],
-                                         widgets: [SettingsWidget],
-                                         database: Database) -> Bool
-{
-    let before = SceneResolver(scenes: database.scenes, widgets: widgets)
-    let after = SceneResolver(scenes: scenes, widgets: widgets)
-    return scenes.contains { scene in
-        let beforeCounts = database.findScene(id: scene.id).map {
-            before.resolve($0, includeDisabledSceneWidgets: true).duplicatedWidgetCounts()
-        } ?? [:]
-        return after.resolve(scene, includeDisabledSceneWidgets: true).duplicatedWidgetCounts()
-            .contains { widgetId, count in
-                count > beforeCounts[widgetId, default: 0]
-            }
     }
 }
 
@@ -277,21 +257,16 @@ private func isValidCropUpdate(_ crop: SettingsWidgetCrop,
         && isValidChange(crop.height, newCrop.height) { $0 > 0 }
 }
 
-private func isValidSceneWidgetUpdate(_ widget: SettingsWidget,
-                                      _ new: SettingsWidget,
+private func isValidSceneWidgetUpdate(_ scene: SettingsWidgetScene,
+                                      _ newScene: SettingsWidgetScene,
                                       _ creating: Bool,
                                       _ database: Database) -> Bool
 {
-    isValidChange(widget.scene.sceneId, new.scene.sceneId) { sceneId in
+    isValidChange(scene.sceneId, newScene.sceneId) { sceneId in
         guard let sceneId else {
             return true
         }
-        guard database.scenes.contains(where: { $0.id == sceneId }) else {
-            return creating
-        }
-        return SceneResolver(scenes: database.scenes, widgets: database.widgets)
-            .selectableScenes(widget: widget)
-            .contains { $0.id == sceneId }
+        return creating || database.scenes.contains(where: { $0.id == sceneId })
     }
 }
 

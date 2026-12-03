@@ -709,12 +709,6 @@ struct RemoteControlSceneConfigValidationSuite {
             duplicate.widgetId = $0.targetText.id
             $1.widgets.append(duplicate)
         },
-        SceneCase("Add widget shown by nested scene", "Main") {
-            $1.widgets.append(sceneWidget($0.targetText.id))
-        },
-        SceneCase("Add widget of scene shown in other scene", "Target") {
-            $1.widgets.append(sceneWidget($0.mainText.id))
-        },
     ])
     func duplicateWidgetsAreRejected(testCase: SceneCase) {
         let fixture = Fixture()
@@ -727,6 +721,12 @@ struct RemoteControlSceneConfigValidationSuite {
     @Test(arguments: [
         SceneCase("Add other widget", "Main") { $1.widgets.append(sceneWidget($0.browser.id)) },
         SceneCase("Remove widgets", "Main") { $1.widgets.removeAll() },
+        SceneCase("Add widget shown by nested scene", "Main") {
+            $1.widgets.append(sceneWidget($0.targetText.id))
+        },
+        SceneCase("Add widget of scene shown in other scene", "Target") {
+            $1.widgets.append(sceneWidget($0.mainText.id))
+        },
         SceneCase("Show scene that shows this scene", "Target") {
             $1.widgets.append(sceneWidget($0.mainInTarget.id))
         },
@@ -805,7 +805,7 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetScenesCase("No scenes", .text, [], true),
         WidgetScenesCase("One scene", .text, ["Main"], true),
         WidgetScenesCase("Nested scene only", .browser, ["Target"], true),
-        WidgetScenesCase("Scene and its nested scene", .text, ["Main", "Target"], false),
+        WidgetScenesCase("Scene and its nested scene", .text, ["Main", "Target"], true),
         WidgetScenesCase("Same scene twice", .text, ["Target", "Target"], false),
         WidgetScenesCase("Scene widget into scene already nesting it", .scene, ["Main"], true),
         WidgetScenesCase("Scene widget into its own scene", .scene, ["Target"], true),

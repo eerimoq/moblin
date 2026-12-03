@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetSceneSettingsView: View {
     @EnvironmentObject var model: Model
-    let widget: SettingsWidget
     @ObservedObject var scene: SettingsWidgetScene
 
     var body: some View {
@@ -10,7 +9,7 @@ struct WidgetSceneSettingsView: View {
             Picker("", selection: $scene.sceneId) {
                 Text("-- None --")
                     .tag(nil as UUID?)
-                ForEach(model.selectableScenes(widget: widget)) { selectableScene in
+                ForEach(model.database.scenes) { selectableScene in
                     SceneNameView(scene: selectableScene)
                         .tag(selectableScene.id as UUID?)
                 }
