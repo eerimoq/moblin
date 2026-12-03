@@ -1,5 +1,13 @@
 import SwiftUI
 
+private func chatBotCommandName(_ value: String) -> String {
+    value.lowercased().removeAllWhitespaces()
+}
+
+private func chatBotCommandNameError(value: String) -> String? {
+    isValidNonEmpty(value: chatBotCommandName(value))
+}
+
 private struct ChatBotCommandView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var alert: SettingsWidgetAlertsAlert
@@ -7,7 +15,7 @@ private struct ChatBotCommandView: View {
     @State var name: String
 
     private func onSubmit(value: String) {
-        command.name = value.lowercased().removeAllWhitespaces()
+        command.name = chatBotCommandName(value)
         name = command.name
         model.updateAlertsSettings()
     }
@@ -28,6 +36,7 @@ private struct ChatBotCommandView: View {
                 Section {
                     TextEditNavigationView(title: String(localized: "Name"),
                                            value: name,
+                                           onChange: chatBotCommandNameError,
                                            onSubmit: onSubmit)
                 } footer: {
                     Text("Trigger with chat message '!moblin alert \(name)'")
@@ -59,9 +68,53 @@ private struct ChatBotCommandView: View {
     }
 }
 
+private struct CreateChatBotCommandView: View {
+    let model: Model
+    let chatBot: SettingsWidgetAlertsChatBot
+    @Binding var presenting: Bool
+    @State private var name = ""
+
+    private func create() {
+        let command = SettingsWidgetAlertsChatBotCommand()
+        command.name = chatBotCommandName(name)
+        chatBot.commands.append(command)
+        model.fixAlertMedias()
+        model.updateAlertsSettings()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String("myname"), text: $name)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Name")
+                } footer: {
+                    Text("Trigger with chat message '!moblin alert \(chatBotCommandName(name))'")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(chatBotCommandNameError(value: name) != nil)
+                }
+            }
+            .navigationTitle("Create command")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct WidgetAlertsChatBotSettingsView: View {
     let model: Model
     @ObservedObject var chatBot: SettingsWidgetAlertsChatBot
+    @State private var presentingCreate = false
 
     private func deleteCommand(at indexes: IndexSet) {
         chatBot.commands.remove(atOffsets: indexes)
@@ -87,10 +140,10 @@ struct WidgetAlertsChatBotSettingsView: View {
                     .onDelete(perform: deleteCommand)
                 }
                 CreateButtonView {
-                    let command = SettingsWidgetAlertsChatBotCommand()
-                    chatBot.commands.append(command)
-                    model.fixAlertMedias()
-                    model.updateAlertsSettings()
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateChatBotCommandView(model: model, chatBot: chatBot, presenting: $presentingCreate)
                 }
             } footer: {
                 VStack(alignment: .leading) {
