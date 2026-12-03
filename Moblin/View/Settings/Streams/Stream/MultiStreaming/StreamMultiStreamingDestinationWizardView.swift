@@ -94,7 +94,7 @@ private struct DestinationWizardView: View {
         .onAppear {
             existingNames = multiStreaming.destinations.map(\.name)
         }
-        .navigationTitle("Create destination wizard")
+        .navigationTitle("Create destination")
         .toolbar {
             CloseToolbar(presenting: $presentingCreateWizard)
         }

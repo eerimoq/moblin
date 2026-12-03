@@ -121,7 +121,7 @@ private struct DoinkCreateTargetView: View {
                 .disabled(createDisabled())
             }
         }
-        .navigationTitle("Create destination wizard")
+        .navigationTitle("Create destination")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             CloseToolbar(presenting: $presenting)
