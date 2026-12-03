@@ -123,6 +123,15 @@ extension Model {
         sceneUpdatedThrottled()
     }
 
+    func sceneEditorResizeWidgetWidthAndHeight(sceneWidget: SettingsSceneWidget, rect: CGRect) {
+        let canvasSize = sceneEditor.canvasSize
+        var layout = sceneEditorLayout(sceneWidget.layout, rect, canvasSize)
+        layout.width = (100 * rect.width / canvasSize.width).clamped(to: widgetLayoutWidthAndHeightRange)
+        layout.height = (100 * rect.height / canvasSize.height).clamped(to: widgetLayoutWidthAndHeightRange)
+        sceneWidget.layout = layout
+        sceneUpdatedThrottled()
+    }
+
     func sceneEditorCropWidget(sceneWidget: SettingsSceneWidget, rect: CGRect, uncroppedRect: CGRect) {
         sceneWidget.layout = sceneEditorCroppedLayout(sceneWidget.layout,
                                                       rect,
@@ -320,8 +329,8 @@ extension Model {
             let wheelSide = 400 * canvasSize.width / 1920
             return CGSize(width: wheelSide + 0.3 * wheelSide / 12, height: wheelSide)
         case .chat:
-            return CGSize(width: 20 * Double(widget.chat.fontSize),
-                          height: Double(widget.chat.height) * canvasSize.height)
+            return CGSize(width: toPixels(layout.width, canvasSize.width),
+                          height: toPixels(layout.height, canvasSize.height))
         case .videoSource, .snapshot, .slideshow, .vTuber, .pngTuber:
             return box
         case .text, .alerts, .scoreboard, .crop, .scene:

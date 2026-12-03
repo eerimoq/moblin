@@ -31,6 +31,8 @@ private func isValidLayoutChange(_ old: SettingsWidgetLayout,
     isValidChange(old.x, new.x) { (-100 ... 100).contains($0) }
         && isValidChange(old.y, new.y) { (-100 ... 100).contains($0) }
         && isValidChange(old.size, new.size) { (1 ... 100).contains($0) }
+        && isValidChange(old.width, new.width) { widgetLayoutWidthAndHeightRange.contains($0) }
+        && isValidChange(old.height, new.height) { widgetLayoutWidthAndHeightRange.contains($0) }
         && isValidChange(old.crop, new.crop) { isValidLayoutCrop($0, widget) }
 }
 
@@ -275,7 +277,6 @@ private func isValidChatUpdate(_ chat: SettingsWidgetChat, _ newChat: SettingsWi
         && isValidChange(chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages) {
             (1 ... 5).contains($0)
         }
-        && isValidChange(chat.height, newChat.height) { (0.1 ... 1).contains($0) }
 }
 
 private func isValidSlideshowUpdate(_ slideshow: SettingsWidgetSlideshow,

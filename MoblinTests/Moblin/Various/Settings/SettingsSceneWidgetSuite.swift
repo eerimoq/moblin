@@ -136,6 +136,89 @@ struct SettingsSceneWidgetSuite {
         #expect(areEqual([crop.x, crop.y, crop.width, crop.height], [0.6, 0.2, 0.3, 0.4], epsilon: 0.001))
     }
 
+    struct ChatWidthCase: CustomTestStringConvertible {
+        let resolution: SettingsStreamResolution
+        let portrait: Bool
+        let expected: Double
+
+        var testDescription: String {
+            "\(resolution.rawValue)\(portrait ? " portrait" : "")"
+        }
+    }
+
+    final class ChatSizeFixture {
+        let database = Database()
+        let widget = SettingsWidget(name: "Chat")
+        let stream = SettingsStream(name: "Stream")
+        let scene = SettingsScene(name: "Scene")
+        let sceneWidget: SettingsSceneWidget
+
+        init(sceneWidgetJson: String = "{}") throws {
+            widget.type = .chat
+            widget.chat = try JSONDecoder().decode(SettingsWidgetChat.self,
+                                                   from: Data(#"{"fontSize": 24, "height": 0.5}"#.utf8))
+            sceneWidget = try JSONDecoder().decode(SettingsSceneWidget.self, from: Data(sceneWidgetJson.utf8))
+            sceneWidget.widgetId = widget.id
+            stream.enabled = true
+            scene.widgets = [sceneWidget]
+            database.widgets = [widget]
+            database.streams = [stream]
+            database.scenes = [scene]
+        }
+    }
+
+    @Test(arguments: [
+        ChatWidthCase(resolution: .r1920x1080, portrait: false, expected: 25),
+        ChatWidthCase(resolution: .r1920x1080, portrait: true, expected: 48000 / 1080),
+        ChatWidthCase(resolution: .r1280x720, portrait: false, expected: 37.5),
+    ])
+    func oldChatSceneWidgetWidthIsMigratedFromFontSize(_ testCase: ChatWidthCase) throws {
+        let fixture = try ChatSizeFixture()
+        fixture.stream.resolution = testCase.resolution
+        fixture.stream.portrait = testCase.portrait
+        fixture.database.migrateChatWidgetSizesToLayouts()
+        #expect(areEqual([fixture.sceneWidget.layout.width], [testCase.expected], epsilon: 0.0001))
+    }
+
+    @Test
+    func oldChatSceneWidgetHeightIsMigratedFromChatHeight() throws {
+        let fixture = try ChatSizeFixture()
+        fixture.database.migrateChatWidgetSizesToLayouts()
+        #expect(fixture.sceneWidget.layout.height == 50)
+    }
+
+    @Test
+    func migratedChatSceneWidgetIsNotMigratedAgain() throws {
+        let fixture = try ChatSizeFixture(
+            sceneWidgetJson: #"{"width": 60, "height": 70, "widthAndHeightMigrated": true}"#
+        )
+        fixture.database.migrateChatWidgetSizesToLayouts()
+        #expect(fixture.sceneWidget.layout.width == 60)
+        #expect(fixture.sceneWidget.layout.height == 70)
+    }
+
+    @Test
+    func newChatSceneWidgetIsNotMigrated() throws {
+        let fixture = try ChatSizeFixture()
+        let sceneWidget = SettingsSceneWidget(widget: fixture.widget)
+        fixture.scene.widgets = [sceneWidget]
+        fixture.database.migrateChatWidgetSizesToLayouts()
+        #expect(sceneWidget.layout.width == 20)
+        #expect(sceneWidget.layout.height == 100)
+    }
+
+    @Test
+    func widthAndHeightSurviveRoundTrip() throws {
+        let sceneWidget = SettingsSceneWidget(widgetId: .init())
+        sceneWidget.layout.width = 30
+        sceneWidget.layout.height = 40
+        let decoded = try JSONDecoder().decode(SettingsSceneWidget.self,
+                                               from: JSONEncoder().encode(sceneWidget))
+        #expect(decoded.layout.width == 30)
+        #expect(decoded.layout.height == 40)
+        #expect(decoded.widthAndHeightMigrated)
+    }
+
     @Test
     func shapeEffectCropIsNotEncoded() throws {
         let fixture = ShapeCropFixture()

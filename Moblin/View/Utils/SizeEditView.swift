@@ -9,6 +9,7 @@ struct SizeEditView: View {
 
     var body: some View {
         ValueEditCompactView(
+            title: "Size",
             number: $number,
             minimum: 1,
             maximum: 100,

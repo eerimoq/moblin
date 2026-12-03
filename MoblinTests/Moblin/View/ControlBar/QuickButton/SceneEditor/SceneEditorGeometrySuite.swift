@@ -161,6 +161,32 @@ struct SceneEditorGeometrySuite {
         #expect(isEqual(sceneEditorFixedPoint(moved, .topLeft, anchor), fixed))
     }
 
+    @Test(arguments: SettingsAlignment.allCases)
+    func resizeWidthAndHeightKeepsAlignedPoint(alignment: SettingsAlignment) {
+        let rect = CGRect(x: 500, y: 300, width: 400, height: 300)
+        let fixed = sceneEditorFixedPoint(rect, alignment, alignment)
+        let resized = sceneEditorResizedRect(rect, fixed, 1.5, 0.5)
+        #expect(isEqual(sceneEditorFixedPoint(resized, alignment, alignment), fixed))
+        #expect(resized.size == CGSize(width: 600, height: 150))
+    }
+
+    @Test(arguments: [
+        (1100.0, 1.5),
+        (700, 0.5),
+        (5000, 2),
+        (300, 0.25),
+    ])
+    func resizeAxisFactorFollowsHandleWithinLimits(current: Double, expected: Double) {
+        #expect(sceneEditorResizeAxis(900, current, 500, [500, 900], 0.25 ... 2, 1, []).factor == expected)
+    }
+
+    @Test
+    func resizeAxisSnapsEdgeToTarget() {
+        let resize = sceneEditorResizeAxis(900, 1103, 500, [500, 900], 0.25 ... 2, 10, [1100])
+        #expect(resize.factor == 1.5)
+        #expect(resize.guide == 1100)
+    }
+
     @Test
     func handleIsOppositeAlignedCorner() {
         let rect = CGRect(x: 500, y: 300, width: 400, height: 300)

@@ -62,6 +62,36 @@ func sceneEditorSnapResizeAxis(_ edges: [Double],
     return closest
 }
 
+struct SceneEditorAxisResize {
+    var factor: Double
+    var guide: Double?
+}
+
+func sceneEditorResizeAxis(_ start: Double,
+                           _ current: Double,
+                           _ fixed: Double,
+                           _ edges: [Double],
+                           _ factors: ClosedRange<Double>,
+                           _ threshold: Double,
+                           _ targets: [Double]) -> SceneEditorAxisResize
+{
+    let startDistance = abs(start - fixed)
+    guard startDistance > 1 else {
+        return SceneEditorAxisResize(factor: 1)
+    }
+    let factor = ((current - fixed) / (start - fixed)).clamped(to: factors)
+    guard let snap = sceneEditorSnapResizeAxis(edges,
+                                               fixed,
+                                               factor,
+                                               factors,
+                                               threshold / startDistance,
+                                               targets)
+    else {
+        return SceneEditorAxisResize(factor: factor)
+    }
+    return SceneEditorAxisResize(factor: snap.factor, guide: snap.guide)
+}
+
 func sceneEditorHandlePoint(_ rect: CGRect, _ alignment: SettingsAlignment) -> CGPoint {
     CGPoint(x: alignment.mirrorPositionHorizontally() ? rect.minX : rect.maxX,
             y: alignment.mirrorPositionVertically() ? rect.minY : rect.maxY)
@@ -76,10 +106,18 @@ func sceneEditorFixedPoint(_ rect: CGRect,
 }
 
 func sceneEditorResizedRect(_ rect: CGRect, _ fixed: CGPoint, _ factor: Double) -> CGRect {
-    CGRect(x: fixed.x + (rect.minX - fixed.x) * factor,
-           y: fixed.y + (rect.minY - fixed.y) * factor,
-           width: rect.width * factor,
-           height: rect.height * factor)
+    sceneEditorResizedRect(rect, fixed, factor, factor)
+}
+
+func sceneEditorResizedRect(_ rect: CGRect,
+                            _ fixed: CGPoint,
+                            _ factorX: Double,
+                            _ factorY: Double) -> CGRect
+{
+    CGRect(x: fixed.x + (rect.minX - fixed.x) * factorX,
+           y: fixed.y + (rect.minY - fixed.y) * factorY,
+           width: rect.width * factorX,
+           height: rect.height * factorY)
 }
 
 enum SceneEditorEdge: CaseIterable {

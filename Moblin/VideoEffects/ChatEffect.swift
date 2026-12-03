@@ -33,6 +33,7 @@ private struct ChatLineKey: Hashable {
 private class ChatRenderer {
     private let settings: SettingsWidgetChat
     private let chat: ChatProvider
+    private var width: CGFloat
     private let onImage: (CGImage?) -> Void
     private let containerView = UIView()
     private var lineViews: [ChatLineKey: ChatLineUiView] = [:]
@@ -41,13 +42,14 @@ private class ChatRenderer {
     private var stateCancellables: [AnyCancellable] = []
     private var renderPending = false
 
-    private var width: CGFloat {
-        20 * CGFloat(settings.fontSize)
-    }
-
-    init(settings: SettingsWidgetChat, chat: ChatProvider, onImage: @escaping (CGImage?) -> Void) {
+    init(settings: SettingsWidgetChat,
+         chat: ChatProvider,
+         width: CGFloat,
+         onImage: @escaping (CGImage?) -> Void)
+    {
         self.settings = settings
         self.chat = chat
+        self.width = width
         self.onImage = onImage
         containerView.backgroundColor = .clear
         chat.$posts
@@ -65,6 +67,14 @@ private class ChatRenderer {
                 self?.scheduleRender()
             }
             .store(in: &cancellables)
+        scheduleRender()
+    }
+
+    func setWidth(_ width: CGFloat) {
+        guard width != self.width else {
+            return
+        }
+        self.width = width
         scheduleRender()
     }
 
@@ -206,7 +216,7 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
     private var chatImage: EffectImageCgImage?
     private var renderer: ChatRenderer?
     private var settings = SettingsWidgetChat()
-    private var height: Double = 1
+    private var width: CGFloat = 0
     private let chat: ChatProvider
     private var started: Bool = false
 
@@ -234,7 +244,10 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         }
     }
 
-    func setSceneWidget(sceneWidget: SettingsSceneWidget) {
+    @MainActor
+    func setSceneWidget(sceneWidget: SettingsSceneWidget, canvasSize: CGSize) {
+        width = toPixels(sceneWidget.layout.width, canvasSize.width).rounded()
+        renderer?.setWidth(width)
         processorPipelineQueue.async {
             self.sceneWidget = sceneWidget
         }
@@ -242,15 +255,14 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
 
     func setSettings(settings: SettingsWidgetChat) {
         self.settings.update(other: settings)
-        let maximumHeight = settings.height
-        processorPipelineQueue.async {
-            self.height = Double(maximumHeight)
-        }
     }
 
     @MainActor
     private func startInternal() {
-        renderer = ChatRenderer(settings: settings, chat: chat) { [weak self] image in
+        renderer = ChatRenderer(settings: settings,
+                                chat: chat,
+                                width: width)
+        { [weak self] image in
             self?.setChatImage(image: image)
         }
     }
@@ -272,7 +284,7 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         guard var chatImage = chatImage?.getCiImage() else {
             return image
         }
-        let height = Double(image.extent.height) * height
+        let height = toPixels(sceneWidget.layout.height, image.extent.height)
         if chatImage.extent.height > height {
             chatImage = chatImage.cropped(to: CGRect(
                 x: chatImage.extent.minX,
@@ -292,7 +304,7 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
             return image
         }
         var contentRegion = chatImage.extent
-        let height = Double(image.extent.height) * height
+        let height = toPixels(sceneWidget.layout.height, image.extent.height)
         if contentRegion.height > height {
             contentRegion = CGRect(x: contentRegion.minX,
                                    y: contentRegion.maxY - height,

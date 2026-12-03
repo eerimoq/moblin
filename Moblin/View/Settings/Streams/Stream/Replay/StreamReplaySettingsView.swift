@@ -131,6 +131,7 @@ private struct LayoutView: View {
         Section {
             generalAndAlignmentPicker()
             PositionEditView(
+                title: "X",
                 number: $replay.layout.x,
                 onSubmit: {},
                 incrementImageName: "arrow.forward.circle",
@@ -139,6 +140,7 @@ private struct LayoutView: View {
                 total: Double(dimensions().width)
             )
             PositionEditView(
+                title: "Y",
                 number: $replay.layout.y,
                 onSubmit: {},
                 incrementImageName: "arrow.down.circle",

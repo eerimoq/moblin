@@ -231,7 +231,7 @@ private struct SceneEditorCanvasView: View {
     }
 
     private func isResizable(_ outline: WidgetOutline) -> Bool {
-        outline.sized && outline.widget.hasSize()
+        outline.sized && (outline.widget.hasSize() || outline.widget.hasWidthAndHeight())
     }
 
     private func startEdit(
@@ -335,6 +335,44 @@ private struct SceneEditorCanvasView: View {
                                       rect: edit.rect)
     }
 
+    private func widthAndHeightFactors(_ length: Double, _ total: Double) -> ClosedRange<Double> {
+        let range = widgetLayoutWidthAndHeightRange
+        return toPixels(range.lowerBound, total) / length ... toPixels(range.upperBound, total) / length
+    }
+
+    private func resizeWidthAndHeight(_ start: CGPoint, _ current: CGPoint) {
+        guard var edit, edit.mode == .resize else {
+            return
+        }
+        let rect = edit.outline.rect
+        guard rect.width > 0, rect.height > 0 else {
+            return
+        }
+        let fixed = sceneEditorFixedPoint(rect, edit.outline.alignment, edit.anchor)
+        let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
+        let x = sceneEditorResizeAxis(start.x,
+                                      current.x,
+                                      fixed.x,
+                                      [rect.minX, rect.maxX, rect.midX],
+                                      widthAndHeightFactors(rect.width, canvasSize.width),
+                                      snapThreshold,
+                                      [0, canvasSize.width / 2, canvasSize.width] + others
+                                          .flatMap(snapTargetsX))
+        let y = sceneEditorResizeAxis(start.y,
+                                      current.y,
+                                      fixed.y,
+                                      [rect.minY, rect.maxY, rect.midY],
+                                      widthAndHeightFactors(rect.height, canvasSize.height),
+                                      snapThreshold,
+                                      [0, canvasSize.height / 2, canvasSize.height] + others
+                                          .flatMap(snapTargetsY))
+        edit.rect = sceneEditorResizedRect(rect, fixed, x.factor, y.factor)
+        edit.guideX = x.guide
+        edit.guideY = y.guide
+        self.edit = edit
+        model.sceneEditorResizeWidgetWidthAndHeight(sceneWidget: edit.outline.sceneWidget, rect: edit.rect)
+    }
+
     private func handleChanged(_ outline: WidgetOutline,
                                _ anchor: SettingsAlignment,
                                _ value: DragGesture.Value)
@@ -351,6 +389,10 @@ private struct SceneEditorCanvasView: View {
         let delta = editDelta(&edit, value)
         self.edit = edit
         let current = CGPoint(x: start.x + delta.width, y: start.y + delta.height)
+        if outline.widget.hasWidthAndHeight() {
+            resizeWidthAndHeight(start, current)
+            return
+        }
         let startDistance = distance(start, fixed)
         guard startDistance > 0 else {
             return

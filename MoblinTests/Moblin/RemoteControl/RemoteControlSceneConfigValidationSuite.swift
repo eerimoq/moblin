@@ -265,7 +265,6 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Crop x", .crop) { $1.crop.x = -1 },
         WidgetCase("Crop width", .crop) { $1.crop.width = 0 },
         WidgetCase("Snapshot showtime", .snapshot) { $1.snapshot.showtime = 7 },
-        WidgetCase("Chat height", .chat) { $1.chat.height = 2 },
         WidgetCase("Chat font size", .chat) { $1.chat.fontSize = 100 },
         WidgetCase("Chat messages", .chat) { $1.chat.maximumNumberOfMessages = 6 },
         WidgetCase("Map size", .map) { $1.map.size = 100 },
@@ -589,6 +588,35 @@ struct RemoteControlSceneConfigValidationSuite {
                                                  },
                                                  database: fixture.database,
                                                  cameras: fixture.cameras))
+    }
+
+    @Test(arguments: [
+        (9.0, 50.0),
+        (50, 9),
+        (101, 50),
+        (50, 101),
+    ])
+    func sceneWidgetWidthOrHeightOutsideRangeIsRejected(width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                 new: modified(fixture.mainScene) {
+                                                     $0.widgets[0].layout.width = width
+                                                     $0.widgets[0].layout.height = height
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
+    @Test(arguments: [(10.0, 100.0), (100, 10)])
+    func sceneWidgetWidthAndHeightInsideRangeIsAccepted(width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                new: modified(fixture.mainScene) {
+                                                    $0.widgets[0].layout.width = width
+                                                    $0.widgets[0].layout.height = height
+                                                },
+                                                database: fixture.database,
+                                                cameras: fixture.cameras))
     }
 
     @Test

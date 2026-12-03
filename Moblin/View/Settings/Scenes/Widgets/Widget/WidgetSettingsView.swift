@@ -171,6 +171,7 @@ struct WidgetLayoutView: View {
 
     private func horizontalPositioning() -> some View {
         PositionEditView(
+            title: "X",
             number: $sceneWidget.layout.x,
             onSubmit: {
                 model.sceneUpdatedThrottled()
@@ -183,8 +184,29 @@ struct WidgetLayoutView: View {
         )
     }
 
+    private func widthOrHeightEdit(_ title: LocalizedStringKey,
+                                   _ number: Binding<Double>,
+                                   _ total: Int32) -> some View
+    {
+        ValueEditCompactView(
+            title: title,
+            number: number,
+            minimum: widgetLayoutWidthAndHeightRange.lowerBound,
+            maximum: widgetLayoutWidthAndHeightRange.upperBound,
+            total: Double(total),
+            onSubmit: {
+                model.sceneUpdatedThrottled()
+            },
+            incrementImageName: "plus.circle",
+            decrementImageName: "minus.circle",
+            mirror: false,
+            onEditing: editingChanged
+        )
+    }
+
     private func verticalPositioning() -> some View {
         PositionEditView(
+            title: "Y",
             number: $sceneWidget.layout.y,
             onSubmit: {
                 model.sceneUpdatedThrottled()
@@ -224,6 +246,10 @@ struct WidgetLayoutView: View {
                         },
                         onEditing: editingChanged
                     )
+                }
+                if widget.hasWidthAndHeight() {
+                    widthOrHeightEdit("Width", $sceneWidget.layout.width, dimensions().width)
+                    widthOrHeightEdit("Height", $sceneWidget.layout.height, dimensions().height)
                 }
             } header: {
                 Text("Layout")

@@ -1930,7 +1930,7 @@ class SettingsWidgetChat: Codable, ObservableObject {
     let nicknames: SettingsChatNicknames = .init()
     @Published var displayStyle: SettingsChatDisplayStyle = .internationalNameAndUsername
     @Published var sharedChatIcons: Bool = false
-    @Published var height: Float = 1
+    var heightToBeMigrated: Float = 1
     @Published var maximumNumberOfMessages: Int = 5
 
     enum CodingKeys: CodingKey {
@@ -1972,7 +1972,6 @@ class SettingsWidgetChat: Codable, ObservableObject {
         try container.encode(.badges, badges)
         try container.encode(.displayStyle, displayStyle)
         try container.encode(.sharedChatIcons, sharedChatIcons)
-        try container.encode(.height, height)
         try container.encode(.maximumNumberOfMessages, maximumNumberOfMessages)
     }
 
@@ -1997,7 +1996,7 @@ class SettingsWidgetChat: Codable, ObservableObject {
         badges = container.decode(.badges, Bool.self, true)
         displayStyle = container.decode(.displayStyle, SettingsChatDisplayStyle.self, .internationalName)
         sharedChatIcons = container.decode(.sharedChatIcons, Bool.self, false)
-        height = container.decode(.height, Float.self, 1)
+        heightToBeMigrated = container.decode(.height, Float.self, 1)
         maximumNumberOfMessages = container.decode(.maximumNumberOfMessages, Int.self, 5)
     }
 
@@ -2019,7 +2018,6 @@ class SettingsWidgetChat: Codable, ObservableObject {
         badges = other.badges
         displayStyle = other.displayStyle
         sharedChatIcons = other.sharedChatIcons
-        height = other.height
         maximumNumberOfMessages = other.maximumNumberOfMessages
     }
 }
@@ -2774,6 +2772,10 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         ].contains(type)
     }
 
+    func hasWidthAndHeight() -> Bool {
+        type == .chat
+    }
+
     func hasAlignment() -> Bool {
         [
             .image,
@@ -2831,10 +2833,14 @@ struct SettingsWidgetLayoutCrop: Equatable {
     }
 }
 
+let widgetLayoutWidthAndHeightRange: ClosedRange<Double> = 10 ... 100
+
 struct SettingsWidgetLayout: Equatable {
     var x: Double = 0.0
     var y: Double = 0.0
     var size: Double = 100.0
+    var width: Double = 100.0
+    var height: Double = 100.0
     var alignment: SettingsAlignment = .topLeft
     var crop: SettingsWidgetLayoutCrop = .init()
 
@@ -2861,6 +2867,7 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
     @Published var widgetId: UUID
     @Published var layout: SettingsWidgetLayout = .init()
     var centerOffsetMigrated: Bool = true
+    var widthAndHeightMigrated: Bool = true
 
     init(widgetId: UUID) {
         self.widgetId = widgetId
@@ -2881,6 +2888,7 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
             layout.alignment = .topRight
         case .chat:
             layout.alignment = .bottomLeft
+            layout.width = 20
         case .chatEmoteCombo:
             layout.x = 2
             layout.y = 25
@@ -2923,12 +2931,15 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         case x
         case y
         case size
+        case width
+        case height
         case alignment
         case cropX
         case cropY
         case cropWidth
         case cropHeight
         case centerOffsetMigrated
+        case widthAndHeightMigrated
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -2938,12 +2949,15 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         try container.encode(.x, layout.x)
         try container.encode(.y, layout.y)
         try container.encode(.size, layout.size)
+        try container.encode(.width, layout.width)
+        try container.encode(.height, layout.height)
         try container.encode(.alignment, layout.alignment)
         try container.encode(.cropX, layout.crop.x)
         try container.encode(.cropY, layout.crop.y)
         try container.encode(.cropWidth, layout.crop.width)
         try container.encode(.cropHeight, layout.crop.height)
         try container.encode(.centerOffsetMigrated, centerOffsetMigrated)
+        try container.encode(.widthAndHeightMigrated, widthAndHeightMigrated)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -2953,12 +2967,15 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
         layout.x = container.decode(.x, Double.self, 0.0)
         layout.y = container.decode(.y, Double.self, 0.0)
         layout.size = container.decode(.size, Double.self, 100.0)
+        layout.width = container.decode(.width, Double.self, 100.0)
+        layout.height = container.decode(.height, Double.self, 100.0)
         layout.alignment = container.decode(.alignment, SettingsAlignment.self, .topLeft)
         layout.crop.x = container.decode(.cropX, Double.self, 0.0)
         layout.crop.y = container.decode(.cropY, Double.self, 0.0)
         layout.crop.width = container.decode(.cropWidth, Double.self, 1.0)
         layout.crop.height = container.decode(.cropHeight, Double.self, 1.0)
         centerOffsetMigrated = container.decode(.centerOffsetMigrated, Bool.self, false)
+        widthAndHeightMigrated = container.decode(.widthAndHeightMigrated, Bool.self, false)
         if !centerOffsetMigrated {
             layout.resetCenterOffsets()
             centerOffsetMigrated = true

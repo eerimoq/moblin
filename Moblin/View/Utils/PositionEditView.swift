@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PositionEditView: View {
+    let title: LocalizedStringKey
     @Binding var number: Double
     let onSubmit: () -> Void
     let incrementImageName: String
@@ -11,6 +12,7 @@ struct PositionEditView: View {
 
     var body: some View {
         ValueEditCompactView(
+            title: title,
             number: $number,
             minimum: -100,
             maximum: 100,

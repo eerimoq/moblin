@@ -116,6 +116,7 @@ private struct RepeatButtonView: View {
 }
 
 struct ValueEditCompactView: View {
+    let title: LocalizedStringKey
     @Binding var number: Double
     let minimum: Double
     let maximum: Double
@@ -158,6 +159,8 @@ struct ValueEditCompactView: View {
 
     var body: some View {
         HStack {
+            Text(title)
+                .frame(minWidth: 60, alignment: .leading)
             TextField("", text: $value, onEditingChanged: { isEditing in
                 if !isEditing {
                     submit()

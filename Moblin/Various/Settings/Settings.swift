@@ -1762,6 +1762,7 @@ class Database: Codable, ObservableObject {
         httpProxyDefault.enabled = debug.httpProxyToBeRemoved
         httpProxy = container.decode(.httpProxy, SettingsHttpProxy.self, httpProxyDefault)
         migrateShapeEffectCropsToLayouts()
+        migrateChatWidgetSizesToLayouts()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1770,6 +1771,24 @@ class Database: Codable, ObservableObject {
 
     func findWidget(id: UUID) -> SettingsWidget? {
         widgets.first { $0.id == id }
+    }
+
+    func migrateChatWidgetSizesToLayouts() {
+        let stream = streams.first(where: { $0.enabled }) ?? streams.first
+        let dimensions = stream?.resolution.dimensions(portrait: stream?.portrait ?? false)
+        let canvasWidth = Double(dimensions?.width ?? 1920)
+        for scene in scenes {
+            for sceneWidget in scene.widgets where !sceneWidget.widthAndHeightMigrated {
+                if let widget = findWidget(id: sceneWidget.widgetId), widget.type == .chat {
+                    let chat = widget.chat
+                    sceneWidget.layout.width = (2000 * Double(chat.fontSize) / canvasWidth)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                    sceneWidget.layout.height = (100 * Double(chat.heightToBeMigrated))
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                }
+                sceneWidget.widthAndHeightMigrated = true
+            }
+        }
     }
 
     func migrateShapeEffectCropsToLayouts() {

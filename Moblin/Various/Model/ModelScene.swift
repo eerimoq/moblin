@@ -1648,7 +1648,7 @@ extension Model {
         guard let effect = chatEffects[widget.id], !effects.contains(effect) else {
             return
         }
-        effect.setSceneWidget(sceneWidget: sceneWidget.clone())
+        effect.setSceneWidget(sceneWidget: sceneWidget.clone(), canvasSize: media.getCanvasSize())
         effect.start()
         enabledChatEffects.append(effect)
         effects.append(effect)
