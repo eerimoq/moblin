@@ -350,7 +350,6 @@ private func isValidPomodoroTimerUpdate(_ pomodoroTimer: SettingsWidgetPomodoroT
         && isValidChange(pomodoroTimer.breakDuration, newPomodoroTimer.breakDuration) {
             [1, 2, 3, 5, 7, 10, 15, 20, 25, 30].contains($0)
         }
-        && isValidChange(pomodoroTimer.width, newPomodoroTimer.width) { (1 ... 5).contains($0) }
         && isValidChange(
             pomodoroTimer.focusToBreakSoundId,
             newPomodoroTimer.focusToBreakSoundId,

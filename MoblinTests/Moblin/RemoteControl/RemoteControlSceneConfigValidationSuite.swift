@@ -274,7 +274,6 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Pomodoro sound", .pomodoroTimer) { $1.pomodoroTimer.focusToBreakSoundId = UUID() },
         WidgetCase("Pomodoro focus", .pomodoroTimer) { $1.pomodoroTimer.focusDuration = 4 },
         WidgetCase("Pomodoro break", .pomodoroTimer) { $1.pomodoroTimer.breakDuration = 4 },
-        WidgetCase("Pomodoro width", .pomodoroTimer) { $1.pomodoroTimer.width = 6 },
         WidgetCase("Golf holes", .scoreboard) { $1.scoreboard.golf.numberOfHoles = 10 },
         WidgetCase("Golf par", .scoreboard) { $1.scoreboard.golf.pars[0] = 10 },
         WidgetCase("Golf players", .scoreboard) {
@@ -591,8 +590,8 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test(arguments: [
-        (9.0, 50.0),
-        (50, 9),
+        (0.9, 50.0),
+        (50, 0.9),
         (101, 50),
         (50, 101),
     ])
@@ -607,7 +606,7 @@ struct RemoteControlSceneConfigValidationSuite {
                                                  cameras: fixture.cameras))
     }
 
-    @Test(arguments: [(10.0, 100.0), (100, 10)])
+    @Test(arguments: [(1.0, 100.0), (100, 1)])
     func sceneWidgetWidthAndHeightInsideRangeIsAccepted(width: Double, height: Double) {
         let fixture = Fixture()
         #expect(isValidRemoteControlSceneUpdate(scene: fixture.mainScene,

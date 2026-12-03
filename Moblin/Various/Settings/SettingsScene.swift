@@ -2345,9 +2345,11 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
     static let baseForegroundColor = RgbColor.white
     static let baseFocusColor = RgbColor(red: 122, green: 181, blue: 255)
     static let baseBreakColor = RgbColor(red: 103, green: 208, blue: 69)
+    static let heightToSideRatio = 0.42
     @Published var focusDuration: Int = 30
     @Published var breakDuration: Int = 5
-    @Published var width: Double = 1.6
+    var widthToBeMigrated: Double = 1.6
+    var layoutMigrated: Bool = true
     @Published var focusName: String = "Focus"
     @Published var breakName: String = "Break"
     @Published var focusIcon: PomodoroFocusIcon = .sun
@@ -2386,6 +2388,7 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
         case breakToFocusSoundId
         case focusToBreakChatMessage
         case breakToFocusChatMessage
+        case layoutMigrated
     }
 
     init() {}
@@ -2394,7 +2397,6 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(.focusDuration, focusDuration)
         try container.encode(.breakDuration, breakDuration)
-        try container.encode(.width, width)
         try container.encode(.focusName, focusName)
         try container.encode(.breakName, breakName)
         try container.encode(.focusIcon, focusIcon)
@@ -2407,13 +2409,14 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
         try container.encode(.breakToFocusSoundId, breakToFocusSoundId)
         try container.encode(.focusToBreakChatMessage, focusToBreakChatMessage)
         try container.encode(.breakToFocusChatMessage, breakToFocusChatMessage)
+        try container.encode(.layoutMigrated, layoutMigrated)
     }
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         focusDuration = container.decode(.focusDuration, Int.self, 30)
         breakDuration = container.decode(.breakDuration, Int.self, 5)
-        width = container.decode(.width, Double.self, 1.6)
+        widthToBeMigrated = container.decode(.width, Double.self, 1.6)
         focusName = container.decode(.focusName, String.self, "Focus")
         breakName = container.decode(.breakName, String.self, "Break")
         focusIcon = container.decode(.focusIcon, PomodoroFocusIcon.self, .sun)
@@ -2430,6 +2433,7 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
         breakToFocusSoundId = container.decode(.breakToFocusSoundId, UUID?.self, nil)
         focusToBreakChatMessage = container.decode(.focusToBreakChatMessage, String.self, "")
         breakToFocusChatMessage = container.decode(.breakToFocusChatMessage, String.self, "")
+        layoutMigrated = container.decode(.layoutMigrated, Bool.self, false)
         secondsRemaining = focusDuration * 60
     }
 
@@ -2767,13 +2771,12 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             .chatEmoteCombo,
             .slideshow,
             .bingoCard,
-            .pomodoroTimer,
             .scoreboard,
         ].contains(type)
     }
 
     func hasWidthAndHeight() -> Bool {
-        type == .chat
+        [.chat, .pomodoroTimer].contains(type)
     }
 
     func hasAlignment() -> Bool {
@@ -2833,7 +2836,7 @@ struct SettingsWidgetLayoutCrop: Equatable {
     }
 }
 
-let widgetLayoutWidthAndHeightRange: ClosedRange<Double> = 10 ... 100
+let widgetLayoutWidthAndHeightRange: ClosedRange<Double> = 1 ... 100
 
 struct SettingsWidgetLayout: Equatable {
     var x: Double = 0.0
@@ -2919,7 +2922,8 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
             layout.alignment = .topRight
             layout.x = 0.78
             layout.y = 1.388
-            layout.size = 20
+            layout.width = 18
+            layout.height = 8.4
         default:
             break
         }

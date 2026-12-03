@@ -1763,6 +1763,7 @@ class Database: Codable, ObservableObject {
         httpProxy = container.decode(.httpProxy, SettingsHttpProxy.self, httpProxyDefault)
         migrateShapeEffectCropsToLayouts()
         migrateChatWidgetSizesToLayouts()
+        migratePomodoroTimerWidthsToLayouts()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1773,10 +1774,33 @@ class Database: Codable, ObservableObject {
         widgets.first { $0.id == id }
     }
 
-    func migrateChatWidgetSizesToLayouts() {
+    private func migrationCanvasSize() -> CGSize {
         let stream = streams.first(where: { $0.enabled }) ?? streams.first
         let dimensions = stream?.resolution.dimensions(portrait: stream?.portrait ?? false)
-        let canvasWidth = Double(dimensions?.width ?? 1920)
+        return CGSize(width: Double(dimensions?.width ?? 1920), height: Double(dimensions?.height ?? 1080))
+    }
+
+    func migratePomodoroTimerWidthsToLayouts() {
+        let canvasSize = migrationCanvasSize()
+        for widget in widgets where widget.type == .pomodoroTimer && !widget.pomodoroTimer.layoutMigrated {
+            let pomodoroTimer = widget.pomodoroTimer
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    let side = toPixels(sceneWidget.layout.size, canvasSize.minimum())
+                    let width = pomodoroTimer.widthToBeMigrated * side
+                    let height = SettingsWidgetPomodoroTimer.heightToSideRatio * side
+                    sceneWidget.layout.width = (100 * width / canvasSize.width)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                    sceneWidget.layout.height = (100 * height / canvasSize.height)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                }
+            }
+            pomodoroTimer.layoutMigrated = true
+        }
+    }
+
+    func migrateChatWidgetSizesToLayouts() {
+        let canvasWidth = migrationCanvasSize().width
         for scene in scenes {
             for sceneWidget in scene.widgets where !sceneWidget.widthAndHeightMigrated {
                 if let widget = findWidget(id: sceneWidget.widgetId), widget.type == .chat {

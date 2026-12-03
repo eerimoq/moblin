@@ -323,12 +323,10 @@ extension Model {
             return fitInLayout(imageSize, layout, canvasSize) ?? box
         case .chatEmoteCombo:
             return CGSize(width: 2 * side, height: side)
-        case .pomodoroTimer:
-            return CGSize(width: widget.pomodoroTimer.width * side, height: 0.64 * side)
         case .wheelOfLuck:
             let wheelSide = 400 * canvasSize.width / 1920
             return CGSize(width: wheelSide + 0.3 * wheelSide / 12, height: wheelSide)
-        case .chat:
+        case .chat, .pomodoroTimer:
             return CGSize(width: toPixels(layout.width, canvasSize.width),
                           height: toPixels(layout.height, canvasSize.height))
         case .videoSource, .snapshot, .slideshow, .vTuber, .pngTuber:

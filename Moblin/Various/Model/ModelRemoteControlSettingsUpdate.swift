@@ -105,7 +105,7 @@ extension Model {
         case .pngTuber:
             updatePngTuberWidget(widget, new, creating)
         case .pomodoroTimer:
-            updatePomodoroTimerWidget(widget, new, creating)
+            updatePomodoroTimerWidget(widget, new)
         case .scoreboard:
             updateScoreboardWidget(widget, new, creating)
         case .alerts:
@@ -447,9 +447,7 @@ extension Model {
         }
     }
 
-    private func updatePomodoroTimerWidget(_ widget: SettingsWidget, _ new: SettingsWidget,
-                                           _ creating: Bool)
-    {
+    private func updatePomodoroTimerWidget(_ widget: SettingsWidget, _ new: SettingsWidget) {
         let pomodoroTimer = widget.pomodoroTimer
         let newPomodoroTimer = new.pomodoroTimer
         var changes = ChangeTracker()
@@ -459,7 +457,6 @@ extension Model {
         if changes.apply(&pomodoroTimer.breakDuration, newPomodoroTimer.breakDuration) {
             pomodoroTimer.breakDurationChanged()
         }
-        let widthChanged = changes.apply(&pomodoroTimer.width, newPomodoroTimer.width)
         pomodoroTimer.focusName = newPomodoroTimer.focusName
         pomodoroTimer.breakName = newPomodoroTimer.breakName
         pomodoroTimer.focusIcon = newPomodoroTimer.focusIcon
@@ -476,9 +473,6 @@ extension Model {
         pomodoroTimer.breakToFocusSoundId = newPomodoroTimer.breakToFocusSoundId
         pomodoroTimer.focusToBreakChatMessage = newPomodoroTimer.focusToBreakChatMessage
         pomodoroTimer.breakToFocusChatMessage = newPomodoroTimer.breakToFocusChatMessage
-        if widthChanged, !creating {
-            updateWidgetOutlines()
-        }
     }
 
     private func updateScoreboardWidget(_ widget: SettingsWidget, _ new: SettingsWidget, _ creating: Bool) {

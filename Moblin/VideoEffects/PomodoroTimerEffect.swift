@@ -7,8 +7,16 @@ private struct PomodoroTimerView: View {
     @ObservedObject var sceneWidget: SettingsSceneWidget
     let canvasSize: CGSize
 
-    private var width: Double {
-        toPixels(sceneWidget.layout.size, canvasSize.minimum())
+    private var boxWidth: Double {
+        toPixels(sceneWidget.layout.width, canvasSize.width)
+    }
+
+    private var boxHeight: Double {
+        toPixels(sceneWidget.layout.height, canvasSize.height)
+    }
+
+    private var side: Double {
+        min(boxHeight / SettingsWidgetPomodoroTimer.heightToSideRatio, boxWidth)
     }
 
     private var progress: Double {
@@ -53,14 +61,14 @@ private struct PomodoroTimerView: View {
     }
 
     var body: some View {
-        let padding = width * 0.06
-        let cornerRadius = width * 0.08
-        let barHeight = width * 0.07
+        let padding = side * 0.06
+        let cornerRadius = side * 0.08
+        let barHeight = side * 0.07
         let barCornerRadius = barHeight / 2
-        let phaseSize = width * 0.15
-        let timerSize = width * 0.18
-        let spacing = width * 0.04
-        let width = settings.width * width
+        let phaseSize = side * 0.15
+        let timerSize = side * 0.18
+        let spacing = side * 0.04
+        let width = boxWidth
         VStack(alignment: .leading, spacing: spacing) {
             HStack(spacing: spacing) {
                 Image(systemName: phaseIcon())
@@ -88,7 +96,7 @@ private struct PomodoroTimerView: View {
         }
         .padding(.top, padding / 2)
         .padding([.horizontal, .bottom], padding)
-        .frame(width: width)
+        .frame(width: width, height: boxHeight)
         .background(settings.backgroundColorColor)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }

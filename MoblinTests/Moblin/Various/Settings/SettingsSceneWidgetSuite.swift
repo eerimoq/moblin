@@ -207,6 +207,127 @@ struct SettingsSceneWidgetSuite {
         #expect(sceneWidget.layout.height == 100)
     }
 
+    struct PomodoroTimerSizeCase: CustomTestStringConvertible {
+        let resolution: SettingsStreamResolution
+        let portrait: Bool
+        let size: Double
+        let ratio: Double
+        let expectedWidth: Double
+        let expectedHeight: Double
+
+        var testDescription: String {
+            "\(resolution.rawValue)\(portrait ? " portrait" : "") size \(size) ratio \(ratio)"
+        }
+    }
+
+    final class PomodoroTimerSizeFixture {
+        let database = Database()
+        let widget = SettingsWidget(name: "Pomodoro timer")
+        let stream = SettingsStream(name: "Stream")
+        let firstScene = SettingsScene(name: "First")
+        let secondScene = SettingsScene(name: "Second")
+        let firstSceneWidget = SettingsSceneWidget(widgetId: .init())
+        let secondSceneWidget = SettingsSceneWidget(widgetId: .init())
+
+        init(pomodoroTimerJson: String = #"{"width": 2}"#) throws {
+            widget.type = .pomodoroTimer
+            widget.pomodoroTimer = try JSONDecoder().decode(SettingsWidgetPomodoroTimer.self,
+                                                            from: Data(pomodoroTimerJson.utf8))
+            firstSceneWidget.widgetId = widget.id
+            firstSceneWidget.layout.size = 20
+            secondSceneWidget.widgetId = widget.id
+            secondSceneWidget.layout.size = 40
+            stream.enabled = true
+            firstScene.widgets = [firstSceneWidget]
+            secondScene.widgets = [SettingsSceneWidget(widgetId: .init()), secondSceneWidget]
+            database.widgets = [widget]
+            database.streams = [stream]
+            database.scenes = [firstScene, secondScene]
+        }
+    }
+
+    @Test(arguments: [
+        PomodoroTimerSizeCase(resolution: .r1920x1080,
+                              portrait: false,
+                              size: 20,
+                              ratio: 1.6,
+                              expectedWidth: 18,
+                              expectedHeight: 8.4),
+        PomodoroTimerSizeCase(resolution: .r1920x1080,
+                              portrait: true,
+                              size: 20,
+                              ratio: 1.6,
+                              expectedWidth: 32,
+                              expectedHeight: 4.725),
+        PomodoroTimerSizeCase(resolution: .r1280x720,
+                              portrait: false,
+                              size: 50,
+                              ratio: 5,
+                              expectedWidth: 100,
+                              expectedHeight: 21),
+        PomodoroTimerSizeCase(resolution: .r1920x1080,
+                              portrait: false,
+                              size: 1,
+                              ratio: 1,
+                              expectedWidth: 1,
+                              expectedHeight: 1),
+    ])
+    func oldPomodoroTimerSceneWidgetSizeIsMigratedFromSizeAndWidth(_ testCase: PomodoroTimerSizeCase) throws {
+        let fixture = try PomodoroTimerSizeFixture(pomodoroTimerJson: #"{"width": \#(testCase.ratio)}"#)
+        fixture.stream.resolution = testCase.resolution
+        fixture.stream.portrait = testCase.portrait
+        fixture.firstSceneWidget.layout.size = testCase.size
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        #expect(areEqual([fixture.firstSceneWidget.layout.width, fixture.firstSceneWidget.layout.height],
+                         [testCase.expectedWidth, testCase.expectedHeight],
+                         epsilon: 0.0001))
+    }
+
+    @Test
+    func oldPomodoroTimerIsMigratedInEveryScene() throws {
+        let fixture = try PomodoroTimerSizeFixture()
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        #expect(areEqual([fixture.secondSceneWidget.layout.width, fixture.secondSceneWidget.layout.height],
+                         [45, 16.8],
+                         epsilon: 0.0001))
+    }
+
+    @Test
+    func pomodoroTimerMigrationLeavesOtherWidgetsUntouched() throws {
+        let fixture = try PomodoroTimerSizeFixture()
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        #expect(fixture.secondScene.widgets[0].layout == SettingsWidgetLayout())
+    }
+
+    @Test
+    func migratedPomodoroTimerIsNotMigratedAgain() throws {
+        let fixture =
+            try PomodoroTimerSizeFixture(pomodoroTimerJson: #"{"width": 2, "layoutMigrated": true}"#)
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        #expect(fixture.firstSceneWidget.layout.width == 100)
+        #expect(fixture.firstSceneWidget.layout.height == 100)
+    }
+
+    @Test
+    func newPomodoroTimerIsNotMigrated() throws {
+        let fixture = try PomodoroTimerSizeFixture()
+        fixture.widget.pomodoroTimer = SettingsWidgetPomodoroTimer()
+        let sceneWidget = SettingsSceneWidget(widget: fixture.widget)
+        fixture.firstScene.widgets = [sceneWidget]
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        #expect(sceneWidget.layout.width == 18)
+        #expect(sceneWidget.layout.height == 8.4)
+    }
+
+    @Test
+    func migratedPomodoroTimerStaysMigratedAfterRoundTrip() throws {
+        let fixture = try PomodoroTimerSizeFixture()
+        fixture.database.migratePomodoroTimerWidthsToLayouts()
+        let decoded = try JSONDecoder().decode(SettingsWidgetPomodoroTimer.self,
+                                               from: JSONEncoder().encode(fixture.widget.pomodoroTimer))
+        #expect(decoded.layoutMigrated)
+    }
+
     @Test
     func widthAndHeightSurviveRoundTrip() throws {
         let sceneWidget = SettingsSceneWidget(widgetId: .init())
