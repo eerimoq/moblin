@@ -72,7 +72,6 @@ class RtmpServerClient: @unchecked Sendable {
         chunkStreams = [:]
         connectionState = .idle
         basePresentationTimeStamp = -1
-        connection.stateUpdateHandler = handleStateUpdate(to:)
         connection.start(queue: rtmpServerDispatchQueue)
     }
 
@@ -98,10 +97,6 @@ class RtmpServerClient: @unchecked Sendable {
             return
         }
         server?.handleClientDisconnected(client: self, reason: reason)
-    }
-
-    private func handleStateUpdate(to _: NWConnection.State) {
-        // logger.info("rtmp-server: client: Socket state change to \(state)")
     }
 
     func handleFrame(sampleBuffer: CMSampleBuffer) {
