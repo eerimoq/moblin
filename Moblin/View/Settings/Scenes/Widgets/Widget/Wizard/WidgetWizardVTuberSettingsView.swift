@@ -16,15 +16,13 @@ struct WidgetWizardVTuberSettingsView: View {
         Form {
             Section {
                 WizardVideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)
                     },
                     selectedId: model.getCameraId(vTuberWidget: vTuber)
                 )
-            }
-            ShortcutSectionView {
-                IngestsShortcutView(model: model)
             }
             WidgetVTuberPickerView(model: model, vTuber: vTuber)
             WidgetWizardSelectScenesNavigationView(model: model,

@@ -156,8 +156,8 @@ struct WidgetVideoSourceSettingsView: View {
     var body: some View {
         Section {
             NavigationLink {
-                InlinePickerView(
-                    title: "Video source",
+                VideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)

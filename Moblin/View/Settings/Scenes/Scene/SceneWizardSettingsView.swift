@@ -102,15 +102,13 @@ private struct SceneWizardSettingsView: View {
             } else {
                 Section {
                     WizardVideoSourcePickerView(
+                        model: model,
                         onChange: onCameraChange,
                         items: videoSources.all().map {
                             InlinePickerItem(id: $0.id, text: $0.name)
                         },
                         selectedId: model.getCameraId(scene: createSceneWizard.scene)
                     )
-                }
-                ShortcutSectionView {
-                    IngestsShortcutView(model: model)
                 }
                 Section {
                     NavigationLink {

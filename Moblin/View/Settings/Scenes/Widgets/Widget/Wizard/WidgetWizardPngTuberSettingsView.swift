@@ -16,15 +16,13 @@ struct WidgetWizardPngTuberSettingsView: View {
         Form {
             Section {
                 WizardVideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)
                     },
                     selectedId: model.getCameraId(pngTuberWidget: pngTuber)
                 )
-            }
-            ShortcutSectionView {
-                IngestsShortcutView(model: model)
             }
             WidgetPngTuberPickerView(model: model, pngTuber: pngTuber)
             WidgetWizardSelectScenesNavigationView(model: model,

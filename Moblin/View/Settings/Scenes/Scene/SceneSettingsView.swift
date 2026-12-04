@@ -103,7 +103,8 @@ private struct VideoSourceView: View {
     var body: some View {
         Section {
             NavigationLink {
-                InlinePickerView(
+                VideoSourcePickerView(
+                    model: model,
                     title: "Name",
                     onChange: onCameraChange,
                     footers: [
