@@ -16,16 +16,17 @@ class MediaPlayer: @unchecked Sendable {
     private var reader: AVAssetReader?
     private var videoTrackOutput: AVAssetReaderTrackOutput?
     private var audioTrackOutput: AVAssetReaderTrackOutput?
+    private var audioFrames: MediaPlayerAudioFrames?
     private var settings: SettingsMediaPlayer
     private var mediaStorage: MediaPlayerStorage
     private var playing = false
     private var currentFileIndex = 0
     private var assetDuration = 0.0
     private var seeking = false
-    private var startVideoTime: CMTime = .zero
+    private var startTime: CMTime = .zero
+    private var pausedPosition: CMTime = .zero
     private var latestVideoTime: CMTime = .zero
-    private var startAudioTime: CMTime = .zero
-    private var latestAudioTime: CMTime = .zero
+    private var latestVideoEnd: CMTime = .zero
     private var outputTimer = SimpleTimer(queue: mediaPlayerQueue)
     private var active = false
     private var filename = ""
@@ -61,6 +62,21 @@ class MediaPlayer: @unchecked Sendable {
         }
     }
 
+    func unload() {
+        mediaPlayerQueue.async {
+            self.stopOutputTimer()
+            if let reader = self.reader {
+                reader.cancelReading()
+                self.delegate?.mediaPlayerFileUnloaded(playerId: self.settings.id)
+            }
+            self.delegate = nil
+            self.reader = nil
+            self.asset = nil
+            self.videoTrackOutput = nil
+            self.audioTrackOutput = nil
+        }
+    }
+
     func setPixelFormatType(_ colorRange: SettingsStreamColorRange) {
         mediaPlayerQueue.async {
             self.colorRange = colorRange
@@ -76,15 +92,20 @@ class MediaPlayer: @unchecked Sendable {
 
     func play() {
         mediaPlayerQueue.async {
+            guard !self.playing else {
+                return
+            }
             self.playing = true
-            let now = outputPresentationTimeStamp()
-            self.startVideoTime = now - self.latestVideoTime
-            self.startAudioTime = now - self.latestAudioTime
+            self.startTime = outputPresentationTimeStamp() - self.pausedPosition
         }
     }
 
     func pause() {
         mediaPlayerQueue.async {
+            guard self.playing else {
+                return
+            }
+            self.pausedPosition = max(outputPresentationTimeStamp() - self.startTime, .zero)
             self.playing = false
         }
     }
@@ -165,7 +186,10 @@ class MediaPlayer: @unchecked Sendable {
 
     private func loadCurrentFile() {
         stopOutputTimer()
+        pausedPosition = .zero
         latestVideoTime = .zero
+        audioFrames = nil
+        latestVideoEnd = .zero
         if reader != nil {
             delegate?.mediaPlayerFileUnloaded(playerId: settings.id)
             reportState()
@@ -231,6 +255,10 @@ class MediaPlayer: @unchecked Sendable {
         let audioOutputSettings: [String: Any] = [
             AVFormatIDKey: kAudioFormatLinearPCM,
             AVSampleRateKey: 48000.0,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true,
+            AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false,
         ] as [String: Any]
         audioTrackOutput = AVAssetReaderTrackOutput(
             track: audioTrack,
@@ -250,8 +278,8 @@ class MediaPlayer: @unchecked Sendable {
         }
         delegate?.mediaPlayerFileLoaded(playerId: settings.id, name: currentFile.name)
         reportState()
-        startVideoTime = outputPresentationTimeStamp()
-        startAudioTime = startVideoTime
+        pausedPosition = .zero
+        startTime = outputPresentationTimeStamp()
         _ = outputVideoBuffer()
         reportState()
         startOutputTimer()
@@ -262,7 +290,9 @@ class MediaPlayer: @unchecked Sendable {
             return nil
         }
         latestVideoTime = sampleBuffer.presentationTimeStamp
-        let presentationTimeStamp = startVideoTime + sampleBuffer.presentationTimeStamp
+        let duration = sampleBuffer.duration
+        latestVideoEnd = duration.isNumeric ? latestVideoTime + duration : latestVideoTime
+        let presentationTimeStamp = startTime + latestVideoTime
         guard let sampleBuffer = sampleBuffer.replacePresentationTimeStamp(presentationTimeStamp) else {
             return nil
         }
@@ -274,13 +304,26 @@ class MediaPlayer: @unchecked Sendable {
         guard let sampleBuffer = audioTrackOutput?.copyNextSampleBuffer() else {
             return nil
         }
-        latestAudioTime = sampleBuffer.presentationTimeStamp
-        let presentationTimeStamp = startAudioTime + sampleBuffer.presentationTimeStamp
-        guard let sampleBuffer = sampleBuffer.replacePresentationTimeStamp(presentationTimeStamp) else {
+        if audioFrames == nil {
+            audioFrames = MediaPlayerAudioFrames(sampleBuffer: sampleBuffer)
+            if let silence = audioFrames?.silence(at: currentPresentationTimeStamp()) {
+                delegate?.mediaPlayerAudioBuffer(playerId: settings.id, sampleBuffer: silence)
+            }
+        }
+        guard let audioFrames else {
             return nil
         }
+        audioFrames.append(sampleBuffer) { buffer, position in
+            outputAudioFrame(buffer, at: position)
+        }
+        return audioFrames.end.isValid ? startTime + audioFrames.end : startTime
+    }
+
+    private func outputAudioFrame(_ buffer: AVAudioPCMBuffer, at position: CMTime) {
+        guard let sampleBuffer = buffer.makeSampleBuffer(startTime + position) else {
+            return
+        }
         delegate?.mediaPlayerAudioBuffer(playerId: settings.id, sampleBuffer: sampleBuffer)
-        return presentationTimeStamp
     }
 
     private func startOutputTimer() {
@@ -298,27 +341,32 @@ class MediaPlayer: @unchecked Sendable {
             return
         }
         let now = outputPresentationTimeStamp()
-        while true {
-            if let time = outputVideoBuffer() {
+        while videoTrackOutput != nil, startTime + latestVideoTime < now {
+            if outputVideoBuffer() != nil {
+                continue
+            }
+            if audioTrackOutput == nil, audioFrames == nil {
+                nextInternal()
+                return
+            }
+            videoTrackOutput = nil
+        }
+        while audioTrackOutput != nil {
+            if let time = outputAudioBuffer() {
                 if time >= now {
                     break
                 }
             } else {
-                nextInternal()
-                break
+                audioFrames?.finish { buffer, position in
+                    outputAudioFrame(buffer, at: position)
+                }
+                audioTrackOutput = nil
             }
         }
-        if audioTrackOutput != nil {
-            while true {
-                if let time = outputAudioBuffer() {
-                    if time >= now {
-                        break
-                    }
-                } else {
-                    nextInternal()
-                    break
-                }
-            }
+        if videoTrackOutput == nil, audioTrackOutput == nil,
+           currentPresentationTimeStamp() >= startTime + max(latestVideoEnd, audioFrames?.end ?? .zero)
+        {
+            nextInternal()
         }
         reportState()
     }
@@ -341,4 +389,110 @@ class MediaPlayer: @unchecked Sendable {
 
 private func outputPresentationTimeStamp() -> CMTime {
     currentPresentationTimeStamp() + CMTime(seconds: mediaPlayerLatency)
+}
+
+final class MediaPlayerAudioFrames {
+    private static let blockSize = 1024
+
+    private let buffer: AVAudioPCMBuffer
+    private let sampleRate: CMTimeScale
+    private let channels: Int
+    private var nextSample: CMTimeValue?
+    private var pendingSamples = 0
+
+    var end: CMTime {
+        nextSample.map { CMTime(value: $0, timescale: sampleRate) } ?? .invalid
+    }
+
+    init?(sampleBuffer: CMSampleBuffer) {
+        guard let description = sampleBuffer.formatDescription else {
+            return nil
+        }
+        let format = AVAudioFormat(cmAudioFormatDescription: description)
+        guard format.commonFormat == .pcmFormatFloat32, format.isInterleaved,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: UInt32(Self.blockSize))
+        else {
+            return nil
+        }
+        self.buffer = buffer
+        sampleRate = CMTimeScale(format.sampleRate)
+        channels = Int(format.channelCount)
+        buffer.frameLength = UInt32(Self.blockSize)
+    }
+
+    func append(_ sampleBuffer: CMSampleBuffer, output: (AVAudioPCMBuffer, CMTime) -> Void) {
+        let time = sampleBuffer.presentationTimeStamp
+        let sampleCount = sampleBuffer.numSamples
+        guard time.isNumeric, sampleCount > 0 else {
+            return
+        }
+        let start = time.convertScale(sampleRate, method: .roundHalfAwayFromZero).value
+        let byteCount = sampleCount * channels * MemoryLayout<Float>.size
+        try? sampleBuffer.withAudioBufferList { buffers, _ in
+            guard buffers.count == 1, Int(buffers[0].mNumberChannels) == channels,
+                  let data = buffers[0].mData,
+                  Int(buffers[0].mDataByteSize) >= byteCount
+            else {
+                return
+            }
+            let gap = start - (nextSample ?? start)
+            if gap >= Self.blockSize {
+                finish(output: output)
+                nextSample = start
+            } else if gap > 0 {
+                appendSamples(nil, count: Int(gap), output: output)
+            } else if nextSample == nil {
+                nextSample = start
+            }
+            let skip = Int(min(max(0, -gap), CMTimeValue(sampleCount)))
+            let samples = data.assumingMemoryBound(to: Float.self).advanced(by: skip * channels)
+            appendSamples(samples, count: sampleCount - skip, output: output)
+        }
+    }
+
+    func finish(output: (AVAudioPCMBuffer, CMTime) -> Void) {
+        if pendingSamples > 0 {
+            appendSamples(nil, count: Self.blockSize - pendingSamples, output: output)
+        }
+    }
+
+    func silence(at time: CMTime) -> CMSampleBuffer? {
+        guard let silence = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: UInt32(Self.blockSize)),
+              let samples = silence.floatChannelData?[0]
+        else {
+            return nil
+        }
+        silence.frameLength = UInt32(Self.blockSize)
+        memset(samples, 0, Self.blockSize * channels * MemoryLayout<Float>.size)
+        return silence.makeSampleBuffer(time)
+    }
+
+    private func appendSamples(
+        _ samples: UnsafePointer<Float>?,
+        count: Int,
+        output: (AVAudioPCMBuffer, CMTime) -> Void
+    ) {
+        guard let destination = buffer.floatChannelData?[0], var position = nextSample else {
+            return
+        }
+        var inputOffset = 0
+        while inputOffset < count {
+            let length = min(count - inputOffset, Self.blockSize - pendingSamples)
+            let target = destination.advanced(by: pendingSamples * channels)
+            let bytes = length * channels * MemoryLayout<Float>.size
+            if let samples {
+                memcpy(target, samples.advanced(by: inputOffset * channels), bytes)
+            } else {
+                memset(target, 0, bytes)
+            }
+            inputOffset += length
+            pendingSamples += length
+            position += CMTimeValue(length)
+            if pendingSamples == Self.blockSize {
+                output(buffer, CMTime(value: position - CMTimeValue(Self.blockSize), timescale: sampleRate))
+                pendingSamples = 0
+            }
+        }
+        nextSample = position
+    }
 }
