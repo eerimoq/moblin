@@ -148,12 +148,18 @@ private struct StoreSettingsMyIconsView: View {
 struct StoreSettingsView: View {
     let model: Model
     @ObservedObject var store: Store
-    @State var disabledPurchaseButtons: Set<String> = []
 
     var body: some View {
         Form {
             Section {
-                Text("Support Moblin developers by buying icons. ❤️")
+                Text("Support Moblin developers by buying merch or icons. ❤️")
+            }
+            Section {
+                ExternalUrlButtonView(url: "https://shop.moblin.app") {
+                    Text("Moblin shop")
+                }
+            } header: {
+                Text("Merch")
             }
             if !store.iconsInStore.isEmpty {
                 StoreSettingsIconsToBuyView(model: model, store: store)

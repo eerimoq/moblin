@@ -437,7 +437,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     builder.add(String(localized: "Store (support us) ❤️"),
                 [],
                 "cart",
-                searchKeywords("Donate", "Buy", "Icon"))
+                searchKeywords("Donate", "Buy", "Icon", "Merch", "Shop"))
     {
         StoreSettingsView(model: model, store: model.store)
     }
