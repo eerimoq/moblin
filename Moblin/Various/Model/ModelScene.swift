@@ -393,7 +393,7 @@ extension Model {
     func deleteWidget(widget: SettingsWidget) {
         database.widgets.removeAll(where: { $0 === widget })
         removeDeadWidgetsFromScenes()
-        resetSelectedScene()
+        resetSelectedScene(changeScene: false)
     }
 
     func removeDeadWidgetsFromScenes() {
