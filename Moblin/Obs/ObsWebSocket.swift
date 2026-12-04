@@ -164,8 +164,6 @@ private struct HelloAuthentication: Decodable {
 }
 
 private struct Hello: Decodable {
-    // let obsWebSocketVersion: String
-    // let rpcVersion: Int
     let authentication: HelloAuthentication?
 }
 
