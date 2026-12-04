@@ -46,7 +46,6 @@ struct HevcNalUnit: NalUnit {
                 payload = .unspec
             }
         } catch {
-            // logger.debug("hevc: Failed to decode NAL unit with error: \(error)")
             return nil
         }
     }

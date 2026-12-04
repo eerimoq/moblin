@@ -587,7 +587,6 @@ class RemoteControlAssistant: NSObject {
     }
 
     private func handleStringMessage(webSocket _: NWConnection, message: String) {
-        // logger.info("remote-control-assistant: Received \(message.prefix(250))")
         do {
             let message = try RemoteControlMessageToAssistant.fromJson(data: message)
             switch message {

@@ -60,7 +60,6 @@ class RtmpServerChunkStream: @unchecked Sendable {
 
     func handleBody(data: Data) {
         messageBody += data
-        // logger.info("rtmp-server: client: Got \(data.count) chunk data and \(messageRemain()) remain")
         if messageRemain() == 0 {
             processMessage()
             messageBody.removeAll(keepingCapacity: true)
@@ -84,10 +83,6 @@ class RtmpServerChunkStream: @unchecked Sendable {
         if mediaTimestampZero == -1 {
             mediaTimestampZero = mediaTimestamp
         }
-        // logger.info("""
-        //             rtmp-server: client: Processing message \(messageType) \
-        //             \(isAbsoluteTimeStamp) \(messageTimestamp)
-        //             """)
         switch messageType {
         case .amf0Command:
             processMessageAmf0Command()

@@ -517,7 +517,6 @@ extension MpegTsWriter: VideoEncoderDelegate {
         }
         if !timecodeGenerator.hasReference() {
             guard let now = TrueTimeClient.sharedInstance.referenceTime?.now().timeIntervalSince1970 else {
-                // logger.info("timecode: Failed to get NTP time")
                 return nil
             }
             timecodeGenerator.setReference(now: now,

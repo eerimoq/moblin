@@ -50,7 +50,6 @@ struct AvcNalUnit: NalUnit {
                 payload = .unspec
             }
         } catch {
-            // logger.debug("avc: Failed to decode NAL unit with error: \(error)")
             return nil
         }
     }

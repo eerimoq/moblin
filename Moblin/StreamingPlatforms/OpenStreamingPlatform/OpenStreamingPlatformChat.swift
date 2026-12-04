@@ -330,7 +330,6 @@ class OpenStreamingPlatformChat {
     }
 
     private func sendString(message: String) async throws {
-        // logger.info("open-streaming-platform: Sending \(message)")
         try await webSocket.send(.string(message))
     }
 

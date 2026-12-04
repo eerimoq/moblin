@@ -466,25 +466,21 @@ class TeslaVehicle: NSObject {
             return
         }
         let payload = try reader.readBytes(Int(size))
-        // logger.info("tesla-vehicle: Got \(payload.hexString()) of \(payload.count) bytes")
         if reader.bytesAvailable > 0 {
             receiveBuffer = try reader.readBytes(reader.bytesAvailable)
         } else {
             receiveBuffer.removeAll()
         }
         let message = try UniversalMessage_RoutableMessage(serializedBytes: payload)
-        guard case let .routingAddress(address) = message.toDestination.subDestination else {
-            return
-        }
-        // try logger.info("tesla-vehicle: Got \(message.jsonString())")
-        guard let responseHandler = responseHandlers.removeValue(forKey: address) else {
+        guard case let .routingAddress(address) = message.toDestination.subDestination,
+              let responseHandler = responseHandlers.removeValue(forKey: address)
+        else {
             return
         }
         try responseHandler(message)
     }
 
     private func sendMessage(message: UniversalMessage_RoutableMessage) throws {
-        // try logger.info("tesla-vehicle: Sending \(message.jsonString())")
         try sendData(message: message.serializedData())
     }
 
@@ -492,7 +488,6 @@ class TeslaVehicle: NSObject {
         guard let toVehicleCharacteristic else {
             return
         }
-        // logger.info("tesla-vehicle: Sending \(message.hexString())")
         let writer = ByteWriter()
         writer.writeUInt16(UInt16(message.count))
         writer.writeBytes(message)

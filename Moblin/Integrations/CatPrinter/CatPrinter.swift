@@ -240,12 +240,10 @@ class CatPrinter: NSObject, @unchecked Sendable {
         _ peripheral: CBPeripheral,
         _ characteristic: CBCharacteristic
     ) {
-        // logger.info("cat-printer: Send \(command)")
         send(data: command.pack(), peripheral, characteristic)
     }
 
     private func send(data: Data, _ peripheral: CBPeripheral, _ characteristic: CBCharacteristic) {
-        // logger.info("cat-printer: \(characteristic.uuid): Send \(data.hexString())")
         peripheral.writeValue(data, for: characteristic, type: .withoutResponse)
     }
 
@@ -509,11 +507,9 @@ extension CatPrinter: CBPeripheralDelegate {
     }
 
     private func handleMessageMxw01(characteristic: CBCharacteristic) {
-        guard let value = characteristic.value, let command = CatPrinterCommandMxw01(data: value) else {
-            return
-        }
-        // logger.info("cat-printer: Got \(command) \(value.hexString())")
-        guard let currentJob else {
+        guard let value = characteristic.value, let command = CatPrinterCommandMxw01(data: value),
+              let currentJob
+        else {
             return
         }
         switch currentJob.state {
