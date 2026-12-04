@@ -24,7 +24,6 @@ private struct SeventvEmoteSet: Codable {
 }
 
 private struct SeventvUser: Codable {
-    // var id: String
     var emote_set: SeventvEmoteSet
 }
 

@@ -29,7 +29,6 @@ private class PngTuberImage: Decodable {
     let costumeLayers: [Int]
     // periphery:ignore
     let identification: Int
-    // var ignoreBounce: Bool
     let imageData: EffectImageCgImage
     // periphery:ignore
     let offset: PngCoordinate
