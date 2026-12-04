@@ -400,9 +400,6 @@ final class VideoEffectsProcessor {
                           kCVImageBufferLogTransferFunction_AppleLog as String
                 {
                     poolColorSpace = CGColorSpace(name: CGColorSpace.itur_2020)
-                    // poolColorSpace = CGColorSpace(name: CGColorSpace.extendedITUR_2020)
-                    // poolColorSpace = CGColorSpace(name: CGColorSpace.displayP3)
-                    // poolColorSpace = nil
                 }
             }
         }
