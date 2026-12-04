@@ -16,6 +16,8 @@ Website: https://moblin.app
 
 Discord: https://discord.moblin.app
 
+Merch shop: https://shop.moblin.app
+
 Github: https://github.com/eerimoq/moblin
 
 TestFlight: https://testflight.apple.com/join/PDpxEaGh
