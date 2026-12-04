@@ -8,7 +8,7 @@ extension Model {
     }
 
     func importSettingsFromFile(url: URL, completion: @escaping @MainActor (Bool) -> Void) {
-        cleanupBeforeImport()
+        cleanupBeforeSettingsReplaced()
         settings.importFromFile(url: url) {
             completion($0 == nil)
             self.importDone(message: $0)
@@ -44,7 +44,7 @@ extension Model {
                 }
             }
         } else if let settings = UIPasteboard.general.string {
-            cleanupBeforeImport()
+            cleanupBeforeSettingsReplaced()
             self.settings.importFromClipboard(settings: settings) {
                 completion()
                 self.importDone(message: $0)
@@ -59,7 +59,13 @@ extension Model {
         settings.exportToFile(onCompleted: completion)
     }
 
-    private func cleanupBeforeImport() {
+    func resetSettings() {
+        cleanupBeforeSettingsReplaced()
+        settings.reset()
+        reloadAfterSettingsReplaced()
+    }
+
+    private func cleanupBeforeSettingsReplaced() {
         stopAllMacros()
     }
 
@@ -72,6 +78,11 @@ extension Model {
     }
 
     private func importSucceeded() {
+        reloadAfterSettingsReplaced()
+        makeToast(title: String(localized: "Settings imported"))
+    }
+
+    private func reloadAfterSettingsReplaced() {
         setDebugLogging(on: database.debug.debugLogging)
         setExternalCameraVideoRange()
         setPhotosImageQuality()
@@ -95,7 +106,6 @@ extension Model {
         reloadGoProDevicesAfterSettingsImport()
         reloadHttpProxyServer()
         updateShowTaps()
-        makeToast(title: String(localized: "Settings imported"))
     }
 
     private func importFailed(message: String) {
