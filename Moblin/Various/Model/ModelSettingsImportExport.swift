@@ -94,6 +94,7 @@ extension Model {
         reloadDjiDevicesAfterSettingsImport()
         reloadGoProDevicesAfterSettingsImport()
         reloadHttpProxyServer()
+        updateShowTaps()
         makeToast(title: String(localized: "Settings imported"))
     }
 

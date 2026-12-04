@@ -22,6 +22,7 @@ struct SettingsResetView: View {
                     model.loadStealthModeImage()
                     model.loadControlBarBackgroundImage()
                     model.loadFaceBackgroundImage()
+                    model.updateShowTaps()
                 }
             }
         }
