@@ -447,7 +447,9 @@ extension Model {
         case .external:
             attachExternalCamera(scene: scene, resolver: resolver)
         case .screenCapture:
-            attachBufferedCamera(cameraId: screenCaptureCameraId, scene: scene, resolver: resolver)
+            attachBufferedCamera(cameraId: scene.videoSource.screenCaptureCameraId,
+                                 scene: scene,
+                                 resolver: resolver)
         case .backTripleLowEnergy:
             attachBackTripleLowEnergyCamera()
         case .backDualLowEnergy:
@@ -784,6 +786,8 @@ extension Model {
             activeBufferedVideoIds.contains(scene.videoSource.whepCameraId)
         case .external:
             isExternalCameraConnected(cameraId: scene.videoSource.externalCameraId)
+        case .screenCapture:
+            isScreenCaptureActive(id: scene.videoSource.screenCaptureCameraId)
         default:
             true
         }
@@ -1757,14 +1761,18 @@ extension Model {
                 $0.widget.type != .scene && isCaptureDeviceWidget(widget: $0.widget)
             }
         case .videoSource:
-            return widget.videoSource.videoSource.isCaptureDevice()
+            return isCaptureDeviceVideoSource(videoSource: widget.videoSource.videoSource)
         case .vTuber:
-            return widget.vTuber.videoSource.isCaptureDevice()
+            return isCaptureDeviceVideoSource(videoSource: widget.vTuber.videoSource)
         case .pngTuber:
-            return widget.pngTuber.videoSource.isCaptureDevice()
+            return isCaptureDeviceVideoSource(videoSource: widget.pngTuber.videoSource)
         default:
             return false
         }
+    }
+
+    private func isCaptureDeviceVideoSource(videoSource: SettingsVideoSource) -> Bool {
+        videoSource.isCaptureDevice() || (isMac() && videoSource.cameraPosition == .screenCapture)
     }
 
     private func updateTextWidgetsLapTimes(now: Date) {

@@ -6,11 +6,10 @@ struct InlinePickerItem: Identifiable {
 }
 
 private struct InlinePickerSectionView: View {
-    @Environment(\.dismiss) var dismiss
     var onChange: (String) -> Void
     var footers: [String]
     var items: [InlinePickerItem]
-    @State var selectedId: String
+    @Binding var selectedId: String
 
     var body: some View {
         Section {
@@ -26,7 +25,6 @@ private struct InlinePickerSectionView: View {
             }
             .onChange(of: selectedId) { item in
                 onChange(item)
-                dismiss()
             }
             .pickerStyle(.inline)
             .labelsHidden()
@@ -41,19 +39,23 @@ private struct InlinePickerSectionView: View {
 }
 
 struct InlinePickerView: View {
+    @Environment(\.dismiss) var dismiss
     var title: LocalizedStringKey
     var onChange: (String) -> Void
     var footers: [String] = []
     var items: [InlinePickerItem]
-    let selectedId: String
+    @State var selectedId: String
 
     var body: some View {
         Form {
             InlinePickerSectionView(
-                onChange: onChange,
+                onChange: {
+                    onChange($0)
+                    dismiss()
+                },
                 footers: footers,
                 items: items,
-                selectedId: selectedId
+                selectedId: $selectedId
             )
         }
         .navigationTitle(title)
@@ -66,7 +68,7 @@ struct VideoSourcePickerView: View {
     var onChange: (String) -> Void
     var footers: [String] = []
     var items: [InlinePickerItem]
-    let selectedId: String
+    @State var selectedId: String
 
     var body: some View {
         Form {
@@ -74,10 +76,14 @@ struct VideoSourcePickerView: View {
                 onChange: onChange,
                 footers: footers,
                 items: items,
-                selectedId: selectedId
+                selectedId: $selectedId
             )
+            if let screenCapture = model.getScreenCapture(idString: selectedId) {
+                ScreenCaptureTargetView(model: model, screenCapture: screenCapture)
+            }
             ShortcutSectionView {
                 IngestsShortcutView(model: model)
+                ScreenCapturesShortcutView(model: model)
             }
         }
         .navigationTitle(title)

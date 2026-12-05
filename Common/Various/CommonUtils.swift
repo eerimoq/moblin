@@ -528,6 +528,7 @@ private let cameraPositionRtsp = "(RTSP)"
 private let cameraPositionWhip = "(WHIP)"
 private let cameraPositionWhep = "(WHEP)"
 private let cameraPositionMediaPlayer = "(Media player)"
+private let cameraPositionScreenCapture = "(Screen capture)"
 
 func rtmpCamera(name: String) -> String {
     "\(name) \(cameraPositionRtmp)"
@@ -591,6 +592,10 @@ func mediaPlayerCamera(name: String) -> String {
 
 func isMediaPlayerCameraOrMic(camera: String) -> Bool {
     camera.hasSuffix(cameraPositionMediaPlayer)
+}
+
+func screenCaptureCamera(name: String) -> String {
+    "\(name) \(cameraPositionScreenCapture)"
 }
 
 func formatAudioLevelDb(level: Float) -> String {

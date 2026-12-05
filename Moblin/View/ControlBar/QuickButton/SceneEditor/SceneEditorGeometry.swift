@@ -289,6 +289,16 @@ func sceneEditorAlignedLayout(_ layout: SettingsWidgetLayout,
     return sceneEditorLayout(layout, rect, canvasSize)
 }
 
+func sceneEditorVideoSourceSize(_ size: CGSize,
+                                _ rotation: Double,
+                                _ layout: SettingsWidgetLayout,
+                                _ canvasSize: CGSize) -> CGSize
+{
+    var shape = WidgetShape(contentRegion: CGRect(origin: .zero, size: size))
+    shape.rotation = rotation
+    return shape.unsnappedSize(layout, canvasSize)
+}
+
 func sceneEditorTapSelection(_ hitIds: [UUID], _ selectedId: UUID?, _ sameLocation: Bool) -> UUID? {
     guard let index = hitIds.firstIndex(where: { $0 == selectedId }) else {
         return hitIds.first

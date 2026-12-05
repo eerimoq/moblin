@@ -474,6 +474,15 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
         {
             MediaPlayersSettingsView(model: model, mediaPlayers: database.mediaPlayers)
         }
+        if isMac() {
+            builder.add(String(localized: "Screen captures"),
+                        [],
+                        "rectangle.dashed.badge.record",
+                        searchKeywords("Display", "Window", "Application"))
+            {
+                ScreenCapturesSettingsView(model: model, screenCaptures: database.screenCaptures)
+            }
+        }
         builder.add(String(localized: "Apple Music"),
                     [],
                     "music.note",

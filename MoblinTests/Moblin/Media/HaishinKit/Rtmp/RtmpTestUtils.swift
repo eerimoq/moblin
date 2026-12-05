@@ -47,6 +47,8 @@ extension RtmpModelMock: ProcessorDelegate {
 
     func streamVideoBufferedVideoRemoved(cameraId _: UUID) {}
 
+    func streamVideoBufferedVideoSize(cameraId _: UUID, size _: CGSize) {}
+
     func streamVideoFps(fps _: Int) {}
 
     func streamVideoEncoderResolution(resolution _: CGSize) {}

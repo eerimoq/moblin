@@ -3,61 +3,120 @@ import ReplayKit
 
 extension Model {
     func isScreenCaptureCamera(cameraId: CameraId) -> Bool {
-        cameraId == screenCaptureCameraId.uuidString
+        cameraId == defaultScreenCaptureCameraId.uuidString
     }
 
     func isNoneCamera(cameraId: CameraId) -> Bool {
         cameraId == noneCameraId.uuidString
     }
 
-    #if targetEnvironment(macCatalyst)
-    func sceneNeedsMacScreenCapture(scene: SettingsScene, resolver: SceneResolver) -> Bool {
-        if scene.videoSource.cameraPosition == .screenCapture {
-            return true
-        }
-        if let quickSwitchGroup = scene.quickSwitchGroup {
-            for otherScene in enabledScenes where otherScene.quickSwitchGroup == quickSwitchGroup {
-                if otherScene.videoSource.cameraPosition == .screenCapture {
-                    return true
-                }
-                if sceneWidgetsNeedMacScreenCapture(scene: otherScene, resolver: resolver) {
-                    return true
-                }
-            }
-        }
-        return sceneWidgetsNeedMacScreenCapture(scene: scene, resolver: resolver)
+    func getScreenCapture(id: UUID) -> SettingsScreenCapture? {
+        database.screenCaptures.captures.first { $0.id == id }
     }
 
-    private func sceneWidgetsNeedMacScreenCapture(scene: SettingsScene, resolver: SceneResolver) -> Bool {
-        resolver.resolve(scene).drawnWidgets().contains { drawnWidget in
-            let widget = drawnWidget.widget
-            return switch widget.type {
-            case .videoSource:
-                widget.videoSource.videoSource.cameraPosition == .screenCapture
-            case .vTuber:
-                widget.vTuber.videoSource.cameraPosition == .screenCapture
-            case .pngTuber:
-                widget.pngTuber.videoSource.cameraPosition == .screenCapture
-            default:
-                false
+    func getScreenCapture(idString: String) -> SettingsScreenCapture? {
+        database.screenCaptures.captures.first { $0.id.uuidString == idString }
+    }
+
+    func updateScreenCaptureVideoSources() {
+        guard isMac() else {
+            return
+        }
+        videoSources.screenCapture = database.screenCaptures.captures.map {
+            Camera(id: $0.id.uuidString, name: $0.camera())
+        }
+    }
+
+    func screenCaptureSettingsUpdated(id: UUID) {
+        #if targetEnvironment(macCatalyst)
+        guard let scene = getSelectedScene(),
+              sceneScreenCaptureIds(scene: scene, resolver: makeSceneResolver()).contains(id)
+        else {
+            return
+        }
+        sceneUpdated(attachCamera: true)
+        #endif
+    }
+
+    func isScreenCaptureActive(id: UUID) -> Bool {
+        id == defaultScreenCaptureCameraId || activeBufferedVideoIds.contains(id)
+    }
+
+    func listScreenCaptureContent() async -> MacScreenCaptureContent {
+        #if targetEnvironment(macCatalyst)
+        if #available(macCatalyst 18.2, *) {
+            return await MacScreenCapture.listContent()
+        }
+        #endif
+        return MacScreenCaptureContent()
+    }
+
+    #if targetEnvironment(macCatalyst)
+    func sceneMacScreenCaptures(scene: SettingsScene, resolver: SceneResolver) -> [MacScreenCaptureTarget] {
+        sceneScreenCaptureIds(scene: scene, resolver: resolver).compactMap { id in
+            if id == defaultScreenCaptureCameraId {
+                MacScreenCaptureTarget(id: id,
+                                       name: screenCaptureCameraName,
+                                       kind: .firstDisplay,
+                                       showCursor: true)
+            } else {
+                getScreenCapture(id: id)?.toTarget()
             }
         }
     }
+
+    private func sceneScreenCaptureIds(scene: SettingsScene, resolver: SceneResolver) -> [UUID] {
+        var videoSources = sceneScreenCaptureVideoSources(scene: scene, resolver: resolver)
+        if let quickSwitchGroup = scene.quickSwitchGroup {
+            for otherScene in enabledScenes where otherScene.quickSwitchGroup == quickSwitchGroup {
+                videoSources += sceneScreenCaptureVideoSources(scene: otherScene, resolver: resolver)
+            }
+        }
+        var ids: [UUID] = []
+        for videoSource in videoSources where videoSource.cameraPosition == .screenCapture {
+            if !ids.contains(videoSource.screenCaptureCameraId) {
+                ids.append(videoSource.screenCaptureCameraId)
+            }
+        }
+        return ids
+    }
+
+    private func sceneScreenCaptureVideoSources(scene: SettingsScene,
+                                                resolver: SceneResolver) -> [SettingsVideoSource]
+    {
+        var videoSources = [scene.videoSource]
+        for drawnWidget in resolver.resolve(scene).drawnWidgets() {
+            let widget = drawnWidget.widget
+            switch widget.type {
+            case .videoSource:
+                videoSources.append(widget.videoSource.videoSource)
+            case .vTuber:
+                videoSources.append(widget.vTuber.videoSource)
+            case .pngTuber:
+                videoSources.append(widget.pngTuber.videoSource)
+            default:
+                break
+            }
+        }
+        return videoSources
+    }
     #else
-    func sceneNeedsMacScreenCapture(scene _: SettingsScene, resolver _: SceneResolver) -> Bool {
-        false
+    func sceneMacScreenCaptures(scene _: SettingsScene,
+                                resolver _: SceneResolver) -> [MacScreenCaptureTarget]
+    {
+        []
     }
     #endif
 
     private func handleScreenCaptureStarted(latency: Double) {
         makeToast(title: String(localized: "Screen capture started"))
         media.addBufferedVideo(
-            cameraId: screenCaptureCameraId,
+            cameraId: defaultScreenCaptureCameraId,
             name: screenCaptureCameraName,
             latency: latency
         )
         media.addBufferedAudio(
-            cameraId: screenCaptureCameraId,
+            cameraId: defaultScreenCaptureCameraId,
             name: screenCaptureCameraName,
             latency: latency
         )
@@ -65,8 +124,8 @@ extension Model {
 
     private func handleScreenCaptureStopped() {
         makeToast(title: String(localized: "Screen capture stopped"))
-        media.removeBufferedVideo(cameraId: screenCaptureCameraId)
-        media.removeBufferedAudio(cameraId: screenCaptureCameraId)
+        media.removeBufferedVideo(cameraId: defaultScreenCaptureCameraId)
+        media.removeBufferedAudio(cameraId: defaultScreenCaptureCameraId)
     }
 }
 
@@ -86,9 +145,15 @@ extension Model: SampleBufferReceiverDelegate {
     nonisolated func handleSampleBuffer(type: RPSampleBufferType, sampleBuffer: CMSampleBuffer) {
         switch type {
         case .video:
-            media.appendBufferedVideoSampleBuffer(cameraId: screenCaptureCameraId, sampleBuffer: sampleBuffer)
+            media.appendBufferedVideoSampleBuffer(
+                cameraId: defaultScreenCaptureCameraId,
+                sampleBuffer: sampleBuffer
+            )
         case .audioApp:
-            media.appendBufferedAudioSampleBuffer(cameraId: screenCaptureCameraId, sampleBuffer: sampleBuffer)
+            media.appendBufferedAudioSampleBuffer(
+                cameraId: defaultScreenCaptureCameraId,
+                sampleBuffer: sampleBuffer
+            )
         default:
             break
         }
