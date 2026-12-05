@@ -44,6 +44,25 @@ private struct DeviceView: View {
     }
 }
 
+struct MobcamClientStreamDeviceView: View {
+    let model: Model
+    @ObservedObject var mobcamClient: SettingsMobcamClient
+    @ObservedObject var stream: SettingsMobcamClientStream
+
+    var body: some View {
+        Section {
+            Toggle("Enabled", isOn: $stream.enabled)
+                .onChange(of: stream.enabled) { _ in
+                    model.reloadMobcamClient()
+                }
+            DeviceView(model: model, mobcamClient: mobcamClient, stream: stream)
+                .disabled(stream.enabled)
+        } footer: {
+            Text("The iPhone or iPad to receive from. Any connects to the first one found.")
+        }
+    }
+}
+
 struct MobcamClientStreamSettingsView: View {
     let model: Model
     @ObservedObject var mobcamClient: SettingsMobcamClient

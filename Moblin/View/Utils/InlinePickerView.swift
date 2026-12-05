@@ -81,6 +81,11 @@ struct VideoSourcePickerView: View {
             if let screenCapture = model.getScreenCapture(idString: selectedId) {
                 ScreenCaptureTargetView(model: model, screenCapture: screenCapture)
             }
+            if let stream = model.getMobcamStream(idString: selectedId) {
+                MobcamClientStreamDeviceView(model: model,
+                                             mobcamClient: model.database.mobcamClient,
+                                             stream: stream)
+            }
             ShortcutSectionView {
                 IngestsShortcutView(model: model)
                 ScreenCapturesShortcutView(model: model)
