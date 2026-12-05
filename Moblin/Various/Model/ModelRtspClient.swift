@@ -55,11 +55,11 @@ extension Model {
     }
 
     func rtspClientDisconnectedInternal(cameraId: UUID) {
+        media.removeBufferedVideo(cameraId: cameraId)
         guard let stream = getRtspStream(id: cameraId) else {
             return
         }
         makeToast(title: String(localized: "\(stream.camera()) disconnected"))
-        media.removeBufferedVideo(cameraId: cameraId)
     }
 }
 

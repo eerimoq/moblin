@@ -1736,6 +1736,7 @@ final class Model: NSObject, ObservableObject {
         stopRtmpServer()
         stopSrtlaServer()
         stopSrtClient()
+        stopRistServer()
         stopRtspClient()
         stopWhepClient()
         stopWhipServer()
