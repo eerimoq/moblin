@@ -278,7 +278,7 @@ extension Model {
         media.setAudioDelay(delay: getMicById(id: mic.current.id)?.delay ?? 0)
     }
 
-    func selectMicDefault(mic: SettingsMicsMic) {
+    func selectMicDefault(mic: SettingsMicsMic, attachDevice: Bool = true) {
         media.attachBufferedAudio(cameraId: nil)
         let preferStereoMic = database.audio.preferStereoMic
         processorControlQueue.async {
@@ -295,7 +295,8 @@ extension Model {
             try? setBuiltInMicAudioMode(dataSource: dataSource, preferStereoMic: preferStereoMic)
             try? session.setInputDataSource(dataSource)
         }
-        media.attachDefaultAudioDevice(builtinDelay: database.debug.builtinAudioAndVideoDelay)
+        media.attachDefaultAudioDevice(builtinDelay: database.debug.builtinAudioAndVideoDelay,
+                                       attachDevice: attachDevice)
         remoteControlStateChanged(state: RemoteControlState(mic: mic.id))
     }
 
@@ -618,6 +619,10 @@ extension Model {
             attachBufferedAudio(cameraId: getMediaPlayerMicCameraId(mic: mic), micId: mic.id)
         } else if mic.isScreenCapture() {
             attachBufferedAudio(cameraId: defaultScreenCaptureCameraId, micId: mic.id)
+        } else if self.mic.current != noMic, !self.mic.current.isAudioSession(),
+                  getActiveAudioSessionMic() == mic
+        {
+            selectMicDefault(mic: mic, attachDevice: false)
         } else {
             selectMicDefault(mic: mic)
         }

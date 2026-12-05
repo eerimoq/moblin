@@ -1011,9 +1011,9 @@ final class Media: NSObject, @unchecked Sendable {
         processor?.appendBufferedVideoSampleBuffer(cameraId: cameraId, sampleBuffer)
     }
 
-    func attachDefaultAudioDevice(builtinDelay: Double) {
+    func attachDefaultAudioDevice(builtinDelay: Double, attachDevice: Bool = true) {
         let params = AudioUnitAttachParams(
-            device: AVCaptureDevice.default(for: .audio),
+            device: attachDevice ? AVCaptureDevice.default(for: .audio) : nil,
             builtinDelay: builtinDelay,
             bufferedAudio: nil
         )
