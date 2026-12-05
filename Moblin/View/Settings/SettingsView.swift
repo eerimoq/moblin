@@ -296,7 +296,7 @@ private struct SettingsContentView: View {
             }
             if database.showAllSettings {
                 NavigationLink {
-                    AboutSettingsView()
+                    AboutSettingsView(model: model)
                 } label: {
                     Label("About", systemImage: "info.circle")
                 }

@@ -629,7 +629,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     }
     if showAll {
         builder.add(String(localized: "About"), [], "info.circle", searchKeywords("Version", "License")) {
-            AboutSettingsView()
+            AboutSettingsView(model: model)
         }
         builder.add(debug, [], "ladybug", searchKeywords("Log", "Logs", "Experimental")) {
             DebugSettingsView(model: model, debug: database.debug)
