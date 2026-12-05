@@ -732,7 +732,7 @@ extension Model {
             isNetwork = true
         } else if getMobcamStream(id: cameraId) != nil {
             isNetwork = true
-        } else if cameraId == screenCaptureCameraId, !isMac() {
+        } else if cameraId == defaultScreenCaptureCameraId, !isMac() {
             isNetwork = true
         }
         if isNetwork {
@@ -761,7 +761,7 @@ extension Model {
             isNetwork = true
         } else if getMobcamStream(id: cameraId) != nil {
             isNetwork = true
-        } else if cameraId == screenCaptureCameraId, !isMac() {
+        } else if cameraId == defaultScreenCaptureCameraId, !isMac() {
             isNetwork = true
         }
         if isNetwork {
@@ -1036,6 +1036,13 @@ extension Model: MediaDelegate {
     nonisolated func mediaOnBufferedVideoRemoved(cameraId: UUID) {
         DispatchQueue.main.async {
             self.handleBufferedVideoRemoved(cameraId: cameraId)
+            self.sceneEditorVideoSourceSizeChanged(videoSourceId: cameraId, size: nil)
+        }
+    }
+
+    nonisolated func mediaOnBufferedVideoSize(cameraId: UUID, size: CGSize) {
+        DispatchQueue.main.async {
+            self.sceneEditorVideoSourceSizeChanged(videoSourceId: cameraId, size: size)
         }
     }
 

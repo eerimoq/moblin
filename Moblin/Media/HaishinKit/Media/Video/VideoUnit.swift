@@ -27,7 +27,7 @@ struct VideoUnitAttachParams: @unchecked Sendable {
     let fillFrame: Bool
     let isLandscapeStreamAndPortraitUi: Bool
     let forceSceneTransition: Bool
-    let macScreenCapture: Bool
+    let macScreenCaptures: [MacScreenCaptureTarget]
     let attachPhotoShoot: Bool
 
     func canQuickSwitchTo(other: VideoUnitAttachParams) -> Bool {
@@ -61,7 +61,7 @@ struct VideoUnitAttachParams: @unchecked Sendable {
         if forceSceneTransition {
             return false
         }
-        if macScreenCapture != other.macScreenCapture {
+        if macScreenCaptures != other.macScreenCaptures {
             return false
         }
         if attachPhotoShoot != other.attachPhotoShoot {
@@ -180,7 +180,7 @@ final class VideoUnit: NSObject, @unchecked Sendable {
     private var outputCounter: Int64 = -1
     private var startPresentationTimeStamp: CMTime = .zero
     private var currentAttachParams: VideoUnitAttachParams?
-    private var macScreenCaptureActive = false
+    private var macScreenCaptures: [UUID: any MacScreenCapturing] = [:]
 
     init(colorRange: SettingsStreamColorRange) {
         self.colorRange = colorRange
@@ -198,11 +198,9 @@ final class VideoUnit: NSObject, @unchecked Sendable {
 
     deinit {
         stopFrameTimer()
-        #if targetEnvironment(macCatalyst)
-        if #available(macCatalyst 18.2, *) {
-            MacScreenCapture.shared.stop()
+        for capture in macScreenCaptures.values {
+            capture.stop()
         }
-        #endif
     }
 
     func startRunning() {
@@ -498,7 +496,7 @@ final class VideoUnit: NSObject, @unchecked Sendable {
     }
 
     private func attachDefault(params: VideoUnitAttachParams) throws {
-        updateMacScreenCapture(enabled: params.macScreenCapture)
+        updateMacScreenCaptures(targets: params.macScreenCaptures)
         captureSession.stopOutputtingSampleBuffers()
         processorPipelineQueue.async {
             self.configuredIgnoreFramesAfterAttachSeconds = params.ignoreFramesAfterAttachSeconds
@@ -532,16 +530,18 @@ final class VideoUnit: NSObject, @unchecked Sendable {
         try captureSession.attach(params: params)
     }
 
-    private func updateMacScreenCapture(enabled: Bool) {
+    private func updateMacScreenCaptures(targets: [MacScreenCaptureTarget]) {
         #if targetEnvironment(macCatalyst)
         if #available(macCatalyst 18.2, *) {
-            if enabled, !macScreenCaptureActive {
-                macScreenCaptureActive = true
-                MacScreenCapture.shared.delegate = self
-                MacScreenCapture.shared.start(fps: captureSession.getFps())
-            } else if !enabled, macScreenCaptureActive {
-                macScreenCaptureActive = false
-                MacScreenCapture.shared.stop()
+            for (id, capture) in macScreenCaptures where !targets.contains(capture.target) {
+                capture.stop()
+                removeBufferedVideo(cameraId: id)
+                macScreenCaptures.removeValue(forKey: id)
+            }
+            for target in targets where macScreenCaptures[target.id] == nil {
+                let capture = MacScreenCapture(target: target, fps: captureSession.getFps(), delegate: self)
+                macScreenCaptures[target.id] = capture
+                capture.start()
             }
         }
         #endif
@@ -1111,16 +1111,16 @@ extension VideoUnit: VideoEncoderControlDelegate {
 #if targetEnvironment(macCatalyst)
 @available(macCatalyst 18.2, *)
 extension VideoUnit: MacScreenCaptureDelegate {
-    func macScreenCaptureDidStart(latency: Double) {
-        addBufferedVideo(cameraId: screenCaptureCameraId, name: screenCaptureCameraName, latency: latency)
+    func macScreenCaptureDidStart(cameraId: UUID, name: String, latency: Double) {
+        addBufferedVideoInternal(cameraId: cameraId, name: name, latency: latency)
     }
 
-    func macScreenCaptureDidStop() {
-        removeBufferedVideo(cameraId: screenCaptureCameraId)
+    func macScreenCaptureDidStop(cameraId: UUID) {
+        removeBufferedVideoInternal(cameraId: cameraId)
     }
 
-    func macScreenCaptureDidOutputSampleBuffer(_ sampleBuffer: CMSampleBuffer) {
-        appendBufferedVideoSampleBufferInternal(cameraId: screenCaptureCameraId, sampleBuffer)
+    func macScreenCaptureDidOutputSampleBuffer(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
+        appendBufferedVideoSampleBufferInternal(cameraId: cameraId, sampleBuffer)
     }
 }
 #endif

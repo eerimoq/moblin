@@ -23,7 +23,7 @@ enum SettingsCameraId {
     case mobcam(id: UUID)
     case mediaPlayer(id: UUID)
     case external(id: CameraId, name: String)
-    case screenCapture
+    case screenCapture(id: UUID)
     case none
     case backTripleLowEnergy
     case backDualLowEnergy
@@ -1326,6 +1326,7 @@ class Database: Codable, ObservableObject {
     var deepLinkCreator: DeepLinkCreator = .init()
     var srtlaServer: SettingsSrtlaServer = .init()
     var mediaPlayers: SettingsMediaPlayers = .init()
+    var screenCaptures: SettingsScreenCaptures = .init()
     @Published var showAllSettings: Bool = false
     @Published var portrait: Bool = false
     @Published var autoRotateToPortrait: Bool = false
@@ -1455,6 +1456,7 @@ class Database: Codable, ObservableObject {
         case deepLinkCreator
         case srtlaServer
         case mediaPlayers
+        case screenCaptures
         case showAllSettings
         case portrait
         case autoRotateToPortrait
@@ -1552,6 +1554,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.deepLinkCreator, deepLinkCreator)
         try container.encode(.srtlaServer, srtlaServer)
         try container.encode(.mediaPlayers, mediaPlayers)
+        try container.encode(.screenCaptures, screenCaptures)
         try container.encode(.showAllSettings, showAllSettings)
         try container.encode(.portrait, portrait)
         try container.encode(.autoRotateToPortrait, autoRotateToPortrait)
@@ -1659,6 +1662,7 @@ class Database: Codable, ObservableObject {
         deepLinkCreator = container.decode(.deepLinkCreator, DeepLinkCreator.self, .init())
         srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         mediaPlayers = container.decode(.mediaPlayers, SettingsMediaPlayers.self, .init())
+        screenCaptures = container.decode(.screenCaptures, SettingsScreenCaptures.self, .init())
         showAllSettings = container.decode(.showAllSettings, Bool.self, false)
         portrait = container.decode(.portrait, Bool.self, false)
         autoRotateToPortrait = container.decode(.autoRotateToPortrait, Bool.self, false)

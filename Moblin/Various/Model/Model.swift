@@ -2856,7 +2856,7 @@ final class Model: NSObject, ObservableObject {
                                            fillFrame: false,
                                            isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi(),
                                            forceSceneTransition: false,
-                                           macScreenCapture: false,
+                                           macScreenCaptures: [],
                                            attachPhotoShoot: false)
         media.attachCamera(params: params)
     }
@@ -3011,7 +3011,7 @@ final class Model: NSObject, ObservableObject {
             fillFrame: getFillFrame(scene: scene),
             isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi(),
             forceSceneTransition: database.forceSceneSwitchTransition,
-            macScreenCapture: sceneNeedsMacScreenCapture(scene: scene, resolver: resolver),
+            macScreenCaptures: sceneMacScreenCaptures(scene: scene, resolver: resolver),
             attachPhotoShoot: photoShootEnabled || database.alwaysAttachPhotoShoot
         )
         media.attachCamera(
@@ -3075,7 +3075,7 @@ final class Model: NSObject, ObservableObject {
             fillFrame: getFillFrame(scene: scene),
             isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi(),
             forceSceneTransition: database.forceSceneSwitchTransition,
-            macScreenCapture: sceneNeedsMacScreenCapture(scene: scene, resolver: resolver),
+            macScreenCaptures: sceneMacScreenCaptures(scene: scene, resolver: resolver),
             attachPhotoShoot: photoShootEnabled || database.alwaysAttachPhotoShoot,
             onSuccess: {
                 self.activatePhotoShoot()

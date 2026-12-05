@@ -172,6 +172,13 @@ private struct SettingsContentView: View {
                 } label: {
                     Label("Media players", systemImage: "play.rectangle.on.rectangle")
                 }
+                if isMac() {
+                    NavigationLink {
+                        ScreenCapturesSettingsView(model: model, screenCaptures: database.screenCaptures)
+                    } label: {
+                        Label("Screen captures", systemImage: "rectangle.dashed.badge.record")
+                    }
+                }
                 NavigationLink {
                     AppleMusicSettingsView(model: model, musicPlaylist: model.musicPlaylist)
                 } label: {

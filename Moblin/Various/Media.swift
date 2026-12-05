@@ -25,6 +25,7 @@ protocol MediaDelegate: AnyObject {
     func mediaOnCaptureSessionError(_ message: String)
     func mediaOnBufferedVideoReady(cameraId: UUID)
     func mediaOnBufferedVideoRemoved(cameraId: UUID)
+    func mediaOnBufferedVideoSize(cameraId: UUID, size: CGSize)
     func mediaOnEncoderResolutionChanged(resolution: CGSize)
     func mediaOnRecorderInitSegment(data: Data)
     func mediaOnRecorderDataSegment(segment: RecorderDataSegment)
@@ -958,7 +959,7 @@ final class Media: NSObject, @unchecked Sendable {
         fillFrame: Bool,
         isLandscapeStreamAndPortraitUi: Bool,
         forceSceneTransition: Bool,
-        macScreenCapture: Bool,
+        macScreenCaptures: [MacScreenCaptureTarget],
         attachPhotoShoot: Bool,
         onSuccess: (@MainActor () -> Void)? = nil
     ) {
@@ -974,7 +975,7 @@ final class Media: NSObject, @unchecked Sendable {
                                            fillFrame: fillFrame,
                                            isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi,
                                            forceSceneTransition: forceSceneTransition,
-                                           macScreenCapture: macScreenCapture,
+                                           macScreenCaptures: macScreenCaptures,
                                            attachPhotoShoot: attachPhotoShoot)
         attachCamera(params: params, onSuccess: onSuccess)
     }
@@ -1128,6 +1129,10 @@ extension Media: ProcessorDelegate {
 
     func streamVideoBufferedVideoRemoved(cameraId: UUID) {
         delegate.mediaOnBufferedVideoRemoved(cameraId: cameraId)
+    }
+
+    func streamVideoBufferedVideoSize(cameraId: UUID, size: CGSize) {
+        delegate.mediaOnBufferedVideoSize(cameraId: cameraId, size: size)
     }
 
     func streamVideoEncoderResolution(resolution: CGSize) {

@@ -40,7 +40,36 @@ private func isEqualLayout(_ actual: SettingsWidgetLayout, _ expected: SettingsW
         )
 }
 
+struct VideoSourceSizeCase: CustomTestStringConvertible {
+    let testDescription: String
+    let size: CGSize
+    var rotation: Double = 0
+    let expected: CGSize
+}
+
 struct SceneEditorGeometrySuite {
+    @Test(arguments: [
+        VideoSourceSizeCase(testDescription: "Same aspect ratio as canvas",
+                            size: CGSize(width: 3840, height: 2160),
+                            expected: CGSize(width: 960, height: 540)),
+        VideoSourceSizeCase(testDescription: "Narrow window is limited by height",
+                            size: CGSize(width: 800, height: 1200),
+                            expected: CGSize(width: 360, height: 540)),
+        VideoSourceSizeCase(testDescription: "Wide window is limited by width",
+                            size: CGSize(width: 2000, height: 500),
+                            expected: CGSize(width: 960, height: 240)),
+        VideoSourceSizeCase(testDescription: "Quarter turn swaps width and height",
+                            size: CGSize(width: 2000, height: 500),
+                            rotation: 90,
+                            expected: CGSize(width: 135, height: 540)),
+    ])
+    func videoSourceSizeFitsLayout(testCase: VideoSourceSizeCase) {
+        var layout = SettingsWidgetLayout()
+        layout.size = 50
+        #expect(sceneEditorVideoSourceSize(testCase.size, testCase.rotation, layout, canvasSize) == testCase
+            .expected)
+    }
+
     @Test(arguments: [SettingsAlignment.topLeft, .topRight, .bottomLeft, .bottomRight])
     func layoutPositionMatchesRect(alignment: SettingsAlignment) {
         let rects = [

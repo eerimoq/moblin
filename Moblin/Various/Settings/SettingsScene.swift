@@ -1784,6 +1784,7 @@ class SettingsWidgetVTuber: Codable, ObservableObject {
         case whepCameraId
         case mobcamCameraId
         case mediaPlayerCameraId
+        case screenCaptureCameraId
         case externalCameraId
         case externalCameraName
         case cameraPositionY
@@ -1852,6 +1853,7 @@ class SettingsWidgetPngTuber: Codable, ObservableObject {
         case whepCameraId
         case mobcamCameraId
         case mediaPlayerCameraId
+        case screenCaptureCameraId
         case externalCameraId
         case externalCameraName
         case modelName
@@ -3051,6 +3053,7 @@ protocol SettingsVideoSourceCodingKeys: CodingKey {
     static var whepCameraId: Self { get }
     static var mobcamCameraId: Self { get }
     static var mediaPlayerCameraId: Self { get }
+    static var screenCaptureCameraId: Self { get }
     static var externalCameraId: Self { get }
     static var externalCameraName: Self { get }
 }
@@ -3068,6 +3071,7 @@ struct SettingsVideoSource {
     var whepCameraId: UUID = .init()
     var mobcamCameraId: UUID = .init()
     var mediaPlayerCameraId: UUID = .init()
+    var screenCaptureCameraId: UUID = defaultScreenCaptureCameraId
     var externalCameraId: CameraId = ""
     var externalCameraName: String = ""
 
@@ -3088,6 +3092,9 @@ struct SettingsVideoSource {
         whepCameraId = container.decode(.whepCameraId, UUID.self, .init())
         mobcamCameraId = container.decode(.mobcamCameraId, UUID.self, .init())
         mediaPlayerCameraId = container.decode(.mediaPlayerCameraId, UUID.self, .init())
+        screenCaptureCameraId = container.decode(.screenCaptureCameraId,
+                                                 UUID.self,
+                                                 defaultScreenCaptureCameraId)
         externalCameraId = container.decode(.externalCameraId, String.self, "")
         externalCameraName = container.decode(.externalCameraName, String.self, "")
     }
@@ -3120,7 +3127,9 @@ struct SettingsVideoSource {
         case .external:
             try container.encode(.externalCameraId, externalCameraId)
             try container.encode(.externalCameraName, externalCameraName)
-        case .screenCapture, .backTripleLowEnergy, .backDualLowEnergy, .backWideDualLowEnergy, .none:
+        case .screenCapture:
+            try container.encode(.screenCaptureCameraId, screenCaptureCameraId)
+        case .backTripleLowEnergy, .backDualLowEnergy, .backWideDualLowEnergy, .none:
             break
         }
     }
@@ -3152,7 +3161,7 @@ struct SettingsVideoSource {
         case .mediaPlayer:
             .mediaPlayer(id: mediaPlayerCameraId)
         case .screenCapture:
-            .screenCapture
+            .screenCapture(id: screenCaptureCameraId)
         case .backTripleLowEnergy:
             .backTripleLowEnergy
         case .backDualLowEnergy:
@@ -3203,8 +3212,9 @@ struct SettingsVideoSource {
             cameraPosition = .external
             externalCameraId = id
             externalCameraName = name
-        case .screenCapture:
+        case let .screenCapture(id: id):
             cameraPosition = .screenCapture
+            screenCaptureCameraId = id
         case .backTripleLowEnergy:
             cameraPosition = .backTripleLowEnergy
         case .backDualLowEnergy:
@@ -3302,6 +3312,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         case whepCameraId
         case mobcamCameraId
         case mediaPlayerCameraId
+        case screenCaptureCameraId
         case externalCameraId
         case externalCameraName
         case cropEnabled
@@ -4247,6 +4258,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         case whepCameraId
         case mobcamCameraId
         case mediaPlayerCameraId
+        case screenCaptureCameraId
         case externalCameraId
         case externalCameraName
         case widgets

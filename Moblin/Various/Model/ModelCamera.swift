@@ -43,6 +43,7 @@ class VideoSources: ObservableObject {
     @Published var whep: [Camera] = []
     @Published var mobcam: [Camera] = []
     @Published var mediaPlayer: [Camera] = []
+    @Published var screenCapture: [Camera] = []
 
     func all() -> [Camera] {
         var cameras: [Camera] = []
@@ -67,7 +68,8 @@ class VideoSources: ObservableObject {
         cameras += whep
         cameras += mobcam
         cameras += mediaPlayer
-        cameras.append(Camera(id: screenCaptureCameraId.uuidString, name: screenCaptureCameraName))
+        cameras.append(Camera(id: defaultScreenCaptureCameraId.uuidString, name: screenCaptureCameraName))
+        cameras += screenCapture
         cameras.append(Camera(id: noneCameraId.uuidString, name: noneCameraName))
         return cameras
     }
@@ -112,7 +114,7 @@ class CameraState: ObservableObject {
 let noneCameraName = String(localized: "None")
 let screenCaptureCameraName = String(localized: "Screen capture")
 let noneCameraId = UUID(uuidString: "00000000-feed-b1ac-cafe-000000000000")!
-let screenCaptureCameraId = UUID(uuidString: "00000000-cafe-babe-beef-000000000000")!
+let defaultScreenCaptureCameraId = UUID(uuidString: "00000000-cafe-babe-beef-000000000000")!
 private let backTripleLowEnergyCameraBaseName = String(localized: "Triple (low power)")
 private let backDualLowEnergyCameraBaseName = String(localized: "Dual (low power)")
 private let backWideDualLowEnergyCameraBaseName = String(localized: "Wide dual (low power)")
@@ -581,6 +583,7 @@ extension Model {
         updateWhepVideoSources()
         updateMobcamVideoSources()
         updateMediaPlayerVideoSources()
+        updateScreenCaptureVideoSources()
     }
 
     func updateDeviceVideoSources() {
@@ -687,8 +690,10 @@ extension Model {
             .back(id: cameraId)
         } else if isFrontCamera(cameraId: cameraId) {
             .front(id: cameraId)
+        } else if let id = getScreenCapture(idString: cameraId)?.id {
+            .screenCapture(id: id)
         } else if isScreenCaptureCamera(cameraId: cameraId) {
-            .screenCapture
+            .screenCapture(id: defaultScreenCaptureCameraId)
         } else if isBackTripleLowEnergyAutoCamera(cameraId: cameraId) {
             .backTripleLowEnergy
         } else if isBackDualLowEnergyAutoCamera(cameraId: cameraId) {
@@ -721,8 +726,10 @@ extension Model {
             .mobcam(id: id)
         } else if let id = getMediaPlayer(id: cameraId)?.id {
             .mediaPlayer(id: id)
+        } else if let id = getScreenCapture(id: cameraId)?.id {
+            .screenCapture(id: id)
         } else if isScreenCaptureCamera(cameraId: cameraId.uuidString) {
-            .screenCapture
+            .screenCapture(id: defaultScreenCaptureCameraId)
         } else if isNoneCamera(cameraId: cameraId.uuidString) {
             SettingsCameraId.none
         } else if let deviceUniqueId = getBuiltinDeviceUniqueId(cameraId: cameraId) {
@@ -761,8 +768,8 @@ extension Model {
             return id
         case let .front(id):
             return id
-        case .screenCapture:
-            return screenCaptureCameraId.uuidString
+        case let .screenCapture(id: id):
+            return id.uuidString
         case .backTripleLowEnergy:
             return backTripleLowEnergyCamera.id
         case .backDualLowEnergy:
@@ -831,8 +838,12 @@ extension Model {
             } else {
                 return unknownSad
             }
-        case .screenCapture:
-            return screenCaptureCameraName
+        case let .screenCapture(id):
+            if id == defaultScreenCaptureCameraId {
+                return screenCaptureCameraName
+            } else {
+                return getScreenCapture(id: id)?.camera() ?? unknownSad
+            }
         case .backTripleLowEnergy:
             return backTripleLowEnergyCamera.name
         case .backDualLowEnergy:
@@ -937,8 +948,8 @@ extension Model {
             id
         case let .mediaPlayer(id: id):
             id
-        case .screenCapture:
-            screenCaptureCameraId
+        case let .screenCapture(id: id):
+            id
         case let .back(id: id):
             getBuiltinCameraId(deviceUniqueId: id)
         case let .front(id: id):

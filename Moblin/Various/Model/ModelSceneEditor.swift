@@ -32,6 +32,7 @@ class SceneEditor: ObservableObject {
     @Published var outlines: [WidgetOutline] = []
     @Published var canvasSize: CGSize = .init(width: 1920, height: 1080)
     var imageSizes: [UUID: CGSize?] = [:]
+    var videoSourceSizes: [UUID: CGSize] = [:]
 }
 
 extension Model {
@@ -343,7 +344,9 @@ extension Model {
                 return box
             }
             return fitInLayout(contentSize, layout, canvasSize) ?? box
-        case .videoSource, .snapshot, .slideshow:
+        case .videoSource:
+            return videoSourceWidgetOutlineSize(widget.videoSource, layout, canvasSize) ?? box
+        case .snapshot, .slideshow:
             return box
         case .text, .alerts, .scoreboard, .crop, .scene:
             return nil
@@ -358,6 +361,24 @@ extension Model {
         }
         let scale = layoutScale(layout, size, canvasSize)
         return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func sceneEditorVideoSourceSizeChanged(videoSourceId: UUID, size: CGSize?) {
+        sceneEditor.videoSourceSizes[videoSourceId] = size
+        updateWidgetOutlines()
+    }
+
+    private func videoSourceWidgetOutlineSize(_ widget: SettingsWidgetVideoSource,
+                                              _ layout: SettingsWidgetLayout,
+                                              _ canvasSize: CGSize) -> CGSize?
+    {
+        guard !widget.trackFaceEnabled,
+              let videoSourceId = getVideoSourceId(cameraId: widget.toCameraId()),
+              let size = sceneEditor.videoSourceSizes[videoSourceId]
+        else {
+            return nil
+        }
+        return sceneEditorVideoSourceSize(size, widget.rotation, layout, canvasSize)
     }
 
     func imageWidgetUpdated(id: UUID) {

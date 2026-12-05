@@ -288,6 +288,10 @@ struct RemoteControlSceneConfigValidationSuite {
             $1.videoSource.videoSource.cameraPosition = .rtmp
             $1.videoSource.videoSource.rtmpCameraId = UUID()
         },
+        WidgetCase("Video source screen capture", .videoSource) {
+            $1.videoSource.videoSource.cameraPosition = .screenCapture
+            $1.videoSource.videoSource.screenCaptureCameraId = UUID()
+        },
         WidgetCase("No wheel of luck options", .wheelOfLuck) { $1.wheelOfLuck.options = [] },
         WidgetCase("Wheel of luck weight", .wheelOfLuck) { $1.wheelOfLuck.options[0].weight = 11 },
         WidgetCase("Wheel of luck function", .wheelOfLuck) { $1.wheelOfLuck.options[0].function = .gimbalUp },

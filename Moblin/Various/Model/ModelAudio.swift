@@ -558,8 +558,8 @@ extension Model {
             return []
         }
         return [SettingsMicsMic(name: screenCaptureCameraName,
-                                inputUid: screenCaptureCameraId.uuidString,
-                                connected: activeBufferedVideoIds.contains(screenCaptureCameraId))]
+                                inputUid: defaultScreenCaptureCameraId.uuidString,
+                                connected: activeBufferedVideoIds.contains(defaultScreenCaptureCameraId))]
     }
 
     private func getConnectedMicById(id: String) -> SettingsMicsMic? {
@@ -617,7 +617,7 @@ extension Model {
         } else if isMediaPlayerMic(mic: mic) {
             attachBufferedAudio(cameraId: getMediaPlayerMicCameraId(mic: mic), micId: mic.id)
         } else if mic.isScreenCapture() {
-            attachBufferedAudio(cameraId: screenCaptureCameraId, micId: mic.id)
+            attachBufferedAudio(cameraId: defaultScreenCaptureCameraId, micId: mic.id)
         } else {
             selectMicDefault(mic: mic)
         }
@@ -746,7 +746,7 @@ extension Model {
         } else if isMediaPlayerMic(mic: mic) {
             media.setTalkback(cameraId: getMediaPlayerMicCameraId(mic: mic))
         } else if mic.isScreenCapture() {
-            media.setTalkback(cameraId: screenCaptureCameraId)
+            media.setTalkback(cameraId: defaultScreenCaptureCameraId)
         } else {
             media.setTalkback(cameraId: nil)
         }

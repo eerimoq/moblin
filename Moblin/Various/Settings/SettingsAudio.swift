@@ -115,7 +115,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     }
 
     func isScreenCapture() -> Bool {
-        inputUid == screenCaptureCameraId.uuidString
+        inputUid == defaultScreenCaptureCameraId.uuidString
     }
 
     enum CodingKeys: CodingKey {
