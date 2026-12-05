@@ -62,9 +62,7 @@ struct BlackSharkCoolerDeviceSettingsView: View {
     }
 
     private func changeColor() {
-        let blackSharkCoolerDevice = model.blackSharkCoolerDevices
-            .first(where: { $0.key == device.bluetoothPeripheralId })?.value
-        guard let blackSharkCoolerDevice else {
+        guard let blackSharkCoolerDevice = model.blackSharkCoolerDevices[device.id] else {
             logger.info("Could not find phone cooler")
             return
         }
@@ -75,10 +73,7 @@ struct BlackSharkCoolerDeviceSettingsView: View {
     }
 
     private func toggleLight() {
-        guard let blackSharkCoolerDevice = model.blackSharkCoolerDevices
-            .first(where: { $0.key == device.bluetoothPeripheralId })?
-            .value
-        else {
+        guard let blackSharkCoolerDevice = model.blackSharkCoolerDevices[device.id] else {
             logger.info("Could not find phone cooler")
             return
         }
