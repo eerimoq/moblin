@@ -191,7 +191,7 @@ class MobcamIngestClient: @unchecked Sendable {
 
     private func reconnectSoon() {
         stopInternal()
-        reconnectTimer.startSingleShot(timeout: 1) { [weak self] in
+        reconnectTimer.startSingleShot(timeout: 3) { [weak self] in
             self?.startInternal()
         }
     }
