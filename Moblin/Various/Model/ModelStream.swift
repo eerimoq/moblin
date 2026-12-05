@@ -730,6 +730,8 @@ extension Model {
             isNetwork = true
         } else if getWhepStream(id: cameraId) != nil {
             isNetwork = true
+        } else if getMobcamStream(id: cameraId) != nil {
+            isNetwork = true
         } else if cameraId == screenCaptureCameraId, !isMac() {
             isNetwork = true
         }
@@ -756,6 +758,8 @@ extension Model {
         } else if getWhipStream(id: cameraId) != nil {
             isNetwork = true
         } else if getWhepStream(id: cameraId) != nil {
+            isNetwork = true
+        } else if getMobcamStream(id: cameraId) != nil {
             isNetwork = true
         } else if cameraId == screenCaptureCameraId, !isMac() {
             isNetwork = true

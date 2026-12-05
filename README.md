@@ -33,7 +33,8 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
 - Mobcam. Use the phone as a low latency webcam over USB.
   - Streams to a computer, for example as a camera source in OBS
     Studio using the
-    [Mobcam OBS Plugin](https://github.com/eerimoq/mobcam/tree/main/crates/obs-plugin#mobcam-obs-plugin).
+    [Mobcam OBS Plugin](https://github.com/eerimoq/mobcam/tree/main/crates/obs-plugin#mobcam-obs-plugin),
+    or as a Mobcam client ingest in Moblin on a Mac.
 - H.264/AVC and H.265/HEVC video codecs.
 - Up to 4K resolution and 60 FPS. Use 120 FPS at your own risk.
 - SRTLA and RIST.

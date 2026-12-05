@@ -1,6 +1,7 @@
 import Foundation
 
 let mobcamStreamProtocolVersion: UInt8 = 1
+private let mobcamStreamMaximumMessageSize = 100 * 1024 * 1024
 
 enum MobcamStreamMessageType: UInt8 {
     case hostHello = 0x01
@@ -23,7 +24,9 @@ enum MobcamStreamAudioCodec: UInt8 {
 
 enum MobcamStreamProtocolError: Error {
     case unsupportedVersion(UInt8)
-    case unknownMessageType(UInt8)
+    case unknownVideoCodec(UInt8)
+    case unknownAudioCodec(UInt8)
+    case messageTooBig(Int)
 }
 
 struct MobcamStreamDeviceInfo: Codable {
@@ -61,6 +64,87 @@ func packMobcamStreamDeviceHello(_ info: MobcamStreamDeviceInfo) -> Data {
     writer.writeUInt32(UInt32(encoded.count))
     writer.writeBytes(encoded)
     return writer.data
+}
+
+func unpackMobcamStreamDeviceHello(_ payload: Data) throws -> MobcamStreamDeviceInfo {
+    let reader = ByteReader(data: payload)
+    let version = try reader.readUInt8()
+    guard version == mobcamStreamProtocolVersion else {
+        throw MobcamStreamProtocolError.unsupportedVersion(version)
+    }
+    let length = try Int(reader.readUInt32())
+    return try JSONDecoder().decode(MobcamStreamDeviceInfo.self, from: reader.readBytes(length))
+}
+
+struct MobcamStreamVideoConfig {
+    let codec: MobcamStreamVideoCodec
+    let width: UInt16
+    let height: UInt16
+    let configurationRecord: Data
+}
+
+func unpackMobcamStreamVideoConfig(_ payload: Data) throws -> MobcamStreamVideoConfig {
+    let reader = ByteReader(data: payload)
+    let codecValue = try reader.readUInt8()
+    guard let codec = MobcamStreamVideoCodec(rawValue: codecValue) else {
+        throw MobcamStreamProtocolError.unknownVideoCodec(codecValue)
+    }
+    let width = try reader.readUInt16()
+    let height = try reader.readUInt16()
+    let length = try Int(reader.readUInt32())
+    return try MobcamStreamVideoConfig(codec: codec,
+                                       width: width,
+                                       height: height,
+                                       configurationRecord: reader.readBytes(length))
+}
+
+struct MobcamStreamVideoFrame {
+    let presentationTimeStamp: UInt64
+    let isSync: Bool
+    let units: Data
+}
+
+func unpackMobcamStreamVideoFrame(_ payload: Data) throws -> MobcamStreamVideoFrame {
+    let reader = ByteReader(data: payload)
+    let presentationTimeStamp = try reader.readUInt64()
+    let flags = try reader.readUInt8()
+    return try MobcamStreamVideoFrame(presentationTimeStamp: presentationTimeStamp,
+                                      isSync: flags & 1 == 1,
+                                      units: reader.readBytes(reader.bytesAvailable))
+}
+
+struct MobcamStreamAudioConfig {
+    let codec: MobcamStreamAudioCodec
+    let sampleRate: UInt32
+    let channels: UInt8
+    let configurationRecord: Data
+}
+
+func unpackMobcamStreamAudioConfig(_ payload: Data) throws -> MobcamStreamAudioConfig {
+    let reader = ByteReader(data: payload)
+    let codecValue = try reader.readUInt8()
+    guard let codec = MobcamStreamAudioCodec(rawValue: codecValue) else {
+        throw MobcamStreamProtocolError.unknownAudioCodec(codecValue)
+    }
+    let sampleRate = try reader.readUInt32()
+    let channels = try reader.readUInt8()
+    let length = try Int(reader.readUInt32())
+    return try MobcamStreamAudioConfig(codec: codec,
+                                       sampleRate: sampleRate,
+                                       channels: channels,
+                                       configurationRecord: reader.readBytes(length))
+}
+
+struct MobcamStreamAudioFrame {
+    let presentationTimeStamp: UInt64
+    let unit: Data
+}
+
+func unpackMobcamStreamAudioFrame(_ payload: Data) throws -> MobcamStreamAudioFrame {
+    let reader = ByteReader(data: payload)
+    let presentationTimeStamp = try reader.readUInt64()
+    return try MobcamStreamAudioFrame(presentationTimeStamp: presentationTimeStamp,
+                                      unit: reader.readBytes(reader.bytesAvailable))
 }
 
 func packMobcamStreamVideoConfig(codec: MobcamStreamVideoCodec,
@@ -129,20 +213,22 @@ class MobcamStreamMessageReader {
     }
 
     func read() throws -> (MobcamStreamMessageType, Data)? {
-        guard buffer.count >= 5 else {
-            return nil
+        while buffer.count >= 5 {
+            let reader = ByteReader(data: buffer)
+            let type = try reader.readUInt8()
+            let length = try Int(reader.readUInt32())
+            guard length <= mobcamStreamMaximumMessageSize else {
+                throw MobcamStreamProtocolError.messageTooBig(length)
+            }
+            guard reader.bytesAvailable >= length else {
+                return nil
+            }
+            let payload = try reader.readBytes(length)
+            buffer.removeSubrange(0 ..< reader.position)
+            if let type = MobcamStreamMessageType(rawValue: type) {
+                return (type, payload)
+            }
         }
-        let reader = ByteReader(data: buffer)
-        let type = try reader.readUInt8()
-        guard let type = MobcamStreamMessageType(rawValue: type) else {
-            throw MobcamStreamProtocolError.unknownMessageType(type)
-        }
-        let length = try Int(reader.readUInt32())
-        guard reader.bytesAvailable >= length else {
-            return nil
-        }
-        let payload = try reader.readBytes(length)
-        buffer.removeSubrange(0 ..< reader.position)
-        return (type, payload)
+        return nil
     }
 }

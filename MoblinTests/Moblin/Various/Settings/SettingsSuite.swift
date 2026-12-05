@@ -86,6 +86,45 @@ struct SettingsSuite {
     }
 
     @Test
+    func mobcamClientStreamDefaults() throws {
+        let stream = try JSONDecoder().decode(SettingsMobcamClientStream.self, from: Data("{}".utf8))
+        #expect(stream.serial == "")
+        #expect(stream.port == 7790)
+        #expect(stream.latency == 100)
+        #expect(!stream.enabled)
+    }
+
+    @Test
+    func mobcamClientIsPersisted() throws {
+        let mobcamClient = SettingsMobcamClient()
+        let stream = SettingsMobcamClientStream()
+        stream.serial = "00008140-0012345678"
+        stream.port = 7791
+        stream.latency = 50
+        stream.enabled = true
+        mobcamClient.streams.append(stream)
+        mobcamClient.rememberDevice(serial: "00008140-0012345678", name: "Erik's iPhone")
+        let decoded = try JSONDecoder().decode(SettingsMobcamClient.self,
+                                               from: JSONEncoder().encode(mobcamClient))
+        let decodedStream = try #require(decoded.streams.first)
+        #expect(decodedStream.id == stream.id)
+        #expect(decodedStream.serial == "00008140-0012345678")
+        #expect(decodedStream.port == 7791)
+        #expect(decodedStream.latency == 50)
+        #expect(decodedStream.enabled)
+        #expect(decoded.deviceName(serial: "00008140-0012345678") == "Erik's iPhone")
+    }
+
+    @Test
+    func mobcamClientRememberDeviceUpdatesName() {
+        let mobcamClient = SettingsMobcamClient()
+        mobcamClient.rememberDevice(serial: "a", name: "Old")
+        mobcamClient.rememberDevice(serial: "a", name: "New")
+        #expect(mobcamClient.knownDevices.count == 1)
+        #expect(mobcamClient.deviceName(serial: "a") == "New")
+    }
+
+    @Test
     func widgetSceneId() throws {
         let scene = SettingsWidgetScene()
         #expect(scene.sceneId == nil)

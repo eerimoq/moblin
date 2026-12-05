@@ -62,6 +62,9 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         if isWhepCameraOrMic(camera: name) {
             return false
         }
+        if isMobcamCameraOrMic(camera: name) {
+            return false
+        }
         if isMediaPlayerCameraOrMic(camera: name) {
             return false
         }
@@ -99,8 +102,12 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         isWhepCameraOrMic(camera: name)
     }
 
+    func isMobcam() -> Bool {
+        isMobcamCameraOrMic(camera: name)
+    }
+
     func isNetwork() -> Bool {
-        isRtmp() || isSrtla() || isSrtClient() || isRist() || isRtsp() || isWhip() || isWhep()
+        isRtmp() || isSrtla() || isSrtClient() || isRist() || isRtsp() || isWhip() || isWhep() || isMobcam()
     }
 
     func isMediaPlayer() -> Bool {

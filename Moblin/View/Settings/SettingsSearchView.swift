@@ -447,7 +447,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                     [],
                     ingestsImage,
                     searchKeywords("Server", "Receive", "Input")
-                        + ["rtmp", "srt", "srtla", "rist", "whip", "rtsp", "whep"])
+                        + ["rtmp", "srt", "srtla", "rist", "whip", "rtsp", "whep", "mobcam"])
         {
             IngestsSettingsView(model: model, database: database)
         }

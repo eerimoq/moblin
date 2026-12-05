@@ -208,6 +208,7 @@ class Ingests: ObservableObject {
     var rtsp: [RtspClient] = []
     var whip: WhipServer?
     var whep: [WhepClient] = []
+    var mobcam: [MobcamIngestClient] = []
     @Published var speedAndTotal = noValue
 }
 
@@ -1362,6 +1363,7 @@ final class Model: NSObject, ObservableObject {
         reloadRtspClient()
         reloadWhipServer()
         reloadWhepClient()
+        reloadMobcamClient()
     }
 
     @objc func handleApplicationDidChangeActive(notification: NSNotification) {
@@ -1741,6 +1743,7 @@ final class Model: NSObject, ObservableObject {
         stopRistServer()
         stopRtspClient()
         stopWhepClient()
+        stopMobcamClient()
         stopWhipServer()
         teardownAudioSession()
         chatTextToSpeech.reset(running: false)
@@ -2649,6 +2652,7 @@ final class Model: NSObject, ObservableObject {
         updateRtspIngestsSpeed(&anyServerEnabled, &speed, &total, &numberOfClients)
         updateWhipIngestsSpeed(&anyServerEnabled, &speed, &total, &numberOfClients)
         updateWhepIngestsSpeed(&anyServerEnabled, &speed, &total, &numberOfClients)
+        updateMobcamIngestsSpeed(&anyServerEnabled, &speed, &total, &numberOfClients)
         let message: String
         if anyServerEnabled {
             if numberOfClients > 0 {
@@ -2773,6 +2777,20 @@ final class Model: NSObject, ObservableObject {
                                         _ numberOfClients: inout Int)
     {
         for client in ingests.whep {
+            let stats = client.updateStats()
+            total += stats.total
+            speed += stats.speed
+            numberOfClients += 1
+            anyServerEnabled = true
+        }
+    }
+
+    private func updateMobcamIngestsSpeed(_ anyServerEnabled: inout Bool,
+                                          _ speed: inout UInt64,
+                                          _ total: inout UInt64,
+                                          _ numberOfClients: inout Int)
+    {
+        for client in ingests.mobcam {
             let stats = client.updateStats()
             total += stats.total
             speed += stats.speed
@@ -3290,6 +3308,7 @@ final class Model: NSObject, ObservableObject {
             || !ingests.rtsp.isEmpty
             || whipServerEnabled()
             || !ingests.whep.isEmpty
+            || !ingests.mobcam.isEmpty
             || !ingests.srt.isEmpty
     }
 

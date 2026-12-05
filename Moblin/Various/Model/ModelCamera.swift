@@ -41,6 +41,7 @@ class VideoSources: ObservableObject {
     @Published var rtsp: [Camera] = []
     @Published var whip: [Camera] = []
     @Published var whep: [Camera] = []
+    @Published var mobcam: [Camera] = []
     @Published var mediaPlayer: [Camera] = []
 
     func all() -> [Camera] {
@@ -64,6 +65,7 @@ class VideoSources: ObservableObject {
         cameras += rtsp
         cameras += whip
         cameras += whep
+        cameras += mobcam
         cameras += mediaPlayer
         cameras.append(Camera(id: screenCaptureCameraId.uuidString, name: screenCaptureCameraName))
         cameras.append(Camera(id: noneCameraId.uuidString, name: noneCameraName))
@@ -577,6 +579,7 @@ extension Model {
         updateRtspVideoSources()
         updateWhipVideoSources()
         updateWhepVideoSources()
+        updateMobcamVideoSources()
         updateMediaPlayerVideoSources()
     }
 
@@ -676,6 +679,8 @@ extension Model {
             .whip(id: id)
         } else if let id = getWhepStream(idString: cameraId)?.id {
             .whep(id: id)
+        } else if let id = getMobcamStream(idString: cameraId)?.id {
+            .mobcam(id: id)
         } else if let id = getMediaPlayer(idString: cameraId)?.id {
             .mediaPlayer(id: id)
         } else if isBackCamera(cameraId: cameraId) {
@@ -712,6 +717,8 @@ extension Model {
             .whip(id: id)
         } else if let id = getWhepStream(id: cameraId)?.id {
             .whep(id: id)
+        } else if let id = getMobcamStream(id: cameraId)?.id {
+            .mobcam(id: id)
         } else if let id = getMediaPlayer(id: cameraId)?.id {
             .mediaPlayer(id: id)
         } else if isScreenCaptureCamera(cameraId: cameraId.uuidString) {
@@ -743,6 +750,8 @@ extension Model {
         case let .whip(id: id):
             return id.uuidString
         case let .whep(id: id):
+            return id.uuidString
+        case let .mobcam(id: id):
             return id.uuidString
         case let .mediaPlayer(id):
             return id.uuidString
@@ -800,6 +809,8 @@ extension Model {
             return getWhipStream(id: id)?.camera() ?? unknownSad
         case let .whep(id):
             return getWhepStream(id: id)?.camera() ?? unknownSad
+        case let .mobcam(id):
+            return getMobcamStream(id: id)?.camera() ?? unknownSad
         case let .mediaPlayer(id):
             return getMediaPlayer(id: id)?.camera() ?? unknownSad
         case let .external(_, name):
@@ -921,6 +932,8 @@ extension Model {
         case let .whip(id: id):
             id
         case let .whep(id: id):
+            id
+        case let .mobcam(id: id):
             id
         case let .mediaPlayer(id: id):
             id

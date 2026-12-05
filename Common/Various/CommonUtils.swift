@@ -527,6 +527,7 @@ private let cameraPositionRist = "(RIST)"
 private let cameraPositionRtsp = "(RTSP)"
 private let cameraPositionWhip = "(WHIP)"
 private let cameraPositionWhep = "(WHEP)"
+private let cameraPositionMobcam = "(Mobcam)"
 private let cameraPositionMediaPlayer = "(Media player)"
 
 func rtmpCamera(name: String) -> String {
@@ -583,6 +584,14 @@ func whepCamera(name: String) -> String {
 
 func isWhepCameraOrMic(camera: String) -> Bool {
     camera.hasSuffix(cameraPositionWhep)
+}
+
+func mobcamCamera(name: String) -> String {
+    "\(name) \(cameraPositionMobcam)"
+}
+
+func isMobcamCameraOrMic(camera: String) -> Bool {
+    camera.hasSuffix(cameraPositionMobcam)
 }
 
 func mediaPlayerCamera(name: String) -> String {

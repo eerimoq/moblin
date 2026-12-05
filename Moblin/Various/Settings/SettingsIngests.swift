@@ -566,3 +566,119 @@ class SettingsWhepClient: Codable, ObservableObject {
         streams = container.decode(.streams, [SettingsWhepClientStream].self, [])
     }
 }
+
+class SettingsMobcamClientStream: Codable, Identifiable, ObservableObject, Named {
+    static let baseName = String(localized: "My stream")
+    var id: UUID = .init()
+    @Published var name: String = baseName
+    @Published var serial: String = ""
+    @Published var port: UInt16 = DefaultTcpPorts.mobcamStream
+    @Published var enabled: Bool = false
+    @Published var latency: Int32 = 100
+
+    enum CodingKeys: CodingKey {
+        case id
+        case name
+        case serial
+        case port
+        case enabled
+        case latency
+    }
+
+    func latencySeconds() -> Double {
+        Double(latency) / 1000
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.name, name)
+        try container.encode(.serial, serial)
+        try container.encode(.port, port)
+        try container.encode(.enabled, enabled)
+        try container.encode(.latency, latency)
+    }
+
+    init() {}
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        name = container.decode(.name, String.self, Self.baseName)
+        serial = container.decode(.serial, String.self, "")
+        port = container.decode(.port, UInt16.self, DefaultTcpPorts.mobcamStream)
+        enabled = container.decode(.enabled, Bool.self, false)
+        latency = container.decode(.latency, Int32.self, 100)
+    }
+
+    func camera() -> String {
+        mobcamCamera(name: name)
+    }
+}
+
+class SettingsMobcamClientDevice: Codable {
+    var serial: String = ""
+    var name: String = ""
+
+    enum CodingKeys: CodingKey {
+        case serial
+        case name
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.serial, serial)
+        try container.encode(.name, name)
+    }
+
+    init(serial: String, name: String) {
+        self.serial = serial
+        self.name = name
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        serial = container.decode(.serial, String.self, "")
+        name = container.decode(.name, String.self, "")
+    }
+}
+
+class SettingsMobcamClient: Codable, ObservableObject {
+    @Published var streams: [SettingsMobcamClientStream] = []
+    @Published var knownDevices: [SettingsMobcamClientDevice] = []
+
+    enum CodingKeys: CodingKey {
+        case streams
+        case knownDevices
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.streams, streams)
+        try container.encode(.knownDevices, knownDevices)
+    }
+
+    init() {}
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        streams = container.decode(.streams, [SettingsMobcamClientStream].self, [])
+        knownDevices = container.decode(.knownDevices, [SettingsMobcamClientDevice].self, [])
+    }
+
+    func rememberDevice(serial: String, name: String) {
+        if let device = knownDevices.first(where: { $0.serial == serial }) {
+            guard device.name != name else {
+                return
+            }
+            device.name = name
+            objectWillChange.send()
+        } else {
+            knownDevices.append(SettingsMobcamClientDevice(serial: serial, name: name))
+        }
+    }
+
+    func deviceName(serial: String) -> String? {
+        knownDevices.first(where: { $0.serial == serial })?.name
+    }
+}

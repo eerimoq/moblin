@@ -182,6 +182,7 @@ extension Model {
         updateRtmpMics()
         updateWhipMics()
         updateWhepMics()
+        updateMobcamMics()
         updateScreenCaptureMics()
         syncMics(found: audioSession, isKind: { $0.isAudioSession() }, removeMissing: false)
     }
@@ -208,6 +209,10 @@ extension Model {
 
     func updateWhepMics() {
         syncMics(found: listWhepMics(), isKind: { $0.isWhep() }, removeMissing: true)
+    }
+
+    func updateMobcamMics() {
+        syncMics(found: listMobcamMics(), isKind: { $0.isMobcam() }, removeMissing: true)
     }
 
     func updateMediaPlayerMics() {
@@ -534,6 +539,14 @@ extension Model {
         }
     }
 
+    private func listMobcamMics() -> [SettingsMicsMic] {
+        supportedMobcamStreams().map {
+            SettingsMicsMic(name: $0.camera(),
+                            inputUid: $0.id.uuidString,
+                            connected: activeBufferedVideoIds.contains($0.id))
+        }
+    }
+
     private func listMediaPlayerMics() -> [SettingsMicsMic] {
         database.mediaPlayers.players.map {
             SettingsMicsMic(name: $0.camera(), inputUid: $0.id.uuidString, connected: true)
@@ -599,6 +612,8 @@ extension Model {
             attachBufferedAudio(cameraId: getWhipMicCameraId(mic: mic), micId: mic.id)
         } else if isWhepMic(mic: mic) {
             attachBufferedAudio(cameraId: getWhepMicCameraId(mic: mic), micId: mic.id)
+        } else if isMobcamMic(mic: mic) {
+            attachBufferedAudio(cameraId: getMobcamMicCameraId(mic: mic), micId: mic.id)
         } else if isMediaPlayerMic(mic: mic) {
             attachBufferedAudio(cameraId: getMediaPlayerMicCameraId(mic: mic), micId: mic.id)
         } else if mic.isScreenCapture() {
@@ -658,6 +673,13 @@ extension Model {
         return getWhepStream(id: id) != nil
     }
 
+    private func isMobcamMic(mic: SettingsMicsMic) -> Bool {
+        guard let id = UUID(uuidString: mic.inputUid) else {
+            return false
+        }
+        return getMobcamStream(id: id) != nil
+    }
+
     private func isMediaPlayerMic(mic: SettingsMicsMic) -> Bool {
         guard let id = UUID(uuidString: mic.inputUid) else {
             return false
@@ -689,6 +711,10 @@ extension Model {
         getWhepStream(idString: mic.inputUid)?.id
     }
 
+    private func getMobcamMicCameraId(mic: SettingsMicsMic) -> UUID? {
+        getMobcamStream(idString: mic.inputUid)?.id
+    }
+
     private func getMediaPlayerMicCameraId(mic: SettingsMicsMic) -> UUID? {
         getMediaPlayer(idString: mic.inputUid)?.id
     }
@@ -715,6 +741,8 @@ extension Model {
             media.setTalkback(cameraId: getWhipMicCameraId(mic: mic))
         } else if isWhepMic(mic: mic) {
             media.setTalkback(cameraId: getWhepMicCameraId(mic: mic))
+        } else if isMobcamMic(mic: mic) {
+            media.setTalkback(cameraId: getMobcamMicCameraId(mic: mic))
         } else if isMediaPlayerMic(mic: mic) {
             media.setTalkback(cameraId: getMediaPlayerMicCameraId(mic: mic))
         } else if mic.isScreenCapture() {

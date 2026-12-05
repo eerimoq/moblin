@@ -1782,6 +1782,7 @@ class SettingsWidgetVTuber: Codable, ObservableObject {
         case rtspCameraId
         case whipCameraId
         case whepCameraId
+        case mobcamCameraId
         case mediaPlayerCameraId
         case externalCameraId
         case externalCameraName
@@ -1849,6 +1850,7 @@ class SettingsWidgetPngTuber: Codable, ObservableObject {
         case rtspCameraId
         case whipCameraId
         case whepCameraId
+        case mobcamCameraId
         case mediaPlayerCameraId
         case externalCameraId
         case externalCameraName
@@ -3010,6 +3012,7 @@ enum SettingsSceneCameraPosition: String, Codable, CaseIterable {
     case rtsp = "RTSP"
     case whip = "WHIP"
     case whep = "WHEP"
+    case mobcam = "Mobcam"
     case mediaPlayer = "Media player"
     case screenCapture = "Screen capture"
     case backTripleLowEnergy = "Back triple"
@@ -3046,6 +3049,7 @@ protocol SettingsVideoSourceCodingKeys: CodingKey {
     static var rtspCameraId: Self { get }
     static var whipCameraId: Self { get }
     static var whepCameraId: Self { get }
+    static var mobcamCameraId: Self { get }
     static var mediaPlayerCameraId: Self { get }
     static var externalCameraId: Self { get }
     static var externalCameraName: Self { get }
@@ -3062,6 +3066,7 @@ struct SettingsVideoSource {
     var rtspCameraId: UUID = .init()
     var whipCameraId: UUID = .init()
     var whepCameraId: UUID = .init()
+    var mobcamCameraId: UUID = .init()
     var mediaPlayerCameraId: UUID = .init()
     var externalCameraId: CameraId = ""
     var externalCameraName: String = ""
@@ -3081,6 +3086,7 @@ struct SettingsVideoSource {
         rtspCameraId = container.decode(.rtspCameraId, UUID.self, .init())
         whipCameraId = container.decode(.whipCameraId, UUID.self, .init())
         whepCameraId = container.decode(.whepCameraId, UUID.self, .init())
+        mobcamCameraId = container.decode(.mobcamCameraId, UUID.self, .init())
         mediaPlayerCameraId = container.decode(.mediaPlayerCameraId, UUID.self, .init())
         externalCameraId = container.decode(.externalCameraId, String.self, "")
         externalCameraName = container.decode(.externalCameraName, String.self, "")
@@ -3107,6 +3113,8 @@ struct SettingsVideoSource {
             try container.encode(.whipCameraId, whipCameraId)
         case .whep:
             try container.encode(.whepCameraId, whepCameraId)
+        case .mobcam:
+            try container.encode(.mobcamCameraId, mobcamCameraId)
         case .mediaPlayer:
             try container.encode(.mediaPlayerCameraId, mediaPlayerCameraId)
         case .external:
@@ -3139,6 +3147,8 @@ struct SettingsVideoSource {
             .whip(id: whipCameraId)
         case .whep:
             .whep(id: whepCameraId)
+        case .mobcam:
+            .mobcam(id: mobcamCameraId)
         case .mediaPlayer:
             .mediaPlayer(id: mediaPlayerCameraId)
         case .screenCapture:
@@ -3183,6 +3193,9 @@ struct SettingsVideoSource {
         case let .whep(id: id):
             cameraPosition = .whep
             whepCameraId = id
+        case let .mobcam(id: id):
+            cameraPosition = .mobcam
+            mobcamCameraId = id
         case let .mediaPlayer(id: id):
             cameraPosition = .mediaPlayer
             mediaPlayerCameraId = id
@@ -3251,6 +3264,8 @@ struct SettingsVideoSource {
             cameraId == whipCameraId
         case .whep:
             cameraId == whepCameraId
+        case .mobcam:
+            cameraId == mobcamCameraId
         default:
             false
         }
@@ -3285,6 +3300,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         case rtspCameraId
         case whipCameraId
         case whepCameraId
+        case mobcamCameraId
         case mediaPlayerCameraId
         case externalCameraId
         case externalCameraName
@@ -4229,6 +4245,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         case rtspCameraId
         case whipCameraId
         case whepCameraId
+        case mobcamCameraId
         case mediaPlayerCameraId
         case externalCameraId
         case externalCameraName
