@@ -156,7 +156,7 @@ struct StoreSettingsView: View {
             }
             Section {
                 ExternalUrlButtonView(url: "https://shop.moblin.app") {
-                    Text("Moblin shop")
+                    MoblinShopLogoAndNameView()
                 }
             } header: {
                 Text("Merch")

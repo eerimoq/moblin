@@ -107,6 +107,12 @@ struct GithubLogoAndNameView: View {
     }
 }
 
+struct MoblinShopLogoAndNameView: View {
+    var body: some View {
+        PlatformLogoAndNameView(logo: "MoblinShopLogo", name: String(localized: "Moblin shop"), scale: 1.4)
+    }
+}
+
 struct GrayTextView: View {
     let text: String
 
