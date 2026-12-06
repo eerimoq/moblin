@@ -48,6 +48,7 @@ struct QuickButtonReactionsView: View {
             } footer: {
                 Text("Only works on faces in the scene's video source.")
             }
+            FeatureVideosSectionView(videos: [.reactions])
         }
         .navigationTitle("Reactions")
     }

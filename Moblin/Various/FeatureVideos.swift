@@ -23,7 +23,9 @@ struct FeatureVideo: Identifiable {
         id: "LvI8mal2Rk4",
         thumbnail: "FeatureVideoWidgetPositioning"
     )
+    static let reactions = FeatureVideo(id: "2nCTa-3D9vM", thumbnail: "FeatureVideoReactions")
     static let all: [FeatureVideo] = [
+        .reactions,
         .widgetPositioning,
         .findQuickButtons,
         .webcamInObs,
