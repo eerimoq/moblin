@@ -125,8 +125,8 @@ private final class VideoRangeRelabeler {
         else {
             return sampleBuffer
         }
-        let width = CVPixelBufferGetWidth(imageBuffer)
-        let height = CVPixelBufferGetHeight(imageBuffer)
+        let width = imageBuffer.width
+        let height = imageBuffer.height
         if pool == nil || poolSize != CGSize(width: width, height: height) {
             let attributes: [NSString: AnyObject] = [
                 kCVPixelBufferPixelFormatTypeKey: NSNumber(

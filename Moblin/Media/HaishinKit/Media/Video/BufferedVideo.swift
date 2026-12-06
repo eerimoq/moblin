@@ -40,8 +40,7 @@ class BufferedVideo {
         guard let imageBuffer = sampleBuffer?.imageBuffer else {
             return
         }
-        let size = CGSize(width: CVPixelBufferGetWidth(imageBuffer),
-                          height: CVPixelBufferGetHeight(imageBuffer))
+        let size = imageBuffer.size
         guard size != self.size else {
             return
         }
