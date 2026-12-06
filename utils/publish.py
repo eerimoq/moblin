@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import json
 import plistlib
 import re
 import shutil
@@ -96,25 +97,67 @@ def create_tag(tag):
     run(f"Creating tag {tag}", ["git", "tag", tag])
 
 
-def create_github_release(tag, version, pkg_path):
+def build_numbers(platform):
+    tags = run(f"Listing {platform} tags", ["git", "tag", "--list", f"{platform}-*"]).split()
+    matches = [re.fullmatch(rf"{platform}-.+-(\d+)", tag) for tag in tags]
+    return [int(match.group(1)) for match in matches if match]
+
+
+def next_mac_test_build_number():
+    return max([*build_numbers("ios"), *[number + 1 for number in build_numbers("mac")], 1])
+
+
+def delete_github_test_releases(keep_tag):
+    releases = json.loads(
+        run(
+            "Listing GitHub releases",
+            [
+                "gh",
+                "release",
+                "list",
+                "--repo",
+                GITHUB_REPOSITORY,
+                "--limit",
+                "1000",
+                "--json",
+                "tagName,isPrerelease",
+            ],
+        )
+    )
+    for release in releases:
+        tag = release["tagName"]
+        if release["isPrerelease"] and re.fullmatch(r"mac-.+-\d+", tag) and tag != keep_tag:
+            run(
+                f"Deleting GitHub test release {tag}",
+                ["gh", "release", "delete", tag, "--repo", GITHUB_REPOSITORY, "--yes"],
+            )
+
+
+def create_github_release(tag, name, pkg_path, release):
     run(f"Pushing tag {tag}", ["git", "push", GITHUB_REMOTE, tag])
-    return run(
-        f"Creating GitHub release {tag}",
-        [
-            "gh",
-            "release",
-            "create",
-            tag,
-            str(pkg_path),
-            "--repo",
-            GITHUB_REPOSITORY,
-            "--verify-tag",
-            "--title",
-            f"Moblin for Mac {version}",
-            "--notes",
-            f"Download {pkg_path.name} and open it to install or update Moblin on your Mac.",
-        ],
-    ).strip()
+    command = [
+        "gh",
+        "release",
+        "create",
+        tag,
+        str(pkg_path),
+        "--repo",
+        GITHUB_REPOSITORY,
+        "--verify-tag",
+        "--title",
+        f"Moblin for Mac {name}",
+    ]
+    if release:
+        notes = f"Download {pkg_path.name} and open it to install or update Moblin on your Mac."
+    else:
+        notes = (
+            "Test build that may be unstable. Most users should use the latest release instead.\n\n"
+            f"Download {pkg_path.name} and open it to install or update Moblin on your Mac."
+        )
+        command += ["--prerelease", "--latest=false"]
+    url = run(f"Creating GitHub release {tag}", command + ["--notes", notes]).strip()
+    delete_github_test_releases(tag)
+    return url
 
 
 def publish_ios(version, team_id):
@@ -154,7 +197,7 @@ def find_installer_identity(team_id):
     return sys.exit(f"No Developer ID Installer certificate for team {team_id} in the keychain.")
 
 
-def create_distribution(component_pkg_path, work_path, version):
+def create_distribution(component_pkg_path, work_path, title):
     distribution_path = work_path / "distribution.xml"
     run(
         "Creating installer distribution",
@@ -168,7 +211,7 @@ def create_distribution(component_pkg_path, work_path, version):
     )
     tree = ElementTree.parse(distribution_path)
     root = tree.getroot()
-    ElementTree.SubElement(root, "title").text = f"{SCHEME} {version}"
+    ElementTree.SubElement(root, "title").text = f"{SCHEME} {title}"
     for name in ["background", "background-darkAqua"]:
         ElementTree.SubElement(
             root,
@@ -181,7 +224,7 @@ def create_distribution(component_pkg_path, work_path, version):
     return distribution_path
 
 
-def create_pkg(app_path, work_path, pkg_path, version, team_id):
+def create_pkg(app_path, work_path, pkg_path, version, name, team_id):
     root_path = work_path / "pkg-root"
     root_path.mkdir()
     run("Copying mac app", ["ditto", str(app_path), str(root_path / app_path.name)])
@@ -222,7 +265,7 @@ def create_pkg(app_path, work_path, pkg_path, version, team_id):
         [
             "productbuild",
             "--distribution",
-            str(create_distribution(component_pkg_path, work_path, version)),
+            str(create_distribution(component_pkg_path, work_path, name)),
             "--package-path",
             str(work_path),
             "--resources",
@@ -234,12 +277,20 @@ def create_pkg(app_path, work_path, pkg_path, version, team_id):
     )
 
 
-def publish_mac(version, team_id):
+def publish_mac(version, team_id, release):
     work_path = BUILD_PATH / "mac"
     work_path.mkdir(parents=True)
-    tag = f"mac-{version}"
-    if run(f"Checking that tag {tag} does not exist", ["git", "tag", "--list", tag]).strip():
-        sys.exit(f"Tag {tag} already exists. Bump MARKETING_VERSION before publishing mac.")
+    if release:
+        tag = f"mac-{version}"
+        name = version
+        pkg_path = BUILD_PATH / f"{SCHEME}-{version}-mac.pkg"
+        if run(f"Checking that tag {tag} does not exist", ["git", "tag", "--list", tag]).strip():
+            sys.exit(f"Tag {tag} already exists. Bump MARKETING_VERSION before releasing mac.")
+    else:
+        build_number = next_mac_test_build_number()
+        tag = f"mac-{version}-{build_number}"
+        name = f"{version} test build {build_number}"
+        pkg_path = BUILD_PATH / f"{SCHEME}-{version}-{build_number}-mac.pkg"
     archive_path = archive("mac", "generic/platform=macOS,variant=Mac Catalyst", work_path)
     export_path = export(
         "Exporting Developer ID signed mac app",
@@ -252,8 +303,7 @@ def publish_mac(version, team_id):
             "signingStyle": "automatic",
         },
     )
-    pkg_path = BUILD_PATH / f"{SCHEME}-{version}-mac.pkg"
-    create_pkg(export_path / f"{SCHEME}.app", work_path, pkg_path, version, team_id)
+    create_pkg(export_path / f"{SCHEME}.app", work_path, pkg_path, version, name, team_id)
     run(
         "Notarizing",
         [
@@ -270,20 +320,26 @@ def publish_mac(version, team_id):
     run("Checking with Gatekeeper", ["spctl", "--assess", "--type", "install", "-vv", str(pkg_path)])
     create_tag(tag)
     print(f"Created {pkg_path}.")
-    print(create_github_release(tag, version, pkg_path))
+    print(create_github_release(tag, name, pkg_path, release))
 
 
 def main():
     parser = argparse.ArgumentParser(
         description=(
             "Upload iOS to App Store Connect and publish a notarized mac installer package as a "
-            "GitHub release. Creates a git tag per platform."
+            "GitHub release. Mac is published as a test build, replacing the previous test build "
+            "on GitHub, unless --release is given. Creates a git tag per platform."
         )
     )
     parser.add_argument(
         "platforms",
         nargs="*",
         help="Platforms to publish, ios and/or mac. Both by default.",
+    )
+    parser.add_argument(
+        "--release",
+        action="store_true",
+        help="Publish mac as an official release instead of as a test build.",
     )
     args = parser.parse_args()
     platforms = args.platforms or ["ios", "mac"]
@@ -297,7 +353,7 @@ def main():
     if "ios" in platforms:
         publish_ios(version, team_id)
     if "mac" in platforms:
-        publish_mac(version, team_id)
+        publish_mac(version, team_id, args.release)
 
 
 main()
