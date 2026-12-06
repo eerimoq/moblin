@@ -31,8 +31,9 @@ private func makeBitmapContext(width: Int, height: Int) -> CGContext? {
               height: height,
               bitsPerComponent: 8,
               bytesPerRow: 0,
-              space: CGColorSpaceCreateDeviceRGB(),
-              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+              bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little
+                  .rawValue)
 }
 
 @MainActor
@@ -417,6 +418,8 @@ class EmotesPlayer: NSObject {
 
 class EmoteUiView: UIView {
     var onLoaded: (() -> Void)?
+    var onFrame: (() -> Void)?
+    var imageScale: CGFloat?
     private var source: ChatImageSource?
     private var animated = true
     private var borderColor: UIColor?
@@ -460,7 +463,17 @@ class EmoteUiView: UIView {
 
     fileprivate func setFrame(image: CGImage?) {
         contentLayer.contents = image
-        if image != nil, !loaded {
+        guard let image else {
+            return
+        }
+        let scale = pixelScale()
+        contentLayer.frame = CGRect(x: 0,
+                                    y: 0,
+                                    width: CGFloat(image.width) / scale,
+                                    height: CGFloat(image.height) / scale)
+        if loaded {
+            onFrame?()
+        } else {
             loaded = true
             onLoaded?()
         }
@@ -468,8 +481,11 @@ class EmoteUiView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        contentLayer.frame = bounds
         updateKey()
+    }
+
+    private func pixelScale() -> CGFloat {
+        imageScale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 1)
     }
 
     private func updateKey() {
@@ -478,7 +494,7 @@ class EmoteUiView: UIView {
             setFrame(image: nil)
             return
         }
-        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 1
+        let scale = pixelScale()
         let height = Int((bounds.height * scale).rounded())
         guard height > 0 else {
             return

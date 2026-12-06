@@ -240,6 +240,8 @@ private func makeLayout(content: ChatLineContent,
 class ChatLineUiView: UIView {
     var onImageLoaded: (() -> Void)?
     var onImageSizeLoaded: (() -> Void)?
+    var onImageFrame: (() -> Void)?
+    private let imageScale: CGFloat?
     private var sizesVersion = 0
     private var pendingSizeSources: Set<ChatImageSource> = []
     private var content: ChatLineContent?
@@ -248,7 +250,8 @@ class ChatLineUiView: UIView {
     private var measuredWidth: CGFloat?
     private var imageViews: [EmoteUiView] = []
 
-    init() {
+    init(imageScale: CGFloat? = nil) {
+        self.imageScale = imageScale
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isOpaque = false
@@ -270,7 +273,7 @@ class ChatLineUiView: UIView {
         layouts = []
         currentLayout = nil
         setNeedsLayout()
-        setNeedsDisplay()
+        layer.setNeedsDisplay()
     }
 
     func size(availableWidth: CGFloat) -> CGSize {
@@ -363,14 +366,18 @@ class ChatLineUiView: UIView {
             || currentLayout?.size != layout.size
             || currentLayout?.availableWidth != layout.availableWidth
         {
-            setNeedsDisplay()
+            layer.setNeedsDisplay()
         }
         currentLayout = layout
         let images = layout.images
         while imageViews.count < images.count {
             let imageView = EmoteUiView()
+            imageView.imageScale = imageScale
             imageView.onLoaded = { [weak self] in
                 self?.onImageLoaded?()
+            }
+            imageView.onFrame = { [weak self] in
+                self?.onImageFrame?()
             }
             addSubview(imageView)
             imageViews.append(imageView)
@@ -381,9 +388,14 @@ class ChatLineUiView: UIView {
             imageView.removeFromSuperview()
         }
         let borderWidth = content.borderColor != nil ? content.borderWidth : 0
+        let scale = pixelScale()
         for (index, image) in images.enumerated() {
             let imageView = imageViews[index]
-            imageView.frame = layout.imageFrames[index].insetBy(dx: -borderWidth, dy: -borderWidth)
+            let frame = layout.imageFrames[index].insetBy(dx: -borderWidth, dy: -borderWidth)
+            imageView.frame = CGRect(x: (frame.minX * scale).rounded() / scale,
+                                     y: (frame.minY * scale).rounded() / scale,
+                                     width: (frame.width * scale).rounded() / scale,
+                                     height: (frame.height * scale).rounded() / scale)
             imageView.alpha = image.opacity
             imageView.setEmote(
                 source: image.source,
@@ -394,10 +406,34 @@ class ChatLineUiView: UIView {
         }
     }
 
-    override func draw(_: CGRect) {
-        guard let content, let layout = currentLayout, let context = UIGraphicsGetCurrentContext() else {
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        layer.setNeedsDisplay()
+    }
+
+    override func display(_ layer: CALayer) {
+        guard let content, let layout = currentLayout, bounds.width > 0, bounds.height > 0 else {
+            layer.contents = nil
             return
         }
+        layer.contents = makeTextImage(content: content, layout: layout)
+    }
+
+    private func pixelScale() -> CGFloat {
+        imageScale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 1)
+    }
+
+    private func makeTextImage(content: ChatLineContent, layout: ChatLineLayout) -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = pixelScale()
+        format.opaque = false
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: bounds.size, format: format).image { context in
+            draw(content: content, layout: layout, context: context.cgContext)
+        }.cgImage
+    }
+
+    private func draw(content: ChatLineContent, layout: ChatLineLayout, context: CGContext) {
         if let backgroundColor = content.backgroundColor {
             context.setFillColor(backgroundColor.cgColor)
             context.addPath(UIBezierPath(roundedRect: bounds, cornerRadius: 5).cgPath)

@@ -293,6 +293,7 @@ extension Model {
         changes.apply(&chat.badges, newChat.badges)
         changes.apply(&chat.displayStyle, newChat.displayStyle)
         changes.apply(&chat.sharedChatIcons, newChat.sharedChatIcons)
+        changes.apply(&chat.animatedEmotes, newChat.animatedEmotes)
         changes.apply(&chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages)
         if changes.changed, !creating {
             chatWidgetSettingsChanged(widget: widget)

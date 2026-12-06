@@ -417,7 +417,7 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
         if let messageLineView {
             return messageLineView
         }
-        let lineView = ChatLineUiView()
+        let lineView = ChatLineUiView(imageScale: 1)
         lineView.onImageLoaded = { [weak self] in
             self?.updateMessageImage()
         }
