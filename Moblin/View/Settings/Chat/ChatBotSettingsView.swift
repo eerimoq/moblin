@@ -179,7 +179,7 @@ private struct ReactionPermissionsSettingsView: View {
                 Text("")
                 Text("""
                 <reaction> is hearts, fireworks, balloons, confetti, lasers, glasses, sparkle, pope, \
-                pizzachef, clown or poop.
+                pizzachef, clown, poop or dragon.
                 """)
             }
         }

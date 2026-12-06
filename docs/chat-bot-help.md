@@ -67,5 +67,6 @@
 | !moblin reaction pizzachef | Trigger pizza chef reaction. |
 | !moblin reaction clown | Trigger clown reaction. |
 | !moblin reaction poop | Trigger poop reaction. |
+| !moblin reaction dragon | Trigger dragon reaction. Open the mouth to breathe fire. |
 | !moblin macro run \<name> | Run given macro. |
 | !moblin macro cancel \<name> | Cancel given macro. |

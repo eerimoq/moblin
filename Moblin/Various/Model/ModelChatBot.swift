@@ -688,6 +688,8 @@ extension Model {
                 reactionEffect.play(reaction: .clown)
             case .poop:
                 reactionEffect.play(reaction: .poop)
+            case .dragon:
+                reactionEffect.play(reaction: .dragon)
             default:
                 break
             }

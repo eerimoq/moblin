@@ -10,6 +10,7 @@ enum ReactionEffectReaction: CaseIterable {
     case pizzaChef
     case clown
     case poop
+    case dragon
 }
 
 private struct ReactionEffectLayerDefinition {
@@ -134,6 +135,13 @@ private func makeLayerDefinitions(reaction: ReactionEffectReaction) -> [Reaction
                                         centerY: -0.75,
                                         height: 1.21),
         ]
+    case .dragon:
+        return [
+            makeCenteredLayerDefinition(imageName: "Dragon horns",
+                                        landmark: alertsEffectBackgroundFaceRectangle,
+                                        centerY: -0.64,
+                                        height: 0.94),
+        ]
     }
 }
 
@@ -148,6 +156,21 @@ private func loadLayer(definition: ReactionEffectLayerDefinition) -> ReactionEff
         return nil
     }
     return ReactionEffectLayer(images: images, landmarkSettings: definition.landmarkSettings)
+}
+
+private func loadStillLayer(definition: ReactionEffectLayerDefinition,
+                            duration: Double) -> ReactionEffectLayer?
+{
+    guard let url = Bundle.main.url(forResource: "Alerts.bundle/\(definition.imageName)",
+                                    withExtension: "png"),
+        let image = CIImage(contentsOf: url)
+    else {
+        return nil
+    }
+    return ReactionEffectLayer(
+        images: [AlertsEffectGifImage(image: image.toEffectImage(isOpaque: false), timeOffset: duration)],
+        landmarkSettings: definition.landmarkSettings
+    )
 }
 
 private func addSmoothClosedPath(_ context: CGContext, _ points: [CGPoint]) {
@@ -268,6 +291,7 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     private var current: ReactionEffectReaction?
     private var playingLayers: [ReactionEffectLayer] = []
     private var playingLipstickColorOffset: Int?
+    private var playingDragon: ReactionEffectDragon?
     private var basePresentationTimeStamp: Double?
 
     override init() {
@@ -275,7 +299,14 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         DispatchQueue.global().async {
             var reactionsLayers: [ReactionEffectReaction: [ReactionEffectLayer]] = [:]
             for reaction in ReactionEffectReaction.allCases {
-                reactionsLayers[reaction] = makeLayerDefinitions(reaction: reaction).compactMap(loadLayer)
+                let definitions = makeLayerDefinitions(reaction: reaction)
+                if reaction == .dragon {
+                    reactionsLayers[reaction] = definitions.compactMap {
+                        loadStillLayer(definition: $0, duration: reactionEffectDragonDuration)
+                    }
+                } else {
+                    reactionsLayers[reaction] = definitions.compactMap(loadLayer)
+                }
             }
             DispatchQueue.main.async {
                 self.reactionsLayers = reactionsLayers
@@ -299,7 +330,8 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         }
         current = reaction
         let layers = reactionsLayers[reaction] ?? []
-        guard !layers.isEmpty else {
+        let isDragon = reaction == .dragon
+        guard !layers.isEmpty || isDragon else {
             completeCurrent()
             return
         }
@@ -307,6 +339,7 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         processorPipelineQueue.async {
             self.playingLayers = layers
             self.playingLipstickColorOffset = lipstickColorOffset
+            self.playingDragon = isDragon ? ReactionEffectDragon() : nil
             self.basePresentationTimeStamp = nil
         }
     }
@@ -318,7 +351,7 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
-        if playingLayers.isEmpty {
+        if playingLayers.isEmpty, playingDragon == nil {
             .off
         } else {
             .now(nil)
@@ -326,16 +359,14 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func isEnabled() -> Bool {
-        !playingLayers.isEmpty
+        !playingLayers.isEmpty || playingDragon != nil
     }
 
     override func execute(_ image: CIImage, _ info: VideoEffectInfo) -> CIImage {
         let images = getNextImages(info.presentationTimeStamp.seconds)
-        guard !images.isEmpty, let faceDetections = info.sceneFaceDetections() else {
-            return image
-        }
+        let dragon = getNextDragonImage(info, image.extent.size)
         var outputImage = image
-        for (index, detection) in sortFacesLeftToRight(faceDetections).enumerated() {
+        for (index, detection) in sortFacesLeftToRight(info.sceneFaceDetections() ?? []).enumerated() {
             if let playingLipstickColorOffset,
                let lipstick = makeLipstickImage(
                    detection,
@@ -362,17 +393,22 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
                                                              outputImage)
             }
         }
+        if let dragon {
+            outputImage = CIImage(cgImage: dragon.image)
+                .scaled(x: dragon.rect.width / Double(dragon.image.width),
+                        y: dragon.rect.height / Double(dragon.image.height))
+                .translated(x: dragon.rect.minX, y: dragon.rect.minY)
+                .composited(over: outputImage)
+        }
         return outputImage.cropped(to: image.extent)
     }
 
     override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
         let images = getNextImages(info.presentationTimeStamp.seconds)
-        guard !images.isEmpty, let faceDetections = info.sceneFaceDetections() else {
-            return image
-        }
         let imageSize = image.extent.size
+        let dragon = getNextDragonImage(info, imageSize)
         var layers: [MTILayer] = []
-        for (index, detection) in sortFacesLeftToRight(faceDetections).enumerated() {
+        for (index, detection) in sortFacesLeftToRight(info.sceneFaceDetections() ?? []).enumerated() {
             if let playingLipstickColorOffset,
                let lipstick = makeLipstickImage(
                    detection,
@@ -400,6 +436,14 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
                                                         placement))
             }
         }
+        if let dragon {
+            layers.append(MTILayer(
+                content: MTIImage(cgImage: dragon.image, options: [.SRGB: false], isOpaque: false),
+                position: CGPoint(x: dragon.rect.midX, y: imageSize.height - dragon.rect.midY),
+                size: dragon.rect.size,
+                rotation: 0
+            ))
+        }
         guard !layers.isEmpty else {
             return image
         }
@@ -409,7 +453,26 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         return filter.outputImage ?? image
     }
 
+    private func getNextDragonImage(_ info: VideoEffectInfo,
+                                    _ imageSize: CGSize) -> (image: CGImage, rect: CGRect)?
+    {
+        guard let playingDragon else {
+            return nil
+        }
+        let image = playingDragon.update(info.presentationTimeStamp.seconds,
+                                         info.sceneFaceDetections() ?? [],
+                                         imageSize)
+        if playingDragon.isDone() {
+            self.playingDragon = nil
+            completeCurrentIfDone()
+        }
+        return image
+    }
+
     private func getNextImages(_ presentationTimeStamp: Double) -> [ReactionEffectImage] {
+        guard !playingLayers.isEmpty else {
+            return []
+        }
         if basePresentationTimeStamp == nil {
             basePresentationTimeStamp = presentationTimeStamp
         }
@@ -426,10 +489,17 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         }
         if images.isEmpty {
             playingLayers = []
-            DispatchQueue.main.async {
-                self.completeCurrent()
-            }
+            completeCurrentIfDone()
         }
         return images
+    }
+
+    private func completeCurrentIfDone() {
+        guard playingLayers.isEmpty, playingDragon == nil else {
+            return
+        }
+        DispatchQueue.main.async {
+            self.completeCurrent()
+        }
     }
 }
