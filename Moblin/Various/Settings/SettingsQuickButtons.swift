@@ -67,6 +67,7 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
     case sceneEditor = "Scene editor"
     case soundBoard = "Sound board"
     case reactions = "Reactions"
+    case widgetControls = "Widget controls"
 
     init(from decoder: any Decoder) throws {
         var value = try decoder.singleValueContainer().decode(RawValue.self)
@@ -95,6 +96,8 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
         case .snapshot:
             String(localized: "Snapshot")
         case .widgets:
+            String(localized: "Scene widgets")
+        case .widgetControls:
             String(localized: "Widget controls")
         case .localOverlays:
             String(localized: "Local overlays")

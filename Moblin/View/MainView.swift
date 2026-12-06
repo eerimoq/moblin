@@ -172,6 +172,11 @@ private struct MenuView: View {
                 QuickButtonSceneWidgetsView(sceneSelector: model.sceneSelector)
                     .navigationBarTitleDisplayMode(.inline)
             }
+        case .widgetControls:
+            NavigationStack {
+                QuickButtonWidgetControlsView(sceneSelector: model.sceneSelector)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         case .store:
             NavigationStack {
                 StoreSettingsView(model: model, store: model.store)

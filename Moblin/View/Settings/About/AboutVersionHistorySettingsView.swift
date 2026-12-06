@@ -17,7 +17,7 @@ private let versions = [
         "• Select nested scene widgets in the scene editor.",
         "• doink.tv streaming platform. 🧑‍🏭 9philip",
         "• Clown reaction. 💡 Crozbo",
-        "• Scene widgets quick button renamed to Widget controls, and only shows widget controls and status.",
+        "• Widget controls quick button. Only shows widget controls and status.",
         "• Some reaction tweaks.",
         "• Make chat widget easier to resize.",
         "• Make wheel of luck widget resizable.",

@@ -32,6 +32,7 @@ enum ShowingPanel {
     case luts
     case obs
     case sceneWidgets
+    case widgetControls
     case store
     case chat
     case djiDevices
@@ -953,6 +954,7 @@ final class Model: NSObject, ObservableObject {
     private func isShowingPanelQuickButton(type: SettingsQuickButtonType) -> Bool {
         [
             .widgets,
+            .widgetControls,
             .luts,
             .chat,
             .mic,

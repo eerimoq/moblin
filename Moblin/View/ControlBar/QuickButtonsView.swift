@@ -294,6 +294,10 @@ struct QuickButtonsInnerView: View {
         model.toggleShowingPanel(type: .widgets, panel: .sceneWidgets)
     }
 
+    private func widgetControlsAction() {
+        model.toggleShowingPanel(type: .widgetControls, panel: .widgetControls)
+    }
+
     private func lutsAction() {
         model.toggleShowingPanel(type: .luts, panel: .luts)
         model.updateLutsButtonState()
@@ -746,6 +750,15 @@ struct QuickButtonsInnerView: View {
                                          buttonSize: size)
                         {
                             widgetsAction()
+                            stopFilteringUnlessPresentingDialog()
+                        }
+                    case .widgetControls:
+                        QuickButtonImage(model: model,
+                                         quickButtonsSettings: quickButtonsSettings,
+                                         button: button,
+                                         buttonSize: size)
+                        {
+                            widgetControlsAction()
                             stopFilteringUnlessPresentingDialog()
                         }
                     case .luts:

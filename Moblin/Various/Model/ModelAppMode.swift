@@ -65,6 +65,8 @@ extension Model {
             return false
         case .widgets:
             return false
+        case .widgetControls:
+            return false
         case .luts:
             return false
         case .replay:

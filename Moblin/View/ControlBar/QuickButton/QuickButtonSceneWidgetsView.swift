@@ -5,31 +5,22 @@ private struct WidgetView: View {
     @ObservedObject var widget: SettingsWidget
 
     var body: some View {
-        IconAndTextView(
-            image: widget.image(),
-            text: widget.name,
-            longDivider: true
-        )
-        switch widget.type {
-        case .text:
-            WidgetTextQuickButtonControlsView(model: model,
-                                              widget: widget,
-                                              text: widget.text)
-        case .wheelOfLuck:
-            WidgetWheelOfLuckQuickButtonControlsView(model: model, widget: widget)
-        case .bingoCard:
-            WidgetBingoCardQuickButtonControlsView(bingoCard: widget.bingoCard) {
-                model.getBingoCardEffect(id: widget.id)?.setSettings(settings: widget.bingoCard)
+        NavigationLink {
+            WidgetSettingsView(model: model, database: model.database, widget: widget)
+        } label: {
+            Toggle(isOn: $widget.enabled) {
+                IconAndTextView(
+                    image: widget.image(),
+                    text: widget.name,
+                    longDivider: true
+                )
             }
-        case .scoreboard:
-            WidgetScoreboardQuickButtonControlsView(model: model,
-                                                    widget: widget,
-                                                    scoreboard: widget.scoreboard)
-        case .pomodoroTimer:
-            WidgetPomodoroTimerQuickButtonControlsView(pomodoroTimer: widget.pomodoroTimer)
-        default:
-            EmptyView()
+            .onChange(of: widget.enabled) { _ in
+                model.reloadSpeechToText()
+                model.sceneUpdated(attachCamera: model.isCaptureDeviceWidget(widget: widget))
+            }
         }
+        WidgetQuickButtonControlsView(model: model, widget: widget)
     }
 }
 
@@ -42,7 +33,7 @@ struct QuickButtonSceneWidgetsView: View {
         Form {
             Section {
                 if widgets.isEmpty {
-                    Text("No widgets with controls in this scene")
+                    Text("No widgets in this scene")
                 } else {
                     List {
                         ForEach(widgets) {
@@ -52,6 +43,6 @@ struct QuickButtonSceneWidgetsView: View {
                 }
             }
         }
-        .navigationTitle("Widget controls")
+        .navigationTitle("Scene widgets")
     }
 }

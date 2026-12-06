@@ -2029,6 +2029,10 @@ private func addMissingQuickButtonsPageOne(database: Database) {
                                  imageOff: "photo.on.rectangle",
                                  page: page)
     updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .widgetControls,
+                                 imageOn: "slider.horizontal.3",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .sceneEditor,
                                  imageOn: "rectangle.3.group.fill",
                                  imageOff: "rectangle.3.group",

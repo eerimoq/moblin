@@ -523,6 +523,13 @@ extension Model {
         guard let scene = getSelectedScene() else {
             return []
         }
+        return resolveScene(scene, includeDisabledSceneWidgets: true).widgets.filter(\.front)
+    }
+
+    func widgetControlsInSelectedScene() -> [ResolvedSceneWidget] {
+        guard let scene = getSelectedScene() else {
+            return []
+        }
         return resolveScene(scene).drawnWidgets().filter { $0.widget.hasQuickButtonControls() }
     }
 
