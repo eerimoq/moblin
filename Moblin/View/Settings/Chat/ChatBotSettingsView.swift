@@ -771,10 +771,28 @@ private struct CreateChatBotCustomCommandView: View {
     @Binding var presenting: Bool
     @StateObject private var customCommand = SettingsChatBotCustomCommand()
     @State private var name = ""
+    @State private var createAlias = false
+
+    private func alias() -> String {
+        "!\(name.trim().lowercased())"
+    }
+
+    private func aliasError() -> String? {
+        if !createAlias || name.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasError(value: alias())
+    }
 
     private func create() {
         customCommand.name = name.trim()
         chat.customCommands.append(customCommand)
+        if createAlias {
+            let item = SettingsChatBotAlias()
+            item.alias = alias()
+            item.replacement = "!moblin custom \(customCommand.name)"
+            chat.aliases.append(item)
+        }
         model.chatBotCustomCommandsTextChanged()
         presenting = false
     }
@@ -795,10 +813,19 @@ private struct CreateChatBotCustomCommandView: View {
                     ChatBotCustomCommandTextLinkView(customCommand: customCommand)
                 }
                 Section {
+                    Toggle("Create alias", isOn: $createAlias)
+                } footer: {
+                    if let aliasError = aliasError() {
+                        FormFieldError(error: aliasError)
+                    } else {
+                        Text("Users can send !<name> instead of !moblin custom <name>.")
+                    }
+                }
+                Section {
                     TextButtonView("Create") {
                         create()
                     }
-                    .disabled(name.trim().isEmpty)
+                    .disabled(name.trim().isEmpty || aliasError() != nil)
                 }
             }
             .navigationTitle("Create command")
