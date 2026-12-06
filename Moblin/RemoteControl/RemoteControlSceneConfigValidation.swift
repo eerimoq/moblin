@@ -275,7 +275,7 @@ private func isValidSceneWidgetUpdate(_ scene: SettingsWidgetScene,
 private func isValidChatUpdate(_ chat: SettingsWidgetChat, _ newChat: SettingsWidgetChat) -> Bool {
     isValidChange(chat.fontSize, newChat.fontSize) { (10 ... 50).contains($0) }
         && isValidChange(chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages) {
-            (1 ... 5).contains($0)
+            (1 ... 10).contains($0)
         }
 }
 

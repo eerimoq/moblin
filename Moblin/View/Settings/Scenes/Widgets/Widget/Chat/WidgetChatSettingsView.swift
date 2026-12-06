@@ -52,7 +52,7 @@ struct WidgetChatSettingsView: View {
         }
         Section {
             Picker("Messages", selection: $chat.maximumNumberOfMessages) {
-                ForEach([1, 2, 3, 4, 5], id: \.self) {
+                ForEach(1 ... 10, id: \.self) {
                     Text(String($0))
                 }
             }
