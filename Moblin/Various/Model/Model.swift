@@ -606,6 +606,7 @@ final class Model: NSObject, ObservableObject {
     #endif
     #if targetEnvironment(macCatalyst)
     var macStatusItem: MacStatusItem?
+    var macGlobalHotkeys: MacGlobalHotkeys?
     #endif
     var streamStartTime: ContinuousClock.Instant?
     var isRecorderRecording = false
@@ -1228,6 +1229,7 @@ final class Model: NSObject, ObservableObject {
         startPeriodicTimers()
         setupThermalState()
         setupMacStatusItem()
+        setupMacGlobalHotkeys()
         setupMacUpdate()
         removeUnusedImages()
         removeUnusedAlertMedias()
@@ -1729,6 +1731,7 @@ final class Model: NSObject, ObservableObject {
         }
         stopLiveActivity()
         stopMacStatusItem()
+        stopMacGlobalHotkeys()
         writeFileLogToFile()
         flushFileLogToFile()
     }

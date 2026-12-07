@@ -14,6 +14,7 @@ private struct SelectedKeyView: View {
 }
 
 private struct KeyPickerView: View {
+    let model: Model
     @ObservedObject var key: SettingsKeyboardKey
     @State private var text = ""
     @FocusState var editingText: Bool
@@ -29,6 +30,7 @@ private struct KeyPickerView: View {
                     return
                 }
                 key.key = text
+                model.updateMacGlobalHotkeys()
                 dismiss()
             }
             .onSubmit {
@@ -50,7 +52,7 @@ struct KeyboardKeySettingsView: View {
                 Section {
                     NavigationLink {
                         Form {
-                            KeyPickerView(key: key)
+                            KeyPickerView(model: model, key: key)
                         }
                         .navigationTitle("Key")
                     } label: {
@@ -60,6 +62,16 @@ struct KeyboardKeySettingsView: View {
                             SelectedKeyView(key: key)
                                 .foregroundStyle(.gray)
                         }
+                    }
+                }
+                if isMac() {
+                    Section {
+                        Toggle("Global hotkey", isOn: $key.global)
+                            .onChange(of: key.global) { _ in
+                                model.updateMacGlobalHotkeys()
+                            }
+                    } footer: {
+                        Text("Works in any app when pressed together with the global hotkey modifier keys.")
                     }
                 }
                 Section {

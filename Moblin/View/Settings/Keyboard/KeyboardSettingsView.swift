@@ -55,6 +55,39 @@ private struct CreateKeyboardKeyView: View {
     }
 }
 
+private struct GlobalHotkeysView: View {
+    let model: Model
+    @ObservedObject var keyboard: SettingsKeyboard
+
+    var body: some View {
+        Section {
+            Toggle("Control", isOn: $keyboard.globalControl)
+                .onChange(of: keyboard.globalControl) { _ in
+                    model.updateMacGlobalHotkeys()
+                }
+            Toggle("Option", isOn: $keyboard.globalOption)
+                .onChange(of: keyboard.globalOption) { _ in
+                    model.updateMacGlobalHotkeys()
+                }
+            Toggle("Shift", isOn: $keyboard.globalShift)
+                .onChange(of: keyboard.globalShift) { _ in
+                    model.updateMacGlobalHotkeys()
+                }
+            Toggle("Command", isOn: $keyboard.globalCommand)
+                .onChange(of: keyboard.globalCommand) { _ in
+                    model.updateMacGlobalHotkeys()
+                }
+        } header: {
+            Text("Global hotkey modifier keys")
+        } footer: {
+            Text("""
+            Keys with global hotkey enabled work in any app when pressed together with these \
+            modifier keys. At least one of Control, Option and Command must be enabled.
+            """)
+        }
+    }
+}
+
 struct KeyboardSettingsView: View {
     let model: Model
     @ObservedObject var keyboard: SettingsKeyboard
@@ -71,10 +104,12 @@ struct KeyboardSettingsView: View {
                         KeyboardKeySettingsView(model: model, key: key)
                             .contextMenuDeleteButton {
                                 keyboard.keys.removeAll { $0.id == key.id }
+                                model.updateMacGlobalHotkeys()
                             }
                     }
                     .onDelete { indexSet in
                         keyboard.keys.remove(atOffsets: indexSet)
+                        model.updateMacGlobalHotkeys()
                     }
                 }
                 CreateButtonView {
@@ -85,6 +120,9 @@ struct KeyboardSettingsView: View {
                 }
             } footer: {
                 SwipeLeftToDeleteHelpView(kind: String(localized: "a key"))
+            }
+            if isMac() {
+                GlobalHotkeysView(model: model, keyboard: keyboard)
             }
         }
         .navigationTitle("Keyboard")

@@ -106,6 +106,7 @@ extension Model {
         reloadGoProDevicesAfterSettingsImport()
         reloadHttpProxyServer()
         updateShowTaps()
+        updateMacGlobalHotkeys()
     }
 
     private func importFailed(message: String) {

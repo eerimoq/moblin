@@ -284,6 +284,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"MoblinMac-InfoPlist.xcstrings",
+				MoblinMacGlobalHotkeys.swift,
 				MoblinMacStatusItem.swift,
 			);
 			target = 035E9E322A9A02D6009D4F5A /* Moblin */;
