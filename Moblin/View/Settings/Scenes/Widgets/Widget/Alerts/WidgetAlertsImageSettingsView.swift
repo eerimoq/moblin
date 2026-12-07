@@ -1,6 +1,5 @@
 import AVFAudio
 import PhotosUI
-import SDWebImageSwiftUI
 import SwiftUI
 
 @MainActor
@@ -58,9 +57,7 @@ private struct CustomImageView: View {
                 } label: {
                     HCenter {
                         if let image {
-                            AnimatedImage(data: image)
-                                .resizable()
-                                .scaledToFit()
+                            AnimatedImageView(data: image)
                                 .frame(width: 1920 / 6, height: 1080 / 6)
                         } else {
                             Text("Select image")
@@ -148,9 +145,7 @@ struct AlertImageSelectorView: View {
                             Text(image.name)
                             Spacer()
                             if let image = loadAlertImage(model: model, imageId: image.id) {
-                                AnimatedImage(data: image)
-                                    .resizable()
-                                    .scaledToFit()
+                                AnimatedImageView(data: image)
                                     .frame(width: 90, height: 50)
                             } else {
                                 Image(systemName: "photo")

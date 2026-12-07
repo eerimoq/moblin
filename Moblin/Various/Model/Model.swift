@@ -8,7 +8,6 @@ import GameController
 import HealthKit
 import MediaPlayer
 import PhotosUI
-import SDWebImageWebPCoder
 import StoreKit
 import SwiftUI
 import TrueTime
@@ -1193,8 +1192,7 @@ final class Model: NSObject, ObservableObject {
         updateScreenAutoOff()
         setDisplayPortrait(portrait: database.portrait)
         setBitrateDropFix()
-        let webPCoder = SDImageWebPCoder.shared
-        SDImageCodersManager.shared.addCoder(webPCoder)
+        removeSdWebImageCache()
         UIDevice.current.isBatteryMonitoringEnabled = true
         setupLogging()
         updateVideoSources()
@@ -2045,6 +2043,13 @@ final class Model: NSObject, ObservableObject {
     private func updateCurrentSsid() {
         fetchCurrentWiFiSsid { ssid in
             self.currentWiFiSsid = ssid
+        }
+    }
+
+    private func removeSdWebImageCache() {
+        let directory = URL.cachesDirectory.appending(component: "com.hackemist.SDImageCache")
+        DispatchQueue.global().async {
+            try? FileManager.default.removeItem(at: directory)
         }
     }
 

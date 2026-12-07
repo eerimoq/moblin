@@ -1,5 +1,5 @@
 {
-  "originHash" : "ee052b306b2eeaf244e96feb16b29b1f60d19614fa6e79caab48bc4ae24cfe8a",
+  "originHash" : "2450a6069ed4c967753ebc2e522a5559834fa53e4c4456e590092eb5cb7f32c4",
   "pins" : [
     {
       "identity" : "alerttoast",
@@ -65,15 +65,6 @@
       }
     },
     {
-      "identity" : "libwebp-xcode",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SDWebImage/libwebp-Xcode.git",
-      "state" : {
-        "revision" : "2b5256c29ff4e20f2a0d5ee863b62b1a22144434",
-        "version" : "1.6.0"
-      }
-    },
-    {
       "identity" : "metalpetal",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eerimoq/MetalPetal",
@@ -89,33 +80,6 @@
       "state" : {
         "branch" : "main",
         "revision" : "5bbccbc71852367be9e7ff463e2638b409e04589"
-      }
-    },
-    {
-      "identity" : "sdwebimage",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SDWebImage/SDWebImage.git",
-      "state" : {
-        "revision" : "2de3a496eaf6df9a1312862adcfd54acd73c39c0",
-        "version" : "5.21.7"
-      }
-    },
-    {
-      "identity" : "sdwebimageswiftui",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SDWebImage/SDWebImageSwiftUI",
-      "state" : {
-        "revision" : "0e331457ca9af2f0b08bcaa138a91ffb907b004f",
-        "version" : "3.1.4"
-      }
-    },
-    {
-      "identity" : "sdwebimagewebpcoder",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SDWebImage/SDWebImageWebPCoder",
-      "state" : {
-        "revision" : "12d83edbcc795fb7b5c0c3cb74d739108d3357d2",
-        "version" : "0.15.0"
       }
     },
     {

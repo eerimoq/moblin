@@ -1,6 +1,6 @@
 @preconcurrency import AVFoundation
 import Collections
-import SDWebImage
+import CoreImage
 
 enum AlertsEffectMediaItem {
     case bundledName(String)
@@ -132,14 +132,14 @@ class AlertsEffectMedia: @unchecked Sendable {
 
 func loadAlertsEffectGifImages(url: URL, loopCount: Int) -> Deque<AlertsEffectGifImage> {
     var images: Deque<AlertsEffectGifImage> = []
-    guard let data = try? Data(contentsOf: url), let animatedImage = SDAnimatedImage(data: data) else {
+    guard let data = try? Data(contentsOf: url), let source = AnimatedImageSource(data: data) else {
         return images
     }
     var frames: [(image: EffectImageCiImage, duration: Double)] = []
-    for index in 0 ..< animatedImage.animatedImageFrameCount {
-        if let cgImage = animatedImage.animatedImageFrame(at: index)?.cgImage {
+    for (index, duration) in source.durations.enumerated() {
+        if let cgImage = source.frame(at: index) {
             let image = CIImage(cgImage: cgImage).toEffectImage(isOpaque: false)
-            frames.append((image, animatedImage.animatedImageDuration(at: index)))
+            frames.append((image, duration))
         }
     }
     var timeOffset = 0.0

@@ -1,6 +1,5 @@
 import AVFAudio
 import PhotosUI
-import SDWebImageSwiftUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -253,9 +252,7 @@ private struct AlertPositionFaceView: View {
                 .resizable()
                 .scaledToFit()
             if let image = loadAlertImage(model: model, imageId: alert.imageId) {
-                AnimatedImage(data: image)
-                    .resizable()
-                    .scaledToFit()
+                AnimatedImageView(data: image)
                     .frame(width: imageWidth, height: imageHeight)
                     .offset(imageOffset)
                     .allowsHitTesting(false)
