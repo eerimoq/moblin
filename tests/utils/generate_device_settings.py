@@ -353,13 +353,13 @@ def alerts_widget_settings(name: str, widget_id: str, image_id: str, sound_id: s
     }
 
 
-def chat_widget_settings(name: str, widget_id: str, font_size: float):
+def chat_widget_settings(name: str, widget_id: str, font_size: float, **chat):
     return {
         "id": widget_id,
         "name": name,
         "type": WidgetType.CHAT,
         "enabled": True,
-        "chat": {"fontSize": font_size},
+        "chat": {"fontSize": font_size, **chat},
     }
 
 

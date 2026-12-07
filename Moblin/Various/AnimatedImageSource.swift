@@ -68,8 +68,6 @@ final class AnimatedImageSource: @unchecked Sendable {
     }
 
     func frame(at index: Int) -> CGImage? {
-        CGImageSourceCreateImageAtIndex(source,
-                                        index,
-                                        [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        CGImageSourceCreateImageAtIndex(source, index, nil)
     }
 }
