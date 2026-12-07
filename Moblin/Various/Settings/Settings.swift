@@ -961,14 +961,6 @@ private nonisolated(unsafe) let allBundledAlertsMediaGalleryImages = [
     SettingsAlertsMediaGalleryItem(name: "Sunglasses"),
     SettingsAlertsMediaGalleryItem(name: "Salty"),
     SettingsAlertsMediaGalleryItem(name: "-100"),
-    SettingsAlertsMediaGalleryItem(name: "Pope hat"),
-    SettingsAlertsMediaGalleryItem(name: "Chef hat"),
-    SettingsAlertsMediaGalleryItem(name: "Moustache"),
-    SettingsAlertsMediaGalleryItem(name: "Clown wig"),
-    SettingsAlertsMediaGalleryItem(name: "Clown nose"),
-    SettingsAlertsMediaGalleryItem(name: "Clown left eye"),
-    SettingsAlertsMediaGalleryItem(name: "Clown right eye"),
-    SettingsAlertsMediaGalleryItem(name: "Poop"),
 ]
 
 private nonisolated(unsafe) let allBundledAlertsMediaGallerySounds = [
