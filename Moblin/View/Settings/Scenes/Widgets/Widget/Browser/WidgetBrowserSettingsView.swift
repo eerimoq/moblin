@@ -118,8 +118,7 @@ struct WidgetBrowserSettingsView: View {
                                 .mode = SettingsWidgetBrowserMode(rawValue: value) ?? .periodicAudioAndVideo
                             model.resetSelectedScene(changeScene: false)
                         },
-                        items:
-                        SettingsWidgetBrowserMode.allCases
+                        items: SettingsWidgetBrowserMode.allCases
                             .map { .init(id: $0.rawValue, text: $0.toString()) },
                         selectedId: browser.mode.rawValue
                     )
