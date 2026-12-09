@@ -541,14 +541,12 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
         {
             RemoteControlSettingsView(database: database, stream: streamBinding)
         }
-        if !isMac() {
-            builder.add(String(localized: "Moblin Cloud"),
-                        [],
-                        "cloud",
-                        searchKeywords("Account", "Server"))
-            {
-                MoblinCloudSettingsView(model: model, database: database, moblinCloud: database.moblinCloud)
-            }
+        builder.add(String(localized: "Moblin Cloud"),
+                    [],
+                    "cloud",
+                    searchKeywords("Account", "Server"))
+        {
+            MoblinCloudSettingsView(model: model, database: database, moblinCloud: database.moblinCloud)
         }
         builder.add(String(localized: "DJI devices"),
                     [],

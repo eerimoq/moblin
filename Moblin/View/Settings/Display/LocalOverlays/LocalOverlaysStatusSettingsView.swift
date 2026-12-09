@@ -87,12 +87,10 @@ struct LocalOverlaysStatusSettingsView: View {
                     } icon: {
                         Image(systemName: "appletvremote.gen1")
                     }
-                    if !isMac() {
-                        Label {
-                            Toggle("Moblin Cloud", isOn: $show.moblinCloud)
-                        } icon: {
-                            Image(systemName: "cloud")
-                        }
+                    Label {
+                        Toggle("Moblin Cloud", isOn: $show.moblinCloud)
+                    } icon: {
+                        Image(systemName: "cloud")
                     }
                     Label {
                         Toggle("DJI devices", isOn: $show.djiDevices)

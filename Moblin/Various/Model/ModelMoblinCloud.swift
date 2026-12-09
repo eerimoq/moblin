@@ -219,27 +219,6 @@ private func postLive(channels: [MoblinCloudChannel], appAttest: MoblinCloudAppA
     }
 }
 
-private func makeAppAttest(challenge: Data,
-                           appAttest: MoblinCloudAppAttest) async throws -> RemoteControlAppAttest
-{
-    let assertion = try await generateAssertion(appAttest: appAttest, clientData: challenge)
-    return RemoteControlAppAttest(
-        keyId: appAttest.keyId,
-        attestation: appAttest.attestationBase64(),
-        attestationChallenge: appAttest.challengeBase64(),
-        assertion: assertion.base64EncodedString()
-    )
-}
-
-private func makeMoblinCloudAppAttest(challenge: Data) async -> RemoteControlAppAttest? {
-    do {
-        return try await withAttestedKey { try await makeAppAttest(challenge: challenge, appAttest: $0) }
-    } catch {
-        logger.info("moblin-website: App Attest failed: \(error)")
-        return nil
-    }
-}
-
 private func sendLive(channels: [MoblinCloudChannel]) async {
     do {
         try await withAttestedKey { try await postLive(channels: channels, appAttest: $0) }
@@ -315,7 +294,7 @@ extension Model {
         stopMoblinCloud()
         let settings = database.moblinCloud
         let key = settings.key.trim()
-        guard !isMac(), settings.enabled, !key.isEmpty, let url = makeMoblinCloudUrl(
+        guard settings.enabled, !key.isEmpty, let url = makeMoblinCloudUrl(
             url: settings.url,
             key: key
         ) else {
@@ -328,7 +307,7 @@ extension Model {
     }
 
     func isShowingStatusMoblinCloud() -> Bool {
-        database.show.moblinCloud && database.moblinCloud.enabled && !isMac()
+        database.show.moblinCloud && database.moblinCloud.enabled
     }
 
     func updateMoblinCloudStatus() {
@@ -719,15 +698,6 @@ class MoblinCloud {
 }
 
 extension MoblinCloud: RemoteControlStreamerDelegate {
-    func remoteControlStreamerAppAttest(
-        challenge: Data,
-        onCompleted: @escaping (RemoteControlAppAttest?) -> Void
-    ) {
-        Task {
-            await onCompleted(makeMoblinCloudAppAttest(challenge: challenge))
-        }
-    }
-
     func remoteControlStreamerConnected() {
         setRequestingStatus(false)
         setRequestingPreview(false)

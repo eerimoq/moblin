@@ -226,16 +226,14 @@ private struct SettingsContentView: View {
                 } label: {
                     Label("Remote control", systemImage: "appletvremote.gen1")
                 }
-                if !isMac() {
-                    NavigationLink {
-                        MoblinCloudSettingsView(
-                            model: model,
-                            database: database,
-                            moblinCloud: database.moblinCloud
-                        )
-                    } label: {
-                        Label("Moblin Cloud", systemImage: "cloud")
-                    }
+                NavigationLink {
+                    MoblinCloudSettingsView(
+                        model: model,
+                        database: database,
+                        moblinCloud: database.moblinCloud
+                    )
+                } label: {
+                    Label("Moblin Cloud", systemImage: "cloud")
                 }
             }
             Section {
