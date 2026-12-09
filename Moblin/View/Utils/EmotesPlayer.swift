@@ -399,8 +399,23 @@ class EmotesPlayer: NSObject {
         }
     }
 
+    private let motionViews = NSHashTable<ChatLineUiView>.weakObjects()
+
+    func setChatterinoMotion(_ view: ChatLineUiView, active: Bool) {
+        if active {
+            motionViews.add(view)
+        } else {
+            motionViews.remove(view)
+        }
+        updateDisplayLink()
+    }
+
+    func loadPaint(url: URL, handler: @escaping (CGImage?, AnimatedImageSource?) -> Void) {
+        load(url: url) { handler($0.firstFrame, $0.source) }
+    }
+
     private func updateDisplayLink() {
-        let isAnimating = !animatingEmotes.isEmpty
+        let isAnimating = !animatingEmotes.isEmpty || motionViews.anyObject != nil
         if isAnimating, displayLink == nil {
             let displayLink = CADisplayLink(target: self, selector: #selector(tick))
             displayLink.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 15, preferred: 15)
@@ -413,6 +428,9 @@ class EmotesPlayer: NSObject {
     }
 
     @objc private func tick() {
+        for view in motionViews.allObjects {
+            view.chatterinoTick()
+        }
         let now = ContinuousClock.now
         var unusedKeys: [EmoteKey] = []
         for (key, emote) in animatingEmotes {
@@ -425,9 +443,7 @@ class EmotesPlayer: NSObject {
         for key in unusedKeys {
             animatingEmotes.removeValue(forKey: key)
         }
-        if !unusedKeys.isEmpty {
-            updateDisplayLink()
-        }
+        updateDisplayLink()
         evictIfNeeded(now: now)
     }
 
@@ -495,8 +511,74 @@ class EmoteUiView: UIView {
         }
     }
 
+    private var originalFrame: CGImage?
+    private var colorEffect: ChatterinoEffect?
+    private var hue: CGFloat = 0
+
+    func applyChatterinoEffects(_ effects: [ChatterinoEffect], motion: Bool, time: Double, size: CGSize) {
+        let phase = motion ? time.truncatingRemainder(dividingBy: 1) : 0
+        var transform = CGAffineTransform.identity
+        for effect in effects {
+            switch effect {
+            case .growX: transform = transform.scaledBy(x: 2, y: 1)
+            case .flipX: transform = transform.scaledBy(x: -1, y: 1)
+            case .flipY: transform = transform.scaledBy(x: 1, y: -1)
+            case .spin: transform = transform.rotated(by: phase * 2 * .pi)
+            case .jam: transform = transform.rotated(by: sin(phase * 2 * .pi) * 0.35)
+            case .bounce: transform = transform.translatedBy(
+                    x: 0,
+                    y: -abs(sin(phase * .pi)) * size.height * 0.25
+                )
+            case .shake, .hyper: transform = transform.translatedBy(
+                    x: sin(phase * 12 * .pi) * 2,
+                    y: sin(phase * 8 * .pi)
+                )
+            case .slide: transform = transform.translatedBy(x: sin(phase * 2 * .pi) * size.width * 0.25, y: 0)
+            case .arrive, .leave:
+                if motion {
+                    transform = transform.translatedBy(
+                        x: (effect == .arrive ? phase - 1 : phase) * size.width * 0.6,
+                        y: 0
+                    )
+                }
+            default: break
+            }
+        }
+        self.transform = transform
+        let color = effects.last { [.rainbow, .hyper, .cursed].contains($0) }
+        let nextHue = color == .rainbow ? phase : 0
+        if color != colorEffect || hue != nextHue {
+            colorEffect = color
+            hue = nextHue
+            updateTint()
+        }
+    }
+
+    private func updateTint() {
+        guard let originalFrame, let colorEffect else {
+            contentLayer.contents = originalFrame
+            return
+        }
+        let input = CIImage(cgImage: originalFrame)
+        let output: CIImage = switch colorEffect {
+        case .cursed: input.applyingFilter(
+                "CIColorControls",
+                parameters: [kCIInputSaturationKey: 0, kCIInputBrightnessKey: -0.15]
+            )
+        case .hyper: input.applyingFilter(
+                "CIColorMonochrome",
+                parameters: [kCIInputColorKey: CIColor.red, kCIInputIntensityKey: 1]
+            )
+        default: input.applyingFilter("CIHueAdjust", parameters: [kCIInputAngleKey: hue * 2 * .pi])
+        }
+        contentLayer.contents = Self.tintContext.createCGImage(output, from: input.extent)
+    }
+
+    private static let tintContext = CIContext()
+
     fileprivate func setFrame(image: CGImage?) {
-        contentLayer.contents = image
+        originalFrame = image
+        updateTint()
         guard let image else {
             return
         }

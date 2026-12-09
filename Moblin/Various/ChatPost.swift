@@ -27,6 +27,8 @@ struct ChatPostSegment: Identifiable, Codable {
     var text: String?
     var url: ChatPostEmote?
     var bigGifUrl: ChatPostEmote?
+    var thirdPartyEmote: Bool?
+    var chatterinoEffects: [ChatterinoEffect]?
 }
 
 func makeChatPostTextSegments(text: String) -> [ChatPostSegment] {
@@ -266,6 +268,7 @@ struct ChatPost: Identifiable, Equatable, @unchecked Sendable {
     let filter: SettingsChatFilter?
     let platform: Platform?
     let sourceChannelIcon: URL?
+    var chatterino: ChatterinoAppearance?
     let state: ChatPostState
 
     func isRedemption() -> Bool {

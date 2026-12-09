@@ -8,6 +8,8 @@ struct ChatLineTextStyle: Equatable {
     var strikethrough = false
     var singleLine = false
     var link: URL?
+    var paint: ChatterinoPaint?
+    var motion = false
 }
 
 struct ChatLineImage: Equatable {
@@ -17,6 +19,8 @@ struct ChatLineImage: Equatable {
     var horizontalPadding: CGFloat = 0
     var verticalPadding: CGFloat = 0
     var opacity: CGFloat = 1
+    var effects: [ChatterinoEffect] = []
+    var motion = false
 }
 
 enum ChatLineItem: Equatable {
@@ -37,6 +41,7 @@ struct ChatLineContent: Equatable {
     var font = SettingsFont()
 }
 
+private let paintKey = NSAttributedString.Key("moblinChatterinoPaint")
 private let strikethroughKey = NSAttributedString.Key("moblinChatLineStrikethrough")
 private let imageIndexKey = NSAttributedString.Key("moblinChatLineImageIndex")
 private let linkKey = NSAttributedString.Key("moblinChatLineLink")
@@ -67,6 +72,7 @@ private final class ImageRunMetrics {
 
 private struct LayoutLine {
     let line: CTLine
+    let paintPath: CGPath?
     let strokeLine: CTLine?
     let baseline: CGFloat
 }
@@ -138,6 +144,9 @@ private func makeLayout(content: ChatLineContent,
                 .foregroundColor: style.color,
                 strikethroughKey: style.strikethrough,
             ]
+            if style.paint != nil {
+                attributes[paintKey] = true
+            }
             if let link = style.link {
                 attributes[linkKey] = link
             }
@@ -155,6 +164,9 @@ private func makeLayout(content: ChatLineContent,
                 }
             } else {
                 hasUnknownImageSize = true
+            }
+            if image.effects.contains(.growX) {
+                contentWidth *= 2
             }
             let width = contentWidth + 2 * image.horizontalPadding
             let height = contentHeight + 2 * image.verticalPadding
@@ -205,8 +217,15 @@ private func makeLayout(content: ChatLineContent,
         var leading: CGFloat = 0
         let lineWidth = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
         let baseline = y + ascent
+        var paintPath: CGMutablePath?
         for run in CTLineGetGlyphRuns(line) as! [CTRun] {
             let attributes = CTRunGetAttributes(run) as! [NSAttributedString.Key: Any]
+            if attributes[paintKey] != nil, let font = attributes[.font] as? UIFont {
+                if paintPath == nil {
+                    paintPath = CGMutablePath()
+                }
+                paintPath?.addChatterinoGlyphs(run, font: font)
+            }
             guard let index = attributes[imageIndexKey] as? Int, index < images.count else {
                 continue
             }
@@ -221,6 +240,7 @@ private func makeLayout(content: ChatLineContent,
             )
         }
         lines.append(LayoutLine(line: line,
+                                paintPath: paintPath,
                                 strokeLine: strokeTypesetter.map { CTTypesetterCreateLine($0, range) },
                                 baseline: baseline))
         maxLineWidth = max(maxLineWidth, min(lineWidth, textWidth))
@@ -242,6 +262,12 @@ class ChatLineUiView: UIView {
     var onImageSizeLoaded: (() -> Void)?
     var onImageFrame: (() -> Void)?
     private let imageScale: CGFloat?
+    private var paint: ChatterinoPaint?
+    private var paintGradient: CGGradient?
+    private var paintMotion = false
+    private var paintSource: AnimatedImageSource?
+    private var paintFirstFrame: CGImage?
+    private var movingEffects = false
     private var sizesVersion = 0
     private var pendingSizeSources: Set<ChatImageSource> = []
     private var content: ChatLineContent?
@@ -270,6 +296,36 @@ class ChatLineUiView: UIView {
             return
         }
         self.content = content
+        let paintStyle = content.items.compactMap { item -> ChatLineTextStyle? in
+            if case let .text(_, style) = item, style.paint != nil {
+                return style
+            }
+            return nil
+        }.first
+        let previousPaint = paint
+        paint = paintStyle?.paint
+        paintMotion = paintStyle?.motion == true
+        movingEffects = content.items.contains {
+            if case let .image(image) = $0 {
+                return image.motion && image.effects.contains(where: \.moves)
+            }
+            return false
+        }
+        if previousPaint != paint {
+            paintGradient = paint?.makeGradient()
+            paintSource = nil
+            paintFirstFrame = nil
+            if let url = paint?.img, url.scheme == "https" {
+                EmotesPlayer.shared.loadPaint(url: url) { [weak self] first, source in
+                    guard let self, paint?.img == url else { return }
+                    paintFirstFrame = first
+                    paintSource = source
+                    layer.setNeedsDisplay()
+                    onImageLoaded?()
+                }
+            }
+        }
+        updateMotion()
         layouts = []
         currentLayout = nil
         setNeedsLayout()
@@ -281,7 +337,45 @@ class ChatLineUiView: UIView {
         return layout(availableWidth: availableWidth)?.size ?? .zero
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateMotion()
+    }
+
+    private func updateMotion() {
+        let visible = window != nil || onImageFrame != nil
+        EmotesPlayer.shared.setChatterinoMotion(
+            self,
+            active: visible && (movingEffects || (paintMotion && paint?.moves == true))
+        )
+    }
+
+    func chatterinoTick() {
+        if paintMotion, paint?.moves == true {
+            layer.setNeedsDisplay()
+        }
+        if movingEffects {
+            updateEmoteEffects()
+        }
+        onImageFrame?()
+    }
+
+    private func updateEmoteEffects() {
+        guard let layout = currentLayout else { return }
+        let time = Date().timeIntervalSince1970
+        for (index, image) in layout.images.enumerated() where index < imageViews.count {
+            let frame = layout.imageFrames[index]
+            imageViews[index].applyChatterinoEffects(
+                image.effects,
+                motion: image.motion,
+                time: time,
+                size: frame.size
+            )
+        }
+    }
+
     func unregister() {
+        EmotesPlayer.shared.setChatterinoMotion(self, active: false)
         for imageView in imageViews {
             imageView.unregister()
         }
@@ -391,7 +485,11 @@ class ChatLineUiView: UIView {
         let scale = pixelScale()
         for (index, image) in images.enumerated() {
             let imageView = imageViews[index]
-            let frame = layout.imageFrames[index].insetBy(dx: -borderWidth, dy: -borderWidth)
+            var frame = layout.imageFrames[index].insetBy(dx: -borderWidth, dy: -borderWidth)
+            if image.effects.contains(.growX) {
+                frame = frame.insetBy(dx: frame.width / 4, dy: 0)
+            }
+            imageView.transform = .identity
             imageView.frame = CGRect(x: (frame.minX * scale).rounded() / scale,
                                      y: (frame.minY * scale).rounded() / scale,
                                      width: (frame.width * scale).rounded() / scale,
@@ -404,6 +502,7 @@ class ChatLineUiView: UIView {
                 borderWidth: borderWidth
             )
         }
+        updateEmoteEffects()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -455,6 +554,13 @@ class ChatLineUiView: UIView {
         for line in layout.lines {
             context.textPosition = CGPoint(x: content.leadingPadding, y: bounds.height - line.baseline)
             CTLineDraw(line.line, context)
+            if let paint, let path = line.paintPath {
+                context.saveGState()
+                context.translateBy(x: content.leadingPadding, y: bounds.height - line.baseline)
+                paint.draw(path: path, fontSize: content.fontSize, gradient: paintGradient, context: context,
+                           motion: paintMotion, first: paintFirstFrame, source: paintSource)
+                context.restoreGState()
+            }
         }
         context.restoreGState()
         drawStrikethroughs(content: content, layout: layout, context: context)

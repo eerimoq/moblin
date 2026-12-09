@@ -137,7 +137,8 @@ class Emotes: @unchecked Sendable {
             segments.append(ChatPostSegment(
                 id: id,
                 text: "",
-                url: ChatPostEmote(moving: emote.url, still: emote.stillUrl ?? emote.url, name: String(word))
+                url: ChatPostEmote(moving: emote.url, still: emote.stillUrl ?? emote.url, name: String(word)),
+                thirdPartyEmote: true
             ))
             id += 1
             segments.append(ChatPostSegment(id: id, text: ""))

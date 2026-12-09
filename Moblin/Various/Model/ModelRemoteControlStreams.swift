@@ -117,6 +117,9 @@ extension Model {
         effects.chats.apply(&stream.chat.bttvEmotes, new.chat.bttvEmotes)
         effects.chats.apply(&stream.chat.ffzEmotes, new.chat.ffzEmotes)
         effects.chats.apply(&stream.chat.seventvEmotes, new.chat.seventvEmotes)
+        if let options = new.chat.chatterinoPlus {
+            effects.chats.apply(&stream.chat.chatterinoPlus, options)
+        }
         stream.goLiveNotificationDiscordMessage = new.goLiveNotificationDiscordMessage
         stream.goLiveNotificationDiscordWebhookUrl = cleanUrl(url: new.goLiveNotificationDiscordWebhookUrl)
         stream.goLiveNotificationMoblinWebsite = new.goLiveNotificationMoblinWebsite

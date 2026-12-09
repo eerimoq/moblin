@@ -681,12 +681,14 @@ class SettingsStreamWhip: Codable, ObservableObject {
 class SettingsStreamChat: Codable, @unchecked Sendable {
     var bttvEmotes: Bool = false
     var ffzEmotes: Bool = false
+    var chatterinoPlus: ChatterinoOptions?
     var seventvEmotes: Bool = false
 
     func clone() -> SettingsStreamChat {
         let new = SettingsStreamChat()
         new.bttvEmotes = bttvEmotes
         new.ffzEmotes = ffzEmotes
+        new.chatterinoPlus = chatterinoPlus
         new.seventvEmotes = seventvEmotes
         return new
     }

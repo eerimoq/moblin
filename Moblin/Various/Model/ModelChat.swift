@@ -229,7 +229,7 @@ extension Model {
         if pollEnabled, live, filter?.poll != false {
             handlePollVote(vote: segments.first?.text?.trim())
         }
-        let post = ChatPost(
+        var post = ChatPost(
             id: chatPostId,
             messageId: messageId,
             displayName: displayName,
@@ -250,6 +250,7 @@ extension Model {
             sourceChannelIcon: sourceChannelIcon,
             state: ChatPostState()
         )
+        post.chatterino = chatterinoPlus.appearance(post: post, options: stream.chat.chatterinoPlus)
         chatPostId += 1
         if isTextToSpeechEnabledForMessage(post: post) {
             let message = post.text(emoteNames: database.chat.textToSpeechSayEmotes)
@@ -304,18 +305,25 @@ extension Model {
     }
 
     func reloadChatMessages() {
-        chat.posts = newPostIds(posts: chat.posts)
-        chatActivityFeed.posts = newPostIds(posts: chatActivityFeed.posts)
-        quickButtonChat.posts = newPostIds(posts: quickButtonChat.posts)
-        quickButtonChatAlerts.posts = newPostIds(posts: quickButtonChatAlerts.posts)
-        externalDisplayChat.posts = newPostIds(posts: externalDisplayChat.posts)
-        chatWidgetChat.posts = newPostIds(posts: chatWidgetChat.posts)
+        for provider in [
+            chat,
+            chatActivityFeed,
+            quickButtonChat,
+            quickButtonChatAlerts,
+            externalDisplayChat,
+            chatWidgetChat,
+        ] {
+            provider.posts = newPostIds(posts: provider.posts)
+            provider.newPosts = newPostIds(posts: provider.newPosts)
+            provider.pausedPosts = newPostIds(posts: provider.pausedPosts)
+        }
     }
 
     private func newPostIds(posts: Deque<ChatPost>) -> Deque<ChatPost> {
         var newPosts: Deque<ChatPost> = []
         for post in posts {
             var newPost = post
+            newPost.chatterino = chatterinoPlus.appearance(post: post, options: stream.chat.chatterinoPlus)
             newPost.id = chatPostId
             chatPostId += 1
             newPosts.append(newPost)

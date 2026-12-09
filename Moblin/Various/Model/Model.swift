@@ -615,6 +615,7 @@ final class Model: NSObject, ObservableObject {
     let audio = AudioProvider()
     var inputGainObservation: NSKeyValueObservation?
     var settings = Settings()
+    let chatterinoPlus = ChatterinoPlus()
     var twitchChat: TwitchChat?
     var twitchEventSub: TwitchEventSub?
     var kickPusher: KickPusher?

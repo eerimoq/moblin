@@ -31,7 +31,19 @@ extension Model {
         twitchChat?.hasEmotes() ?? false
     }
 
+    func updateChatterinoPlus() {
+        let options = stream.chat.chatterinoPlus ?? ChatterinoOptions()
+        chatterinoPlus
+            .configure(active: isTwitchChatConfigured() && options
+                .enabled && (options.badges || options.paints || options.effects))
+            { [weak self] in
+                self?.reloadChatMessages()
+            }
+        reloadChatMessages()
+    }
+
     func reloadTwitchChat() {
+        updateChatterinoPlus()
         twitchChat?.stop()
         setTextToSpeechStreamerMentions()
         if isTwitchChatConfigured(), !isRemoteControlChatAndEvents(platform: .twitch) {

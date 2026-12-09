@@ -43,3 +43,31 @@ struct ChatLineViewSuite {
         #expect(render(resized) == render(reference))
     }
 }
+
+@MainActor
+extension ChatLineViewSuite {
+    @Test
+    func staticChatterinoPaintChangesVisibleGlyphs() throws {
+        let data = Data("""
+        {"type":"linear","angle":90,"stops":[[0,"#ff0000"],[1,"#0000ff"]],
+        "anim":{"kind":"slide","speed":1}}
+        """.utf8)
+        let paint = try JSONDecoder().decode(ChatterinoPaint.self, from: data)
+        let plain = ChatLineTextStyle(color: .white)
+        var painted = plain
+        painted.paint = paint
+        let view = ChatLineUiView()
+        view.setContent(.init(items: [.text("Tester", plain)], fontSize: 24))
+        setSize(view, availableWidth: 200)
+        let original = try #require(render(view))
+        view.setContent(.init(items: [.text("Tester", painted)], fontSize: 24))
+        setSize(view, availableWidth: 200)
+        let colored = try #require(render(view))
+        #expect(colored != original)
+        view.chatterinoTick()
+        #expect(render(view) == colored)
+        view.setContent(.init(items: [.text("Tester", plain)], fontSize: 24))
+        setSize(view, availableWidth: 200)
+        #expect(render(view) == original)
+    }
+}
