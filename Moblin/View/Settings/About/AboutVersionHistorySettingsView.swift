@@ -8,6 +8,15 @@ struct Version {
 
 // swiftlint:disable line_length
 private let versions = [
+    Version(version: "41.0.0", date: "2026-12-09", changes: [
+        "• Bring back old Scene widgets quick button, and add a new quick button for widget controls.",
+        "• Optionally create alias when creating a custom chat bot command. 💡 Crozbo",
+        "• Dragon reaction. 💡 Crozbo",
+        "• Global keyboard hotkeys on Mac.",
+        "• Fix additional voices help text in Mac. 🐛 Sander",
+        "• Use Apples GIF/WEBP decoding framework.",
+        "• Moblin Cloud no longer needs App Attest.",
+    ]),
     Version(version: "40.934.0", date: "2026-12-06", changes: [
         "• Undo layout changes button in scene editor.",
         "• Edit scene widget widgets from top level scene.",
