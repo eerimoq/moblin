@@ -14,6 +14,8 @@ private func makeChatLineStyle(chat: SettingsChat, interactive: Bool) -> ChatLin
         boldMessage: chat.boldMessage,
         badges: chat.badges,
         sharedChatIcons: chat.sharedChatIcons,
+        usernamePaints: chat.usernamePaints && !chat.sameUsernameColor,
+        emoteEffects: chat.emoteEffects,
         animatedEmotes: chat.animatedEmotes,
         bigGifScale: chat.bigGifScale,
         linkify: interactive,

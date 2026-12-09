@@ -250,7 +250,7 @@ extension Model {
             sourceChannelIcon: sourceChannelIcon,
             state: ChatPostState()
         )
-        post.chatterino = chatterinoPlus.appearance(post: post, options: stream.chat.chatterinoPlus)
+        post.chatterino = chatterinoPlus.appearance(post: post, enabled: stream.chat.chatterinoPlus == true)
         chatPostId += 1
         if isTextToSpeechEnabledForMessage(post: post) {
             let message = post.text(emoteNames: database.chat.textToSpeechSayEmotes)
@@ -323,7 +323,10 @@ extension Model {
         var newPosts: Deque<ChatPost> = []
         for post in posts {
             var newPost = post
-            newPost.chatterino = chatterinoPlus.appearance(post: post, options: stream.chat.chatterinoPlus)
+            newPost.chatterino = chatterinoPlus.appearance(
+                post: post,
+                enabled: stream.chat.chatterinoPlus == true
+            )
             newPost.id = chatPostId
             chatPostId += 1
             newPosts.append(newPost)

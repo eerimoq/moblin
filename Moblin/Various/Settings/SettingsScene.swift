@@ -1934,6 +1934,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
     let nicknames: SettingsChatNicknames = .init()
     @Published var displayStyle: SettingsChatDisplayStyle = .internationalNameAndUsername
     @Published var sharedChatIcons: Bool = false
+    @Published var usernamePaints = true
+    @Published var emoteEffects = true
     @Published var animatedEmotes: Bool = false
     var heightToBeMigrated: Float = 1
     @Published var maximumNumberOfMessages: Int = 5
@@ -1954,6 +1956,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         case badges
         case displayStyle
         case sharedChatIcons
+        case usernamePaints
+        case emoteEffects
         case animatedEmotes
         case height
         case maximumNumberOfMessages
@@ -1978,6 +1982,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         try container.encode(.badges, badges)
         try container.encode(.displayStyle, displayStyle)
         try container.encode(.sharedChatIcons, sharedChatIcons)
+        try container.encode(.usernamePaints, usernamePaints)
+        try container.encode(.emoteEffects, emoteEffects)
         try container.encode(.animatedEmotes, animatedEmotes)
         try container.encode(.maximumNumberOfMessages, maximumNumberOfMessages)
     }
@@ -2003,6 +2009,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         badges = container.decode(.badges, Bool.self, true)
         displayStyle = container.decode(.displayStyle, SettingsChatDisplayStyle.self, .internationalName)
         sharedChatIcons = container.decode(.sharedChatIcons, Bool.self, false)
+        usernamePaints = container.decode(.usernamePaints, Bool.self, true)
+        emoteEffects = container.decode(.emoteEffects, Bool.self, true)
         animatedEmotes = container.decode(.animatedEmotes, Bool.self, false)
         heightToBeMigrated = container.decode(.height, Float.self, 1)
         maximumNumberOfMessages = container.decode(.maximumNumberOfMessages, Int.self, 5)
@@ -2026,6 +2034,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         badges = other.badges
         displayStyle = other.displayStyle
         sharedChatIcons = other.sharedChatIcons
+        usernamePaints = other.usernamePaints
+        emoteEffects = other.emoteEffects
         animatedEmotes = other.animatedEmotes
         maximumNumberOfMessages = other.maximumNumberOfMessages
     }

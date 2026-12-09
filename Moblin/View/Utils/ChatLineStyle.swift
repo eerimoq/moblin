@@ -17,6 +17,8 @@ struct ChatLineStyle {
     var boldMessage = false
     var badges = false
     var sharedChatIcons = false
+    var usernamePaints = true
+    var emoteEffects = true
     var animatedEmotes = false
     var bigGifScale: Float?
     var linkify = false
@@ -115,23 +117,22 @@ struct ChatLineStyle {
             items.append(badgeItem(source: .url(iconUrl), deleted: deleted))
         }
         if badges {
-            for url in post.userBadges {
+            for url in post.displayBadges {
                 items.append(badgeItem(source: .url(url), deleted: deleted))
             }
-        }
-        if badges, let url = post.chatterino?.badge {
-            items.append(badgeItem(source: .url(url), deleted: deleted))
         }
         let usernameColor = post.userColor.uiColor()
         let name = post.displayName(nicknames: nicknames, displayStyle: displayStyle)
         items.append(.text(name, ChatLineTextStyle(color: deleted ? deletedColor : usernameColor,
                                                    bold: boldUsername, strikethrough: deleted,
                                                    singleLine: true,
-                                                   paint: deleted ? nil : post.chatterino?.paint,
-                                                   motion: post.chatterino?.animations == true)))
+                                                   paint: usernamePaints && !deleted ? post.chatterino?
+                                                       .paint : nil,
+                                                   motion: animatedEmotes)))
         items.append(.text(post.isRedemption() ? " " : ": ", ChatLineTextStyle(color: .white)))
         let textColor = post.isAction && meInUsernameColor ? usernameColor : messageColor
-        for segment in post.chatterino?.segments ?? post.segments {
+        let segments = emoteEffects ? (post.chatterino?.segments ?? post.segments) : post.segments
+        for segment in segments {
             if let text = segment.text {
                 items.append(messageItem(text: text,
                                          color: textColor,
@@ -144,7 +145,7 @@ struct ChatLineStyle {
                     url: url,
                     deleted: deleted,
                     effects: segment.chatterinoEffects ?? [],
-                    motion: post.chatterino?.animations == true
+                    motion: animatedEmotes
                 ))
                 items.append(spaceItem())
             }

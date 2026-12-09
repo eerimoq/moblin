@@ -196,7 +196,7 @@ extension Model {
             timestamp: post.timestamp,
             displayName: displayName,
             userColor: userColor,
-            userBadges: post.userBadges,
+            userBadges: post.displayBadges,
             segments: post.segments
                 .map { WatchProtocolChatSegment(
                     text: $0.text,

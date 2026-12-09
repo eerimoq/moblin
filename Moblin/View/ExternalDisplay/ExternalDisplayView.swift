@@ -8,6 +8,8 @@ private func makeChatLineStyle(chat: SettingsChat) -> ChatLineStyle {
         timestampColor: chat.timestampColorEnabled ? UIColor(Color.gray) : nil,
         boldUsername: true,
         badges: chat.badges,
+        usernamePaints: chat.usernamePaints && !chat.sameUsernameColor,
+        emoteEffects: chat.emoteEffects,
         animatedEmotes: chat.animatedEmotes,
         nicknames: chat.nicknames,
         displayStyle: chat.displayStyle,

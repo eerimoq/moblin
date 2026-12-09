@@ -84,6 +84,14 @@ struct ChatSettingsAppearanceView: View {
                             .onChange(of: chat.badges) { _ in
                                 model.reloadChatMessages()
                             }
+                        Toggle("Username paints", isOn: $chat.usernamePaints)
+                            .onChange(of: chat.usernamePaints) { _ in
+                                model.reloadChatMessages()
+                            }
+                        Toggle("Emote effects", isOn: $chat.emoteEffects)
+                            .onChange(of: chat.emoteEffects) { _ in
+                                model.reloadChatMessages()
+                            }
                         Toggle("Animated emotes", isOn: $chat.animatedEmotes)
                             .onChange(of: chat.animatedEmotes) { _ in
                                 model.reloadChatMessages()

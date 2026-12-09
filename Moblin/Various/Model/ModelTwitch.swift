@@ -32,10 +32,9 @@ extension Model {
     }
 
     func updateChatterinoPlus() {
-        let options = stream.chat.chatterinoPlus ?? ChatterinoOptions()
         chatterinoPlus
-            .configure(active: isTwitchChatConfigured() && options
-                .enabled && (options.badges || options.paints || options.effects))
+            .configure(active: isTwitchChatConfigured() && stream.chat
+                .chatterinoPlus == true)
             { [weak self] in
                 self?.reloadChatMessages()
             }

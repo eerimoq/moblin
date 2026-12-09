@@ -14,17 +14,30 @@ struct ChatterinoPlusSuite {
     @Test
     func choicesSurviveCopyAndReload() throws {
         let settings = SettingsStreamChat()
-        let options = ChatterinoOptions(
-            enabled: true,
-            badges: true,
-            paints: true,
-            effects: false,
-            animations: false
-        )
-        settings.chatterinoPlus = options
+        settings.chatterinoPlus = true
         let encoded = try JSONEncoder().encode(settings.clone())
         let loaded = try JSONDecoder().decode(SettingsStreamChat.self, from: encoded)
-        #expect(loaded.chatterinoPlus == options)
+        #expect(loaded.chatterinoPlus == true)
+    }
+
+    @MainActor
+    @Test
+    func migratesTestBuildAppearanceOnce() throws {
+        let data = Data("""
+        {"streams":[{"enabled":true,"chat":{"chatterinoPlus":{"enabled":true,"badges":true,
+        "animations":false,"effects":false,"paints":true}}}],"chat":{"animatedEmotes":true},
+        "widgets":[{"type":"Chat","chat":{"animatedEmotes":true}}]}
+        """.utf8)
+        let db = try JSONDecoder().decode(Database.self, from: data)
+        #expect(db.streams.first?.chat.chatterinoPlus == true)
+        #expect(db.chat.usernamePaints && !db.chat.emoteEffects && !db.chat.animatedEmotes)
+        let widget = try #require(db.widgets.first?.chat)
+        #expect(widget.usernamePaints && !widget.emoteEffects && !widget.animatedEmotes)
+        widget.animatedEmotes = true
+        db.chat.usernamePaints = false
+        let saved = try JSONDecoder().decode(Database.self, from: JSONEncoder().encode(db))
+        #expect(!saved.chat.usernamePaints && !saved.chat.animatedEmotes)
+        #expect(saved.widgets.first?.chat.animatedEmotes == true)
     }
 
     @MainActor
@@ -109,25 +122,52 @@ extension ChatterinoPlusSuite {
                             bits: nil, highlight: nil, live: true, filter: nil, platform: .twitch,
                             sourceChannelIcon: nil, state: ChatPostState())
         try await client.refresh {}
-        var options = ChatterinoOptions()
-        #expect(client.appearance(post: post, options: options) == nil)
-        options.enabled = true
-        let all = try #require(client.appearance(post: post, options: options))
+        #expect(client.appearance(post: post, enabled: false) == nil)
+        let all = try #require(client.appearance(post: post, enabled: true))
         #expect(all.badge?.lastPathComponent == "m2.png")
         #expect(all.paint?.stops?.count == 2)
-        #expect(all.animations)
         #expect(all.segments?.first?.chatterinoEffects == [.growX])
-        options.effects = false
-        options.animations = false
-        let still = try #require(client.appearance(post: post, options: options))
-        #expect(still.badge == all.badge && still.paint == all.paint)
-        #expect(!still.animations && still.segments == nil)
-        options.badges = false
-        #expect(client.appearance(post: post, options: options)?.badge == nil)
-        #expect(client.appearance(post: post, options: options)?.paint != nil)
-        options.paints = false
-        #expect(client.appearance(post: post, options: options)?.paint == nil)
+        var decorated = post
+        decorated.chatterino = all
+        let staticLine = ChatLineStyle(fontSize: 16, animatedEmotes: false)
+            .makeContent(post: decorated, platform: false, deleted: false)
+        for item in staticLine.items {
+            switch item {
+            case let .text(_, style): #expect(!style.motion)
+            case let .image(image): #expect(!image.motion)
+            }
+        }
+        let animatedLine = ChatLineStyle(fontSize: 16, badges: true, animatedEmotes: true)
+            .makeContent(post: decorated, platform: false, deleted: false)
+        #expect(animatedLine.items
+            .contains {
+                if case let .text(_, style) = $0 {
+                    return style.paint != nil && style.motion
+                }; return false
+            })
+        #expect(animatedLine.items
+            .contains {
+                if case let .image(image) = $0 {
+                    return image.effects == [.growX] && image.motion
+                }; return false
+            })
+        let plainLine = ChatLineStyle(fontSize: 16, badges: false, usernamePaints: false, emoteEffects: false)
+            .makeContent(post: decorated, platform: false, deleted: false)
+        #expect(plainLine.items
+            .contains {
+                if case let .text(text, _) = $0 {
+                    return text == "+wide "
+                }; return false
+            })
+        for item in plainLine.items {
+            switch item {
+            case let .text(_, style): #expect(style.paint == nil)
+            case let .image(image):
+                #expect(image.effects.isEmpty)
+                #expect(try image.source != .url(#require(all.badge)))
+            }
+        }
         try await client.refresh {}
-        #expect(client.appearance(post: post, options: options) == nil)
+        #expect(client.appearance(post: post, enabled: true) == nil)
     }
 }

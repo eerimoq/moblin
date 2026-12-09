@@ -15,6 +15,8 @@ private func makeChatLineStyle(settings: SettingsWidgetChat) -> ChatLineStyle {
         boldMessage: settings.boldMessage,
         badges: settings.badges,
         sharedChatIcons: settings.sharedChatIcons,
+        usernamePaints: settings.usernamePaints,
+        emoteEffects: settings.emoteEffects,
         animatedEmotes: settings.animatedEmotes,
         bigGifScale: 3,
         highlightSymbolColor: .white,

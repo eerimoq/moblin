@@ -72,6 +72,14 @@ struct WidgetChatSettingsView: View {
                     .onChange(of: chat.badges) { _ in
                         setEffectSettings()
                     }
+                Toggle("Username paints", isOn: $chat.usernamePaints)
+                    .onChange(of: chat.usernamePaints) { _ in
+                        setEffectSettings()
+                    }
+                Toggle("Emote effects", isOn: $chat.emoteEffects)
+                    .onChange(of: chat.emoteEffects) { _ in
+                        setEffectSettings()
+                    }
                 Toggle("Animated emotes", isOn: $chat.animatedEmotes)
                     .onChange(of: chat.animatedEmotes) { _ in
                         setEffectSettings()

@@ -97,7 +97,7 @@ struct QuickButtonChatChatterInfoView: View {
                     }
                 }
                 HStack(spacing: 2) {
-                    ForEach(post.userBadges, id: \.self) { url in
+                    ForEach(post.displayBadges, id: \.self) { url in
                         CacheAsyncImage(url: url) { image in
                             image
                                 .resizable()

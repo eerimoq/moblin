@@ -8,6 +8,8 @@ private func makeChatLineStyle(chat: SettingsChat) -> ChatLineStyle {
         boldUsername: true,
         badges: chat.badges,
         sharedChatIcons: chat.sharedChatIcons,
+        usernamePaints: chat.usernamePaints && !chat.sameUsernameColor,
+        emoteEffects: chat.emoteEffects,
         animatedEmotes: chat.animatedEmotes,
         bigGifScale: chat.bigGifScale,
         linkify: true,

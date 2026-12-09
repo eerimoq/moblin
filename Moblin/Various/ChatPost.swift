@@ -268,6 +268,11 @@ struct ChatPost: Identifiable, Equatable, @unchecked Sendable {
     let filter: SettingsChatFilter?
     let platform: Platform?
     let sourceChannelIcon: URL?
+    var displayBadges: [URL] {
+        guard let badge = chatterino?.badge else { return userBadges }
+        return userBadges + [badge]
+    }
+
     var chatterino: ChatterinoAppearance?
     let state: ChatPostState
 

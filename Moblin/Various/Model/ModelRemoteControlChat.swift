@@ -112,6 +112,8 @@ extension Model {
         chat.displayStyle = new.displayStyle
         effects.messages.apply(&chat.timestampColorEnabled, new.timestampColorEnabled)
         effects.messages.apply(&chat.badges, new.badges)
+        effects.messages.apply(&chat.usernamePaints, new.usernamePaints)
+        effects.messages.apply(&chat.emoteEffects, new.emoteEffects)
         effects.messages.apply(&chat.animatedEmotes, new.animatedEmotes)
         effects.messages.apply(&chat.sharedChatIcons, new.sharedChatIcons)
         effects.messages.apply(&chat.compactEvents, new.compactEvents)

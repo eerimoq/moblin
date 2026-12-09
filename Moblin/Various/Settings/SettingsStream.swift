@@ -681,7 +681,38 @@ class SettingsStreamWhip: Codable, ObservableObject {
 class SettingsStreamChat: Codable, @unchecked Sendable {
     var bttvEmotes: Bool = false
     var ffzEmotes: Bool = false
-    var chatterinoPlus: ChatterinoOptions?
+    var chatterinoPlus: Bool?
+    private(set) var previousChatterinoOptions: PreviousChatterinoOptions?
+
+    struct PreviousChatterinoOptions: Decodable {
+        let enabled: Bool
+        let badges: Bool
+        let paints: Bool
+        let effects: Bool
+        let animations: Bool
+    }
+
+    enum CodingKeys: CodingKey {
+        case bttvEmotes, ffzEmotes, seventvEmotes, chatterinoPlus
+    }
+
+    init() {}
+
+    required init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        bttvEmotes = container.decode(.bttvEmotes, Bool.self, false)
+        ffzEmotes = container.decode(.ffzEmotes, Bool.self, false)
+        seventvEmotes = container.decode(.seventvEmotes, Bool.self, false)
+        previousChatterinoOptions = try? container.decode(
+            PreviousChatterinoOptions.self,
+            forKey: .chatterinoPlus
+        )
+        chatterinoPlus = previousChatterinoOptions?.enabled ?? (try? container.decode(
+            Bool.self,
+            forKey: .chatterinoPlus
+        ))
+    }
+
     var seventvEmotes: Bool = false
 
     func clone() -> SettingsStreamChat {

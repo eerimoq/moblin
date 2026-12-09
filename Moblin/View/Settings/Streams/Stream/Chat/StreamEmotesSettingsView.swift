@@ -4,18 +4,6 @@ struct StreamEmotesSettingsView: View {
     @EnvironmentObject var model: Model
     let stream: SettingsStream
 
-    @State private var options = ChatterinoOptions()
-
-    private func option(_ key: WritableKeyPath<ChatterinoOptions, Bool>) -> Binding<Bool> {
-        Binding(get: { options[keyPath: key] }, set: { value in
-            options[keyPath: key] = value
-            stream.chat.chatterinoPlus = options
-            if stream.enabled {
-                model.updateChatterinoPlus()
-            }
-        })
-    }
-
     var body: some View {
         Form {
             Section {
@@ -43,18 +31,16 @@ struct StreamEmotesSettingsView: View {
                         model.seventvEmotesEnabledUpdated()
                     }
                 }))
-            }
-            Section {
-                Toggle("Chatterino+", isOn: option(\.enabled))
-                if options.enabled {
-                    Toggle("Badges", isOn: option(\.badges))
-                    Toggle("Username paints", isOn: option(\.paints))
-                    Toggle("Emote effects", isOn: option(\.effects))
-                    Toggle("Chatterino+ animations", isOn: option(\.animations))
-                }
+                Toggle("Chatterino+", isOn: Binding(get: {
+                    stream.chat.chatterinoPlus == true
+                }, set: { value in
+                    stream.chat.chatterinoPlus = value
+                    if stream.enabled {
+                        model.updateChatterinoPlus()
+                    }
+                }))
             }
         }
-        .onAppear { options = stream.chat.chatterinoPlus ?? ChatterinoOptions() }
         .navigationTitle("Emotes")
     }
 }

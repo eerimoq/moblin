@@ -1762,6 +1762,20 @@ class Database: Codable, ObservableObject {
         let httpProxyDefault = SettingsHttpProxy()
         httpProxyDefault.enabled = debug.httpProxyToBeRemoved
         httpProxy = container.decode(.httpProxy, SettingsHttpProxy.self, httpProxyDefault)
+        if let options = streams.first(where: { $0.enabled })?.chat.previousChatterinoOptions,
+           options.enabled
+        {
+            chat.usernamePaints = options.paints
+            chat.emoteEffects = options.effects
+            chat.badges = chat.badges && options.badges
+            chat.animatedEmotes = chat.animatedEmotes && options.animations
+            for widget in widgets where widget.type == .chat {
+                widget.chat.usernamePaints = options.paints
+                widget.chat.emoteEffects = options.effects
+                widget.chat.badges = widget.chat.badges && options.badges
+                widget.chat.animatedEmotes = widget.chat.animatedEmotes && options.animations
+            }
+        }
         migrateShapeEffectCropsToLayouts()
         migrateChatWidgetSizesToLayouts()
         migratePomodoroTimerWidthsToLayouts()

@@ -772,6 +772,8 @@ class SettingsChat: Codable, ObservableObject {
     @Published var shadowColorEnabled: Bool = true
     @Published var boldUsername: Bool = true
     @Published var boldMessage: Bool = true
+    @Published var usernamePaints = true
+    @Published var emoteEffects = true
     @Published var animatedEmotes: Bool = false
     var timestampColor: RgbColor = .init(red: 180, green: 180, blue: 180)
     @Published var timestampColorColor: Color = RgbColor(red: 180, green: 180, blue: 180).color()
@@ -836,6 +838,8 @@ class SettingsChat: Codable, ObservableObject {
         case shadowColorEnabled
         case boldUsername
         case boldMessage
+        case usernamePaints
+        case emoteEffects
         case animatedEmotes
         case timestampColor
         case timestampColorEnabled
@@ -902,6 +906,8 @@ class SettingsChat: Codable, ObservableObject {
         try container.encode(.shadowColorEnabled, shadowColorEnabled)
         try container.encode(.boldUsername, boldUsername)
         try container.encode(.boldMessage, boldMessage)
+        try container.encode(.usernamePaints, usernamePaints)
+        try container.encode(.emoteEffects, emoteEffects)
         try container.encode(.animatedEmotes, animatedEmotes)
         try container.encode(.timestampColor, timestampColor)
         try container.encode(.timestampColorEnabled, timestampColorEnabled)
@@ -973,6 +979,8 @@ class SettingsChat: Codable, ObservableObject {
         shadowColorEnabled = container.decode(.shadowColorEnabled, Bool.self, true)
         boldUsername = container.decode(.boldUsername, Bool.self, true)
         boldMessage = container.decode(.boldMessage, Bool.self, true)
+        usernamePaints = container.decode(.usernamePaints, Bool.self, true)
+        emoteEffects = container.decode(.emoteEffects, Bool.self, true)
         animatedEmotes = container.decode(.animatedEmotes, Bool.self, false)
         timestampColor = container.decode(
             .timestampColor,

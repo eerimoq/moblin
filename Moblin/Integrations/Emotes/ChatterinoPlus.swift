@@ -1,13 +1,5 @@
 import Foundation
 
-struct ChatterinoOptions: Codable, Equatable {
-    var enabled = false
-    var badges = true
-    var paints = true
-    var effects = true
-    var animations = true
-}
-
 struct ChatterinoPaint: Decodable, Equatable {
     struct Stop: Decodable, Equatable {
         let position: CGFloat
@@ -92,7 +84,6 @@ struct ChatterinoRule: Decodable {
 struct ChatterinoAppearance {
     var badge: URL?
     var paint: ChatterinoPaint?
-    var animations = false
     var segments: [ChatPostSegment]?
 }
 
@@ -249,21 +240,18 @@ final class ChatterinoPlus {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    func appearance(post: ChatPost, options: ChatterinoOptions?) -> ChatterinoAppearance? {
-        guard post.platform == .twitch, let options, options.enabled,
+    func appearance(post: ChatPost, enabled: Bool) -> ChatterinoAppearance? {
+        guard post.platform == .twitch, enabled,
               let login = post.user?.lowercased(), let user = users[login],
               post.userId == nil || post.userId == user.id else { return nil }
         var result = ChatterinoAppearance()
-        result.animations = options.animations
-        if options.badges, user.badge {
+        if user.badge {
             result.badge = (badges[user.badge_id ?? "m1"] ?? badges["m1"])?.urls["2x"]
         }
-        if options.paints, let id = user.paint {
+        if let id = user.paint {
             result.paint = paints[String(id)]?.spec
         }
-        if options.effects {
-            result.segments = Self.apply(rules: rules, to: post.segments)
-        }
+        result.segments = Self.apply(rules: rules, to: post.segments)
         return result
     }
 
