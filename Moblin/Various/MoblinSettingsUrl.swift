@@ -93,12 +93,16 @@ class MoblinSettingsUrlStreamVideo: Codable {
 }
 
 class MoblinSettingsUrlStreamAudio: Codable {
+    var codec: SettingsStreamAudioCodec?
     var bitrate: Int?
 
     init() {}
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        codec = try container.decodeEnumIfPresent(SettingsStreamAudioCodec.self,
+                                                  forKey: .codec,
+                                                  String(localized: "Unsupported audio codec"))
         bitrate = try container.decodeIfPresent(Int.self, forKey: .bitrate)
         if let bitrate, !SettingsStream.isValidAudioBitrate(bitrate: bitrate) {
             throw MoblinSettingsUrlError(message: String(localized: "Unsupported audio bitrate"))
