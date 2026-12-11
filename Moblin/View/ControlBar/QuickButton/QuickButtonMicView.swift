@@ -32,6 +32,20 @@ struct QuickButtonMicView: View {
     @ObservedObject var modelMic: Mic
 
     var body: some View {
+        if model.database.debug.audioMixer {
+            QuickButtonMicMixerView(model: model, mics: mics)
+        } else {
+            QuickButtonMicListView(model: model, mics: mics, modelMic: modelMic)
+        }
+    }
+}
+
+private struct QuickButtonMicListView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var modelMic: Mic
+
+    var body: some View {
         Form {
             Section {
                 List {

@@ -240,7 +240,7 @@ private struct SceneMicView: View {
     @ObservedObject var scene: SettingsScene
 
     var body: some View {
-        if database.showAllSettings {
+        if database.showAllSettings, !database.debug.audioMixer {
             Section {
                 Toggle("Override", isOn: $scene.overrideMic)
                     .onChange(of: scene.overrideMic) { _ in

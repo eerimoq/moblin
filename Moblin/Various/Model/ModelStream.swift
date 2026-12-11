@@ -370,13 +370,7 @@ extension Model {
         setGraphicsImplementation()
         setAudioStreamBitrate(stream: stream)
         setAudioStreamFormat(format: stream.audioCodec.toEncoder())
-        setAudioChannelsMap(channelsMap: [
-            0: database.audio.outputToInputChannelsMap.channel1,
-            1: database.audio.outputToInputChannelsMap.channel2,
-        ])
-        updateAudioGain()
-        updateMicDelay()
-        updateMacScreenCaptureMics()
+        reloadAudio()
         startRecorderIfNeeded()
         reloadConnections()
         resetChat()
@@ -385,6 +379,21 @@ extension Model {
         updateStatusStreamText()
         updateKickChannelInfoIfNeeded()
         updatePictureInPicture()
+    }
+
+    func reloadAudio() {
+        guard !database.debug.audioMixer else {
+            startAudioMixer()
+            return
+        }
+        stopAudioMixer()
+        setAudioChannelsMap(channelsMap: [
+            0: database.audio.outputToInputChannelsMap.channel1,
+            1: database.audio.outputToInputChannelsMap.channel2,
+        ])
+        updateAudioGain()
+        updateMicDelay()
+        updateMacScreenCaptureMics()
     }
 
     func reloadStreamIfEnabled(stream: SettingsStream) {
@@ -868,6 +877,10 @@ extension Model {
     }
 
     func updateAudioGain() {
+        guard !database.debug.audioMixer else {
+            updateAudioMixerGain()
+            return
+        }
         let gainDb = database.audio.gainDb + (getMicById(id: mic.current.id)?.gainDb ?? 0)
         media.setAudioGain(gain: pow(10, gainDb / 20.0))
     }
