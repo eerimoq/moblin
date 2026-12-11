@@ -60,6 +60,13 @@ extension Model {
     }
 
     func updateMacScreenCaptureMics() {
+        guard !database.debug.audioMixer else {
+            let targets = mic.mixedMics.filter { $0.isScreenCapture() }.compactMap { mic in
+                UUID(uuidString: mic.inputUid).flatMap(makeMacScreenCaptureTarget)
+            }
+            media.setMacScreenCaptureMics(targets: targets)
+            return
+        }
         var targets: [MacScreenCaptureTarget] = []
         if mic.current.isScreenCapture(),
            let target = UUID(uuidString: mic.current.inputUid).flatMap(makeMacScreenCaptureTarget)

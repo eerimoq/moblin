@@ -69,6 +69,7 @@ extension Model {
             videoBitrate: bitrate != 0 ? bitrate : nil,
             keyFrameInterval: keyFrameInterval != 0 ? keyFrameInterval : nil,
             audioBitrate: audioBitrate != 0 ? audioBitrate : nil,
+            audioSampleRate: database.debug.audioMixer ? database.audio.mixerSampleRate.rawValue : 48000,
             hdr: database.color.space == .hlgBt2020
         )
     }

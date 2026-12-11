@@ -13,7 +13,7 @@ private struct MicView: View {
                 HStack {
                     Text("Mic")
                     Spacer()
-                    GrayTextView(text: mic.current.name)
+                    GrayTextView(text: mic.statusText())
                 }
             } icon: {
                 Image(systemName: "music.mic")
@@ -82,6 +82,31 @@ struct AudioSettingsView: View {
                         Text("Gains")
                     }
                 }
+            }
+            if debug.audioMixer {
+                Section {
+                    Picker("Channels", selection: Binding(get: {
+                        audio.mixerChannels
+                    }, set: {
+                        model.setAudioMixerChannels(channels: $0)
+                    })) {
+                        ForEach(SettingsAudioMixerChannels.allCases, id: \.self) {
+                            Text($0.toString())
+                        }
+                    }
+                    Picker("Sample rate", selection: Binding(get: {
+                        audio.mixerSampleRate
+                    }, set: {
+                        model.setAudioMixerSampleRate(sampleRate: $0)
+                    })) {
+                        ForEach(SettingsAudioMixerSampleRate.allCases, id: \.self) {
+                            Text($0.toString())
+                        }
+                    }
+                } header: {
+                    Text("Mixer output")
+                }
+                .disabled(model.isLive || model.isRecording)
             }
             if database.showAllSettings {
                 Section {

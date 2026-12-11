@@ -43,6 +43,7 @@ class SettingsDebug: Codable, ObservableObject {
     @Published var photosImageQuality: Double = 0.95
     @Published var showTaps: Bool = false
     @Published var smoothMap: Bool = false
+    @Published var audioMixer: Bool = false
 
     enum CodingKeys: CodingKey {
         case logLevel
@@ -86,6 +87,7 @@ class SettingsDebug: Codable, ObservableObject {
         case photosImageQuality
         case showTaps
         case smoothMap
+        case audioMixer
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -124,6 +126,7 @@ class SettingsDebug: Codable, ObservableObject {
         try container.encode(.photosImageQuality, photosImageQuality)
         try container.encode(.showTaps, showTaps)
         try container.encode(.smoothMap, smoothMap)
+        try container.encode(.audioMixer, audioMixer)
     }
 
     init() {}
@@ -176,5 +179,6 @@ class SettingsDebug: Codable, ObservableObject {
         photosImageQuality = container.decode(.photosImageQuality, Double.self, 0.95)
         showTaps = container.decode(.showTaps, Bool.self, false)
         smoothMap = container.decode(.smoothMap, Bool.self, false)
+        audioMixer = container.decode(.audioMixer, Bool.self, false)
     }
 }

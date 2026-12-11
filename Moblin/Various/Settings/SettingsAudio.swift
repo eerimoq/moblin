@@ -28,6 +28,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     @Published var delay: Double = 0.0
     @Published var gainDb: Float = 0.0
     @Published var connected: Bool = false
+    @Published var mixed: Bool = false
 
     func isAudioSession() -> Bool {
         isBuiltin() || isExternal()
@@ -125,6 +126,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         case builtInOrientation
         case delay
         case gainDb
+        case mixed
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -135,6 +137,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         try container.encode(.builtInOrientation, builtInOrientation)
         try container.encode(.delay, delay)
         try container.encode(.gainDb, gainDb)
+        try container.encode(.mixed, mixed)
     }
 
     init() {}
@@ -153,6 +156,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         builtInOrientation = container.decode(.builtInOrientation, SettingsMic?.self, nil)
         delay = container.decode(.delay, Double.self, 0.0)
         gainDb = container.decode(.gainDb, Float.self, 0.0)
+        mixed = container.decode(.mixed, Bool.self, false)
     }
 }
 
@@ -160,11 +164,15 @@ class SettingsMics: Codable, ObservableObject {
     @Published var mics: [SettingsMicsMic] = []
     @Published var autoSwitch: Bool = true
     var defaultMic: String = ""
+    @Published var mixerIosMicMixed: Bool = true
+    @Published var mixerIosMicId: String = ""
 
     enum CodingKeys: CodingKey {
         case all
         case autoSwitch
         case defaultMic
+        case mixerIosMicMixed
+        case mixerIosMicId
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -172,6 +180,8 @@ class SettingsMics: Codable, ObservableObject {
         try container.encode(.all, mics)
         try container.encode(.autoSwitch, autoSwitch)
         try container.encode(.defaultMic, defaultMic)
+        try container.encode(.mixerIosMicMixed, mixerIosMicMixed)
+        try container.encode(.mixerIosMicId, mixerIosMicId)
     }
 
     init() {}
@@ -181,6 +191,8 @@ class SettingsMics: Codable, ObservableObject {
         mics = container.decode(.all, [SettingsMicsMic].self, [])
         autoSwitch = container.decode(.autoSwitch, Bool.self, true)
         defaultMic = container.decode(.defaultMic, String.self, "")
+        mixerIosMicMixed = container.decode(.mixerIosMicMixed, Bool.self, true)
+        mixerIosMicId = container.decode(.mixerIosMicId, String.self, "")
     }
 }
 
@@ -189,10 +201,49 @@ class SettingsAudioOutputToInputChannelsMap: Codable {
     var channel2: Int = 1
 }
 
+enum SettingsAudioMixerSampleRate: Int, Codable, CaseIterable {
+    case hz48000 = 48000
+    case hz44100 = 44100
+
+    func toString() -> String {
+        switch self {
+        case .hz48000:
+            String(localized: "48 kHz")
+        case .hz44100:
+            String(localized: "44.1 kHz")
+        }
+    }
+}
+
+enum SettingsAudioMixerChannels: String, Codable, CaseIterable {
+    case mono = "Mono"
+    case stereo = "Stereo"
+
+    func toString() -> String {
+        switch self {
+        case .mono:
+            String(localized: "Mono")
+        case .stereo:
+            String(localized: "Stereo")
+        }
+    }
+
+    func numberOfChannels() -> Int {
+        switch self {
+        case .mono:
+            1
+        case .stereo:
+            2
+        }
+    }
+}
+
 class SettingsAudio: Codable, ObservableObject {
     var outputToInputChannelsMap: SettingsAudioOutputToInputChannelsMap = .init()
     @Published var gainDb: Float = 0.0
     @Published var preferStereoMic: Bool = false
+    @Published var mixerSampleRate: SettingsAudioMixerSampleRate = .hz48000
+    @Published var mixerChannels: SettingsAudioMixerChannels = .mono
 
     init() {}
 
@@ -200,6 +251,8 @@ class SettingsAudio: Codable, ObservableObject {
         case audioOutputToInputChannelsMap
         case gainDb
         case preferStereoMic
+        case mixerSampleRate
+        case mixerChannels
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -207,6 +260,8 @@ class SettingsAudio: Codable, ObservableObject {
         try container.encode(.audioOutputToInputChannelsMap, outputToInputChannelsMap)
         try container.encode(.gainDb, gainDb)
         try container.encode(.preferStereoMic, preferStereoMic)
+        try container.encode(.mixerSampleRate, mixerSampleRate)
+        try container.encode(.mixerChannels, mixerChannels)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -216,5 +271,7 @@ class SettingsAudio: Codable, ObservableObject {
                                                     .init())
         gainDb = container.decode(.gainDb, Float.self, 0.0)
         preferStereoMic = container.decode(.preferStereoMic, Bool.self, false)
+        mixerSampleRate = container.decode(.mixerSampleRate, SettingsAudioMixerSampleRate.self, .hz48000)
+        mixerChannels = container.decode(.mixerChannels, SettingsAudioMixerChannels.self, .mono)
     }
 }
