@@ -93,6 +93,7 @@ extension Model {
         show.chatPhone = isChatPhone()
         updateScreenAutoOff()
         reloadStream()
+        reloadMediaPlayers()
         lutUpdated()
         chatBotCustomCommandsTextChanged()
         macrosTextFormatChanged()

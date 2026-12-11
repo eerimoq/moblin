@@ -6,6 +6,7 @@ from .suites import gimbal
 from .suites import http_proxy
 from .suites import ingests
 from .suites import macros
+from .suites import media_player
 from .suites import mic
 from .suites import music
 from .suites import record
@@ -40,6 +41,7 @@ def create_suites(moblin, _):
         http_proxy.tests(moblin),
         macros.tests(moblin),
         music.tests(moblin),
+        media_player.tests(moblin),
         web_remote_control.tests(moblin),
         widget_placement.tests(moblin),
     ]
