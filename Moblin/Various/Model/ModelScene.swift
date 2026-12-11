@@ -640,6 +640,7 @@ extension Model {
     func videoSourceWidgetSettingsChanged(widget: SettingsWidget) {
         getVideoSourceEffect(id: widget.id)?.setSettings(settings: widget.videoSource.toEffectSettings())
         updateCameraPreviewWidgets()
+        updateWidgetOutlines()
     }
 
     func chatEmoteComboWidgetSettingsChanged(widget: SettingsWidget) {
