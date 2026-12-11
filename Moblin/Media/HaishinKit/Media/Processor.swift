@@ -122,6 +122,10 @@ final class Processor: @unchecked Sendable {
         audio.setDelay(delay: delay)
     }
 
+    func setAudioMixer(settings: AudioMixerSettings?) {
+        audio.setAudioMixer(settings: settings)
+    }
+
     func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
         processorControlQueue.async {
             self.micMacScreenCaptureTargets = targets

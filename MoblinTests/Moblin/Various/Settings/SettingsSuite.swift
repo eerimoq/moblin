@@ -125,6 +125,63 @@ struct SettingsSuite {
     }
 
     @Test
+    func debugAudioMixerDefaultsToOff() throws {
+        let debug = try JSONDecoder().decode(SettingsDebug.self, from: Data("{}".utf8))
+        #expect(!debug.audioMixer)
+    }
+
+    @Test
+    func debugAudioMixerIsPersisted() throws {
+        let debug = SettingsDebug()
+        debug.audioMixer = true
+        let decoded = try JSONDecoder().decode(SettingsDebug.self, from: JSONEncoder().encode(debug))
+        #expect(decoded.audioMixer)
+    }
+
+    @Test
+    func micMixedDefaultsToOff() throws {
+        let mic = try JSONDecoder().decode(SettingsMicsMic.self, from: Data("{}".utf8))
+        #expect(!mic.mixed)
+    }
+
+    @Test
+    func micMixedIsPersisted() throws {
+        let mic = SettingsMicsMic()
+        mic.mixed = true
+        let decoded = try JSONDecoder().decode(SettingsMicsMic.self, from: JSONEncoder().encode(mic))
+        #expect(decoded.mixed)
+    }
+
+    @Test
+    func micsAudioMixerIosMic() throws {
+        let mics = SettingsMics()
+        var decoded = try JSONDecoder().decode(SettingsMics.self, from: Data("{}".utf8))
+        #expect(decoded.mixerIosMicMixed)
+        #expect(decoded.mixerIosMicId == "")
+        mics.mixerIosMicMixed = false
+        mics.mixerIosMicId = "BuiltInMicrophoneDevice 2"
+        decoded = try JSONDecoder().decode(SettingsMics.self, from: JSONEncoder().encode(mics))
+        #expect(!decoded.mixerIosMicMixed)
+        #expect(decoded.mixerIosMicId == "BuiltInMicrophoneDevice 2")
+    }
+
+    @Test
+    func audioMixerOutput() throws {
+        let audio = SettingsAudio()
+        var decoded = try JSONDecoder().decode(SettingsAudio.self, from: Data("{}".utf8))
+        #expect(decoded.mixerSampleRate == .hz48000)
+        #expect(decoded.mixerChannels == .mono)
+        decoded = try JSONDecoder().decode(SettingsAudio.self, from: JSONEncoder().encode(audio))
+        #expect(decoded.mixerSampleRate == .hz48000)
+        #expect(decoded.mixerChannels == .mono)
+        audio.mixerSampleRate = .hz44100
+        audio.mixerChannels = .stereo
+        decoded = try JSONDecoder().decode(SettingsAudio.self, from: JSONEncoder().encode(audio))
+        #expect(decoded.mixerSampleRate == .hz44100)
+        #expect(decoded.mixerChannels == .stereo)
+    }
+
+    @Test
     func widgetSceneId() throws {
         let scene = SettingsWidgetScene()
         #expect(scene.sceneId == nil)

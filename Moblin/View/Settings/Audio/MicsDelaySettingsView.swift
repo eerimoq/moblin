@@ -9,10 +9,22 @@ private struct MicDelayView: View {
             Text(mic.name)
                 .lineLimit(1)
             HStack {
-                Slider(value: $mic.delay, in: -0.5 ... 0.5, step: 0.01)
-                    .onChange(of: mic.delay) { _ in
+                Slider(
+                    value: $mic.delay,
+                    in: micDelayRange,
+                    step: 0.01,
+                    onEditingChanged: { begin in
+                        guard !begin, model.database.debug.audioMixer else {
+                            return
+                        }
                         model.updateMicDelay()
                     }
+                )
+                .onChange(of: mic.delay) { _ in
+                    if !model.database.debug.audioMixer {
+                        model.updateMicDelay()
+                    }
+                }
                 Text("\(formatTwoDecimals(mic.delay)) s")
                     .frame(width: 60)
             }

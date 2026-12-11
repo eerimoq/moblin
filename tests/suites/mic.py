@@ -22,6 +22,8 @@ from ..utils.audio_video_sync import alerts_media_gallery_settings
 from ..utils.audio_video_sync import alerts_widget_settings
 from ..utils.audio_video_sync import measure_alert_synchronization
 from ..utils.config import RTMP_SERVER_PORT
+from ..utils.config import SRT_HIGH_LATENCY
+from ..utils.config import SRT_SERVER_PORT
 from ..utils.config import Capability
 from ..utils.config import srt_listener_url
 from ..utils.generate_device_settings import FRONT_SCENE_SETTINGS
@@ -65,6 +67,12 @@ TONE_STREAM_VIDEO_BITRATE = 4_000_000
 TONE_WINDOW = 0.25
 TONE_BANDWIDTH = 50
 TONE_BAND_MARGIN_DB = 3
+MIX_DURATION = 10
+MIX_MINIMUM_DURATION = 5
+MIX_SETTLE_DURATION = 0.5
+MIX_TONE_MARGIN_DB = 1
+MIX_OTHER_FREQUENCY = 1700
+MIX_OTHER_MARGIN_DB = 20
 MAXIMUM_TRANSITION_DURATION = 0.5
 SCREEN_CAPTURE_MIC_NAME = "Screen capture"
 SCREEN_CAPTURE_TONE_FREQUENCY = 1000
@@ -73,19 +81,25 @@ SCREEN_CAPTURE_DURATION = 8
 SCREEN_CAPTURE_SETTLE_DURATION = 0.5
 SCREEN_CAPTURE_TONE_MARGIN_DB = 1
 SCREEN_CAPTURE_OTHER_MARGIN_DB = 20
+RECONNECT_BEFORE_DURATION = 5
+RECONNECT_OUTAGE_DURATION = 5
+RECONNECT_AFTER_DURATION = 10
+RECONNECT_MINIMUM_DURATION = 3
+
+
+def srt_stream_settings(moblin: Moblin) -> dict:
+    return {
+        **RECORD_STREAM_SETTINGS,
+        "bitrateRateControl": BitrateRateControl.CBR,
+        "url": moblin.tester_srt_publish_url("test"),
+        "srt": {"adaptiveBitrateEnabled": False},
+        "bitrate": STREAM_BITRATE,
+    }
 
 
 def settings_overrides(moblin: Moblin) -> dict:
     return {
-        "streams": [
-            {
-                **RECORD_STREAM_SETTINGS,
-                "bitrateRateControl": BitrateRateControl.CBR,
-                "url": moblin.tester_srt_publish_url("test"),
-                "srt": {"adaptiveBitrateEnabled": False},
-                "bitrate": STREAM_BITRATE,
-            }
-        ],
+        "streams": [srt_stream_settings(moblin)],
         "scenes": [
             {
                 **FRONT_SCENE_SETTINGS,
@@ -391,12 +405,18 @@ class ToneMic:
     def label(self) -> str:
         return f"{self.sample_rate}Hz{self.channels}ch"
 
+    def level(self) -> float:
+        return 20 * math.log10(1 / 8 / math.sqrt(2 * self.channels))
+
 
 class FfmpegToneTestStream(FfmpegCommand):
-    def __init__(self, url: str, mic: ToneMic) -> None:
+    def __init__(
+        self, url: str, mic: ToneMic, transport_format: TransportFormat = TransportFormat.FLV
+    ) -> None:
         super().__init__()
         self._url = url
         self._mic = mic
+        self._transport_format = transport_format
 
     def args(self) -> list[str]:
         return [
@@ -426,7 +446,7 @@ class FfmpegToneTestStream(FfmpegCommand):
             "-ac",
             str(self._mic.channels),
             "-f",
-            TransportFormat.FLV,
+            self._transport_format,
             self._url,
         ]
 
@@ -608,6 +628,250 @@ class MicScreenCapture(TestCase):
         return [level.level for level in measure_audio_band_levels(path, filters, TONE_WINDOW)]
 
 
+class MicMixTestCase(TestCase):
+    def __init__(
+        self,
+        moblin: Moblin,
+        first: ToneMic,
+        second: ToneMic,
+        sample_rate: int,
+        channels: int,
+        name: str,
+    ):
+        super().__init__(moblin, f"{name}-{sample_rate}Hz{channels}ch")
+        self._mics = [first, second]
+        self._sample_rate = sample_rate
+        self._channels = channels
+
+    def setup(self):
+        self.moblin.import_settings(
+            overrides={
+                "streams": [srt_stream_settings(self.moblin)],
+                "scenes": [
+                    {
+                        **FRONT_SCENE_SETTINGS,
+                        "cameraPosition": CameraPosition.SRTLA,
+                        "srtlaCameraId": self._mics[0].stream_id,
+                    }
+                ],
+                "srtlaServer": {
+                    "enabled": True,
+                    "srtPort": SRT_SERVER_PORT,
+                    "streams": [
+                        {"id": mic.stream_id, "name": mic.stream_key, "streamId": mic.stream_key}
+                        for mic in self._mics
+                    ],
+                },
+                "mics": {
+                    "all": [
+                        {"name": f"{mic.stream_key} (SRT(LA))", "inputUid": mic.stream_id, "mixed": True}
+                        for mic in self._mics
+                    ],
+                    "mixerIosMicMixed": False,
+                },
+                "audio": {
+                    "mixerSampleRate": self._sample_rate,
+                    "mixerChannels": "Mono" if self._channels == 1 else "Stereo",
+                },
+                "debug": {"logLevel": "Debug", "audioMixer": True},
+            }
+        )
+
+    def _create_tone_streams(self) -> list[FfmpegToneTestStream]:
+        return [
+            FfmpegToneTestStream(
+                self.moblin.ingest_srt_url(mic.stream_key, latency=SRT_HIGH_LATENCY),
+                mic,
+                TransportFormat.MPEGTS,
+            )
+            for mic in self._mics
+        ]
+
+    def _listener_url(self) -> str:
+        return srt_listener_url(latency=SRT_HIGH_LATENCY)
+
+    def _start_mixing(self):
+        self.wait_for_ingest_stream_started(number_of_ingests=len(self._mics))
+        self.moblin.set_scene(SceneName.FRONT)
+        status = " + ".join(self._mic_name(mic) for mic in self._mics)
+        self.wait_until(lambda: self.moblin.get_mic() == status)
+        self.moblin.go_live()
+        self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 2_000_000)
+
+    def _mic_name(self, mic: ToneMic) -> str:
+        for settings_mic in self.moblin.get_mics():
+            if settings_mic["id"] == mic_id(mic.stream_id):
+                return settings_mic["name"]
+        raise Exception(f"No mic for SRT stream '{mic.stream_key}'.")
+
+    def _assert_format(self, path: Path):
+        audio = ffprobe_audio(path)
+        self.assert_equal(audio.sample_rate, self._sample_rate, f"Sample rate of {path.name}.")
+        self.assert_equal(audio.channels, self._channels, f"Channels of {path.name}.")
+        self.assert_presentation_time_stamps(
+            path,
+            AUDIO_SAMPLES_PER_FRAME / audio.sample_rate,
+            [frame.pts for frame in audio.frames],
+            f"audio in {path.name}",
+        )
+
+    def _measure_levels(self, path: Path, channel: int) -> "MixLevels":
+        channel_path = path.with_name(f"{path.stem}-channel{channel}.wav")
+        ffmpeg_run("-i", str(path), "-vn", "-af", f"pan=mono|c0=c{channel}", str(channel_path))
+        total = [level.level for level in measure_audio_band_levels(channel_path, [], TONE_WINDOW)]
+        tones = [
+            [
+                level.level
+                for level in measure_audio_band_levels(
+                    channel_path, self._band_filters(mic.frequency), TONE_WINDOW
+                )
+            ]
+            for mic in self._mics
+        ]
+        other = [
+            level.level
+            for level in measure_audio_band_levels(
+                channel_path, self._band_filters(MIX_OTHER_FREQUENCY), TONE_WINDOW
+            )
+        ]
+        settle = round(MIX_SETTLE_DURATION / TONE_WINDOW)
+        windows = range(settle, len(total) - settle)
+        self.assert_greater(len(windows) * TONE_WINDOW, MIX_MINIMUM_DURATION, "Duration.")
+        for index in windows:
+            LOGGER.debug(
+                "%s channel %d at %.2f s: %.1f dB, tones %s dB, other %.1f dB.",
+                path.name,
+                channel,
+                index * TONE_WINDOW,
+                total[index],
+                ", ".join(f"{tone[index]:.1f}" for tone in tones),
+                other[index],
+            )
+        return MixLevels(total, tones, other, windows)
+
+    def _assert_tone_level(self, levels: "MixLevels", mic_index: int):
+        expected = self._mics[mic_index].level()
+        for index in levels.windows:
+            self.assert_less(
+                abs(levels.tones[mic_index][index] - expected), MIX_TONE_MARGIN_DB, "Tone level."
+            )
+
+    def _assert_no_other_audio(self, levels: "MixLevels"):
+        for index in levels.windows:
+            self.assert_less(
+                levels.other[index], levels.total[index] - MIX_OTHER_MARGIN_DB, "Other audio level."
+            )
+
+    def _band_filters(self, frequency: int) -> list[str]:
+        return [f"bandpass=f={frequency}:width_type=h:w={TONE_BANDWIDTH}"] * 2
+
+
+@dataclass
+class MixLevels:
+    total: list[float]
+    tones: list[list[float]]
+    other: list[float]
+    windows: range
+
+
+class MicMix(MicMixTestCase):
+    """Stream a tone to each of two SRT server ingests, each with its own frequency, sample rate
+    and number of channels, mix both ingest mics without the iOS mic with the audio mixer at the
+    given mixer output sample rate and number of channels, and record and stream over SRT to the
+    test runner computer for 10 seconds. Validate that the mic status shows both mics, and that
+    both the recording and the stream have the mixer output sample rate and number of channels
+    with no audio samples missing, and that every channel contains both tones at their original
+    levels all the time.
+
+    """
+
+    def __init__(
+        self, moblin: Moblin, first: ToneMic, second: ToneMic, sample_rate: int = 48000, channels: int = 2
+    ):
+        super().__init__(moblin, first, second, sample_rate, channels, "MicMix")
+
+    def run(self):
+        streams = self._create_tone_streams()
+        stream_file = FILES_DIR / f"{self.name}.ts"
+        recorder = Recorder(self.moblin, f"{self.name}.mp4")
+        with streams[0], streams[1], FfmpegServer(url=self._listener_url(), filename=stream_file):
+            self._start_mixing()
+            with recorder:
+                time.sleep(MIX_DURATION)
+            self.moblin.end()
+        for path in [recorder.recording, stream_file]:
+            self._assert_format(path)
+            for channel in range(self._channels):
+                levels = self._measure_levels(path, channel)
+                for mic_index in range(len(self._mics)):
+                    self._assert_tone_level(levels, mic_index)
+                self._assert_no_other_audio(levels)
+
+
+class MicMixReconnect(MicMixTestCase):
+    """Mix two SRT server ingest mics with tones as in MicMix, and record and stream over SRT to
+    the test runner computer while the second ingest stream stops for 5 seconds and then starts
+    again. Validate that both the recording and the stream have no audio samples missing, that
+    the first tone stays at its original level all the time, and that the second tone is at its
+    original level before it stops and after it starts again, and silent in between.
+
+    """
+
+    def __init__(self, moblin: Moblin, first: ToneMic, second: ToneMic):
+        super().__init__(moblin, first, second, 48000, 2, "MicMixReconnect")
+
+    def run(self):
+        streams = self._create_tone_streams()
+        stream_file = FILES_DIR / f"{self.name}.ts"
+        recorder = Recorder(self.moblin, f"{self.name}.mp4")
+        with streams[0], streams[1], FfmpegServer(url=self._listener_url(), filename=stream_file):
+            self._start_mixing()
+            with recorder:
+                time.sleep(RECONNECT_BEFORE_DURATION)
+                LOGGER.info("Stopping the second tone stream.")
+                streams[1].stop()
+                time.sleep(RECONNECT_OUTAGE_DURATION)
+                LOGGER.info("Starting the second tone stream again.")
+                streams[1].start()
+                time.sleep(RECONNECT_AFTER_DURATION)
+            self.moblin.end()
+        for path in [recorder.recording, stream_file]:
+            self._assert_format(path)
+            for channel in range(self._channels):
+                levels = self._measure_levels(path, channel)
+                self._assert_tone_level(levels, 0)
+                self._assert_reconnect(path, levels)
+                self._assert_no_other_audio(levels)
+
+    def _assert_reconnect(self, path: Path, levels: MixLevels):
+        expected = self._mics[1].level()
+        states: list[bool | None] = []
+        for index in levels.windows:
+            level = levels.tones[1][index]
+            if abs(level - expected) < MIX_TONE_MARGIN_DB:
+                states.append(True)
+            elif level < expected - MIX_OTHER_MARGIN_DB:
+                states.append(False)
+            else:
+                states.append(None)
+        runs = [(state, len(list(group)) * TONE_WINDOW) for state, group in groupby(states)]
+        for state, duration in runs:
+            LOGGER.debug(
+                "%s: %.2f s of the second tone %s.",
+                path.name,
+                duration,
+                {True: "at its level", False: "silent", None: "in transition"}[state],
+            )
+        self.assert_equal(
+            [state for state, _ in runs if state is not None], [True, False, True], "Second tone sequence."
+        )
+        for state, duration in runs:
+            if state is None:
+                self.assert_less_equal(duration, MAXIMUM_TRANSITION_DURATION, "Second tone transition.")
+            else:
+                self.assert_greater_equal(duration, RECONNECT_MINIMUM_DURATION, "Second tone duration.")
+
+
 def tests(moblin: Moblin):
     return [
         MicDelay(moblin),
@@ -621,6 +885,23 @@ def tests(moblin: Moblin):
             moblin,
             ToneMic(TONE_STREAM_1_ID, "1", 1000, 44100, 2),
             ToneMic(TONE_STREAM_2_ID, "2", 2500, 48000, 1),
+        ),
+        MicMix(
+            moblin,
+            ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
+            ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),
+        ),
+        MicMix(
+            moblin,
+            ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
+            ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),
+            sample_rate=44100,
+            channels=1,
+        ),
+        MicMixReconnect(
+            moblin,
+            ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
+            ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),
         ),
         MicStereo(moblin),
         MicInterruption(moblin),
