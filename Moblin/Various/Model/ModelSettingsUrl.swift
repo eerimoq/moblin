@@ -60,8 +60,13 @@ extension Model {
                     targetStream.maxKeyFrameInterval = maxKeyFrameInterval
                 }
             }
-            if let bitrate = stream.audio?.bitrate {
-                targetStream.audioBitrate = bitrate
+            if let audio = stream.audio {
+                if let codec = audio.codec {
+                    targetStream.audioCodec = codec
+                }
+                if let bitrate = audio.bitrate {
+                    targetStream.audioBitrate = bitrate
+                }
             }
             if let srt = stream.srt {
                 if let latency = srt.latency {
