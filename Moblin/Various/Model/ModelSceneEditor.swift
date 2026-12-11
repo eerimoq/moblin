@@ -372,11 +372,14 @@ extension Model {
                                               _ layout: SettingsWidgetLayout,
                                               _ canvasSize: CGSize) -> CGSize?
     {
-        guard !widget.trackFaceEnabled,
-              let videoSourceId = getVideoSourceId(cameraId: widget.toCameraId()),
+        guard !widget.trackFaceEnabled else {
+            let side = toPixels(layout.size, canvasSize.minimum())
+            return CGSize(width: side, height: side)
+        }
+        guard let videoSourceId = getVideoSourceId(cameraId: widget.toCameraId()),
               let size = sceneEditor.videoSourceSizes[videoSourceId]
         else {
-            return nil
+            return sceneEditorVideoSourceSize(canvasSize, widget.rotation, layout, canvasSize)
         }
         return sceneEditorVideoSourceSize(size, widget.rotation, layout, canvasSize)
     }

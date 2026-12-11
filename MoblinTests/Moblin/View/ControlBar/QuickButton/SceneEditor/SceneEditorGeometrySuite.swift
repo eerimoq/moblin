@@ -62,6 +62,10 @@ struct SceneEditorGeometrySuite {
                             size: CGSize(width: 2000, height: 500),
                             rotation: 90,
                             expected: CGSize(width: 135, height: 540)),
+        VideoSourceSizeCase(testDescription: "Quarter turn of canvas sized source is portrait",
+                            size: CGSize(width: 1920, height: 1080),
+                            rotation: 90,
+                            expected: CGSize(width: 303.75, height: 540)),
     ])
     func videoSourceSizeFitsLayout(testCase: VideoSourceSizeCase) {
         var layout = SettingsWidgetLayout()
