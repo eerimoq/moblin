@@ -5,7 +5,7 @@ private struct ChatSettingsGeneralView: View {
     @ObservedObject var database: Database
     @ObservedObject var chat: SettingsChat
 
-    func submitMaximumAge(value: String) {
+    private func submitMaximumAge(value: String) {
         guard let maximumAge = Int(value), maximumAge > 0 else {
             return
         }

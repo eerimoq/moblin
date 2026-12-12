@@ -438,7 +438,7 @@ private struct StreamOverlayTapGridView: View {
     @ObservedObject var camera: CameraState
     let size: CGSize
 
-    func drawFocus(context: GraphicsContext, size: CGSize, focusPoint: CGPoint) {
+    private func drawFocus(context: GraphicsContext, size: CGSize, focusPoint: CGPoint) {
         let sideLength = 70.0
         let x = size.width * focusPoint.x - sideLength / 2
         let y = size.height * focusPoint.y - sideLength / 2

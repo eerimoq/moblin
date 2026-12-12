@@ -63,7 +63,7 @@ func isValidRtmpUrl(url: String, rtmpStreamKeyRequired: Bool) -> String? {
     return nil
 }
 
-func isValidSrtUrl(url: String) -> String? {
+private func isValidSrtUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed SRT(LA) URL")
     }
@@ -73,7 +73,7 @@ func isValidSrtUrl(url: String) -> String? {
     return nil
 }
 
-func isValidRistUrl(url: String) -> String? {
+private func isValidRistUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed RIST URL")
     }
@@ -83,14 +83,14 @@ func isValidRistUrl(url: String) -> String? {
     return nil
 }
 
-func isValidWhipUrl(url: String) -> String? {
+private func isValidWhipUrl(url: String) -> String? {
     guard URL(string: url) != nil else {
         return String(localized: "Malformed WHIP URL")
     }
     return nil
 }
 
-func isValidMobcamUrl(url: String) -> String? {
+private func isValidMobcamUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed Mobcam URL")
     }

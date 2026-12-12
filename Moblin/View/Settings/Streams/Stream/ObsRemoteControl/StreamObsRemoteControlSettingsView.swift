@@ -16,22 +16,22 @@ struct StreamObsRemoteControlSettingsInnerView: View {
         }
     }
 
-    func submitWebSocketPassword(value: String) {
+    private func submitWebSocketPassword(value: String) {
         stream.obsWebSocketPassword = value
         if stream.enabled {
             model.obsWebSocketPasswordUpdated()
         }
     }
 
-    func submitSourceName(value: String) {
+    private func submitSourceName(value: String) {
         stream.obsSourceName = value
     }
 
-    func submitBrbScene(value: String) {
+    private func submitBrbScene(value: String) {
         stream.obsBrbScene = value
     }
 
-    func submitMainScene(value: String) {
+    private func submitMainScene(value: String) {
         stream.obsMainScene = value
     }
 

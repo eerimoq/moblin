@@ -181,7 +181,7 @@ extension BlackSharkCoolerDevice: CBPeripheralDelegate {
         )
     }
 
-    func adjustCoolerProfilePro4(_ thermalState: ProcessInfo.ThermalState) {
+    private func adjustCoolerProfilePro4(_ thermalState: ProcessInfo.ThermalState) {
         guard let peripheral, let writeCharacteristic, let model else {
             return
         }
@@ -221,7 +221,7 @@ extension BlackSharkCoolerDevice: CBPeripheralDelegate {
         )
     }
 
-    func setCustomModePro5(_ intensity: Int) {
+    private func setCustomModePro5(_ intensity: Int) {
         guard let peripheral, let writeCharacteristic else {
             return
         }
@@ -250,7 +250,7 @@ extension BlackSharkCoolerDevice: CBPeripheralDelegate {
         )
     }
 
-    func adjustCoolerProfilePro5(_ thermalState: ProcessInfo.ThermalState) {
+    private func adjustCoolerProfilePro5(_ thermalState: ProcessInfo.ThermalState) {
         switch thermalState {
         case .nominal:
             setCustomModePro5(0)
@@ -265,7 +265,7 @@ extension BlackSharkCoolerDevice: CBPeripheralDelegate {
         }
     }
 
-    func adjustCoolerProfile() {
+    private func adjustCoolerProfile() {
         guard let model else {
             return
         }

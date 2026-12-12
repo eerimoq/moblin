@@ -3,7 +3,7 @@ import SwiftUI
 struct QrCodeImageView: View {
     let image: UIImage
     let height: Double
-    @State var isFullScreen = false
+    @State private var isFullScreen = false
 
     var body: some View {
         HCenter {

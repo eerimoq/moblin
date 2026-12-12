@@ -92,8 +92,8 @@ private func calcPolygonArea(_ points: [CGPoint]) -> Double {
     return abs(area) / 2
 }
 
-func makeReactionEffectDragonMouth(_ detection: VNFaceObservation,
-                                   _ imageSize: CGSize) -> ReactionEffectDragonMouth?
+private func makeReactionEffectDragonMouth(_ detection: VNFaceObservation,
+                                           _ imageSize: CGSize) -> ReactionEffectDragonMouth?
 {
     guard let rotationAngle = detection.calcFaceAngle(imageSize: imageSize),
           let faceBoundingBox = detection.stableBoundingBox(imageSize: imageSize,

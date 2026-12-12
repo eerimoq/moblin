@@ -33,7 +33,7 @@ extension Model {
         ingests.whip?.isStreamConnected(streamId: streamId) ?? false
     }
 
-    func stopAllWhipStreams() {
+    private func stopAllWhipStreams() {
         for stream in database.whipServer.streams {
             stopWhipServerStream(stream: stream, showToast: false)
         }

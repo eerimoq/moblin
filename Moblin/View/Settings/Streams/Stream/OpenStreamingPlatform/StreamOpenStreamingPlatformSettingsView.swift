@@ -14,7 +14,7 @@ struct StreamOpenStreamingPlatformSettingsView: View {
         }
     }
 
-    func submitRoom(value: String) {
+    private func submitRoom(value: String) {
         stream.openStreamingPlatformChannelId = value
         if stream.enabled {
             model.openStreamingPlatformRoomUpdated()

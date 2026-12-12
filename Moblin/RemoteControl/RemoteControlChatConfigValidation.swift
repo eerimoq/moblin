@@ -4,14 +4,14 @@ private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> B
     old == new || isValid(new)
 }
 
-func isValidChatBotAlias(alias: String) -> Bool {
+private func isValidChatBotAlias(alias: String) -> Bool {
     alias.starts(with: "!")
         && alias.count > 1
         && !alias.starts(with: "!moblin")
         && alias.split(separator: " ").count == 1
 }
 
-func isValidChatBotAliasReplacement(replacement: String) -> Bool {
+private func isValidChatBotAliasReplacement(replacement: String) -> Bool {
     replacement.starts(with: "!moblin") && replacement.split(separator: " ").count > 1
 }
 

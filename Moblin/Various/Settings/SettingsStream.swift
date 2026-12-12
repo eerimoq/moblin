@@ -1259,7 +1259,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var url: String = defaultStreamUrl
     @Published var twitchChannelName: String = ""
     var twitchChannelId: String = ""
-    var twitchShowFollows: Bool?
+    private var twitchShowFollows: Bool?
     var twitchChatAlerts: SettingsTwitchAlerts = .init()
     var twitchToastAlerts: SettingsTwitchAlerts = .init()
     var twitchAccessToken: String = ""
@@ -1773,7 +1773,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         return new
     }
 
-    func getScheme() -> String? {
+    private func getScheme() -> String? {
         URL(string: url)?.scheme
     }
 
@@ -1833,7 +1833,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
     }
 
-    func isRtmps() -> Bool {
+    private func isRtmps() -> Bool {
         getScheme() == "rtmps"
     }
 

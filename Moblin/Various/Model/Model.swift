@@ -68,7 +68,7 @@ class Browser: Identifiable {
 
 let fallbackStream = SettingsStream(name: "Fallback")
 let flameRedMessage = String(localized: "🔥 Flame is red 🔥")
-let flameRedSubMessage = String(localized: "Your device is hot and may overheat.")
+private let flameRedSubMessage = String(localized: "Your device is hot and may overheat.")
 let unknownSad = String(localized: "Unknown 😢")
 let maxNotLoggedInToastCount = 10
 
@@ -595,10 +595,10 @@ final class Model: NSObject, ObservableObject {
     var currentFps: Int?
     var currentResolution: String?
     var lowLightBoost = false
-    var showBackgroundStreamingDisabledToast = false
+    private var showBackgroundStreamingDisabledToast = false
     private var manualFocusMotionAttitude: CMAttitude?
     var streaming = false
-    var inServiceBackground = false
+    private var inServiceBackground = false
     var chatPhoneBackgroundAudioPlayer: AVAudioPlayer?
     #if !targetEnvironment(macCatalyst)
     nonisolated(unsafe) var liveActivity: Activity<LiveActivityAttributes>?
@@ -779,7 +779,7 @@ final class Model: NSObject, ObservableObject {
     var recordingThumbnailsCache: [String: Data] = [:]
     var latestLowBitrateTime = ContinuousClock.now
     // periphery:ignore
-    var bluetoothCentralManger: CBCentralManager?
+    private var bluetoothCentralManger: CBCentralManager?
     var sceneSettingsPanelScene = SettingsScene(name: "")
     var snapshotJobs: Deque<SnapshotJob> = []
     var discordSnapshotUploads: Deque<DiscordSnapshotUpload> = []
@@ -1391,7 +1391,7 @@ final class Model: NSObject, ObservableObject {
         startGForceManager(drawnWidgets: drawnWidgets)
     }
 
-    func startGForceManager(drawnWidgets: [SettingsWidget]) {
+    private func startGForceManager(drawnWidgets: [SettingsWidget]) {
         if isGForceManagerNeeded(drawnWidgets: drawnWidgets) {
             gForceManager?.start()
         } else {
@@ -1468,7 +1468,7 @@ final class Model: NSObject, ObservableObject {
         }
     }
 
-    func stopNtpClient() {
+    private func stopNtpClient() {
         logger.debug("Stopping NTP client")
         TrueTimeClient.sharedInstance.pause()
     }
@@ -1502,7 +1502,7 @@ final class Model: NSObject, ObservableObject {
         return false
     }
 
-    func startWeatherManager(drawnWidgets: [SettingsWidget]) {
+    private func startWeatherManager(drawnWidgets: [SettingsWidget]) {
         weatherManager.setEnabled(value: isWeatherNeeded(drawnWidgets: drawnWidgets))
         weatherManager.start()
     }
@@ -1536,7 +1536,7 @@ final class Model: NSObject, ObservableObject {
         return false
     }
 
-    func startGeographyManager(drawnWidgets: [SettingsWidget]) {
+    private func startGeographyManager(drawnWidgets: [SettingsWidget]) {
         geographyManager.setEnabled(value: isGeographyNeeded(drawnWidgets: drawnWidgets))
         geographyManager.start()
     }
@@ -1998,7 +1998,7 @@ final class Model: NSObject, ObservableObject {
         writeFileLogToFile()
     }
 
-    func stopPeriodicTimers(keepChatRunning: Bool, keepBatteryLevelRunning: Bool) {
+    private func stopPeriodicTimers(keepChatRunning: Bool, keepBatteryLevelRunning: Bool) {
         periodicTimer20ms.stop()
         if !keepChatRunning {
             periodicTimer200ms.stop()
@@ -2213,7 +2213,7 @@ final class Model: NSObject, ObservableObject {
         return nil
     }
 
-    func setPoll(on: Bool) {
+    private func setPoll(on: Bool) {
         pollEnabled = on
         pollVotes = [0, 0, 0]
         if pollEnabled {
@@ -2223,7 +2223,7 @@ final class Model: NSObject, ObservableObject {
         }
     }
 
-    func togglePoll() {
+    private func togglePoll() {
         setPoll(on: !pollEnabled)
     }
 
@@ -3497,7 +3497,7 @@ extension Model {
         drawOnStreamUpdateButtonState()
     }
 
-    func drawOnStreamUpdateButtonState() {
+    private func drawOnStreamUpdateButtonState() {
         setQuickButton(type: .draw, isOn: showDrawOnStream || !drawOnStream.lines.isEmpty)
     }
 }

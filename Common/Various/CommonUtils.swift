@@ -100,7 +100,7 @@ var sizeFormatter: ByteCountFormatter {
     return formatter
 }
 
-var speedFormatterValue: ByteCountFormatter {
+private var speedFormatterValue: ByteCountFormatter {
     let formatter = ByteCountFormatter()
     formatter.allowsNonnumericFormatting = false
     formatter.countStyle = .decimal
@@ -108,7 +108,7 @@ var speedFormatterValue: ByteCountFormatter {
     return formatter
 }
 
-var speedFormatterUnit: ByteCountFormatter {
+private var speedFormatterUnit: ByteCountFormatter {
     let formatter = ByteCountFormatter()
     formatter.allowsNonnumericFormatting = false
     formatter.includesCount = false
@@ -152,7 +152,7 @@ private func createDurationFormatter() -> DateComponentsFormatter {
     return formatter
 }
 
-let durationFormatter = createDurationFormatter()
+private let durationFormatter = createDurationFormatter()
 
 func formatDate(_ dateString: String) -> String? {
     try? Date.ISO8601FormatStyle()
@@ -611,7 +611,7 @@ func isScreenCaptureCameraOrMic(camera: String) -> Bool {
     camera.hasSuffix(cameraPositionScreenCapture)
 }
 
-func formatAudioLevelDb(level: Float) -> String {
+private func formatAudioLevelDb(level: Float) -> String {
     String(localized: "\(Int(level)) dB,")
 }
 
@@ -694,7 +694,7 @@ private func moda(_ x: CGFloat, m: CGFloat) -> CGFloat {
 private struct HSL {
     var hue: CGFloat = 0.0
     var saturation: CGFloat = 0.0
-    var lightness: CGFloat = 0.0
+    private var lightness: CGFloat = 0.0
 
     init(hue: CGFloat, saturation: CGFloat, lightness: CGFloat) {
         self.hue = hue.truncatingRemainder(dividingBy: 360.0) / 360.0
@@ -779,7 +779,7 @@ struct RgbColor: Codable, Equatable {
         self.opacity = opacity
     }
 
-    func isDark() -> Bool {
+    private func isDark() -> Bool {
         (red * 299) + (green * 587) + (blue * 114) < 500 * 255 / 2
     }
 

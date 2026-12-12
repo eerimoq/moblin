@@ -134,7 +134,7 @@ struct MpegTsAudioConfig: Equatable {
     let type: AudioObjectType
     let frequency: SamplingFrequency
     let channel: ChannelConfiguration
-    let frameLengthFlag = false
+    private let frameLengthFlag = false
 
     init?(data: [UInt8]) {
         guard data.count >= 2,

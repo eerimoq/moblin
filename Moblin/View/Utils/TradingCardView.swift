@@ -24,7 +24,7 @@ func tradingCardPulseOpacity(time: Double) -> Double {
 }
 
 struct TradingCardView: View {
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let name: String
     let background: Color
     var hasFront = true

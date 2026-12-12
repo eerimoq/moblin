@@ -8,17 +8,17 @@ enum SettingsLogLevel: String, Codable, CaseIterable {
 }
 
 class SettingsDebug: Codable, ObservableObject {
-    static let builtinAudioAndVideoDelayDefault: Double = 0.07
-    var logLevel: SettingsLogLevel = .error
+    private static let builtinAudioAndVideoDelayDefault: Double = 0.07
+    private var logLevel: SettingsLogLevel = .error
     @Published var logFilter: String = ""
     @Published var debugLogging: Bool = false
-    var debugLoggingMigrated: Bool = false
+    private var debugLoggingMigrated: Bool = false
     @Published var debugOverlay: Bool = false
     @Published var cameraSwitchRemoveBlackish: Float = 0.3
     @Published var bluetoothOutputOnly: Bool = true
     var maximumLogLines: Int = 500
     @Published var nativeLowLightBoost: Bool = false
-    var blurSceneSwitch: Bool = true
+    private var blurSceneSwitch: Bool = true
     @Published var twitchRewards: Bool = false
     var tesla: SettingsTesla = .init()
     var dnsLookupStrategy: SettingsDnsLookupStrategy = .system
@@ -26,11 +26,11 @@ class SettingsDebug: Codable, ObservableObject {
     @Published var bitrateDropFix: Bool = false
     @Published var relaxedBitrate: Bool = false
     var externalDisplayChat: Bool = false
-    var videoSourceWidgetTrackFace: Bool = false
+    private var videoSourceWidgetTrackFace: Bool = false
     var replay: Bool = false
-    var recordSegmentLength: Double = 5.0
+    private var recordSegmentLength: Double = 5.0
     @Published var builtinAudioAndVideoDelay: Double = builtinAudioAndVideoDelayDefault
-    var builtinAudioAndVideoDelay70msMigrated: Bool = false
+    private var builtinAudioAndVideoDelay70msMigrated: Bool = false
     @Published var cameraManMoveVertically: Bool = false
     @Published var cameraManSpeed: Double = 1.0
     @Published var cameraManAlwaysMove: Bool = false

@@ -105,7 +105,7 @@ class SettingsColor: Codable, ObservableObject {
     @Published var lutEnabled: Bool = true
     @Published var lut: UUID = .init()
     var bundledLuts = allBundledLuts
-    @Published var diskLuts: [SettingsColorLut] = []
+    @Published private var diskLuts: [SettingsColorLut] = []
     @Published var diskLutsPng: [SettingsColorLut] = []
     @Published var diskLutsCube: [SettingsColorLut] = []
 
@@ -159,7 +159,7 @@ class SettingsShow: Codable, ObservableObject {
     @Published var zoomPresets: Bool = true
     @Published var zoomSlider: Bool = false
     @Published var microphone: Bool = false
-    @Published var audioBar: Bool = true
+    @Published private var audioBar: Bool = true
     @Published var cameras: Bool = false
     @Published var obsStatus: Bool = true
     @Published var ingests: Bool = true
@@ -680,7 +680,7 @@ class SettingsCyclingPowerDevices: Codable, ObservableObject {
     }
 }
 
-let defaultWheelCircumference = 2105
+private let defaultWheelCircumference = 2105
 
 class SettingsWorkoutDevice: Codable, Identifiable, ObservableObject, Named {
     static let baseName = String(localized: "My device")
@@ -1329,7 +1329,7 @@ class Database: Codable, ObservableObject {
     @Published var scoreboardPlayers: [SettingsWidgetScoreboardPlayer] = .init()
     var keyboard: SettingsKeyboard = .init()
     var tesla: SettingsTesla = .init()
-    var srtlaRelay: SettingsMoblink = .init()
+    private var srtlaRelay: SettingsMoblink = .init()
     @Published var pixellateStrength: Float = 0.3
     var moblink: SettingsMoblink = .init()
     @Published var sceneSwitchTransition: SettingsSceneSwitchTransition = .blur
@@ -1340,8 +1340,8 @@ class Database: Codable, ObservableObject {
     @Published var photoShootInterval: Int = 1
     @Published var cameraControlsEnabled: Bool = false
     @Published var externalDisplayContent: SettingsExternalDisplayContent = .stream
-    var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
-    var cyclingPowerDevicesMigrated: Bool = false
+    private var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
+    private var cyclingPowerDevicesMigrated: Bool = false
     var workoutDevices: SettingsWorkoutDevices = .init()
     var blackSharkCoolerDevices: SettingsBlackSharkCoolerDevices = .init()
     var remoteSceneId: UUID?

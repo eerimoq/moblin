@@ -38,7 +38,7 @@ class SettingsGimbalPreset: Codable, Identifiable, ObservableObject, Named, @unc
 }
 
 class SettingsGimbal: Codable, ObservableObject {
-    static let zoomSpeedDefault: Float = 50
+    private static let zoomSpeedDefault: Float = 50
     @Published var zoomSpeed: Float = zoomSpeedDefault
     @Published var naturalZoom: Bool = true
     @Published var tracking: Bool = true

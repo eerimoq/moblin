@@ -18,12 +18,12 @@ struct StreamSnapshotSettingsView: View {
     @ObservedObject var stream: SettingsStream
     @ObservedObject var recording: SettingsStreamRecording
 
-    func submitSnapshotWebhookUrl(value: String) {
+    private func submitSnapshotWebhookUrl(value: String) {
         let url = cleanUrl(url: value)
         stream.discordSnapshotWebhook = url
     }
 
-    func submitSnapshotChatBotWebhookUrl(value: String) {
+    private func submitSnapshotChatBotWebhookUrl(value: String) {
         let url = cleanUrl(url: value)
         stream.discordChatBotSnapshotWebhook = url
     }

@@ -37,7 +37,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         builtInOrientation != nil
     }
 
-    func isExternal() -> Bool {
+    private func isExternal() -> Bool {
         if isBuiltin() {
             return false
         }
@@ -90,7 +90,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         isRistCameraOrMic(camera: name)
     }
 
-    func isRtsp() -> Bool {
+    private func isRtsp() -> Bool {
         isRtspCameraOrMic(camera: name)
     }
 

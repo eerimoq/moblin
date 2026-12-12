@@ -30,7 +30,7 @@ private struct MacUpdateView: View {
 
 struct AboutSettingsView: View {
     let model: Model
-    @State var presentingVersionHistory: Bool = false
+    @State private var presentingVersionHistory: Bool = false
 
     var body: some View {
         Form {

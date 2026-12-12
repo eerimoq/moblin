@@ -1,8 +1,8 @@
 import Foundation
 
 class ByteReader {
-    static let sizeOfInt8 = 1
-    static let sizeOfDouble = 8
+    private static let sizeOfInt8 = 1
+    private static let sizeOfDouble = 8
 
     private enum Error: Swift.Error {
         case eof

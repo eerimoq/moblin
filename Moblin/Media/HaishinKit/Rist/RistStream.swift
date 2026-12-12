@@ -184,7 +184,7 @@ class RistStream: @unchecked Sendable {
         }
     }
 
-    func checkConnected() {
+    private func checkConnected() {
         guard state == .connecting else {
             return
         }

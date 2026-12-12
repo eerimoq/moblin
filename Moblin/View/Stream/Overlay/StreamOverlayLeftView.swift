@@ -149,7 +149,7 @@ private struct StatusesView: View {
     @ObservedObject var mic: Mic
     let textPlacement: StreamOverlayIconAndTextPlacement
 
-    func eventsColor() -> Color {
+    private func eventsColor() -> Color {
         if !model.isEventsConfigured() {
             .white
         } else if model.isRemoteControlChatAndEvents(platform: nil) {
@@ -165,7 +165,7 @@ private struct StatusesView: View {
         }
     }
 
-    func chatColor() -> Color {
+    private func chatColor() -> Color {
         if !model.isChatConfigured() {
             .white
         } else if model.isRemoteControlChatAndEvents(platform: nil) {
@@ -181,7 +181,7 @@ private struct StatusesView: View {
         }
     }
 
-    func obsStatusColor() -> Color {
+    private func obsStatusColor() -> Color {
         if !model.isObsRemoteControlConfigured() {
             .white
         } else if model.isObsConnected() {

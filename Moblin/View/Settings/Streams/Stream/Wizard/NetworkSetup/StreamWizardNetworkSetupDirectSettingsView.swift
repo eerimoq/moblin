@@ -3,7 +3,7 @@ import SwiftUI
 struct StreamWizardNetworkSetupDirectSettingsView: View {
     let model: Model
     @ObservedObject var createStreamWizard: CreateStreamWizard
-    @State var ingestError = ""
+    @State private var ingestError = ""
 
     private func nextDisabled() -> Bool {
         createStreamWizard.directIngest.isEmpty || createStreamWizard.directStreamKey

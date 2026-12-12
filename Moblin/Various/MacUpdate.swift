@@ -19,7 +19,7 @@ private struct GitHubRelease: Decodable {
     let assets: [GitHubReleaseAsset]
 }
 
-func parseMacUpdateVersion(version: String) -> [Int]? {
+private func parseMacUpdateVersion(version: String) -> [Int]? {
     let parts = version.split(separator: ".", omittingEmptySubsequences: false)
     guard parts.count == 3 else {
         return nil

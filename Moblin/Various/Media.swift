@@ -518,7 +518,7 @@ final class Media: NSObject, @unchecked Sendable {
         srtPreviousTotalByteCount = srtTotalByteCount
     }
 
-    func streamTransportBitrate() -> Int64? {
+    private func streamTransportBitrate() -> Int64? {
         if !limitAdaptiveBitrateByTransportBitrate {
             nil
         } else if let rtmpStream {
@@ -560,7 +560,7 @@ final class Media: NSObject, @unchecked Sendable {
         queryItems.contains(where: { parameter in parameter.name == name })
     }
 
-    func makeLocalhostSrtUrl(
+    private func makeLocalhostSrtUrl(
         url: String,
         port: UInt16,
         latency: Int32,

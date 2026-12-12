@@ -1,6 +1,6 @@
 import SwiftUI
 
-let sliderValuePercentageWidth = 60.0
+private let sliderValuePercentageWidth = 60.0
 
 struct ChatSettingsLayoutView: View {
     let model: Model

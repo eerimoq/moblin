@@ -128,7 +128,7 @@ extension Model {
         statusTopRight.catPrinterState = getCatPrinterState(device: device)
     }
 
-    func getCatPrinterState(device: SettingsCatPrinter) -> CatPrinterState {
+    private func getCatPrinterState(device: SettingsCatPrinter) -> CatPrinterState {
         catPrinters[device.id]?.getState() ?? .disconnected
     }
 

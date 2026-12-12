@@ -755,8 +755,8 @@ class SettingsElevenLabs: Codable, ObservableObject {
 }
 
 class SettingsChat: Codable, ObservableObject {
-    static let defaultBigGifScale: Float = 2.0
-    static let defaultActivityFeedHeight: Double = 0.2
+    private static let defaultBigGifScale: Float = 2.0
+    private static let defaultActivityFeedHeight: Double = 0.2
     @Published var fontSize: Float = 19.0
     @Published var font: SettingsFont = .init()
     var usernameColor: RgbColor = .init(red: 255, green: 163, blue: 0)

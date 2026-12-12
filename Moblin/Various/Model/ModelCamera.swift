@@ -111,7 +111,7 @@ class CameraState: ObservableObject {
     }
 }
 
-let noneCameraName = String(localized: "None")
+private let noneCameraName = String(localized: "None")
 let screenCaptureCameraName = String(localized: "Screen capture")
 let noneCameraId = UUID(uuidString: "00000000-feed-b1ac-cafe-000000000000")!
 let defaultScreenCaptureCameraId = UUID(uuidString: "00000000-cafe-babe-beef-000000000000")!
@@ -855,7 +855,7 @@ extension Model {
         }
     }
 
-    func getExternalCameraName(cameraId: CameraId) -> String {
+    private func getExternalCameraName(cameraId: CameraId) -> String {
         if let camera = videoSources.external.first(where: { $0.id == cameraId }) {
             camera.name
         } else {

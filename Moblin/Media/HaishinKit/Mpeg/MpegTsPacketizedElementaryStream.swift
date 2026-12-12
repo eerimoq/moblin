@@ -7,21 +7,21 @@ import CoreMedia
 
 struct OptionalHeader {
     static let fixedSectionSize = 3
-    var markerBits: UInt8 = 2
-    var scramblingControl: UInt8 = 0
+    private var markerBits: UInt8 = 2
+    private var scramblingControl: UInt8 = 0
     var priority = false
     var dataAlignmentIndicator = false
-    var copyright = false
+    private var copyright = false
     var originalOrCopy = false
-    var ptsDtsIndicator: UInt8 = 0
-    var esCRFlag = false
-    var esRateFlag = false
-    var dsmTrickModeFlag = false
-    var additionalCopyInfoFlag = false
-    var crcFlag = false
-    var extentionFlag = false
+    private var ptsDtsIndicator: UInt8 = 0
+    private var esCRFlag = false
+    private var esRateFlag = false
+    private var dsmTrickModeFlag = false
+    private var additionalCopyInfoFlag = false
+    private var crcFlag = false
+    private var extentionFlag = false
     var pesHeaderLength: UInt8 = 0
-    var optionalFields = Data()
+    private var optionalFields = Data()
     var stuffingBytes = Data()
 
     init() {}

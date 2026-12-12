@@ -1,6 +1,6 @@
 import Foundation
 
-let remoteControlVideoSourceRotations: [Double] = [0, 90, 180, 270]
+private let remoteControlVideoSourceRotations: [Double] = [0, 90, 180, 270]
 
 struct RemoteControlCameras {
     var ids: Set<CameraId> = []

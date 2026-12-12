@@ -818,7 +818,7 @@ class SettingsWidgetText: Codable, ObservableObject {
     @Published var fontMonospacedDigits: Bool = false
     @Published var alignment: SettingsHorizontalAlignment = .leading
     @Published var horizontalAlignment: SettingsHorizontalAlignment = .leading
-    @Published var verticalAlignment: SettingsVerticalAlignment = .top
+    @Published private var verticalAlignment: SettingsVerticalAlignment = .top
     @Published var delay: Double = 0.0
     @Published var timers: [SettingsWidgetTextTimer] = []
     @Published var stopwatches: [SettingsWidgetTextStopwatch] = []
@@ -2222,8 +2222,8 @@ struct SettingsBingoCardSquare: Codable, Identifiable, Equatable {
 }
 
 class SettingsWidgetBingoCard: Codable, ObservableObject {
-    static let baseBackgroundColor = RgbColor.black.withOpacity(opacity: 0.75)
-    static let baseForegroundColor = RgbColor.white
+    private static let baseBackgroundColor = RgbColor.black.withOpacity(opacity: 0.75)
+    private static let baseForegroundColor = RgbColor.white
     var backgroundColor: RgbColor = baseBackgroundColor
     @Published var backgroundColorColor: Color = baseBackgroundColor.color()
     var foregroundColor: RgbColor = baseForegroundColor
@@ -2354,10 +2354,10 @@ enum PomodoroBreakIcon: String, Codable, CaseIterable {
 }
 
 class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
-    static let baseBackgroundColor = RgbColor.black.withOpacity(opacity: 0.75)
-    static let baseForegroundColor = RgbColor.white
-    static let baseFocusColor = RgbColor(red: 122, green: 181, blue: 255)
-    static let baseBreakColor = RgbColor(red: 103, green: 208, blue: 69)
+    private static let baseBackgroundColor = RgbColor.black.withOpacity(opacity: 0.75)
+    private static let baseForegroundColor = RgbColor.white
+    private static let baseFocusColor = RgbColor(red: 122, green: 181, blue: 255)
+    private static let baseBreakColor = RgbColor(red: 103, green: 208, blue: 69)
     static let heightToSideRatio = 0.42
     @Published var focusDuration: Int = 30
     @Published var breakDuration: Int = 5
@@ -3078,7 +3078,7 @@ struct SettingsVideoSource {
     var mediaPlayerCameraId: UUID = .init()
     var screenCaptureCameraId: UUID = defaultScreenCaptureCameraId
     var externalCameraId: CameraId = ""
-    var externalCameraName: String = ""
+    private var externalCameraName: String = ""
 
     init() {}
 
@@ -3540,7 +3540,7 @@ class SettingsWidgetPadelScoreboard: Codable, ObservableObject {
 }
 
 class SettingsWidgetGolfScoreboardPlayer: Codable, Identifiable, ObservableObject, @unchecked Sendable {
-    static let defaultScores = Array(repeating: -1, count: 18)
+    private static let defaultScores = Array(repeating: -1, count: 18)
     var id: UUID = .init()
     @Published var name: String = "Player"
     var scores: [Int] = defaultScores
@@ -3601,9 +3601,9 @@ class SettingsWidgetGolfScoreboardPlayer: Codable, Identifiable, ObservableObjec
 }
 
 class SettingsWidgetGolfScoreboard: Codable, ObservableObject {
-    static let defaultTitle = "⛳ Masters 2026"
-    static let defaultPars = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5]
-    static let defaultPlayers = [
+    private static let defaultTitle = "⛳ Masters 2026"
+    private static let defaultPars = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5]
+    private static let defaultPlayers = [
         SettingsWidgetGolfScoreboardPlayer(name: "Player 1"),
         SettingsWidgetGolfScoreboardPlayer(name: "Player 2"),
     ]
@@ -3677,7 +3677,7 @@ enum SettingsWidgetGenericScoreboardClockDirection: Codable, CaseIterable {
 
 class SettingsWidgetGenericScoreboard: Codable, ObservableObject {
     static let baseName = String(localized: "🇸🇪 Moblin")
-    static let baseTitle = "⚽️"
+    private static let baseTitle = "⚽️"
     @Published var home: String = baseName
     @Published var away: String = baseName
     @Published var title: String = baseTitle
@@ -3842,11 +3842,11 @@ class SettingsWidgetScoreboardClock: Codable, ObservableObject {
 
 class SettingsWidgetModularScoreboard: Codable, ObservableObject {
     static let baseName = String(localized: "🇸🇪 Moblin")
-    static let baseTitle = "⚽️"
-    static let baseHomeTextColor: RgbColor = .white
-    static let baseHomeBackgroundColor: RgbColor = .init(red: 11, green: 16, blue: 172)
-    static let baseAwayTextColor: RgbColor = .white
-    static let baseAwayBackgroundColor: RgbColor = .init(red: 220, green: 38, blue: 38)
+    private static let baseTitle = "⚽️"
+    private static let baseHomeTextColor: RgbColor = .white
+    private static let baseHomeBackgroundColor: RgbColor = .init(red: 11, green: 16, blue: 172)
+    private static let baseAwayTextColor: RgbColor = .white
+    private static let baseAwayBackgroundColor: RgbColor = .init(red: 220, green: 38, blue: 38)
     @Published var home: SettingsWidgetModularScoreboardTeam = createHomeTeam()
     @Published var away: SettingsWidgetModularScoreboardTeam = createAwayTeam()
     @Published var title: String = baseTitle
@@ -3951,9 +3951,9 @@ class SettingsWidgetModularScoreboard: Codable, ObservableObject {
 }
 
 class SettingsWidgetScoreboard: Codable, ObservableObject, @unchecked Sendable {
-    static let baseTextColor = RgbColor.white
-    static let basePrimaryBackgroundColor = RgbColor(red: 0x0B, green: 0x10, blue: 0xAC)
-    static let baseSecondaryBackgroundColor = RgbColor(red: 0, green: 3, blue: 0x5B)
+    private static let baseTextColor = RgbColor.white
+    private static let basePrimaryBackgroundColor = RgbColor(red: 0x0B, green: 0x10, blue: 0xAC)
+    private static let baseSecondaryBackgroundColor = RgbColor(red: 0, green: 3, blue: 0x5B)
     @Published var sport: SettingsWidgetScoreboardSport = .generic
     var textColor = baseTextColor
     @Published var textColorColor: Color = .clear

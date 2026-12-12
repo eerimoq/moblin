@@ -142,7 +142,7 @@ extension Model {
         }
     }
 
-    func isRemoteControlStreamerConfigured() -> Bool {
+    private func isRemoteControlStreamerConfigured() -> Bool {
         let streamer = database.remoteControl.streamer
         return streamer.enabled && !streamer.url.isEmpty && !database.remoteControl.password.isEmpty
     }
@@ -374,11 +374,11 @@ extension Model {
         remoteControlAssistant?.stopStatus()
     }
 
-    func remoteControlAssistantStartStats(filter: RemoteControlStartStatsFilter? = nil) {
+    private func remoteControlAssistantStartStats(filter: RemoteControlStartStatsFilter? = nil) {
         remoteControlAssistant?.startStats(filter: filter)
     }
 
-    func remoteControlAssistantStopStats() {
+    private func remoteControlAssistantStopStats() {
         remoteControlAssistant?.stopStats()
     }
 
@@ -398,7 +398,7 @@ extension Model {
         remoteControlRelay?.start()
     }
 
-    func isRemoteControlRelayConfigured() -> Bool {
+    private func isRemoteControlRelayConfigured() -> Bool {
         let relay = database.remoteControl.assistant.relay
         return relay.enabled && !relay.baseUrl.isEmpty
     }

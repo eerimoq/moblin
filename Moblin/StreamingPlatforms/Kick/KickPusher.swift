@@ -486,7 +486,7 @@ final class KickPusher: NSObject {
         webSocket.send(string: message)
     }
 
-    func sendSubscribe(channel: String) {
+    private func sendSubscribe(channel: String) {
         sendMessage(
             message: """
             {\"event\":\"pusher:subscribe\",

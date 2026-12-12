@@ -815,7 +815,7 @@ final class VideoCaptureSession: NSObject, @unchecked Sendable {
     }
 
     @available(iOS 18.0, *)
-    func addCameraControls() {
+    private func addCameraControls() {
         guard cameraControlsEnabled, let device else {
             return
         }
@@ -838,7 +838,7 @@ final class VideoCaptureSession: NSObject, @unchecked Sendable {
     }
 
     @available(iOS 18.0, *)
-    func removeCameraControls() {
+    private func removeCameraControls() {
         for control in session.controls {
             session.removeControl(control)
         }

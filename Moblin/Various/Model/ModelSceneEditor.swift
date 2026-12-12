@@ -202,7 +202,7 @@ extension Model {
         sceneSettingsPanelSceneId += 1
     }
 
-    func setSceneEditorWidgetOutlinesEnabled(_ enabled: Bool) {
+    private func setSceneEditorWidgetOutlinesEnabled(_ enabled: Bool) {
         guard enabled != sceneEditor.enabled else {
             return
         }

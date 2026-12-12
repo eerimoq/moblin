@@ -226,7 +226,7 @@ extension Model {
                  insertFirst: false)
     }
 
-    func updateAudioSessionMicsAsync(onCompleted: (@MainActor () -> Void)? = nil) {
+    private func updateAudioSessionMicsAsync(onCompleted: (@MainActor () -> Void)? = nil) {
         processorControlQueue.async {
             let audioSessionMics = listAudioSessionMics()
             DispatchQueue.main.async {

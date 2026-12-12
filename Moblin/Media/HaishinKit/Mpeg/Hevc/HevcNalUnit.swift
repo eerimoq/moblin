@@ -65,7 +65,7 @@ struct HevcNalUnit: NalUnit {
 
 struct HevcNalUnitHeader {
     let type: HevcNalUnitType
-    let nuhLayerId: UInt8
+    private let nuhLayerId: UInt8
     let temporalIdPlusOne: UInt8
 
     init(reader: NalUnitReader) throws {

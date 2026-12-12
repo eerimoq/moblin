@@ -37,7 +37,7 @@ private enum JobState {
 private class CurrentJob {
     let data: Data
     var offset: Int = 0
-    let mtu: Int
+    private let mtu: Int
     var state: JobState = .idle
     let feedPaperDelay: Double?
     let printMode: CatPrinterPrintMode

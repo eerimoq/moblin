@@ -10,10 +10,10 @@ protocol MpegTsWriterDelegate: AnyObject {
 
 /// The MpegTsWriter class represents writes MPEG-2 transport stream data.
 class MpegTsWriter {
-    static let programAssociationTablePacketId: UInt16 = 0
-    static let programMappingTablePacketId: UInt16 = 4095
-    static let audioPacketId: UInt16 = 257
-    static let videoPacketId: UInt16 = 256
+    private static let programAssociationTablePacketId: UInt16 = 0
+    private static let programMappingTablePacketId: UInt16 = 4095
+    private static let audioPacketId: UInt16 = 257
+    private static let videoPacketId: UInt16 = 256
     private static let audioStreamId: UInt8 = 192
     private static let videoStreamId: UInt8 = 224
     private static let segmentDuration = CMTime(seconds: 2)

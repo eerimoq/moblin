@@ -301,7 +301,7 @@ extension Model {
         }
     }
 
-    func setIsPreviewStreaming(value: Bool) {
+    private func setIsPreviewStreaming(value: Bool) {
         isPreviewStreaming = value
         setQuickButton(type: .previewStream, isOn: value)
         remoteControlStateChanged(state: .init(previewStream: value))
@@ -435,7 +435,7 @@ extension Model {
         }
     }
 
-    func setStreamResolution() {
+    private func setStreamResolution() {
         let resolution: SettingsStreamResolution = if stream.recording.overrideStream {
             if stream.recording.resolution > stream.resolution {
                 stream.recording.resolution
@@ -824,7 +824,7 @@ extension Model {
         updateStatusStreamText()
     }
 
-    func setStreamRateControl(stream: SettingsStream) {
+    private func setStreamRateControl(stream: SettingsStream) {
         media.setVideoStreamRateControl(rateControl: stream.rateControl)
     }
 

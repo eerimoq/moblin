@@ -95,7 +95,7 @@ private class VehicleDomain {
         return jobs.popFirst()
     }
 
-    func hasSessionInfo() -> Bool {
+    private func hasSessionInfo() -> Bool {
         sessionInfo != nil
     }
 

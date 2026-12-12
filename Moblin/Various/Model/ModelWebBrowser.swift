@@ -31,7 +31,7 @@ extension Model {
         webBrowser?.load(URLRequest(url: url))
     }
 
-    func loadWebBrowserHome() {
+    private func loadWebBrowserHome() {
         webBrowserUrl = database.webBrowser.home
         loadWebBrowserUrl()
     }

@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 class ChatProvider: ObservableObject {
     var newPosts: Deque<ChatPost> = []
-    var pausedPosts: Deque<ChatPost> = []
+    private var pausedPosts: Deque<ChatPost> = []
     @Published var posts: Deque<ChatPost> = []
     @Published var pausedPostsCount: Int = 0
     @Published var paused = false

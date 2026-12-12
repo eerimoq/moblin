@@ -1011,7 +1011,7 @@ private struct ControlBarRemoteControlAssistantInnerView: View {
     @ObservedObject var remoteControlSettings: SettingsRemoteControl
     @ObservedObject var remoteControl: RemoteControl
     @ObservedObject var orientation: Orientation
-    @State var didDetachCamera = false
+    @State private var didDetachCamera = false
 
     var body: some View {
         ZStack {

@@ -374,7 +374,7 @@ enum SrtSocketOption: String {
         }
     }
 
-    var valmap: [String: Any]? {
+    private var valmap: [String: Any]? {
         switch self {
         case .transtype:
             enummapTranstype
@@ -443,7 +443,7 @@ enum SrtSocketOption: String {
         return failures
     }
 
-    static func getQueryItems(uri: URL) -> [String: String] {
+    private static func getQueryItems(uri: URL) -> [String: String] {
         guard let urlComponent = URLComponents(string: uri.absoluteString),
               let queryItems = urlComponent.queryItems
         else {

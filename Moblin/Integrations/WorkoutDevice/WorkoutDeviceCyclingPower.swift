@@ -20,9 +20,9 @@ private let measurementAccumulatedEnergyFlagIndex = 11
 private struct PowerMeasurement {
     var instantaneousPower: UInt16 = 0
     // periphery:ignore
-    var pedalPowerBalance: UInt8?
+    private var pedalPowerBalance: UInt8?
     // periphery:ignore
-    var accumulatedTorque: UInt16?
+    private var accumulatedTorque: UInt16?
     // periphery:ignore
     var cumulativeWheelRevolutions: UInt32?
     // periphery:ignore
@@ -30,21 +30,21 @@ private struct PowerMeasurement {
     var cumulativeCrankRevolutions: UInt16?
     var lastCrankEventTime: UInt16?
     // periphery:ignore
-    var maximumForceMagnitude: UInt16?
+    private var maximumForceMagnitude: UInt16?
     // periphery:ignore
-    var minimumForceMagnitude: UInt16?
+    private var minimumForceMagnitude: UInt16?
     // periphery:ignore
-    var maximumTorqueMagnitude: UInt16?
+    private var maximumTorqueMagnitude: UInt16?
     // periphery:ignore
-    var minimumTorqueMagnitude: UInt16?
+    private var minimumTorqueMagnitude: UInt16?
     // periphery:ignore
-    var extremeAngles: UInt16?
+    private var extremeAngles: UInt16?
     // periphery:ignore
-    var topDeadSpotAngle: UInt16?
+    private var topDeadSpotAngle: UInt16?
     // periphery:ignore
-    var bottomDeadSpotAngle: UInt16?
+    private var bottomDeadSpotAngle: UInt16?
     // periphery:ignore
-    var accumulatedEnergy: UInt16?
+    private var accumulatedEnergy: UInt16?
 
     init(value: Data) throws {
         let reader = ByteReader(data: value)
@@ -107,11 +107,11 @@ private struct PowerVector {
     // periphery:ignore
     var lastCrankEventTime: UInt16?
     // periphery:ignore
-    var firstCrankMeasurementAngle: UInt16?
-    var instantaneousForceMagnitudes: [UInt16]?
-    var instantaneousTorqueMagnitudes: [UInt16]?
+    private var firstCrankMeasurementAngle: UInt16?
+    private var instantaneousForceMagnitudes: [UInt16]?
+    private var instantaneousTorqueMagnitudes: [UInt16]?
     // periphery:ignore
-    var instantaneousMeasurementDirection: WorkoutDeviceCyclingPowerInstantaneousMeasurementDirection?
+    private var instantaneousMeasurementDirection: WorkoutDeviceCyclingPowerInstantaneousMeasurementDirection?
 
     init(value: Data) throws {
         let reader = ByteReader(data: value)

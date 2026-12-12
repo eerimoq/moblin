@@ -1,6 +1,6 @@
 import SwiftUI
 
-let chatEmoteScale: Float = 1.5
+private let chatEmoteScale: Float = 1.5
 
 private let deletedColor = UIColor(Color.gray)
 
@@ -49,7 +49,7 @@ struct ChatLineStyle {
                              opacity: deleted ? 0.25 : 1))
     }
 
-    func badgeItem(source: ChatImageSource, deleted: Bool) -> ChatLineItem {
+    private func badgeItem(source: ChatImageSource, deleted: Bool) -> ChatLineItem {
         .image(ChatLineImage(source: source,
                              height: fontSize * 1.4,
                              horizontalPadding: 2,
@@ -75,11 +75,11 @@ struct ChatLineStyle {
                                       singleLine: singleLine))
     }
 
-    func messageItem(text: String,
-                     color: UIColor,
-                     bold: Bool = false,
-                     italic: Bool = false,
-                     deleted: Bool) -> ChatLineItem
+    private func messageItem(text: String,
+                             color: UIColor,
+                             bold: Bool = false,
+                             italic: Bool = false,
+                             deleted: Bool) -> ChatLineItem
     {
         guard linkify, let url = getHttpsUrl(text: text) else {
             return textItem(text: text, color: color, bold: bold, italic: italic, deleted: deleted)

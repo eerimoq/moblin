@@ -3,7 +3,7 @@ import SwiftUI
 struct StreamWizardNetworkSetupObsSettingsView: View {
     let model: Model
     @ObservedObject var createStreamWizard: CreateStreamWizard
-    @State var portError = ""
+    @State private var portError = ""
 
     private func nextDisabled() -> Bool {
         createStreamWizard.obsAddress.trim().isEmpty || createStreamWizard.obsPort.trim()

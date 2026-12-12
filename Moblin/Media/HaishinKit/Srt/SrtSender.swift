@@ -97,7 +97,7 @@ private struct CommonControlPacketHeader {
     // periphery:ignore
     var timestamp: UInt32
     // periphery:ignore
-    var destinationSrtSocketId: UInt32
+    private var destinationSrtSocketId: UInt32
 
     init(reader: ByteReader) throws {
         var value = try reader.readUInt16()

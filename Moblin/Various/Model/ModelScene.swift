@@ -86,31 +86,31 @@ extension Model {
         return effects
     }
 
-    func getVideoSourceEffect(id: UUID) -> VideoSourceEffect? {
+    private func getVideoSourceEffect(id: UUID) -> VideoSourceEffect? {
         videoSourceEffects[id]
     }
 
-    func getVTuberEffect(id: UUID) -> VTuberEffect? {
+    private func getVTuberEffect(id: UUID) -> VTuberEffect? {
         vTuberEffects[id]
     }
 
-    func getPngTuberEffect(id: UUID) -> PngTuberEffect? {
+    private func getPngTuberEffect(id: UUID) -> PngTuberEffect? {
         pngTuberEffects[id]
     }
 
-    func getSnapshotEffect(id: UUID) -> SnapshotEffect? {
+    private func getSnapshotEffect(id: UUID) -> SnapshotEffect? {
         snapshotEffects[id]
     }
 
-    func getChatEffect(id: UUID) -> ChatEffect? {
+    private func getChatEffect(id: UUID) -> ChatEffect? {
         chatEffects[id]
     }
 
-    func getChatEmoteComboEffect(id: UUID) -> ChatEmoteComboEffect? {
+    private func getChatEmoteComboEffect(id: UUID) -> ChatEmoteComboEffect? {
         chatEmoteComboEffects[id]
     }
 
-    func getQrCodeEffect(id: UUID) -> QrCodeEffect? {
+    private func getQrCodeEffect(id: UUID) -> QrCodeEffect? {
         qrCodeEffects[id]
     }
 
@@ -143,36 +143,40 @@ extension Model {
         scoreboardEffects[id]
     }
 
-    func getWidgetShapeEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> ShapeEffect? {
-        getWidgetVideoEffect(widget, effect)
-    }
-
-    func getWidgetAnamorphicLensEffect(_ widget: SettingsWidget,
-                                       _ effect: SettingsVideoEffect) -> AnamorphicLensEffect?
+    private func getWidgetShapeEffect(_ widget: SettingsWidget,
+                                      _ effect: SettingsVideoEffect) -> ShapeEffect?
     {
         getWidgetVideoEffect(widget, effect)
     }
 
-    func getWidgetDewarp360Effect(_ widget: SettingsWidget,
-                                  _ effect: SettingsVideoEffect) -> Dewarp360Effect?
+    private func getWidgetAnamorphicLensEffect(_ widget: SettingsWidget,
+                                               _ effect: SettingsVideoEffect) -> AnamorphicLensEffect?
     {
         getWidgetVideoEffect(widget, effect)
     }
 
-    func getWidgetLutEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> LutEffect? {
+    private func getWidgetDewarp360Effect(_ widget: SettingsWidget,
+                                          _ effect: SettingsVideoEffect) -> Dewarp360Effect?
+    {
         getWidgetVideoEffect(widget, effect)
     }
 
-    func getWidgetOpacityEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> OpacityEffect? {
+    private func getWidgetLutEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> LutEffect? {
         getWidgetVideoEffect(widget, effect)
     }
 
-    func getWidgetMaskEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> MaskEffect? {
+    private func getWidgetOpacityEffect(_ widget: SettingsWidget,
+                                        _ effect: SettingsVideoEffect) -> OpacityEffect?
+    {
         getWidgetVideoEffect(widget, effect)
     }
 
-    func getWidgetRemoveBackgroundEffect(_ widget: SettingsWidget,
-                                         _ effect: SettingsVideoEffect) -> RemoveBackgroundEffect?
+    private func getWidgetMaskEffect(_ widget: SettingsWidget, _ effect: SettingsVideoEffect) -> MaskEffect? {
+        getWidgetVideoEffect(widget, effect)
+    }
+
+    private func getWidgetRemoveBackgroundEffect(_ widget: SettingsWidget,
+                                                 _ effect: SettingsVideoEffect) -> RemoveBackgroundEffect?
     {
         getWidgetVideoEffect(widget, effect)
     }
@@ -396,7 +400,7 @@ extension Model {
         resetSelectedScene(changeScene: false)
     }
 
-    func removeDeadWidgetsFromScenes() {
+    private func removeDeadWidgetsFromScenes() {
         for scene in database.scenes {
             scene.widgets = scene.widgets.filter { findWidget(id: $0.widgetId) != nil }
         }
@@ -491,7 +495,7 @@ extension Model {
         enabledScenes.first(where: { $0.id == id })
     }
 
-    func findEnabledSceneIndex(id: UUID) -> Int? {
+    private func findEnabledSceneIndex(id: UUID) -> Int? {
         enabledScenes.firstIndex(where: { $0.id == id })
     }
 

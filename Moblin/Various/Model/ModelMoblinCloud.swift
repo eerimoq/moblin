@@ -327,7 +327,7 @@ extension Model {
         }
     }
 
-    func getMoblinCloudWheelOfLuckWidget() -> SettingsWidget? {
+    private func getMoblinCloudWheelOfLuckWidget() -> SettingsWidget? {
         guard let id = database.moblinCloud.wheelOfLuckWidgetId,
               let widget = database.findWidget(id: id),
               widget.type == .wheelOfLuck
@@ -465,7 +465,7 @@ extension Model {
         moblinCloudSendMediaShare()
     }
 
-    func moblinCloudPlayTipAlert(name: String, message: String, amount: String, currency: String) {
+    private func moblinCloudPlayTipAlert(name: String, message: String, amount: String, currency: String) {
         guard let id = database.moblinCloud.alertsWidgetId,
               let effect = getAlertsEffect(id: id),
               enabledAlertsEffects.contains(where: { $0 === effect })

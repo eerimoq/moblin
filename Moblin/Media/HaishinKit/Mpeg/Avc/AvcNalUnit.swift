@@ -29,7 +29,7 @@ enum AvcNalUnitType: UInt8 {
 }
 
 struct AvcNalUnit: NalUnit {
-    static let audHeader = AvcNalUnitHeader(refIdc: 0, type: .aud).encode()
+    private static let audHeader = AvcNalUnitHeader(refIdc: 0, type: .aud).encode()
     static let aud10WithStartCode = nalUnitStartCode + audHeader + [0x10]
     static let aud30WithStartCode = nalUnitStartCode + audHeader + [0x30]
     let header: AvcNalUnitHeader
@@ -68,7 +68,7 @@ struct AvcNalUnit: NalUnit {
 }
 
 struct AvcNalUnitHeader {
-    let refIdc: UInt8
+    private let refIdc: UInt8
     let type: AvcNalUnitType
 
     init(reader: NalUnitReader) throws {

@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct MoblinApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject var model: Model
     static var globalModel: Model?
 

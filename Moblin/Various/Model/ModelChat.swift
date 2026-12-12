@@ -375,7 +375,7 @@ extension Model {
         chatActivityFeed.showLabelForAWhile()
     }
 
-    func printChatMessage(post: ChatPost) {
+    private func printChatMessage(post: ChatPost) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             let message = HStack {
                 WrappingHStack(

@@ -45,7 +45,7 @@ extension Model {
         ingests.rtsp = []
     }
 
-    func rtspClientConnectedInternal(cameraId: UUID) {
+    private func rtspClientConnectedInternal(cameraId: UUID) {
         guard let stream = getRtspStream(id: cameraId) else {
             return
         }
@@ -54,7 +54,7 @@ extension Model {
         media.addBufferedVideo(cameraId: cameraId, name: camera, latency: stream.latencySeconds())
     }
 
-    func rtspClientDisconnectedInternal(cameraId: UUID) {
+    private func rtspClientDisconnectedInternal(cameraId: UUID) {
         media.removeBufferedVideo(cameraId: cameraId)
         guard let stream = getRtspStream(id: cameraId) else {
             return
