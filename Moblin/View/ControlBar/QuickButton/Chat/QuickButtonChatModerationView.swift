@@ -191,6 +191,10 @@ enum ModActionType: CaseIterable {
             "crown"
         }
     }
+
+    func imageSlashed() -> Bool {
+        self == .unvip
+    }
 }
 
 struct UserModerationItemView: View {
@@ -273,7 +277,7 @@ struct UserModerationItemView: View {
     }
 
     var body: some View {
-        NavigationLinkView(text: action.title(), image: action.image()) {
+        NavigationLinkView(text: action.title(), image: action.image(), imageSlashed: action.imageSlashed()) {
             Section {
                 TextField("Username", text: $username)
                     .autocapitalization(.none)
@@ -489,6 +493,7 @@ struct EmotesOnlyView: View {
 struct NavigationLinkView<Content: View>: View {
     let text: LocalizedStringKey
     let image: String
+    var imageSlashed: Bool = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -498,7 +503,7 @@ struct NavigationLinkView<Content: View>: View {
             }
             .navigationTitle(text)
         } label: {
-            IconAndTextLocalizedView(image: image, text: text)
+            IconAndTextLocalizedView(image: image, text: text, imageSlashed: imageSlashed)
         }
     }
 }
