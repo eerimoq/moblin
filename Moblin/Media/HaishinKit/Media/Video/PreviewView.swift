@@ -48,11 +48,10 @@ class PreviewView: UIView {
                 self.layer.flush()
             }
             if isFirstAfterAttach {
-                self.layer.flushAndRemoveImage()
+                self.layer.flush()
                 self.applyIsMirrored()
-            } else {
-                self.layer.enqueue(sampleBuffer)
             }
+            self.layer.enqueue(sampleBuffer)
         }
     }
 }
