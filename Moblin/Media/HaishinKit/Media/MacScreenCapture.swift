@@ -7,6 +7,7 @@ protocol MacScreenCaptureDelegate: AnyObject {
     func macScreenCaptureDidStart(cameraId: UUID, name: String, latency: Double)
     func macScreenCaptureDidStop(cameraId: UUID)
     func macScreenCaptureDidOutputSampleBuffer(cameraId: UUID, _ sampleBuffer: CMSampleBuffer)
+    func macScreenCaptureDidOutputAudioSampleBuffer(cameraId: UUID, _ sampleBuffer: CMSampleBuffer)
 }
 
 private let macScreenCaptureLatency = 0.15
@@ -120,6 +121,7 @@ class MacScreenCapture: NSObject, MacScreenCapturing, @unchecked Sendable {
                 delegate: self
             )
             try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: processorPipelineQueue)
+            try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: processorPipelineQueue)
             let (streamStopped, continuation) = AsyncStream.makeStream(of: Bool.self)
             self.streamStopped = continuation
             try await stream.startCapture()
@@ -209,6 +211,10 @@ class MacScreenCapture: NSObject, MacScreenCapturing, @unchecked Sendable {
         config.width = Int(size.width)
         config.height = Int(size.height)
         config.showsCursor = target.showCursor
+        config.capturesAudio = true
+        config.excludesCurrentProcessAudio = true
+        config.sampleRate = 48000
+        config.channelCount = 2
         logger.info("""
         mac-screen-capture: \(target.name): \(Int(fps)) FPS, \(config.width)x\(config.height) pixels
         """)
@@ -304,11 +310,34 @@ class MacScreenCapture: NSObject, MacScreenCapturing, @unchecked Sendable {
 extension MacScreenCapture: SCStreamOutput {
     func stream(_ stream: SCStream,
                 didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
-                of _: SCStreamOutputType)
+                of type: SCStreamOutputType)
     {
         guard !stopped else {
             return
         }
+        switch type {
+        case .screen:
+            handleScreen(stream: stream, sampleBuffer: sampleBuffer)
+        case .audio:
+            handleAudio(sampleBuffer: sampleBuffer)
+        default:
+            break
+        }
+    }
+
+    private func handleAudio(sampleBuffer: CMSampleBuffer) {
+        guard sampleBuffer.isValid, sampleBuffer.numSamples > 0 else {
+            return
+        }
+        let presentationTimeStamp = sampleBuffer
+            .presentationTimeStamp + CMTime(seconds: macScreenCaptureLatency)
+        guard let sampleBuffer = sampleBuffer.replacePresentationTimeStamp(presentationTimeStamp) else {
+            return
+        }
+        delegate?.macScreenCaptureDidOutputAudioSampleBuffer(cameraId: target.id, sampleBuffer)
+    }
+
+    private func handleScreen(stream: SCStream, sampleBuffer: CMSampleBuffer) {
         updateConfigurationIfContentSizeChanged(stream: stream, sampleBuffer: sampleBuffer)
         let presentationTimeStamp = sampleBuffer
             .presentationTimeStamp + CMTime(seconds: macScreenCaptureLatency)

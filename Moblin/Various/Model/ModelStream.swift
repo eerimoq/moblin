@@ -376,6 +376,7 @@ extension Model {
         ])
         updateAudioGain()
         updateMicDelay()
+        updateMacScreenCaptureMics()
         startRecorderIfNeeded()
         reloadConnections()
         resetChat()

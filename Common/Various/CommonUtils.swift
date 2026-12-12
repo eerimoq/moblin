@@ -607,6 +607,10 @@ func screenCaptureCamera(name: String) -> String {
     "\(name) \(cameraPositionScreenCapture)"
 }
 
+func isScreenCaptureCameraOrMic(camera: String) -> Bool {
+    camera.hasSuffix(cameraPositionScreenCapture)
+}
+
 func formatAudioLevelDb(level: Float) -> String {
     String(localized: "\(Int(level)) dB,")
 }

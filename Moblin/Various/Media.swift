@@ -701,6 +701,10 @@ final class Media: NSObject, @unchecked Sendable {
         processor?.setAudioDelay(delay: delay)
     }
 
+    func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
+        processor?.setMacScreenCaptureMics(targets: targets)
+    }
+
     func registerEffect(_ effect: VideoEffect) {
         processor?.registerVideoEffect(effect)
     }

@@ -1,4 +1,5 @@
 import logging
+import math
 import time
 from dataclasses import dataclass
 from itertools import groupby
@@ -65,6 +66,13 @@ TONE_WINDOW = 0.25
 TONE_BANDWIDTH = 50
 TONE_BAND_MARGIN_DB = 3
 MAXIMUM_TRANSITION_DURATION = 0.5
+SCREEN_CAPTURE_MIC_NAME = "Screen capture"
+SCREEN_CAPTURE_TONE_FREQUENCY = 1000
+SCREEN_CAPTURE_OTHER_FREQUENCY = 1700
+SCREEN_CAPTURE_DURATION = 8
+SCREEN_CAPTURE_SETTLE_DURATION = 0.5
+SCREEN_CAPTURE_TONE_MARGIN_DB = 1
+SCREEN_CAPTURE_OTHER_MARGIN_DB = 20
 
 
 def settings_overrides(moblin: Moblin) -> dict:
@@ -549,6 +557,57 @@ class MicSwitchFormats(TestCase):
         return [f"bandpass=f={frequency}:width_type=h:w={TONE_BANDWIDTH}"] * 2
 
 
+class FfmpegTonePlayer(FfmpegCommand):
+    def args(self) -> list[str]:
+        return [
+            "-re",
+            "-f",
+            "lavfi",
+            "-i",
+            f"sine=frequency={SCREEN_CAPTURE_TONE_FREQUENCY}:sample_rate=48000",
+            "-ac",
+            "2",
+            "-f",
+            "audiotoolbox",
+            "-",
+        ]
+
+
+class MicScreenCapture(TestCase):
+    """Play a tone through the speakers of the test runner Mac, which also runs Moblin, and record
+    for 8 seconds with the screen capture mic while no scene uses the screen capture. Validate that
+    the mic status shows the screen capture mic, and that the recording contains the tone at its
+    original level, independent of the output volume, and no other audio.
+
+    """
+
+    def setup(self):
+        self.skip_if_missing_capability(Capability.SCREEN_CAPTURE_AUDIO)
+        self.moblin.import_settings(overrides={"streams": [RECORD_STREAM_SETTINGS]})
+
+    def run(self):
+        with FfmpegTonePlayer():
+            self.moblin.set_mic(SCREEN_CAPTURE_MIC_NAME)
+            self.wait_until(lambda: self.moblin.get_mic() == SCREEN_CAPTURE_MIC_NAME)
+            recording = Recorder(self.moblin, f"{self.name}.mp4").record(SCREEN_CAPTURE_DURATION)
+        tone = self._measure_levels(recording, SCREEN_CAPTURE_TONE_FREQUENCY)
+        other = self._measure_levels(recording, SCREEN_CAPTURE_OTHER_FREQUENCY)
+        settle = round(SCREEN_CAPTURE_SETTLE_DURATION / TONE_WINDOW)
+        windows = range(settle, len(tone) - settle)
+        for index in windows:
+            LOGGER.debug(
+                "At %.2f s: tone %.1f dB, other %.1f dB.", index * TONE_WINDOW, tone[index], other[index]
+            )
+        expected = 20 * math.log10(1 / 8 / math.sqrt(2))
+        for index in windows:
+            self.assert_less(abs(tone[index] - expected), SCREEN_CAPTURE_TONE_MARGIN_DB, "Tone level.")
+            self.assert_less(other[index], tone[index] - SCREEN_CAPTURE_OTHER_MARGIN_DB, "Other audio level.")
+
+    def _measure_levels(self, path: Path, frequency: int) -> list[float]:
+        filters = [f"bandpass=f={frequency}:width_type=h:w={TONE_BANDWIDTH}"] * 2
+        return [level.level for level in measure_audio_band_levels(path, filters, TONE_WINDOW)]
+
+
 def tests(moblin: Moblin):
     return [
         MicDelay(moblin),
@@ -565,4 +624,5 @@ def tests(moblin: Moblin):
         ),
         MicStereo(moblin),
         MicInterruption(moblin),
+        MicScreenCapture(moblin),
     ]

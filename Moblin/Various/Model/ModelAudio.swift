@@ -555,7 +555,12 @@ extension Model {
 
     private func listScreenCaptureMics() -> [SettingsMicsMic] {
         guard !isMac() else {
-            return []
+            return [SettingsMicsMic(name: screenCaptureCameraName,
+                                    inputUid: defaultScreenCaptureCameraId.uuidString,
+                                    connected: true)]
+                + database.screenCaptures.captures.map {
+                    SettingsMicsMic(name: $0.camera(), inputUid: $0.id.uuidString, connected: true)
+                }
         }
         return [SettingsMicsMic(name: screenCaptureCameraName,
                                 inputUid: defaultScreenCaptureCameraId.uuidString,
@@ -617,11 +622,12 @@ extension Model {
         } else if isMediaPlayerMic(mic: mic) {
             attachBufferedAudio(cameraId: getMediaPlayerMicCameraId(mic: mic), micId: mic.id)
         } else if mic.isScreenCapture() {
-            attachBufferedAudio(cameraId: defaultScreenCaptureCameraId, micId: mic.id)
+            attachBufferedAudio(cameraId: UUID(uuidString: mic.inputUid), micId: mic.id)
         } else {
             selectMicDefault(mic: mic)
         }
         self.mic.current = mic
+        updateMacScreenCaptureMics()
         updateMicDelay()
         updateAudioGain()
         self.mic.isSwitchTimerRunning = true
@@ -746,7 +752,7 @@ extension Model {
         } else if isMediaPlayerMic(mic: mic) {
             media.setTalkback(cameraId: getMediaPlayerMicCameraId(mic: mic))
         } else if mic.isScreenCapture() {
-            media.setTalkback(cameraId: defaultScreenCaptureCameraId)
+            media.setTalkback(cameraId: UUID(uuidString: mic.inputUid))
         } else {
             media.setTalkback(cameraId: nil)
         }

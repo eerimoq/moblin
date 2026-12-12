@@ -51,6 +51,7 @@ class Capability(StrEnum):
     APPLE_LOG_COLOR_SPACE = "apple-log-color-space"
     SAME_PAGE_CONCURRENT_AUDIO = "same-page-concurrent-audio"
     APPLE_MUSIC = "apple-music"
+    SCREEN_CAPTURE_AUDIO = "screen-capture-audio"
 
 
 def srt_listener_url(

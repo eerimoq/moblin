@@ -16,7 +16,7 @@ struct ScreenCapturesSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Use a display, an application or a window as video source in scenes and widgets.")
+                Text("Use a display, an application or a window as video source and mic.")
             }
             Section {
                 List {

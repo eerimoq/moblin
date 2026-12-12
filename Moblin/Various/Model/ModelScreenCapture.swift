@@ -25,10 +25,13 @@ extension Model {
         videoSources.screenCapture = database.screenCaptures.captures.map {
             Camera(id: $0.id.uuidString, name: $0.camera())
         }
+        updateScreenCaptureMics()
+        updateMacScreenCaptureMics()
     }
 
     func screenCaptureSettingsUpdated(id: UUID) {
         #if targetEnvironment(macCatalyst)
+        updateMacScreenCaptureMics()
         guard let scene = getSelectedScene(),
               sceneScreenCaptureIds(scene: scene, resolver: makeSceneResolver()).contains(id)
         else {
@@ -53,15 +56,27 @@ extension Model {
 
     #if targetEnvironment(macCatalyst)
     func sceneMacScreenCaptures(scene: SettingsScene, resolver: SceneResolver) -> [MacScreenCaptureTarget] {
-        sceneScreenCaptureIds(scene: scene, resolver: resolver).compactMap { id in
-            if id == defaultScreenCaptureCameraId {
-                MacScreenCaptureTarget(id: id,
-                                       name: screenCaptureCameraName,
-                                       kind: .firstDisplay,
-                                       showCursor: true)
-            } else {
-                getScreenCapture(id: id)?.toTarget()
-            }
+        sceneScreenCaptureIds(scene: scene, resolver: resolver).compactMap(makeMacScreenCaptureTarget)
+    }
+
+    func updateMacScreenCaptureMics() {
+        var targets: [MacScreenCaptureTarget] = []
+        if mic.current.isScreenCapture(),
+           let target = UUID(uuidString: mic.current.inputUid).flatMap(makeMacScreenCaptureTarget)
+        {
+            targets.append(target)
+        }
+        media.setMacScreenCaptureMics(targets: targets)
+    }
+
+    private func makeMacScreenCaptureTarget(id: UUID) -> MacScreenCaptureTarget? {
+        if id == defaultScreenCaptureCameraId {
+            MacScreenCaptureTarget(id: id,
+                                   name: screenCaptureCameraName,
+                                   kind: .firstDisplay,
+                                   showCursor: true)
+        } else {
+            getScreenCapture(id: id)?.toTarget()
         }
     }
 
@@ -106,6 +121,8 @@ extension Model {
     {
         []
     }
+
+    func updateMacScreenCaptureMics() {}
     #endif
 
     private func handleScreenCaptureStarted(latency: Double) {

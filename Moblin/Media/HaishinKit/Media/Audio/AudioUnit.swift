@@ -426,7 +426,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         }
     }
 
-    private func addBufferedAudioInternal(cameraId: UUID, name: String, latency: Double) {
+    func addBufferedAudioInternal(cameraId: UUID, name: String, latency: Double) {
         let bufferedAudio = BufferedAudio(
             cameraId: cameraId,
             name: name,
@@ -438,12 +438,12 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         bufferedAudios[cameraId] = bufferedAudio
     }
 
-    private func removeBufferedAudioInternal(cameraId: UUID) {
+    func removeBufferedAudioInternal(cameraId: UUID) {
         bufferedAudios.removeValue(forKey: cameraId)?.stopOutput()
         processor?.removeDriftTracker(cameraId: cameraId)
     }
 
-    private func appendBufferedAudioSampleBufferInternal(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
+    func appendBufferedAudioSampleBufferInternal(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
         bufferedAudios[cameraId]?.appendSampleBuffer(sampleBuffer)
     }
 
