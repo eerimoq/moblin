@@ -8,6 +8,7 @@ private let djiDeviceModelOsmoAction4 = Data([0x14, 0x00])
 private let djiDeviceModelOsmoAction5Pro = Data([0x15, 0x00])
 private let djiDeviceModelOsmo360 = Data([0x17, 0x00])
 private let djiDeviceModelOsmoAction6 = Data([0x18, 0x00])
+private let djiDeviceModelOsmoAction6Variant = Data([0x18, 0x01])
 private let djiDeviceModelOsmoPocket3 = Data([0x20, 0x00])
 private let djiDeviceModelOsmoPocket4 = Data([0x21, 0x00])
 private let djiDeviceModelNone = Data([0x00, 0x00])
@@ -32,7 +33,7 @@ func djiModelFromManufacturerData(data: Data) -> SettingsDjiDeviceModel {
         return .osmoAction5Pro
     case djiDeviceModelOsmo360:
         return .osmo360
-    case djiDeviceModelOsmoAction6:
+    case djiDeviceModelOsmoAction6, djiDeviceModelOsmoAction6Variant:
         return .osmoAction6
     case djiDeviceModelNone:
         return fromNoneDevice(data: data)
