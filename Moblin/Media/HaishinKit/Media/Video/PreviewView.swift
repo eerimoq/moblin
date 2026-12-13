@@ -18,9 +18,11 @@ class PreviewView: UIView {
     }
 
     var isMirrored = false
+    private var appliedIsMirrored = false
 
     private func applyIsMirrored() {
         layer.setAffineTransform(CGAffineTransformMakeScale(isMirrored ? -1.0 : 1.0, 1.0))
+        appliedIsMirrored = isMirrored
     }
 
     override init(frame: CGRect) {
@@ -47,11 +49,12 @@ class PreviewView: UIView {
             if self.layer.status == .failed {
                 self.layer.flush()
             }
-            if isFirstAfterAttach {
-                self.layer.flush()
+            if isFirstAfterAttach, self.isMirrored != self.appliedIsMirrored {
+                self.layer.flushAndRemoveImage()
                 self.applyIsMirrored()
+            } else {
+                self.layer.enqueue(sampleBuffer)
             }
-            self.layer.enqueue(sampleBuffer)
         }
     }
 }
