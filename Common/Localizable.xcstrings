@@ -166429,7 +166429,11 @@
         }
       }
     },
+    "Mirror front camera" : {
+
+    },
     "Mirror front camera on stream" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -235316,6 +235320,9 @@
         }
       }
     },
+    "Screen only" : {
+
+    },
     "Screen unlocked" : {
       "localizations" : {
         "de" : {
@@ -273799,6 +273806,9 @@
           }
         }
       }
+    },
+    "Stream and screen" : {
+
     },
     "Stream button" : {
       "localizations" : {

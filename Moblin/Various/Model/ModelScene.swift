@@ -249,7 +249,7 @@ extension Model {
             videoSize: media.getCanvasSize(),
             size: drawOnStreamSize,
             lines: drawOnStream.lines,
-            mirror: streamOverlay.isFrontCameraSelected && !database.mirrorFrontCameraOnStream
+            mirror: isFrontCameraMirroredOnScreenOnly()
         )
         lutEffects.removeAll()
         for lut in database.color.allLuts() {
@@ -1397,7 +1397,7 @@ extension Model {
                 videoSize: media.getCanvasSize(),
                 size: drawOnStreamSize,
                 lines: drawOnStream.lines,
-                mirror: streamOverlay.isFrontCameraSelected && !database.mirrorFrontCameraOnStream
+                mirror: isFrontCameraMirroredOnScreenOnly()
             )
         }
     }

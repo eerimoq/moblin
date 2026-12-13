@@ -425,6 +425,23 @@ enum SettingsVideoStabilizationMode: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsMirrorFrontCamera: String, Codable, CaseIterable {
+    case streamAndScreen = "Stream and screen"
+    case screenOnly = "Screen only"
+    case off = "Off"
+
+    func toString() -> String {
+        switch self {
+        case .streamAndScreen:
+            String(localized: "Stream and screen")
+        case .screenOnly:
+            String(localized: "Screen only")
+        case .off:
+            String(localized: "Off")
+        }
+    }
+}
+
 let videoStabilizationModes = SettingsVideoStabilizationMode.allCases.filter {
     if #available(iOS 18.0, *) {
         true
@@ -1307,7 +1324,7 @@ class Database: Codable, ObservableObject {
     var moblinCloud: SettingsMoblinCloud = .init()
     @Published var startStopRecordingConfirmations: Bool = true
     var color: SettingsColor = .init()
-    @Published var mirrorFrontCameraOnStream: Bool = true
+    @Published var mirrorFrontCamera: SettingsMirrorFrontCamera = .streamAndScreen
     var streamButtonColor: RgbColor = defaultStreamButtonColor
     @Published var streamButtonColorColor: Color = defaultStreamButtonColor.color()
     var location: SettingsLocation = .init()
@@ -1439,6 +1456,7 @@ class Database: Codable, ObservableObject {
         case startStopRecordingConfirmations
         case color
         case mirrorFrontCameraOnStream
+        case mirrorFrontCamera
         case streamButtonColor
         case location
         case watch
@@ -1536,7 +1554,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.moblinCloud, moblinCloud)
         try container.encode(.startStopRecordingConfirmations, startStopRecordingConfirmations)
         try container.encode(.color, color)
-        try container.encode(.mirrorFrontCameraOnStream, mirrorFrontCameraOnStream)
+        try container.encode(.mirrorFrontCamera, mirrorFrontCamera)
         try container.encode(.streamButtonColor, streamButtonColor)
         try container.encode(.location, location)
         try container.encode(.watch, watch)
@@ -1643,7 +1661,12 @@ class Database: Codable, ObservableObject {
         moblinCloud = container.decode(.moblinCloud, SettingsMoblinCloud.self, .init())
         startStopRecordingConfirmations = container.decode(.startStopRecordingConfirmations, Bool.self, true)
         color = container.decode(.color, SettingsColor.self, .init())
-        mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
+        let mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
+        mirrorFrontCamera = container.decode(
+            .mirrorFrontCamera,
+            SettingsMirrorFrontCamera.self,
+            mirrorFrontCameraOnStream ? .streamAndScreen : .screenOnly
+        )
         streamButtonColor = container.decode(.streamButtonColor, RgbColor.self, defaultStreamButtonColor)
         streamButtonColorColor = streamButtonColor.color()
         location = container.decode(.location, SettingsLocation.self, .init())

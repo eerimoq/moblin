@@ -2897,14 +2897,18 @@ final class Model: NSObject, ObservableObject {
 
     func getVideoMirroredOnStream(device: AVCaptureDevice) -> Bool {
         if device.position == .front {
-            return database.mirrorFrontCameraOnStream
+            return database.mirrorFrontCamera == .streamAndScreen
         }
         return false
     }
 
+    func isFrontCameraMirroredOnScreenOnly() -> Bool {
+        streamOverlay.isFrontCameraSelected && database.mirrorFrontCamera == .screenOnly
+    }
+
     private func getVideoMirroredOnScreen() -> Bool {
         if cameraPosition == .front {
-            return !database.mirrorFrontCameraOnStream
+            return database.mirrorFrontCamera == .screenOnly
         }
         return false
     }
@@ -3462,7 +3466,7 @@ extension Model {
             videoSize: media.getCanvasSize(),
             size: drawOnStreamSize,
             lines: drawOnStream.lines,
-            mirror: streamOverlay.isFrontCameraSelected && !database.mirrorFrontCameraOnStream
+            mirror: isFrontCameraMirroredOnScreenOnly()
         )
         media.registerEffect(drawOnStreamEffect)
         drawOnStreamUpdateButtonState()
@@ -3474,7 +3478,7 @@ extension Model {
             videoSize: media.getCanvasSize(),
             size: drawOnStreamSize,
             lines: drawOnStream.lines,
-            mirror: streamOverlay.isFrontCameraSelected && !database.mirrorFrontCameraOnStream
+            mirror: isFrontCameraMirroredOnScreenOnly()
         )
         media.unregisterEffect(drawOnStreamEffect)
         drawOnStreamUpdateButtonState()
@@ -3489,7 +3493,7 @@ extension Model {
             videoSize: media.getCanvasSize(),
             size: drawOnStreamSize,
             lines: drawOnStream.lines,
-            mirror: streamOverlay.isFrontCameraSelected && !database.mirrorFrontCameraOnStream
+            mirror: isFrontCameraMirroredOnScreenOnly()
         )
         if drawOnStream.lines.isEmpty {
             media.unregisterEffect(drawOnStreamEffect)

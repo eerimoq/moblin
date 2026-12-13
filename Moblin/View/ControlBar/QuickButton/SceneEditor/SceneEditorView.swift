@@ -1216,7 +1216,7 @@ struct SceneEditorView: View {
     @StateObject private var selection = SceneEditorSelection()
 
     private func mirror(_ scene: SettingsScene?) -> Bool {
-        guard !database.mirrorFrontCameraOnStream else {
+        guard database.mirrorFrontCamera == .screenOnly else {
             return false
         }
         if let scene, !scene.enabled {
