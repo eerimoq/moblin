@@ -32,6 +32,7 @@ from ..utils.generate_device_settings import BitrateRateControl
 from ..utils.generate_device_settings import CameraPosition
 from ..utils.generate_device_settings import SceneName
 from ..utils.generate_device_settings import mic_id
+from ..utils.generate_device_settings import mic_settings
 from ..utils.generate_device_settings import mics_settings
 from ..utils.generate_device_settings import scene_widget_settings
 from ..utils.generate_device_settings import uuid
@@ -632,18 +633,17 @@ class MicMixTestCase(TestCase):
     def __init__(
         self,
         moblin: Moblin,
-        first: ToneMic,
-        second: ToneMic,
+        mics: list[ToneMic],
         sample_rate: int,
         channels: int,
         name: str,
     ):
         super().__init__(moblin, f"{name}-{sample_rate}Hz{channels}ch")
-        self._mics = [first, second]
+        self._mics = mics
         self._sample_rate = sample_rate
         self._channels = channels
 
-    def setup(self):
+    def _import_ingest_mics_settings(self):
         self.moblin.import_settings(
             overrides={
                 "streams": [srt_stream_settings(self.moblin)],
@@ -654,28 +654,36 @@ class MicMixTestCase(TestCase):
                         "srtlaCameraId": self._mics[0].stream_id,
                     }
                 ],
-                "srtlaServer": {
-                    "enabled": True,
-                    "srtPort": SRT_SERVER_PORT,
-                    "streams": [
-                        {"id": mic.stream_id, "name": mic.stream_key, "streamId": mic.stream_key}
-                        for mic in self._mics
-                    ],
-                },
                 "mics": {
-                    "all": [
-                        {"name": f"{mic.stream_key} (SRT(LA))", "inputUid": mic.stream_id, "mixed": True}
-                        for mic in self._mics
-                    ],
+                    "all": self._ingest_mics_settings(),
                     "mixerBuiltInMicMixed": False,
                 },
-                "audio": {
-                    "mixerSampleRate": self._sample_rate,
-                    "mixerChannels": "Mono" if self._channels == 1 else "Stereo",
-                },
-                "debug": {"logLevel": "Debug", "audioMixer": True},
+                **self._mixer_settings(),
             }
         )
+
+    def _ingest_mics_settings(self) -> list[dict]:
+        return [
+            {"name": f"{mic.stream_key} (SRT(LA))", "inputUid": mic.stream_id, "mixed": True}
+            for mic in self._mics
+        ]
+
+    def _mixer_settings(self) -> dict:
+        return {
+            "srtlaServer": {
+                "enabled": True,
+                "srtPort": SRT_SERVER_PORT,
+                "streams": [
+                    {"id": mic.stream_id, "name": mic.stream_key, "streamId": mic.stream_key}
+                    for mic in self._mics
+                ],
+            },
+            "audio": {
+                "mixerSampleRate": self._sample_rate,
+                "mixerChannels": "Mono" if self._channels == 1 else "Stereo",
+            },
+            "debug": {"logLevel": "Debug", "audioMixer": True},
+        }
 
     def _create_tone_streams(self) -> list[FfmpegToneTestStream]:
         return [
@@ -690,10 +698,10 @@ class MicMixTestCase(TestCase):
     def _listener_url(self) -> str:
         return srt_listener_url(latency=SRT_HIGH_LATENCY)
 
-    def _start_mixing(self):
+    def _start_mixing(self, built_in_mic_names: list[str]):
         self.wait_for_ingest_stream_started(number_of_ingests=len(self._mics))
         self.moblin.set_scene(SceneName.FRONT)
-        status = " + ".join(self._mic_name(mic) for mic in self._mics)
+        status = " + ".join(built_in_mic_names + [self._mic_name(mic) for mic in self._mics])
         self.wait_until(lambda: self.moblin.get_mic() == status)
         self.moblin.go_live()
         self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 2_000_000)
@@ -788,14 +796,17 @@ class MicMix(MicMixTestCase):
     def __init__(
         self, moblin: Moblin, first: ToneMic, second: ToneMic, sample_rate: int = 48000, channels: int = 2
     ):
-        super().__init__(moblin, first, second, sample_rate, channels, "MicMix")
+        super().__init__(moblin, [first, second], sample_rate, channels, "MicMix")
+
+    def setup(self):
+        self._import_ingest_mics_settings()
 
     def run(self):
         streams = self._create_tone_streams()
         stream_file = FILES_DIR / f"{self.name}.ts"
         recorder = Recorder(self.moblin, f"{self.name}.mp4")
         with streams[0], streams[1], FfmpegServer(url=self._listener_url(), filename=stream_file):
-            self._start_mixing()
+            self._start_mixing([])
             with recorder:
                 time.sleep(MIX_DURATION)
             self.moblin.end()
@@ -818,14 +829,17 @@ class MicMixReconnect(MicMixTestCase):
     """
 
     def __init__(self, moblin: Moblin, first: ToneMic, second: ToneMic):
-        super().__init__(moblin, first, second, 48000, 2, "MicMixReconnect")
+        super().__init__(moblin, [first, second], 48000, 2, "MicMixReconnect")
+
+    def setup(self):
+        self._import_ingest_mics_settings()
 
     def run(self):
         streams = self._create_tone_streams()
         stream_file = FILES_DIR / f"{self.name}.ts"
         recorder = Recorder(self.moblin, f"{self.name}.mp4")
         with streams[0], streams[1], FfmpegServer(url=self._listener_url(), filename=stream_file):
-            self._start_mixing()
+            self._start_mixing([])
             with recorder:
                 time.sleep(RECONNECT_BEFORE_DURATION)
                 LOGGER.info("Stopping the second tone stream.")
@@ -872,6 +886,112 @@ class MicMixReconnect(MicMixTestCase):
                 self.assert_greater_equal(duration, RECONNECT_MINIMUM_DURATION, "Second tone duration.")
 
 
+class MicMixBuiltIn(MicMixTestCase):
+    """Record and stream over SRT to the test runner computer with the built-in mic selected and
+    the audio mixer disabled, and then with the audio mixer mixing the built-in mic and an SRT
+    server ingest mic with a tone, with the built-in mic delay set to 0, 0.5 and -0.5 seconds,
+    triggering a few alerts in each run. Validate that the mic status shows both mixed mics, that
+    both the recording and the stream have no audio samples missing and contain the tone at its
+    original level all the time, and that the alert audio is late by the mic delay relative to
+    the video, with the offset without the audio mixer as the reference.
+
+    """
+
+    def __init__(self, moblin: Moblin, mic: ToneMic):
+        super().__init__(moblin, [mic], 48000, 2, "MicMixBuiltIn")
+        self._built_in_mic: dict = {}
+        self._alert_times: list[float] = []
+
+    def run(self):
+        manual_volume_requirement(LOGGER)
+        reference = self._measure_reference_offsets()
+        offsets = {delay: self._measure_mixed_offsets(delay) for delay in DELAYS}
+        for delay, measured in offsets.items():
+            self._assert_offset(delay, "recording", measured.recording - reference.recording)
+            self._assert_offset(delay, "stream", measured.stream - reference.stream)
+
+    def _measure_reference_offsets(self) -> Offsets:
+        self.moblin.import_settings(
+            overrides={**settings_overrides(self.moblin), "debug": {"audioMixer": False}},
+            files=alert_media_files(),
+        )
+        self.moblin.set_scene(SceneName.FRONT)
+        self._built_in_mic = self.moblin.get_mics()[0]
+        self.moblin.set_mic(self._built_in_mic["name"])
+        LOGGER.info("Recording and streaming with mic '%s' without the audio mixer.", self.moblin.get_mic())
+        stream_file = FILES_DIR / f"{self.name}-reference.ts"
+        recorder = Recorder(self.moblin, f"{self.name}-reference.mp4")
+        with FfmpegServer(url=self._listener_url(), filename=stream_file):
+            self.moblin.go_live()
+            self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 2_000_000)
+            with recorder:
+                self._trigger_alerts()
+            self.moblin.end()
+        return Offsets(
+            recording=self._measure_offset(recorder.recording),
+            stream=self._measure_offset(stream_file),
+        )
+
+    def _measure_mixed_offsets(self, delay: float) -> Offsets:
+        built_in_mic = self._built_in_mic
+        self.moblin.import_settings(
+            overrides={
+                **settings_overrides(self.moblin),
+                "mics": {
+                    "all": [mic_settings(built_in_mic, delay)] + self._ingest_mics_settings(),
+                    "mixerBuiltInMicMixed": True,
+                    "mixerBuiltInMicId": built_in_mic["id"],
+                },
+                **self._mixer_settings(),
+            },
+            files=alert_media_files(),
+        )
+        LOGGER.info(
+            "Recording and streaming with mixed mic '%s' delayed %.2f s.", built_in_mic["name"], delay
+        )
+        stream_file = FILES_DIR / f"{self.name}{delay:+.2f}s.ts"
+        recorder = Recorder(self.moblin, f"{self.name}{delay:+.2f}s.mp4")
+        streams = self._create_tone_streams()
+        with streams[0], FfmpegServer(url=self._listener_url(), filename=stream_file):
+            self._start_mixing([built_in_mic["name"]])
+            with recorder:
+                self._trigger_alerts()
+            self.moblin.end()
+        for path in [recorder.recording, stream_file]:
+            self._assert_format(path)
+            for channel in range(self._channels):
+                self._assert_tone_level(self._measure_levels(path, channel), 0)
+        return Offsets(
+            recording=self._measure_offset(recorder.recording),
+            stream=self._measure_offset(stream_file),
+        )
+
+    def _trigger_alerts(self):
+        self._alert_times = []
+        time.sleep(ALERT_DELAY)
+        for _ in range(NUMBER_OF_ALERTS):
+            self.moblin.send_chat_message(alert_chat_message())
+            self._alert_times.append(time.monotonic())
+            time.sleep(ALERT_INTERVAL)
+
+    def _measure_offset(self, path: Path) -> float:
+        report = measure_alert_synchronization(path, self._alert_times, ALERT_WIDGET_X, ALERT_WIDGET_Y)
+        report.log()
+        self.assert_greater_equal(len(report.alerts), MINIMUM_NUMBER_OF_ALERTS)
+        self.assert_less(report.spread(), MAXIMUM_OFFSET_SPREAD)
+        offsets = report.offsets()
+        return sum(offsets) / len(offsets)
+
+    def _assert_offset(self, delay: float, kind: str, offset: float):
+        LOGGER.debug(
+            "Mixed mic delay %.2f s: the audio is %.0f ms later in the %s than without the audio mixer.",
+            delay,
+            1000 * offset,
+            kind,
+        )
+        self.assert_less(abs(offset - delay), MAXIMUM_OFFSET_ERROR)
+
+
 def tests(moblin: Moblin):
     return [
         MicDelay(moblin),
@@ -903,6 +1023,7 @@ def tests(moblin: Moblin):
             ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
             ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),
         ),
+        MicMixBuiltIn(moblin, ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1)),
         MicStereo(moblin),
         MicInterruption(moblin),
         MicScreenCapture(moblin),
