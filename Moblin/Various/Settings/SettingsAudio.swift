@@ -247,6 +247,10 @@ class SettingsAudio: Codable, ObservableObject {
 
     init() {}
 
+    func effectiveMixerSampleRate(codec: SettingsStreamAudioCodec) -> SettingsAudioMixerSampleRate {
+        codec.mixerSampleRates().contains(mixerSampleRate) ? mixerSampleRate : .hz48000
+    }
+
     enum CodingKeys: CodingKey {
         case audioOutputToInputChannelsMap
         case gainDb

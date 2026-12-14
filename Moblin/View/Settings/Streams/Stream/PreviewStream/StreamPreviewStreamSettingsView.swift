@@ -9,7 +9,10 @@ private func videoBitrates() -> [UInt32] {
 }
 
 struct StreamPreviewStreamSettingsView: View {
+    @ObservedObject var stream: SettingsStream
     @ObservedObject var previewStream: SettingsStreamPreviewStream
+    @ObservedObject var debug: SettingsDebug
+    @ObservedObject var audio: SettingsAudio
 
     var body: some View {
         Form {
@@ -18,6 +21,18 @@ struct StreamPreviewStreamSettingsView: View {
                 A low-quality low-latency stream sent to a WHIP server. Can be used to \
                 preview the stream from another device.
                 """)
+            }
+            if !isPreviewStreamAudioMixerSampleRateSupported(
+                debug: debug,
+                audio: audio,
+                codec: stream.audioCodec
+            ) {
+                Section {
+                    Text("""
+                    ⚠️ Preview stream audio does not support 44.1 kHz. Select 48 kHz mixer output \
+                    in Audio settings.
+                    """)
+                }
             }
             Section {
                 NavigationLink {

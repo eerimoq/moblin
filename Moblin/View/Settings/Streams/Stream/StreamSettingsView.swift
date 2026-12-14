@@ -329,7 +329,12 @@ struct StreamSettingsView: View {
                         IconAndTextSettingView(image: "camera.aperture", text: "Snapshot")
                     }
                     NavigationLink {
-                        StreamPreviewStreamSettingsView(previewStream: stream.previewStream)
+                        StreamPreviewStreamSettingsView(
+                            stream: stream,
+                            previewStream: stream.previewStream,
+                            debug: model.database.debug,
+                            audio: model.database.audio
+                        )
                     } label: {
                         IconAndTextSettingView(image: "video.circle", text: "Preview stream")
                     }

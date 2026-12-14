@@ -141,21 +141,51 @@ struct ModelAudioMixerSuite {
         OutputFormatCase(sampleRate: .hz44100,
                          channels: .mono,
                          expected: .init(sampleRate: 44100, numberOfChannels: 1)),
+        OutputFormatCase(codec: .opus, sampleRate: .hz48000, channels: .stereo, expected: .init()),
+        OutputFormatCase(codec: .opus, sampleRate: .hz44100, channels: .stereo, expected: .init()),
     ])
     func outputFormat(_ testCase: OutputFormatCase) {
         let audio = SettingsAudio()
         audio.mixerSampleRate = testCase.sampleRate
         audio.mixerChannels = testCase.channels
-        #expect(makeAudioMixerOutputFormat(audio: audio) == testCase.expected)
+        #expect(makeAudioMixerOutputFormat(audio: audio, codec: testCase.codec) == testCase.expected)
+    }
+
+    @Test(arguments: [
+        PreviewStreamCase(mixer: false, codec: .aac, sampleRate: .hz44100, expected: true),
+        PreviewStreamCase(mixer: true, codec: .aac, sampleRate: .hz48000, expected: true),
+        PreviewStreamCase(mixer: true, codec: .aac, sampleRate: .hz44100, expected: false),
+        PreviewStreamCase(mixer: true, codec: .opus, sampleRate: .hz44100, expected: true),
+    ])
+    func previewStreamSampleRateSupported(_ testCase: PreviewStreamCase) {
+        let debug = SettingsDebug()
+        debug.audioMixer = testCase.mixer
+        let audio = SettingsAudio()
+        audio.mixerSampleRate = testCase.sampleRate
+        #expect(isPreviewStreamAudioMixerSampleRateSupported(debug: debug,
+                                                             audio: audio,
+                                                             codec: testCase.codec) == testCase.expected)
+    }
+
+    struct PreviewStreamCase: CustomTestStringConvertible {
+        let mixer: Bool
+        let codec: SettingsStreamAudioCodec
+        let sampleRate: SettingsAudioMixerSampleRate
+        let expected: Bool
+
+        var testDescription: String {
+            "Mixer \(mixer) \(codec.rawValue) \(sampleRate.rawValue) Hz"
+        }
     }
 
     struct OutputFormatCase: CustomTestStringConvertible {
+        var codec: SettingsStreamAudioCodec = .aac
         let sampleRate: SettingsAudioMixerSampleRate
         let channels: SettingsAudioMixerChannels
         let expected: AudioMixerOutputFormat
 
         var testDescription: String {
-            "\(sampleRate.rawValue) Hz \(channels.rawValue)"
+            "\(codec.rawValue) \(sampleRate.rawValue) Hz \(channels.rawValue)"
         }
     }
 }

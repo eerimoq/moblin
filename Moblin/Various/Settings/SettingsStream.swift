@@ -233,6 +233,15 @@ enum SettingsStreamAudioCodec: String, Codable, CaseIterable {
             "Opus"
         }
     }
+
+    func mixerSampleRates() -> [SettingsAudioMixerSampleRate] {
+        switch self {
+        case .aac:
+            SettingsAudioMixerSampleRate.allCases
+        case .opus:
+            [.hz48000]
+        }
+    }
 }
 
 enum SettingsStreamProtocol: String, Codable {

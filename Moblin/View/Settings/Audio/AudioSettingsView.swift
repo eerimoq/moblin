@@ -95,16 +95,20 @@ struct AudioSettingsView: View {
                         }
                     }
                     Picker("Sample rate", selection: Binding(get: {
-                        audio.mixerSampleRate
+                        audio.effectiveMixerSampleRate(codec: stream.audioCodec)
                     }, set: {
                         model.setAudioMixerSampleRate(sampleRate: $0)
                     })) {
-                        ForEach(SettingsAudioMixerSampleRate.allCases, id: \.self) {
+                        ForEach(stream.audioCodec.mixerSampleRates(), id: \.self) {
                             Text($0.toString())
                         }
                     }
                 } header: {
                     Text("Mixer output")
+                } footer: {
+                    if stream.audioCodec == .opus {
+                        Text("Opus does not support 44.1 kHz.")
+                    }
                 }
                 .disabled(model.isLive || model.isRecording)
             }
@@ -158,6 +162,9 @@ struct AudioSettingsView: View {
                                 model.selectMicDefault(mic: mic.current)
                             }
                         }
+                    if debug.audioMixer, audio.preferStereoMic, audio.mixerChannels == .mono {
+                        Text("⚠️ Mixer output is mono.")
+                    }
                 } footer: {
                     VStack(alignment: .leading) {
                         Text("Only works when front or back mic is selected.")

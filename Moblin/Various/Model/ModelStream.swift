@@ -283,6 +283,13 @@ extension Model {
                                  resolution: stream.previewStream.resolution,
                                  bitrate: stream.previewStream.bitrate)
         setIsPreviewStreaming(value: true)
+        if !isPreviewStreamAudioMixerSampleRateSupported(debug: database.debug,
+                                                         audio: database.audio,
+                                                         codec: stream.audioCodec)
+        {
+            makeErrorToast(title: String(localized: "Preview stream audio does not support 44.1 kHz"),
+                           subTitle: String(localized: "Select 48 kHz mixer output in Audio settings."))
+        }
     }
 
     func stopPreviewStream() {

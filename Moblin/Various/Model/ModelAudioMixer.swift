@@ -15,9 +15,19 @@ func makeAudioMixerMixedMics(mics: [SettingsMicsMic], builtInMic: SettingsMicsMi
     (builtInMic.map { [$0] } ?? []) + mics.filter { $0.mixed && !$0.isAudioSession() }
 }
 
-func makeAudioMixerOutputFormat(audio: SettingsAudio) -> AudioMixerOutputFormat {
-    AudioMixerOutputFormat(sampleRate: Double(audio.mixerSampleRate.rawValue),
+func makeAudioMixerOutputFormat(audio: SettingsAudio,
+                                codec: SettingsStreamAudioCodec) -> AudioMixerOutputFormat
+{
+    AudioMixerOutputFormat(sampleRate: Double(audio.effectiveMixerSampleRate(codec: codec).rawValue),
                            numberOfChannels: audio.mixerChannels.numberOfChannels())
+}
+
+func isPreviewStreamAudioMixerSampleRateSupported(debug: SettingsDebug,
+                                                  audio: SettingsAudio,
+                                                  codec: SettingsStreamAudioCodec) -> Bool
+{
+    !debug.audioMixer || SettingsStreamAudioCodec.opus.mixerSampleRates()
+        .contains(audio.effectiveMixerSampleRate(codec: codec))
 }
 
 let micDelayRange: ClosedRange<Double> = -0.5 ... 0.5
@@ -88,7 +98,7 @@ extension Model {
         media.setAudioMixer(settings: AudioMixerSettings(
             sources: mixedMics.compactMap { makeAudioMixerSourceSettings(mic: $0) },
             channelsMap: makeAudioInputChannelsMap(),
-            outputFormat: makeAudioMixerOutputFormat(audio: database.audio)
+            outputFormat: makeAudioMixerOutputFormat(audio: database.audio, codec: stream.audioCodec)
         ))
     }
 
