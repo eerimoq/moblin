@@ -3,7 +3,7 @@ import CoreImage
 import MapKit
 import MetalPetal
 
-final class MapEffect: VideoEffect, @unchecked Sendable {
+class MapEffect: VideoEffect, @unchecked Sendable {
     private var mapSnapshot: EffectImageCiImage?
     private let widget: SettingsWidgetMap
     private var sceneWidget: SettingsSceneWidget?

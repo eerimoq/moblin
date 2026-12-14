@@ -1122,7 +1122,9 @@ extension Model {
     private func resetMapVideoEffects(widgets: [SettingsWidget]) {
         mapEffects.removeAll()
         for widget in widgets where widget.type == .map {
-            let effect = MapEffect(widget: widget.map)
+            let effect = database.debug.smoothMap
+                ? SmoothMapEffect(widget: widget.map)
+                : MapEffect(widget: widget.map)
             effect.effects = widget.getEffects(model: self)
             mapEffects[widget.id] = effect
         }

@@ -127,6 +127,10 @@ struct DebugSettingsView: View {
                     Text("HTTP proxy")
                 }
                 Toggle("SRT(LA) packet padding", isOn: $debug.packetPadding)
+                Toggle(String("Smooth map"), isOn: $debug.smoothMap)
+                    .onChange(of: debug.smoothMap) { _ in
+                        model.resetSelectedScene(changeScene: false)
+                    }
             } header: {
                 Text("Experimental")
             }
