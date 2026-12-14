@@ -37,11 +37,6 @@ extension Model {
         }
     }
 
-    func updateAudioMixerGain() {
-        updateAudioMixer()
-        media.setAudioGain(gain: pow(10, database.audio.gainDb / 20.0))
-    }
-
     func getAudioMixerBuiltInMic() -> SettingsMicsMic? {
         makeAudioMixerBuiltInMic(
             mics: database.mics.mics,
@@ -92,6 +87,7 @@ extension Model {
         updateMacScreenCaptureMics()
         media.setAudioMixer(settings: AudioMixerSettings(
             sources: mixedMics.compactMap { makeAudioMixerSourceSettings(mic: $0) },
+            channelsMap: makeAudioInputChannelsMap(),
             outputFormat: makeAudioMixerOutputFormat(audio: database.audio)
         ))
     }
@@ -109,12 +105,11 @@ extension Model {
         }
         return AudioMixerSourceSettings(id: mic.id,
                                         cameraId: cameraId,
-                                        channelsMap: makeAudioInputChannelsMap(),
                                         gain: pow(10, mic.gainDb / 20),
                                         delay: mic.delay.clamped(to: micDelayRange))
     }
 
-    private func makeAudioInputChannelsMap() -> [Int: Int] {
+    func makeAudioInputChannelsMap() -> [Int: Int] {
         [
             0: database.audio.outputToInputChannelsMap.channel1,
             1: database.audio.outputToInputChannelsMap.channel2,

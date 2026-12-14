@@ -18,14 +18,13 @@ struct AudioMixerInputSuite {
 
     struct PlacementCase: CustomTestStringConvertible {
         let testDescription: String
-        let kind: AudioMixerInputKind
+        let isBuiltin: Bool
         let offset: Int64
         let shift: Int64
 
-        init(_ description: String, _ offset: Int64, _ shift: Int64, _ kind: AudioMixerInputKind = .buffered)
-        {
+        init(_ description: String, _ offset: Int64, _ shift: Int64, _ isBuiltin: Bool = false) {
             testDescription = description
-            self.kind = kind
+            self.isBuiltin = isBuiltin
             self.offset = offset
             self.shift = shift
         }
@@ -39,7 +38,7 @@ struct AudioMixerInputSuite {
         FormatCase(commonFormat: .pcmFormatFloat32, numberOfChannels: 3, interleaved: false),
     ])
     func convertsFormats(_ testCase: FormatCase) {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         let format = createFormat(testCase.commonFormat, testCase.numberOfChannels, testCase.interleaved)
         let sampleBuffer = createSampleBuffers(1, format: format)[0]
         input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
@@ -59,7 +58,7 @@ struct AudioMixerInputSuite {
 
     @Test
     func convertsOtherSampleRates() {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         let format = createFormat(.pcmFormatInt16, 2, true, sampleRate: 44100)
         let sampleBuffers = createSampleBuffers(100, format: format) { _, frame in
             Float(0.5 * sin(2 * Double.pi * 1000 * Double(frame) / 44100))
@@ -80,10 +79,10 @@ struct AudioMixerInputSuite {
         PlacementCase("overlap", -300, -300),
         PlacementCase("covered buffer", -1024, -1024),
         PlacementCase("resync", 3000, 3000),
-        PlacementCase("builtin resync backward", -3000, -3000, .builtin),
+        PlacementCase("builtin resync backward", -3000, -3000, true),
     ])
     func placesBuffers(_ testCase: PlacementCase) {
-        let input = AudioMixerInput(kind: testCase.kind, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: testCase.isBuiltin, sampleRate: 48000)
         for sampleBuffer in createSampleBuffers(3, offset: testCase.offset) {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         }
@@ -100,10 +99,10 @@ struct AudioMixerInputSuite {
         PlacementCase("gap", 500, 500),
         PlacementCase("overlap", -300, -300),
         PlacementCase("resync", 3000, 3000),
-        PlacementCase("builtin resync", 3000, 3000, .builtin),
+        PlacementCase("builtin resync", 3000, 3000, true),
     ])
     func fadesJoins(_ testCase: PlacementCase) {
-        let input = AudioMixerInput(kind: testCase.kind, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: testCase.isBuiltin, sampleRate: 48000)
         for sampleBuffer in createSampleBuffers(2, offset: testCase.offset) {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         }
@@ -119,7 +118,7 @@ struct AudioMixerInputSuite {
 
     @Test
     func fadesInAcrossSmallBuffers() {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         for sampleBuffer in createSampleBuffers(3, frameLength: 100) {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         }
@@ -130,7 +129,7 @@ struct AudioMixerInputSuite {
 
     @Test(arguments: [97, 700, -97, -700])
     func builtinAbsorbsTimestampSteps(_ step: Int) {
-        let input = AudioMixerInput(kind: .builtin, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: true, sampleRate: 48000)
         let sampleBuffers = createSampleBuffers(3)
         let offset = CMTime(value: CMTimeValue(step), timescale: 48000)
         input.append(sampleBuffers[0], sampleBuffers[0].presentationTimeStamp)
@@ -144,7 +143,7 @@ struct AudioMixerInputSuite {
 
     @Test(arguments: [200.0, -200])
     func slipsFollowTimestamps(_ ppm: Double) throws {
-        let input = AudioMixerInput(kind: .builtin, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: true, sampleRate: 48000)
         let format = createFormat(.pcmFormatFloat32, 1, false)
         let sampleBuffers = createSampleBuffers(940, format: format, ppm: ppm, createSine)
         for sampleBuffer in sampleBuffers {
@@ -160,7 +159,7 @@ struct AudioMixerInputSuite {
 
     @Test(arguments: [2000.0, -2000])
     func builtinDoesNotSlipSmallBuffers(_ ppm: Double) {
-        let input = AudioMixerInput(kind: .builtin, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: true, sampleRate: 48000)
         for sampleBuffer in createSampleBuffers(400, frameLength: 256, ppm: ppm) {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         }
@@ -172,7 +171,7 @@ struct AudioMixerInputSuite {
 
     @Test
     func gapAfterWraparoundIsSilent() {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         let sampleBuffers = createSampleBuffers(601)
         for sampleBuffer in sampleBuffers.dropLast() {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
@@ -185,9 +184,9 @@ struct AudioMixerInputSuite {
         #expect(input.writeIndex == startIndex + 601 * 1024 + 500)
     }
 
-    @Test(arguments: [AudioMixerInputKind.builtin, .buffered])
-    func backwardResyncClearsRing(_ kind: AudioMixerInputKind) {
-        let input = AudioMixerInput(kind: kind, sampleRate: 48000)
+    @Test(arguments: [true, false])
+    func backwardResyncClearsRing(_ isBuiltin: Bool) {
+        let input = AudioMixerInput(isBuiltin: isBuiltin, sampleRate: 48000)
         let sampleBuffers = createSampleBuffers(601)
         for sampleBuffer in sampleBuffers.dropLast() {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
@@ -202,7 +201,7 @@ struct AudioMixerInputSuite {
 
     @Test
     func readsAcrossRingWraparound() {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         for sampleBuffer in createSampleBuffers(600) {
             input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         }
@@ -218,7 +217,7 @@ struct AudioMixerInputSuite {
 
     @Test
     func readsZerosOutsideInput() {
-        let input = AudioMixerInput(kind: .buffered, sampleRate: 48000)
+        let input = AudioMixerInput(isBuiltin: false, sampleRate: 48000)
         let sampleBuffer = createSampleBuffers(1)[0]
         input.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
         var end = [Float](repeating: 1, count: 8)

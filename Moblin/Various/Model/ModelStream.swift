@@ -387,10 +387,7 @@ extension Model {
             return
         }
         stopAudioMixer()
-        setAudioChannelsMap(channelsMap: [
-            0: database.audio.outputToInputChannelsMap.channel1,
-            1: database.audio.outputToInputChannelsMap.channel2,
-        ])
+        setAudioChannelsMap(channelsMap: makeAudioInputChannelsMap())
         updateAudioGain()
         updateMicDelay()
         updateMacScreenCaptureMics()
@@ -877,11 +874,12 @@ extension Model {
     }
 
     func updateAudioGain() {
-        guard !database.debug.audioMixer else {
-            updateAudioMixerGain()
-            return
+        var gainDb = database.audio.gainDb
+        if database.debug.audioMixer {
+            updateAudioMixer()
+        } else {
+            gainDb += getMicById(id: mic.current.id)?.gainDb ?? 0
         }
-        let gainDb = database.audio.gainDb + (getMicById(id: mic.current.id)?.gainDb ?? 0)
         media.setAudioGain(gain: pow(10, gainDb / 20.0))
     }
 

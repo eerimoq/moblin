@@ -1,13 +1,11 @@
 import Accelerate
 import AVFoundation
 
-let audioMixerFramesPerBlock = 1024
 private let minimumLatency: Int64 = 2400
 
 struct AudioMixerSourceSettings {
     let id: String
     let cameraId: UUID?
-    let channelsMap: [Int: Int]
     let gain: Float
     let delay: Double
 }
@@ -19,7 +17,23 @@ struct AudioMixerOutputFormat: Equatable {
 
 struct AudioMixerSettings {
     let sources: [AudioMixerSourceSettings]
+    let channelsMap: [Int: Int]
     let outputFormat: AudioMixerOutputFormat
+}
+
+private final class AudioMixerSourceChannel {
+    let inputChannel: Int
+    let samples = makeAudioMixerSamples(count: audioMixerFramesPerBlock)
+    let previous = makeAudioMixerSamples(count: audioMixerFadeFrames)
+
+    init(inputChannel: Int) {
+        self.inputChannel = inputChannel
+    }
+
+    deinit {
+        samples.deallocate()
+        previous.deallocate()
+    }
 }
 
 final class AudioMixerSource {
@@ -34,40 +48,28 @@ final class AudioMixerSource {
     private var currentGain: Float = 0
     private var currentDelay: Int64 = 0
     private var numberOfInputChannels = -1
-    private var leftChannel = -1
-    private var rightChannel = -1
+    private var channels: [AudioMixerSourceChannel] = []
     private var isSilent = true
-    private let left = makeAudioMixerSamples(count: audioMixerFramesPerBlock)
-    private let right = makeAudioMixerSamples(count: audioMixerFramesPerBlock)
-    private let previousLeft = makeAudioMixerSamples(count: audioMixerFadeFrames)
-    private let previousRight = makeAudioMixerSamples(count: audioMixerFadeFrames)
 
-    init(settings: AudioMixerSourceSettings, startIndex: Int64, sampleRate: Double) {
+    init(settings: AudioMixerSourceSettings,
+         channelsMap: [Int: Int],
+         startIndex: Int64,
+         sampleRate: Double)
+    {
         id = settings.id
         cameraId = settings.cameraId
+        self.channelsMap = channelsMap
         self.startIndex = startIndex
         self.sampleRate = sampleRate
-        channelsMap = settings.channelsMap
         update(settings: settings)
         currentDelay = delay
     }
 
-    deinit {
-        left.deallocate()
-        right.deallocate()
-        previousLeft.deallocate()
-        previousRight.deallocate()
-    }
-
-    private var isStereo: Bool {
-        leftChannel != rightChannel
-    }
-
-    func isSame(_ settings: AudioMixerSourceSettings) -> Bool {
+    func isSame(_ settings: AudioMixerSourceSettings, _ channelsMap: [Int: Int]) -> Bool {
         !isRemoved
             && id == settings.id
             && cameraId == settings.cameraId
-            && channelsMap == settings.channelsMap
+            && self.channelsMap == channelsMap
     }
 
     func update(settings: AudioMixerSourceSettings) {
@@ -83,7 +85,7 @@ final class AudioMixerSource {
         isSilent = true
     }
 
-    func render(_ input: AudioMixerInput, _ blockStart: Int64, _ bus: AudioMixerBus) {
+    func render(_ input: AudioMixerInput, _ blockStart: Int64, _ outputs: [UnsafeMutablePointer<Float>]) {
         let startGain = currentGain
         let previousDelay = currentDelay
         currentGain = isRemoved ? 0 : gain
@@ -111,13 +113,13 @@ final class AudioMixerSource {
             guard end == lookahead, !isOverwritten, index >= startIndex else {
                 return
             }
-            read(input, index, audioMixerFramesPerBlock, left, right)
+            read(input, index)
             if startGain != 0 {
                 fadeIn()
             }
             isSilent = false
         } else {
-            read(input, index, audioMixerFramesPerBlock, left, right)
+            read(input, index)
             if previousDelay != delay {
                 seek(input, blockStart - previousDelay)
             }
@@ -127,13 +129,16 @@ final class AudioMixerSource {
                 isSilent = true
             }
         }
-        send(to: bus, startGain, currentGain)
+        send(outputs, startGain, currentGain)
     }
 
     private func configure(_ numberOfInputChannels: Int) {
         self.numberOfInputChannels = numberOfInputChannels
-        leftChannel = pickChannel(0, numberOfInputChannels)
-        rightChannel = pickChannel(1, numberOfInputChannels)
+        let left = pickChannel(0, numberOfInputChannels)
+        let right = pickChannel(1, numberOfInputChannels)
+        channels = (left == right ? [left] : [left, right]).map {
+            AudioMixerSourceChannel(inputChannel: $0)
+        }
         isSilent = true
     }
 
@@ -145,39 +150,35 @@ final class AudioMixerSource {
         }
     }
 
-    private func read(_ input: AudioMixerInput,
-                      _ index: Int64,
-                      _ count: Int,
-                      _ left: UnsafeMutablePointer<Float>,
-                      _ right: UnsafeMutablePointer<Float>)
-    {
-        input.read(channel: leftChannel, at: index, count: count, into: left)
-        if isStereo {
-            input.read(channel: rightChannel, at: index, count: count, into: right)
+    private func read(_ input: AudioMixerInput, _ index: Int64) {
+        for channel in channels {
+            input.read(channel: channel.inputChannel,
+                       at: index,
+                       count: audioMixerFramesPerBlock,
+                       into: channel.samples)
         }
     }
 
     private func seek(_ input: AudioMixerInput, _ previousIndex: Int64) {
-        read(input, previousIndex, audioMixerFadeFrames, previousLeft, previousRight)
-        crossfadeAudioMixerSamples(from: previousLeft, to: left, output: previousLeft)
-        left.update(from: previousLeft, count: audioMixerFadeFrames)
-        if isStereo {
-            crossfadeAudioMixerSamples(from: previousRight, to: right, output: previousRight)
-            right.update(from: previousRight, count: audioMixerFadeFrames)
+        for channel in channels {
+            input.read(channel: channel.inputChannel,
+                       at: previousIndex,
+                       count: audioMixerFadeFrames,
+                       into: channel.previous)
+            crossfadeAudioMixerSamples(from: channel.previous, to: channel.samples, output: channel.previous)
+            channel.samples.update(from: channel.previous, count: audioMixerFadeFrames)
         }
     }
 
     private func fadeIn() {
-        fadeInAudioMixerSamples(samples: left, position: 0, count: audioMixerFadeFrames)
-        if isStereo {
-            fadeInAudioMixerSamples(samples: right, position: 0, count: audioMixerFadeFrames)
+        for channel in channels {
+            fadeInAudioMixerSamples(samples: channel.samples)
         }
     }
 
     private func fadeOut(_ end: Int) {
-        fadeOutBlock(left, end)
-        if isStereo {
-            fadeOutBlock(right, end)
+        for channel in channels {
+            fadeOutBlock(channel.samples, end)
         }
     }
 
@@ -187,13 +188,21 @@ final class AudioMixerSource {
             return
         }
         let fadeStart = end - audioMixerFadeFrames
-        fadeOutAudioMixerSamples(samples: samples + fadeStart, position: 0, count: audioMixerFadeFrames)
+        fadeOutAudioMixerSamples(samples: samples + fadeStart)
         (samples + end).update(repeating: 0, count: audioMixerFramesPerBlock - end)
     }
 
-    private func send(to bus: AudioMixerBus, _ startGain: Float, _ endGain: Float) {
-        send(left, bus.left, startGain, endGain)
-        send(isStereo ? right : left, bus.right, startGain, endGain)
+    private func send(_ outputs: [UnsafeMutablePointer<Float>], _ startGain: Float, _ endGain: Float) {
+        if outputs.count == 1 {
+            let scale = 1 / Float(channels.count)
+            for channel in channels {
+                send(channel.samples, outputs[0], scale * startGain, scale * endGain)
+            }
+        } else {
+            for (index, output) in outputs.enumerated() {
+                send(channels[min(index, channels.count - 1)].samples, output, startGain, endGain)
+            }
+        }
     }
 
     private func send(_ samples: UnsafeMutablePointer<Float>,
@@ -204,49 +213,6 @@ final class AudioMixerSource {
         var gain = startGain
         var step = (endGain - startGain) / Float(audioMixerFramesPerBlock)
         vDSP_vrampmuladd(samples, 1, &gain, &step, output, 1, vDSP_Length(audioMixerFramesPerBlock))
-    }
-}
-
-final class AudioMixerBus {
-    let buffer: AVAudioPCMBuffer
-    let left: UnsafeMutablePointer<Float>
-    let right: UnsafeMutablePointer<Float>
-    private var gain: Float = 1
-    private var targetGain: Float = 1
-    private var isMuted = false
-
-    init(sampleRate: Double) {
-        let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
-        let frames = AVAudioFrameCount(audioMixerFramesPerBlock)
-        buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
-        buffer.frameLength = buffer.frameCapacity
-        left = buffer.floatChannelData![0]
-        right = buffer.floatChannelData![1]
-    }
-
-    func setGain(_ gain: Float) {
-        targetGain = gain
-    }
-
-    func setMuted(_ muted: Bool) {
-        isMuted = muted
-    }
-
-    func clear() {
-        vDSP_vclr(left, 1, vDSP_Length(audioMixerFramesPerBlock))
-        vDSP_vclr(right, 1, vDSP_Length(audioMixerFramesPerBlock))
-    }
-
-    func finish() {
-        let endGain = isMuted ? 0 : targetGain
-        var step = (endGain - gain) / Float(audioMixerFramesPerBlock)
-        let frames = vDSP_Length(audioMixerFramesPerBlock)
-        vDSP_vrampmul2(left, right, 1, &gain, &step, left, right, 1, frames)
-        gain = endGain
-        var low: Float = -1
-        var high: Float = 1
-        vDSP_vclip(left, 1, &low, &high, left, 1, frames)
-        vDSP_vclip(right, 1, &low, &high, right, 1, frames)
     }
 }
 
@@ -261,43 +227,39 @@ final class AudioMixer {
     private(set) var builtinInput: AudioMixerInput?
     private(set) var bufferedInputs: [UUID: AudioMixerInput] = [:]
     private(set) var latency = minimumLatency
-    private let bus: AudioMixerBus
-    private var monoBuffer: AVAudioPCMBuffer?
+    private var buffer: AVAudioPCMBuffer
+    private var outputs: [UnsafeMutablePointer<Float>]
+    private var masterGain: Float = 1
+    private var isMasterMuted = false
+    private var currentMasterGain: Float = 1
     private var nextBlockStart: Int64?
 
     init(format: AudioMixerOutputFormat = .init()) {
         sampleRate = format.sampleRate
-        bus = AudioMixerBus(sampleRate: sampleRate)
-        setNumberOfChannels(format.numberOfChannels)
+        buffer = makeBlockBuffer(sampleRate, AVAudioChannelCount(format.numberOfChannels))
+        outputs = makeOutputs(buffer)
     }
 
     func setNumberOfChannels(_ numberOfChannels: Int) {
-        guard numberOfChannels == 1 else {
-            monoBuffer = nil
+        guard numberOfChannels != outputs.count else {
             return
         }
-        guard monoBuffer == nil else {
-            return
-        }
-        let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
-        monoBuffer = AVAudioPCMBuffer(
-            pcmFormat: format,
-            frameCapacity: AVAudioFrameCount(audioMixerFramesPerBlock)
-        )
-        monoBuffer?.frameLength = AVAudioFrameCount(audioMixerFramesPerBlock)
+        buffer = makeBlockBuffer(sampleRate, AVAudioChannelCount(numberOfChannels))
+        outputs = makeOutputs(buffer)
     }
 
-    func setSources(_ settings: [AudioMixerSourceSettings]) {
-        for source in sources where !settings.contains(where: source.isSame) {
+    func setSources(_ settings: [AudioMixerSourceSettings], channelsMap: [Int: Int] = [0: 0, 1: 1]) {
+        for source in sources where !settings.contains(where: { source.isSame($0, channelsMap) }) {
             source.remove()
         }
         for setting in settings {
-            if let source = sources.first(where: { $0.isSame(setting) }) {
+            if let source = sources.first(where: { $0.isSame(setting, channelsMap) }) {
                 source.update(settings: setting)
             } else {
                 let startIndex = makeStartIndex(setting.cameraId)
                 sources.append(AudioMixerSource(
                     settings: setting,
+                    channelsMap: channelsMap,
                     startIndex: startIndex,
                     sampleRate: sampleRate
                 ))
@@ -307,11 +269,11 @@ final class AudioMixer {
     }
 
     func setMasterGain(_ gain: Float) {
-        bus.setGain(gain)
+        masterGain = gain
     }
 
     func setMasterMuted(_ muted: Bool) {
-        bus.setMuted(muted)
+        isMasterMuted = muted
     }
 
     func appendBuiltin(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime, delay: Double = 0) {
@@ -356,35 +318,32 @@ final class AudioMixer {
         nextBlockStart = blockStart + frames
         onBlock(AudioMixerBlock(
             presentationTimeStamp: CMTime(value: blockStart, timescale: CMTimeScale(sampleRate)),
-            buffer: makeOutputBuffer()
+            buffer: buffer
         ))
         return true
     }
 
-    private func makeOutputBuffer() -> AVAudioPCMBuffer {
-        guard let monoBuffer else {
-            return bus.buffer
-        }
-        var half: Float = 0.5
-        vDSP_vasm(bus.left,
-                  1,
-                  bus.right,
-                  1,
-                  &half,
-                  monoBuffer.floatChannelData![0],
-                  1,
-                  vDSP_Length(audioMixerFramesPerBlock))
-        return monoBuffer
-    }
-
     private func render(_ blockStart: Int64) {
-        bus.clear()
+        let frames = vDSP_Length(audioMixerFramesPerBlock)
+        for output in outputs {
+            vDSP_vclr(output, 1, frames)
+        }
         for source in sources {
             if let input = input(source.cameraId) {
-                source.render(input, blockStart, bus)
+                source.render(input, blockStart, outputs)
             }
         }
-        bus.finish()
+        let endGain = isMasterMuted ? 0 : masterGain
+        let step = (endGain - currentMasterGain) / Float(audioMixerFramesPerBlock)
+        var low: Float = -1
+        var high: Float = 1
+        for output in outputs {
+            var gain = currentMasterGain
+            var step = step
+            vDSP_vrampmul(output, 1, &gain, &step, output, 1, frames)
+            vDSP_vclip(output, 1, &low, &high, output, 1, frames)
+        }
+        currentMasterGain = endGain
         if sources.contains(where: \.isRemoved) {
             sources.removeAll { $0.isRemoved }
             updateInputs()
@@ -413,14 +372,30 @@ final class AudioMixer {
         if !sources.contains(where: { $0.cameraId == nil }) {
             builtinInput = nil
         } else if builtinInput == nil {
-            builtinInput = AudioMixerInput(kind: .builtin, sampleRate: sampleRate)
+            builtinInput = AudioMixerInput(isBuiltin: true, sampleRate: sampleRate)
         }
         bufferedInputs = bufferedInputs.filter { cameraId, _ in
             sources.contains { $0.cameraId == cameraId }
         }
         for case let cameraId? in sources.map(\.cameraId) where bufferedInputs[cameraId] == nil {
-            bufferedInputs[cameraId] = AudioMixerInput(kind: .buffered, sampleRate: sampleRate)
+            bufferedInputs[cameraId] = AudioMixerInput(isBuiltin: false, sampleRate: sampleRate)
         }
         latency = minimumLatency - min(sources.map(\.delay).min() ?? 0, 0)
     }
+}
+
+private func makeBlockBuffer(_ sampleRate: Double,
+                             _ numberOfChannels: AVAudioChannelCount) -> AVAudioPCMBuffer
+{
+    let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: numberOfChannels)!
+    let buffer = AVAudioPCMBuffer(
+        pcmFormat: format,
+        frameCapacity: AVAudioFrameCount(audioMixerFramesPerBlock)
+    )!
+    buffer.frameLength = buffer.frameCapacity
+    return buffer
+}
+
+private func makeOutputs(_ buffer: AVAudioPCMBuffer) -> [UnsafeMutablePointer<Float>] {
+    (0 ..< Int(buffer.format.channelCount)).map { buffer.floatChannelData![$0] }
 }

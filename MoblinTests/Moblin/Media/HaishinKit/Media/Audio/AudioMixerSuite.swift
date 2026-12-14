@@ -472,11 +472,11 @@ struct AudioMixerSuite {
     func channelsMapChangeCrossfades() {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 2, false)
-        mixer.setSources([createSettings(channelsMap: [0: 0, 1: 0])])
+        mixer.setSources([createSettings()], channelsMap: [0: 0, 1: 0])
         let output = Output()
         for tick in 0 ..< 40 {
             if tick == 20 {
-                mixer.setSources([createSettings(channelsMap: [0: 1, 1: 1])])
+                mixer.setSources([createSettings()], channelsMap: [0: 1, 1: 1])
             }
             mixer.appendBuiltin(createSampleBuffer(format, tick) { channel, _ in channel == 0 ? 0.5 : 0.25 },
                                 createTime(tick))
@@ -710,7 +710,7 @@ struct AudioMixerSuite {
     func picksChannels(_ testCase: ChannelCase) {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 4, false)
-        mixer.setSources([createSettings(channelsMap: testCase.channelsMap)])
+        mixer.setSources([createSettings()], channelsMap: testCase.channelsMap)
         let output = Output()
         for tick in 0 ..< 20 {
             mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
@@ -748,10 +748,10 @@ struct AudioMixerSuite {
     func sharesOneInputPerDevice() {
         let mixer = AudioMixer()
         mixer.setSources([
-            createSettings(id: "1", channelsMap: [0: 0, 1: 0]),
-            createSettings(id: "2", channelsMap: [0: 1, 1: 1]),
-            createSettings(id: "3", cameraId: cameraId, channelsMap: [0: 0, 1: 0]),
-            createSettings(id: "4", cameraId: cameraId, channelsMap: [0: 1, 1: 1]),
+            createSettings(id: "1"),
+            createSettings(id: "2"),
+            createSettings(id: "3", cameraId: cameraId),
+            createSettings(id: "4", cameraId: cameraId),
         ])
         #expect(mixer.sources.count == 4)
         #expect(mixer.builtinInput != nil)
@@ -798,13 +798,11 @@ private final class Output {
 
 private func createSettings(id: String = "mic",
                             cameraId: UUID? = nil,
-                            channelsMap: [Int: Int] = [0: 0, 1: 1],
                             gain: Float = 1,
                             delay: Double = 0) -> AudioMixerSourceSettings
 {
     AudioMixerSourceSettings(id: id,
                              cameraId: cameraId,
-                             channelsMap: channelsMap,
                              gain: gain,
                              delay: delay)
 }

@@ -175,7 +175,8 @@ final class AudioUnit: NSObject, @unchecked Sendable {
     private var isOutputtingSilence = false
     private var isRunning = false
     private var builtinDelay = 0.0
-    private var mixer: AudioUnitMixer?
+    private var mixer: AudioMixer?
+    private let mixerTimer = SimpleTimer(queue: processorPipelineQueue)
 
     override init() {
         super.init()
@@ -204,7 +205,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         processorPipelineQueue.async {
             self.isOutputtingSilence = false
             self.isRunning = true
-            self.mixer?.setRunning(true)
+            self.updateMixerTimer()
         }
     }
 
@@ -214,7 +215,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
             self.silenceTimer.stop()
             self.latestBuiltinSampleBuffer = nil
             self.isRunning = false
-            self.mixer?.setRunning(false)
+            self.updateMixerTimer()
         }
     }
 
@@ -362,14 +363,14 @@ final class AudioUnit: NSObject, @unchecked Sendable {
     func setMuted(muted: Bool) {
         processorPipelineQueue.async {
             self.muted = muted
-            self.mixer?.setMuted(muted)
+            self.mixer?.setMasterMuted(muted)
         }
     }
 
     func setGain(gain: Float) {
         processorPipelineQueue.async {
             self.gain = gain
-            self.mixer?.setGain(gain)
+            self.mixer?.setMasterGain(gain)
         }
     }
 
@@ -440,26 +441,46 @@ final class AudioUnit: NSObject, @unchecked Sendable {
 
     private func setAudioMixerInternal(settings: AudioMixerSettings?) {
         guard let settings else {
-            mixer?.setRunning(false)
             mixer = nil
+            updateMixerTimer()
             return
         }
-        if let mixer {
-            mixer.setSettings(settings)
-            return
+        let mixer: AudioMixer
+        if let currentMixer = self.mixer, currentMixer.sampleRate == settings.outputFormat.sampleRate {
+            mixer = currentMixer
+        } else {
+            logger.info("audio-mixer: \(settings.outputFormat.sampleRate) Hz")
+            mixer = AudioMixer(format: settings.outputFormat)
+            mixer.setMasterGain(gain)
+            mixer.setMasterMuted(muted)
+            self.mixer = mixer
+            updateMixerTimer()
         }
-        let mixer = AudioUnitMixer(settings: settings, gain: gain, muted: muted) { [weak self] in
-            self?.appendMixerOutput($0, $1)
-        }
-        mixer.setRunning(isRunning)
-        self.mixer = mixer
+        mixer.setNumberOfChannels(settings.outputFormat.numberOfChannels)
+        mixer.setSources(settings.sources, channelsMap: settings.channelsMap)
     }
 
-    private func appendMixerOutput(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime) {
-        guard let processor else {
+    private func updateMixerTimer() {
+        guard isRunning, let mixer else {
+            mixerTimer.stop()
             return
         }
-        appendOutputSampleBuffer(processor, sampleBuffer, presentationTimeStamp)
+        let interval = Double(audioMixerFramesPerBlock) / mixer.sampleRate
+        mixerTimer.startPeriodic(interval: interval) { [weak self] in
+            self?.renderMixer()
+        }
+    }
+
+    private func renderMixer() {
+        guard let mixer, let processor else {
+            return
+        }
+        mixer.renderBlocks(now: currentPresentationTimeStamp()) { block in
+            let presentationTimeStamp = block.presentationTimeStamp
+            if let sampleBuffer = block.buffer.makeSampleBuffer(presentationTimeStamp) {
+                appendOutputSampleBuffer(processor, sampleBuffer, presentationTimeStamp)
+            }
+        }
     }
 
     private func setTalkbackInternal(cameraId: UUID?) {
