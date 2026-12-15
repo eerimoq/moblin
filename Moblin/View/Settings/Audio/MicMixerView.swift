@@ -211,10 +211,12 @@ private struct MicsView: View {
     @ObservedObject var mics: SettingsMics
     @ObservedObject var modelMic: Mic
     @ObservedObject var scene: SettingsScene
+    @State private var showingHiddenMics = false
 
     var body: some View {
+        let audioMixerMics = model.getAudioMixerMics(scene: scene)
         Section {
-            ForEach(model.getAudioMixerMics(scene: scene)) { mic in
+            ForEach(audioMixerMics.filter { showingHiddenMics || !$0.isHiddenByDefault }) { mic in
                 MicView(model: model,
                         scene: scene,
                         mic: mic.mic,
@@ -222,6 +224,15 @@ private struct MicsView: View {
                         videoSource: mic.videoSource,
                         isPlaying: mic.isPlaying,
                         meter: model.audioMixerMeters.getMic(id: mic.id))
+            }
+            if audioMixerMics.contains(where: \.isHiddenByDefault) {
+                Button {
+                    showingHiddenMics.toggle()
+                } label: {
+                    HCenter {
+                        Text(showingHiddenMics ? "Hide mics not in scene" : "Show mics not in scene")
+                    }
+                }
             }
         } header: {
             Text("Mics in \(scene.name)")
@@ -238,12 +249,10 @@ private struct MicsView: View {
 private struct BuiltInMicsView: View {
     let model: Model
     @ObservedObject var mics: SettingsMics
-    @ObservedObject var scene: SettingsScene
 
     var body: some View {
-        let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
         Section {
-            ForEach(builtInMics) { mic in
+            ForEach(makeAudioMixerBuiltInMics(mics: mics.mics)) { mic in
                 BuiltInMicItemView(mic: mic, selected: mic.id == mics.mixerBuiltInMicId)
                     .onTapGesture {
                         if mic.connected {
@@ -251,6 +260,22 @@ private struct BuiltInMicsView: View {
                         }
                     }
             }
+        } header: {
+            Text("Default built-in mic")
+        } footer: {
+            Text("Used in all scenes that do not select another built-in mic.")
+        }
+    }
+}
+
+private struct SceneBuiltInMicView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var scene: SettingsScene
+
+    var body: some View {
+        let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
+        Section {
             Picker(selection: Binding(get: {
                 builtInMics.contains { $0.id == scene.builtInMicId } ? scene.builtInMicId : ""
             }, set: {
@@ -266,14 +291,8 @@ private struct BuiltInMicsView: View {
                 Text("Built-in mic in \(scene.name)")
                     .lineLimit(1)
             }
-        } header: {
-            Text("Default built-in mic")
         } footer: {
-            VStack(alignment: .leading) {
-                Text("Used in all scenes that do not select another built-in mic.")
-                Text("")
-                Text("The default mic is used when the selected mic is not connected.")
-            }
+            Text("The default mic is used when the selected mic is not connected.")
         }
     }
 }
@@ -322,8 +341,9 @@ struct MicMixerView: View {
     var body: some View {
         Form {
             if let scene = model.database.findScene(id: sceneId ?? sceneSelector.selectedSceneId) {
+                BuiltInMicsView(model: model, mics: mics)
                 MicsView(model: model, mics: mics, modelMic: model.mic, scene: scene)
-                BuiltInMicsView(model: model, mics: mics, scene: scene)
+                SceneBuiltInMicView(model: model, mics: mics, scene: scene)
             }
             OutputView(model: model, audio: audio, modelAudio: model.audio)
             ShortcutSectionView {

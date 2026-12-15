@@ -229,6 +229,31 @@ struct ModelAudioMixerSuite {
     }
 
     @Test(arguments: [
+        SceneMicsCase(testDescription: "No video source", expected: [backMic, srtlaMic, rtmpMic]) { _ in },
+        SceneMicsCase(testDescription: "Built-in camera", expected: [srtlaMic, rtmpMic]) {
+            $0.scene.videoSource.cameraPosition = .back
+        },
+        SceneMicsCase(testDescription: "Ingest camera", expected: [backMic, rtmpMic]) {
+            useSrtla(&$0.scene.videoSource)
+        },
+        SceneMicsCase(testDescription: "On without video source", expected: [backMic, srtlaMic]) {
+            $0.scene.setMicMode(mic: rtmpMic, mode: .on)
+        },
+        SceneMicsCase(testDescription: "Off without video source", expected: [backMic, srtlaMic, rtmpMic]) {
+            $0.scene.setMicMode(mic: rtmpMic, mode: .off)
+        },
+        SceneMicsCase(testDescription: "Off with video source", expected: [backMic, rtmpMic]) {
+            useSrtla(&$0.scene.videoSource)
+            $0.scene.setMicMode(mic: srtlaMic, mode: .off)
+        },
+    ])
+    func hiddenByDefaultMics(_ testCase: SceneMicsCase) {
+        let fixture = SceneFixture()
+        testCase.edit(fixture)
+        #expect(fixture.makeMics().filter(\.isHiddenByDefault).map(\.mic) == testCase.expected)
+    }
+
+    @Test(arguments: [
         MicVideoSourceCase(testDescription: "None", expected: nil) { _ in },
         MicVideoSourceCase(testDescription: "Scene", expected: .scene) { useSrtla(&$0.scene.videoSource) },
         MicVideoSourceCase(testDescription: "Widget", expected: .widget(name: "PiP")) {

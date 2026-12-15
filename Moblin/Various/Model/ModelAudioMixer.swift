@@ -47,6 +47,10 @@ struct AudioMixerMic: Identifiable {
     var isAudible: Bool {
         isPlaying && !mic.muted
     }
+
+    var isHiddenByDefault: Bool {
+        videoSource == nil && !isPlaying
+    }
 }
 
 func makeAudioMixerMics(mics: [SettingsMicsMic],
