@@ -705,6 +705,18 @@ final class Media: NSObject, @unchecked Sendable {
         processor?.setAudioMixer(settings: settings)
     }
 
+    @MainActor
+    func takeAudioMixerStatus() async -> AudioMixerStatus {
+        guard let processor else {
+            return AudioMixerStatus()
+        }
+        return await withCheckedContinuation { continuation in
+            processor.takeAudioMixerStatus {
+                continuation.resume(returning: $0)
+            }
+        }
+    }
+
     func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
         processor?.setMacScreenCaptureMics(targets: targets)
     }

@@ -162,6 +162,14 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
             group.map { (1 ... 4).contains($0) } ?? true
         }
         && isValidChange(scene.micId, new.micId) { micId in database.mics.mics.contains { $0.id == micId } }
+        && isValidChange(scene.builtInMicId, new.builtInMicId) { micId in
+            micId.isEmpty || makeAudioMixerBuiltInMics(mics: database.mics.mics).contains { $0.id == micId }
+        }
+        && new.micModes.allSatisfy { micId, mode in
+            scene.micModes[micId] == mode
+                || micId == builtInSceneMicId
+                || database.mics.mics.contains { $0.sceneMicId() == micId }
+        }
 }
 
 func isValidRemoteControlScene(scene: SettingsScene, scenes: [SettingsScene], database: Database) -> Bool {

@@ -12,6 +12,8 @@ enum SettingsMic: String, Codable, CaseIterable {
     }
 }
 
+let builtInSceneMicId = "builtIn"
+
 class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unchecked Sendable {
     static func == (lhs: SettingsMicsMic, rhs: SettingsMicsMic) -> Bool {
         lhs.inputUid == rhs.inputUid && lhs.dataSourceId == rhs.dataSourceId
@@ -28,7 +30,19 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     @Published var delay: Double = 0.0
     @Published var gainDb: Float = 0.0
     @Published var connected: Bool = false
-    @Published var mixed: Bool = false
+    @Published var muted: Bool = false
+
+    func sceneMicId() -> String {
+        isAudioSession() ? builtInSceneMicId : id
+    }
+
+    func isMic(of videoSource: SettingsVideoSource) -> Bool {
+        if isAudioSession() {
+            videoSource.isCaptureDevice()
+        } else {
+            videoSource.getBufferedCameraId()?.uuidString == inputUid
+        }
+    }
 
     func isAudioSession() -> Bool {
         isBuiltin() || isExternal()
@@ -126,7 +140,6 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         case builtInOrientation
         case delay
         case gainDb
-        case mixed
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -137,7 +150,6 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         try container.encode(.builtInOrientation, builtInOrientation)
         try container.encode(.delay, delay)
         try container.encode(.gainDb, gainDb)
-        try container.encode(.mixed, mixed)
     }
 
     init() {}
@@ -156,7 +168,6 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         builtInOrientation = container.decode(.builtInOrientation, SettingsMic?.self, nil)
         delay = container.decode(.delay, Double.self, 0.0)
         gainDb = container.decode(.gainDb, Float.self, 0.0)
-        mixed = container.decode(.mixed, Bool.self, false)
     }
 }
 
@@ -164,14 +175,12 @@ class SettingsMics: Codable, ObservableObject {
     @Published var mics: [SettingsMicsMic] = []
     @Published var autoSwitch: Bool = true
     var defaultMic: String = ""
-    @Published var mixerBuiltInMicMixed: Bool = true
     @Published var mixerBuiltInMicId: String = ""
 
     enum CodingKeys: CodingKey {
         case all
         case autoSwitch
         case defaultMic
-        case mixerBuiltInMicMixed
         case mixerBuiltInMicId
     }
 
@@ -180,7 +189,6 @@ class SettingsMics: Codable, ObservableObject {
         try container.encode(.all, mics)
         try container.encode(.autoSwitch, autoSwitch)
         try container.encode(.defaultMic, defaultMic)
-        try container.encode(.mixerBuiltInMicMixed, mixerBuiltInMicMixed)
         try container.encode(.mixerBuiltInMicId, mixerBuiltInMicId)
     }
 
@@ -191,7 +199,6 @@ class SettingsMics: Codable, ObservableObject {
         mics = container.decode(.all, [SettingsMicsMic].self, [])
         autoSwitch = container.decode(.autoSwitch, Bool.self, true)
         defaultMic = container.decode(.defaultMic, String.self, "")
-        mixerBuiltInMicMixed = container.decode(.mixerBuiltInMicMixed, Bool.self, true)
         mixerBuiltInMicId = container.decode(.mixerBuiltInMicId, String.self, "")
     }
 }

@@ -24,9 +24,9 @@ class Mic: ObservableObject {
     var requested: SettingsMicsMic?
     var isSwitchTimerRunning: Bool = false
 
-    var isMixing: Bool = false
+    var isUpdatingMics: Bool = false
 
-    func statusText() -> String {
+    func statusText(isMixing: Bool) -> String {
         guard isMixing else {
             return current.name
         }
@@ -190,6 +190,7 @@ extension Model {
     }
 
     private func updateMics(audioSession: [SettingsMicsMic]) {
+        mic.isUpdatingMics = true
         updateMediaPlayerMics()
         updateRistMics()
         updateSrtlaMics()
@@ -200,6 +201,8 @@ extension Model {
         updateMobcamMics()
         updateScreenCaptureMics()
         syncMics(found: audioSession, isKind: { $0.isAudioSession() }, removeMissing: false)
+        mic.isUpdatingMics = false
+        updateAudioMixer()
     }
 
     func updateRtmpMics() {
@@ -276,7 +279,9 @@ extension Model {
             }
         }
         database.mics.mics = mics
-        updateAudioMixer()
+        if !mic.isUpdatingMics {
+            updateAudioMixer()
+        }
     }
 
     func getMicById(id: String) -> SettingsMicsMic? {
@@ -444,7 +449,7 @@ extension Model {
 
     private func switchMicIfNeededAfterRouteChange() {
         updateAudioSessionMicsAsync {
-            if self.database.mics.autoSwitch {
+            if self.database.mics.autoSwitch, !self.database.debug.audioMixer {
                 self.autoSwitchMicIfNeededAfterRouteChange()
             } else {
                 self.manualSwitchMicIfNeededAfterRouteChange()
@@ -754,7 +759,7 @@ extension Model {
         remoteControlStateChanged(state: RemoteControlState(mic: micId))
     }
 
-    func getMicCameraId(mic: SettingsMicsMic) -> UUID? {
+    private func getMicCameraId(mic: SettingsMicsMic) -> UUID? {
         if isRtmpMic(mic: mic) {
             getRtmpMicCameraId(mic: mic)
         } else if isSrtlaMic(mic: mic) {

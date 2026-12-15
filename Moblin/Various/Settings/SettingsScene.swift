@@ -2730,6 +2730,19 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         type.image()
     }
 
+    func getVideoSource() -> SettingsVideoSource? {
+        switch type {
+        case .videoSource:
+            videoSource.videoSource
+        case .vTuber:
+            vTuber.videoSource
+        case .pngTuber:
+            pngTuber.videoSource
+        default:
+            nil
+        }
+    }
+
     func hasQuickButtonControls() -> Bool {
         switch type {
         case .text:
@@ -3258,6 +3271,33 @@ struct SettingsVideoSource {
             frontCameraId
         case .external:
             externalCameraId
+        default:
+            nil
+        }
+    }
+
+    func getBufferedCameraId() -> UUID? {
+        switch cameraPosition {
+        case .rtmp:
+            rtmpCameraId
+        case .srtla:
+            srtlaCameraId
+        case .srtClient:
+            srtClientCameraId
+        case .rist:
+            ristCameraId
+        case .rtsp:
+            rtspCameraId
+        case .whip:
+            whipCameraId
+        case .whep:
+            whepCameraId
+        case .mobcam:
+            mobcamCameraId
+        case .mediaPlayer:
+            mediaPlayerCameraId
+        case .screenCapture:
+            screenCaptureCameraId
         default:
             nil
         }
@@ -4220,6 +4260,23 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsSceneMicMode: String, Codable, CaseIterable {
+    case auto = "Auto"
+    case on = "On"
+    case off = "Off"
+
+    func toString() -> String {
+        switch self {
+        case .auto:
+            String(localized: "Auto")
+        case .on:
+            String(localized: "On")
+        case .off:
+            String(localized: "Off")
+        }
+    }
+}
+
 class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     static let baseName = String(localized: "My scene")
     @Published var name: String
@@ -4233,6 +4290,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     @Published var fillFrame: Bool = false
     @Published var overrideMic: Bool = false
     @Published var micId: String = ""
+    @Published var builtInMicId: String = ""
+    @Published var micModes: [String: SettingsSceneMicMode] = [:]
     @Published var quickSwitchGroup: Int?
     @Published var mirror: Bool = false
     var backgroundColor: RgbColor = defaultSegmentedPickerSelectedColor
@@ -4273,6 +4332,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         case fillFrame
         case overrideMic
         case micId
+        case builtInMicId
+        case micModes
         case quickSwitchGroup
         case mirror
         case backgroundColor
@@ -4291,6 +4352,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         try container.encode(.fillFrame, fillFrame)
         try container.encode(.overrideMic, overrideMic)
         try container.encode(.micId, micId)
+        try container.encode(.builtInMicId, builtInMicId)
+        try container.encode(.micModes, micModes)
         try container.encode(.quickSwitchGroup, quickSwitchGroup)
         try container.encode(.mirror, mirror)
         try container.encode(.backgroundColor, backgroundColor)
@@ -4313,6 +4376,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         fillFrame = container.decode(.fillFrame, Bool.self, false)
         overrideMic = container.decode(.overrideMic, Bool.self, false)
         micId = container.decode(.micId, String.self, "")
+        builtInMicId = container.decode(.builtInMicId, String.self, "")
+        micModes = container.decode(.micModes, [String: SettingsSceneMicMode].self, [:])
         quickSwitchGroup = container.decode(.quickSwitchGroup, Int?.self, nil)
         mirror = container.decode(.mirror, Bool.self, false)
         backgroundColor = container.decode(
@@ -4336,6 +4401,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         new.fillFrame = fillFrame
         new.overrideMic = overrideMic
         new.micId = micId
+        new.builtInMicId = builtInMicId
+        new.micModes = micModes
         new.quickSwitchGroup = quickSwitchGroup
         new.mirror = mirror
         new.backgroundColor = backgroundColor
@@ -4349,6 +4416,14 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
 
     func updateCameraId(settingsCameraId: SettingsCameraId) {
         videoSource.updateCameraId(settingsCameraId: settingsCameraId)
+    }
+
+    func getMicMode(mic: SettingsMicsMic) -> SettingsSceneMicMode {
+        micModes[mic.sceneMicId()] ?? .auto
+    }
+
+    func setMicMode(mic: SettingsMicsMic, mode: SettingsSceneMicMode) {
+        micModes[mic.sceneMicId()] = mode == .auto ? nil : mode
     }
 }
 

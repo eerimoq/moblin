@@ -677,6 +677,13 @@ struct RemoteControlSceneConfigValidationSuite {
         SceneCase("Too high quick switch group", "Target") { $1.quickSwitchGroup = 5 },
         SceneCase("Too low quick switch group", "Target") { $1.quickSwitchGroup = 0 },
         SceneCase("Unknown mic", "Target") { $1.micId = "Unknown mic" },
+        SceneCase("Unknown built-in mic", "Target") { $1.builtInMicId = "Unknown mic" },
+        SceneCase("Ingest mic as built-in mic", "Target") {
+            let mic = SettingsMicsMic(name: rtmpCamera(name: "Mic"), inputUid: "Mic", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.builtInMicId = mic.id
+        },
+        SceneCase("Unknown mic mode", "Target") { $1.micModes = ["Unknown mic": .on] },
         SceneCase("Unknown camera", "Target") {
             $1.videoSource.cameraPosition = .rtmp
             $1.videoSource.rtmpCameraId = UUID()
@@ -701,6 +708,16 @@ struct RemoteControlSceneConfigValidationSuite {
             mic.inputUid = "Mic"
             $0.database.mics.mics = [mic]
             $1.micId = mic.id
+        },
+        SceneCase("Known built-in mic", "Target") {
+            let mic = SettingsMicsMic(name: "USB", inputUid: "USB", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.builtInMicId = mic.id
+        },
+        SceneCase("Mic states", "Target") {
+            let mic = SettingsMicsMic(name: rtmpCamera(name: "Mic"), inputUid: "Mic", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.micModes = [mic.id: .on, builtInSceneMicId: .off]
         },
         SceneCase("Mirror, fill frame, stabilization and color", "Target") {
             $1.mirror = true

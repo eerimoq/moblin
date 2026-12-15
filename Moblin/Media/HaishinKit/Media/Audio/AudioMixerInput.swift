@@ -5,6 +5,16 @@ private let maximumFrames = 16384
 private let ringFrames = 1 << 19
 private let ringMask = Int64(ringFrames - 1)
 
+struct AudioMixerInputFormat: Equatable {
+    let sampleRate: Double
+    let numberOfChannels: Int
+}
+
+struct AudioMixerInputStatus: Equatable {
+    let format: AudioMixerInputFormat
+    let peak: Float
+}
+
 final class AudioMixerInput {
     private let isBuiltin: Bool
     private let sampleRate: Double
@@ -26,6 +36,7 @@ final class AudioMixerInput {
     private var isStarted = false
     private var fadeInPosition = audioMixerFadeFrames
     private var timestampError = 0.0
+    private var peak: Float = 0
     private lazy var converterInputBlock: AVAudioConverterInputBlock = { [unowned self] _, inputStatus in
         if isConverterInputConsumed {
             inputStatus.pointee = .noDataNow
@@ -51,9 +62,14 @@ final class AudioMixerInput {
         writeIndex - Int64(ringFrames)
     }
 
-    func append(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime) {
+    func append(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime, measurePeak: Bool = false) {
         guard presentationTimeStamp.isNumeric, let converted = convert(sampleBuffer) else {
             return
+        }
+        if measurePeak {
+            for channel in 0 ..< numberOfChannels {
+                peak = max(peak, calcAudioMixerPeak(samples: scratch[channel], count: converted.count))
+            }
         }
         place(makeAudioMixerIndex(presentationTimeStamp, sampleRate) - converted.delay, converted.count)
     }
@@ -73,6 +89,19 @@ final class AudioMixerInput {
         (output + head).update(from: ring[channel] + position, count: first)
         (output + head + first).update(from: ring[channel], count: length - first)
         (output + head + length).update(repeating: 0, count: count - head - length)
+    }
+
+    func takeStatus() -> AudioMixerInputStatus? {
+        guard let streamDescription else {
+            return nil
+        }
+        defer {
+            peak = 0
+        }
+        return AudioMixerInputStatus(
+            format: .init(sampleRate: streamDescription.mSampleRate, numberOfChannels: numberOfChannels),
+            peak: peak
+        )
     }
 
     private func convert(_ sampleBuffer: CMSampleBuffer) -> (count: Int, delay: Int64)? {

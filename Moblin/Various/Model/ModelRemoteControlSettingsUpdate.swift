@@ -618,6 +618,8 @@ extension Model {
         var changes = ChangeTracker()
         let overrideMicChanged = changes.apply(&scene.overrideMic, new.overrideMic)
         let micIdChanged = changes.apply(&scene.micId, new.micId)
+        let builtInMicIdChanged = changes.apply(&scene.builtInMicId, new.builtInMicId)
+        let micModesChanged = changes.apply(&scene.micModes, new.micModes.filter { $0.value != .auto })
         guard !creating else {
             return
         }
@@ -625,6 +627,9 @@ extension Model {
             switchMicIfNeededAfterSceneSwitch()
         } else if micIdChanged {
             sceneMicChanged(scene: scene)
+        }
+        if builtInMicIdChanged || micModesChanged {
+            updateAudioMixer()
         }
     }
 

@@ -386,6 +386,12 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         }
     }
 
+    func takeAudioMixerStatus(onCompleted: @escaping @Sendable (AudioMixerStatus) -> Void) {
+        processorPipelineQueue.async {
+            onCompleted(self.mixer?.takeStatus() ?? AudioMixerStatus())
+        }
+    }
+
     func setSpeechToText(enabled: Bool) {
         processorPipelineQueue.async {
             self.speechToTextEnabled = enabled
@@ -456,8 +462,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
             self.mixer = mixer
             updateMixerTimer()
         }
-        mixer.setNumberOfChannels(settings.outputFormat.numberOfChannels)
-        mixer.setSources(settings.sources, channelsMap: settings.channelsMap)
+        mixer.update(settings: settings)
     }
 
     private func updateMixerTimer() {

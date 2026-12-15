@@ -33,7 +33,10 @@ struct QuickButtonMicView: View {
 
     var body: some View {
         if model.database.debug.audioMixer {
-            QuickButtonMicMixerView(model: model, mics: mics)
+            MicMixerView(model: model,
+                         audio: model.database.audio,
+                         mics: mics,
+                         sceneSelector: model.sceneSelector)
         } else {
             QuickButtonMicListView(model: model, mics: mics, modelMic: modelMic)
         }

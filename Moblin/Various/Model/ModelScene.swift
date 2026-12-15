@@ -332,6 +332,7 @@ extension Model {
     func sceneUpdated(attachCamera: Bool = false, updateRemoteScene: Bool = true) {
         guard let scene = getSelectedScene() else {
             sceneUpdatedOff()
+            updateAudioMixer()
             startTextVariableManagers()
             updateWidgetOutlines()
             return
@@ -341,6 +342,7 @@ extension Model {
         }
         let resolver = makeSceneResolver()
         sceneUpdatedOn(scene: scene, resolver: resolver, attachCamera: attachCamera)
+        updateAudioMixer(resolver: resolver)
         startTextVariableManagers(resolver: resolver)
         if updateRemoteScene {
             remoteSceneSettingsUpdated()

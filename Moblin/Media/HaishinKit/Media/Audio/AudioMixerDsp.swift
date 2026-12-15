@@ -19,6 +19,12 @@ func makeAudioMixerSamples(count: Int) -> UnsafeMutablePointer<Float> {
     return samples
 }
 
+func calcAudioMixerPeak(samples: UnsafePointer<Float>, count: Int) -> Float {
+    var peak: Float = 0
+    vDSP_maxmgv(samples, 1, &peak, vDSP_Length(count))
+    return peak
+}
+
 func fadeInAudioMixerSamples(samples: UnsafeMutablePointer<Float>,
                              position: Int = 0,
                              count: Int = audioMixerFadeFrames)

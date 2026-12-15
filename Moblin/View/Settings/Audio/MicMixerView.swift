@@ -1,0 +1,343 @@
+import SwiftUI
+
+private func formatMicFormat(numberOfChannels: Int, sampleRate: Double) -> String {
+    let channels = switch numberOfChannels {
+    case 1:
+        String(localized: "Mono")
+    case 2:
+        String(localized: "Stereo")
+    default:
+        String(localized: "\(numberOfChannels) channels")
+    }
+    let kiloHertz = (sampleRate / 1000).formatted(.number.precision(.fractionLength(0 ... 2)))
+    return "\(channels) · \(kiloHertz) kHz"
+}
+
+private struct LevelMeterView: View {
+    @ObservedObject var level: AudioLevel
+    let active: Bool
+
+    private func color() -> Color {
+        if !active {
+            .gray
+        } else if level.level > redThresholdDb {
+            .red
+        } else if level.level > yellowThresholdDb {
+            .yellow
+        } else {
+            .green
+        }
+    }
+
+    private func fraction() -> CGFloat {
+        CGFloat((1 - level.level / zeroThresholdDb).clamped(to: 0 ... 1))
+    }
+
+    var body: some View {
+        GeometryReader { metrics in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(.gray.opacity(0.25))
+                Capsule()
+                    .fill(color())
+                    .frame(width: metrics.size.width * fraction())
+            }
+        }
+        .frame(height: 6)
+    }
+}
+
+private struct LevelRowView: View {
+    let level: AudioLevel
+    let active: Bool
+    let muted: Bool
+    let controlsLabel: LocalizedStringKey
+    @Binding var showingControls: Bool
+    let onToggleMute: () -> Void
+
+    var body: some View {
+        HStack {
+            LevelMeterView(level: level, active: active)
+            Button {
+                onToggleMute()
+            } label: {
+                Image(systemName: muted ? "mic.slash" : "mic")
+                    .foregroundStyle(muted ? .red : .blue)
+                    .frame(width: 30, height: 24)
+            }
+            .accessibilityLabel(muted ? "Unmute" : "Mute")
+            Button {
+                showingControls.toggle()
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .foregroundStyle(.blue)
+                    .frame(width: 30, height: 24)
+            }
+            .accessibilityLabel(controlsLabel)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+private struct GainView: View {
+    @Binding var gainDb: Float
+    let range: ClosedRange<Float>
+    let onChange: () -> Void
+
+    var body: some View {
+        HStack {
+            Text("Gain")
+            Slider(value: $gainDb, in: range, step: 1.0)
+                .onChange(of: gainDb) { _ in
+                    onChange()
+                }
+            Text("\(formatOneDecimal(gainDb)) dB")
+                .frame(width: 65)
+        }
+    }
+}
+
+private struct DelayView: View {
+    let model: Model
+    @ObservedObject var mic: SettingsMicsMic
+
+    var body: some View {
+        HStack {
+            Text("Delay")
+            Slider(
+                value: $mic.delay,
+                in: micDelayRange,
+                step: 0.01,
+                onEditingChanged: { begin in
+                    if !begin {
+                        model.updateMicDelay()
+                    }
+                }
+            )
+            Text("\(formatTwoDecimals(mic.delay)) s")
+                .frame(width: 65)
+        }
+    }
+}
+
+private struct MicDetailsView: View {
+    @ObservedObject var mic: SettingsMicsMic
+    @ObservedObject var format: AudioMixerMicFormat
+    let mode: SettingsSceneMicMode
+    let videoSource: AudioMixerMicVideoSource?
+
+    private func formatText() -> String? {
+        guard mic.connected else {
+            return String(localized: "Disconnected")
+        }
+        return format.format.map {
+            formatMicFormat(numberOfChannels: $0.numberOfChannels, sampleRate: $0.sampleRate)
+        }
+    }
+
+    private func videoSourceText() -> String? {
+        guard mode == .auto else {
+            return nil
+        }
+        return switch videoSource {
+        case .scene:
+            String(localized: "Video source in scene")
+        case let .widget(name: name):
+            String(localized: "Widget \(name) in scene")
+        case nil:
+            String(localized: "Video source not in scene")
+        }
+    }
+
+    var body: some View {
+        Text([formatText(), videoSourceText()].compactMap { $0 }.joined(separator: " · "))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+}
+
+private struct MicView: View {
+    let model: Model
+    let scene: SettingsScene
+    @ObservedObject var mic: SettingsMicsMic
+    let mode: SettingsSceneMicMode
+    let videoSource: AudioMixerMicVideoSource?
+    let isPlaying: Bool
+    let meter: AudioMixerMicMeter
+    @State private var showingControls = false
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            HStack {
+                Image(systemName: mic.connected ? "cable.connector" : "cable.connector.slash")
+                Text(mic.name)
+                    .lineLimit(1)
+                Spacer()
+                Picker("", selection: Binding(get: {
+                    mode
+                }, set: {
+                    model.setSceneMicMode(scene: scene, mic: mic, mode: $0)
+                })) {
+                    ForEach(SettingsSceneMicMode.allCases, id: \.self) {
+                        Text($0.toString())
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            .foregroundStyle(isPlaying ? .primary : .secondary)
+            LevelRowView(level: meter.level,
+                         active: isPlaying && !mic.muted,
+                         muted: mic.muted,
+                         controlsLabel: "Gain and delay",
+                         showingControls: $showingControls)
+            {
+                model.setMicMuted(mic: mic, muted: !mic.muted)
+            }
+            if showingControls {
+                GainView(gainDb: $mic.gainDb, range: -24.0 ... 24.0) {
+                    model.updateAudioGain()
+                }
+                DelayView(model: model, mic: mic)
+            }
+            MicDetailsView(mic: mic, format: meter.format, mode: mode, videoSource: videoSource)
+        }
+    }
+}
+
+private struct MicsView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var modelMic: Mic
+    @ObservedObject var scene: SettingsScene
+
+    var body: some View {
+        Section {
+            ForEach(model.getAudioMixerMics(scene: scene)) { mic in
+                MicView(model: model,
+                        scene: scene,
+                        mic: mic.mic,
+                        mode: mic.mode,
+                        videoSource: mic.videoSource,
+                        isPlaying: mic.isPlaying,
+                        meter: model.audioMixerMeters.getMic(id: mic.id))
+            }
+        } header: {
+            Text("Mics in \(scene.name)")
+        } footer: {
+            VStack(alignment: .leading) {
+                Text("Auto plays the mic when its video source is in the scene.")
+                Text("")
+                Text("Gain, delay and mute apply in all scenes.")
+            }
+        }
+    }
+}
+
+private struct BuiltInMicsView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var scene: SettingsScene
+
+    private func defaultName() -> String {
+        if let mic = model.getAudioMixerDefaultBuiltInMic() {
+            String(localized: "Default (\(mic.name))")
+        } else {
+            String(localized: "Default")
+        }
+    }
+
+    var body: some View {
+        let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
+        Section {
+            HStack {
+                Text(defaultName())
+                    .lineLimit(1)
+                Spacer()
+                SelectedMicView(selected: !builtInMics.contains { $0.id == scene.builtInMicId })
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                model.setSceneBuiltInMic(scene: scene, id: "")
+            }
+            ForEach(builtInMics) { mic in
+                BuiltInMicItemView(mic: mic, selected: mic.id == scene.builtInMicId)
+                    .onTapGesture {
+                        model.setSceneBuiltInMic(scene: scene, id: mic.id)
+                    }
+            }
+        } header: {
+            Text("Built-in mic in \(scene.name)")
+        } footer: {
+            Text("The default mic is used when the selected mic is not connected.")
+        }
+    }
+}
+
+private struct OutputView: View {
+    let model: Model
+    @ObservedObject var audio: SettingsAudio
+    @ObservedObject var modelAudio: AudioProvider
+    @State private var showingControls = false
+
+    var body: some View {
+        let format = makeAudioMixerOutputFormat(audio: audio, codec: model.stream.audioCodec)
+        Section {
+            VStack(alignment: .leading) {
+                LevelRowView(level: model.audioMixerMeters.output,
+                             active: !modelAudio.muted,
+                             muted: modelAudio.muted,
+                             controlsLabel: "Gain",
+                             showingControls: $showingControls)
+                {
+                    model.setMuteOn(value: !modelAudio.muted)
+                }
+                if showingControls {
+                    GainView(gainDb: $audio.gainDb, range: 0.0 ... 24.0) {
+                        model.updateAudioGain()
+                    }
+                }
+                Text(formatMicFormat(numberOfChannels: format.numberOfChannels,
+                                     sampleRate: format.sampleRate))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Output")
+        }
+    }
+}
+
+struct MicMixerView: View {
+    let model: Model
+    let audio: SettingsAudio
+    let mics: SettingsMics
+    @ObservedObject var sceneSelector: SceneSelector
+    var sceneId: UUID?
+
+    var body: some View {
+        Form {
+            if let scene = model.database.findScene(id: sceneId ?? sceneSelector.selectedSceneId) {
+                MicsView(model: model, mics: mics, modelMic: model.mic, scene: scene)
+                BuiltInMicsView(model: model, mics: mics, scene: scene)
+            }
+            OutputView(model: model, audio: audio, modelAudio: model.audio)
+            ShortcutSectionView {
+                NavigationLink {
+                    AudioSettingsView(database: model.database,
+                                      stream: model.stream,
+                                      mic: model.mic,
+                                      debug: model.database.debug,
+                                      audio: audio)
+                } label: {
+                    Label("Audio", systemImage: "waveform")
+                }
+            }
+        }
+        .navigationTitle("Audio mixer")
+        .task {
+            await model.monitorAudioMixer()
+        }
+    }
+}

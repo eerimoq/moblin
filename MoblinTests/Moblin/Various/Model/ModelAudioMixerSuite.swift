@@ -13,14 +13,6 @@ private func createBuiltinMic(_ orientation: SettingsMic, _ dataSourceId: Int) -
     return mic
 }
 
-private func createMixedMic(_ mic: SettingsMicsMic) -> SettingsMicsMic {
-    let mixedMic = SettingsMicsMic(name: mic.name, inputUid: mic.inputUid, connected: mic.connected)
-    mixedMic.dataSourceId = mic.dataSourceId
-    mixedMic.builtInOrientation = mic.builtInOrientation
-    mixedMic.mixed = true
-    return mixedMic
-}
-
 private func createDisconnectedMic(_ mic: SettingsMicsMic) -> SettingsMicsMic {
     let disconnectedMic = SettingsMicsMic(name: mic.name, inputUid: mic.inputUid, connected: false)
     disconnectedMic.dataSourceId = mic.dataSourceId
@@ -44,6 +36,11 @@ private let screenCaptureMic = SettingsMicsMic(name: screenCaptureCameraName,
                                                inputUid: defaultScreenCaptureCameraId.uuidString,
                                                connected: true)
 
+private func useSrtla(_ videoSource: inout SettingsVideoSource) {
+    videoSource.cameraPosition = .srtla
+    videoSource.srtlaCameraId = UUID(uuidString: srtlaMic.inputUid)!
+}
+
 struct ModelAudioMixerSuite {
     struct BuiltInMicCase: CustomTestStringConvertible {
         let testDescription: String
@@ -52,11 +49,64 @@ struct ModelAudioMixerSuite {
         let expected: SettingsMicsMic?
     }
 
-    struct MixedMicsCase: CustomTestStringConvertible {
+    final class SceneFixture {
+        let scene = SettingsScene(name: "Main")
+        let nestedScene = SettingsScene(name: "Nested")
+        let pictureInPicture = SettingsWidget(name: "PiP")
+        let sceneWidget = SettingsWidget(name: "Nested scene")
+
+        init() {
+            scene.videoSource.cameraPosition = .none
+            pictureInPicture.type = .videoSource
+            sceneWidget.type = .scene
+            sceneWidget.scene.sceneId = nestedScene.id
+        }
+
+        func makeMics() -> [AudioMixerMic] {
+            let resolver = SceneResolver(
+                scenes: [scene, nestedScene],
+                widgets: [pictureInPicture, sceneWidget]
+            )
+            return makeAudioMixerMics(mics: [srtlaMic, frontMic, rtmpMic, backMic],
+                                      builtInMic: backMic,
+                                      scene: scene,
+                                      resolvedScene: resolver.resolve(scene))
+        }
+    }
+
+    struct SceneBuiltInMicCase: CustomTestStringConvertible {
         let testDescription: String
-        let mics: [SettingsMicsMic]
-        let builtInMic: SettingsMicsMic?
+        let id: String
+        let expected: SettingsMicsMic
+    }
+
+    struct SceneMicsCase: CustomTestStringConvertible {
+        let testDescription: String
         let expected: [SettingsMicsMic]
+        let edit: @Sendable (SceneFixture) -> Void
+    }
+
+    struct MicVideoSourceCase: CustomTestStringConvertible {
+        let testDescription: String
+        let expected: AudioMixerMicVideoSource?
+        let edit: @Sendable (SceneFixture) -> Void
+    }
+
+    struct SourceMicsCase: CustomTestStringConvertible {
+        let testDescription: String
+        let mic: SettingsMicsMic
+        let mode: SettingsSceneMicMode
+        let otherSceneMode: SettingsSceneMicMode
+        let isMonitoring: Bool
+        let expected: [SettingsMicsMic]
+    }
+
+    struct LevelCase: CustomTestStringConvertible {
+        let testDescription: String
+        let current: Float
+        let peak: Float
+        let gainDb: Float
+        let expected: Float
     }
 
     @Test
@@ -68,9 +118,13 @@ struct ModelAudioMixerSuite {
     @Test(arguments: [
         BuiltInMicCase(testDescription: "Chosen mic", id: backMic.id, current: frontMic, expected: backMic),
         BuiltInMicCase(testDescription: "Chosen disconnected mic",
-                       id: createDisconnectedMic(usbMic).id,
-                       current: frontMic,
-                       expected: usbMic),
+                       id: usbMic.id,
+                       current: backMic,
+                       expected: backMic),
+        BuiltInMicCase(testDescription: "Chosen and current mic disconnected",
+                       id: usbMic.id,
+                       current: usbMic,
+                       expected: frontMic),
         BuiltInMicCase(
             testDescription: "Current mic without a chosen mic",
             id: "",
@@ -80,8 +134,8 @@ struct ModelAudioMixerSuite {
         BuiltInMicCase(
             testDescription: "Unknown chosen mic",
             id: "Unknown",
-            current: usbMic,
-            expected: usbMic
+            current: backMic,
+            expected: backMic
         ),
         BuiltInMicCase(testDescription: "First mic when an ingest is current",
                        id: "",
@@ -94,44 +148,153 @@ struct ModelAudioMixerSuite {
                                          current: testCase.current) == testCase.expected)
     }
 
+    @Test(arguments: [
+        SceneBuiltInMicCase(testDescription: "Default", id: "", expected: frontMic),
+        SceneBuiltInMicCase(testDescription: "Selected mic", id: backMic.id, expected: backMic),
+        SceneBuiltInMicCase(testDescription: "Disconnected mic", id: usbMic.id, expected: frontMic),
+        SceneBuiltInMicCase(testDescription: "Unknown mic", id: "Unknown", expected: frontMic),
+        SceneBuiltInMicCase(testDescription: "Ingest mic", id: srtlaMic.id, expected: frontMic),
+    ])
+    func sceneBuiltInMic(_ testCase: SceneBuiltInMicCase) {
+        let scene = SettingsScene(name: "Scene")
+        scene.builtInMicId = testCase.id
+        #expect(makeAudioMixerSceneBuiltInMic(
+            mics: [srtlaMic, frontMic, backMic, createDisconnectedMic(usbMic)],
+            scene: scene,
+            defaultMic: frontMic
+        ) == testCase.expected)
+    }
+
+    @Test
+    func builtInMicWhenAllAreDisconnected() {
+        #expect(makeAudioMixerBuiltInMic(
+            mics: [createDisconnectedMic(frontMic), createDisconnectedMic(usbMic)],
+            id: usbMic.id,
+            current: frontMic
+        ) == usbMic)
+    }
+
     @Test
     func noBuiltInMic() {
         #expect(makeAudioMixerBuiltInMic(mics: [srtlaMic, mediaPlayerMic], id: "", current: srtlaMic) == nil)
     }
 
+    @Test
+    func sceneMicsHaveSelectedBuiltInMicFirst() {
+        #expect(SceneFixture().makeMics().map(\.mic) == [backMic, srtlaMic, rtmpMic])
+    }
+
     @Test(arguments: [
-        MixedMicsCase(testDescription: "Only mixed mics",
-                      mics: [srtlaMic, createMixedMic(mediaPlayerMic), frontMic],
-                      builtInMic: nil,
-                      expected: [mediaPlayerMic]),
-        MixedMicsCase(testDescription: "Disconnected mixed mic",
-                      mics: [createMixedMic(srtlaMic), createMixedMic(rtmpMic)],
-                      builtInMic: nil,
-                      expected: [srtlaMic, rtmpMic]),
-        MixedMicsCase(testDescription: "Built-in mic first",
-                      mics: [createMixedMic(srtlaMic), frontMic, backMic],
-                      builtInMic: backMic,
-                      expected: [backMic, srtlaMic]),
-        MixedMicsCase(testDescription: "Mixed flag on built-in mics is ignored",
-                      mics: [
-                          createMixedMic(backMic),
-                          createMixedMic(usbMic),
-                          createMixedMic(screenCaptureMic),
-                      ],
-                      builtInMic: frontMic,
-                      expected: [frontMic, screenCaptureMic]),
-        MixedMicsCase(testDescription: "List order",
-                      mics: [
-                          createMixedMic(screenCaptureMic),
-                          createMixedMic(mediaPlayerMic),
-                          createMixedMic(srtlaMic),
-                      ],
-                      builtInMic: nil,
-                      expected: [screenCaptureMic, mediaPlayerMic, srtlaMic]),
+        SceneMicsCase(testDescription: "No video source", expected: []) { _ in },
+        SceneMicsCase(testDescription: "Built-in camera", expected: [backMic]) {
+            $0.scene.videoSource.cameraPosition = .back
+        },
+        SceneMicsCase(testDescription: "External camera", expected: [backMic]) {
+            $0.scene.videoSource.cameraPosition = .external
+        },
+        SceneMicsCase(testDescription: "Ingest camera", expected: [srtlaMic]) {
+            useSrtla(&$0.scene.videoSource)
+        },
+        SceneMicsCase(testDescription: "Built-in camera with ingest widget", expected: [backMic, srtlaMic]) {
+            $0.scene.videoSource.cameraPosition = .front
+            useSrtla(&$0.pictureInPicture.videoSource.videoSource)
+            $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
+        },
+        SceneMicsCase(testDescription: "Disabled widget", expected: []) {
+            useSrtla(&$0.pictureInPicture.videoSource.videoSource)
+            $0.pictureInPicture.enabled = false
+            $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
+        },
+        SceneMicsCase(testDescription: "Widget in nested scene", expected: [srtlaMic]) {
+            useSrtla(&$0.pictureInPicture.videoSource.videoSource)
+            $0.nestedScene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
+            $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.sceneWidget.id)]
+        },
+        SceneMicsCase(testDescription: "On without video source", expected: [backMic, rtmpMic]) {
+            $0.scene.setMicMode(mic: backMic, mode: .on)
+            $0.scene.setMicMode(mic: rtmpMic, mode: .on)
+        },
+        SceneMicsCase(testDescription: "On for another built-in mic", expected: [backMic]) {
+            $0.scene.setMicMode(mic: frontMic, mode: .on)
+        },
+        SceneMicsCase(testDescription: "Off with video source", expected: []) {
+            useSrtla(&$0.scene.videoSource)
+            $0.scene.setMicMode(mic: srtlaMic, mode: .off)
+        },
     ])
-    func mixedMics(_ testCase: MixedMicsCase) {
-        #expect(makeAudioMixerMixedMics(mics: testCase.mics, builtInMic: testCase.builtInMic) == testCase
-            .expected)
+    func playingMics(_ testCase: SceneMicsCase) {
+        let fixture = SceneFixture()
+        testCase.edit(fixture)
+        #expect(fixture.makeMics().filter(\.isPlaying).map(\.mic) == testCase.expected)
+    }
+
+    @Test(arguments: [
+        MicVideoSourceCase(testDescription: "None", expected: nil) { _ in },
+        MicVideoSourceCase(testDescription: "Scene", expected: .scene) { useSrtla(&$0.scene.videoSource) },
+        MicVideoSourceCase(testDescription: "Widget", expected: .widget(name: "PiP")) {
+            useSrtla(&$0.pictureInPicture.videoSource.videoSource)
+            $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
+        },
+    ])
+    func micVideoSource(_ testCase: MicVideoSourceCase) {
+        let fixture = SceneFixture()
+        testCase.edit(fixture)
+        #expect(fixture.makeMics().first { $0.mic == srtlaMic }?.videoSource == testCase.expected)
+    }
+
+    @Test
+    func mutedMicIsPlayingButNotAudible() {
+        let mic = SettingsMicsMic(name: "USB", inputUid: "USB", connected: true)
+        mic.muted = true
+        let audioMixerMic = AudioMixerMic(mic: mic, mode: .on, videoSource: nil)
+        #expect(audioMixerMic.isPlaying)
+        #expect(!audioMixerMic.isAudible)
+    }
+
+    @Test(arguments: [
+        SourceMicsCase(testDescription: "Playing in no scene",
+                       mic: srtlaMic, mode: .off, otherSceneMode: .off, isMonitoring: false, expected: []),
+        SourceMicsCase(testDescription: "Playing in another scene",
+                       mic: srtlaMic,
+                       mode: .off,
+                       otherSceneMode: .on,
+                       isMonitoring: false,
+                       expected: [srtlaMic]),
+        SourceMicsCase(testDescription: "Disconnected and playing in another scene",
+                       mic: rtmpMic, mode: .off, otherSceneMode: .on, isMonitoring: false, expected: []),
+        SourceMicsCase(testDescription: "Disconnected and playing",
+                       mic: rtmpMic,
+                       mode: .on,
+                       otherSceneMode: .off,
+                       isMonitoring: false,
+                       expected: [rtmpMic]),
+        SourceMicsCase(testDescription: "Monitoring",
+                       mic: srtlaMic,
+                       mode: .off,
+                       otherSceneMode: .off,
+                       isMonitoring: true,
+                       expected: [srtlaMic]),
+    ])
+    func sourceMics(_ testCase: SourceMicsCase) {
+        #expect(makeAudioMixerSourceMics(
+            mics: [AudioMixerMic(mic: testCase.mic, mode: testCase.mode, videoSource: nil)],
+            enabledScenesMics: [
+                AudioMixerMic(mic: testCase.mic, mode: testCase.otherSceneMode, videoSource: nil),
+            ],
+            isMonitoring: testCase.isMonitoring
+        ).map(\.mic) == testCase.expected)
+    }
+
+    @Test(arguments: [
+        LevelCase(testDescription: "Full scale", current: -60, peak: 1, gainDb: 0, expected: 0),
+        LevelCase(testDescription: "Gain", current: -60, peak: 1, gainDb: -12, expected: -12),
+        LevelCase(testDescription: "Decay", current: -10, peak: 0, gainDb: 0, expected: -12),
+        LevelCase(testDescription: "Silence", current: -160, peak: 0, gainDb: 24, expected: -60),
+    ])
+    func level(_ testCase: LevelCase) {
+        #expect(calcAudioMixerLevel(current: testCase.current,
+                                    peak: testCase.peak,
+                                    gainDb: testCase.gainDb) == testCase.expected)
     }
 
     @Test(arguments: [

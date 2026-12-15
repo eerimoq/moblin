@@ -652,21 +652,16 @@ class MicMixTestCase(TestCase):
                         **FRONT_SCENE_SETTINGS,
                         "cameraPosition": CameraPosition.SRTLA,
                         "srtlaCameraId": self._mics[0].stream_id,
+                        "micModes": {mic_id(mic.stream_id): "On" for mic in self._mics[1:]},
                     }
                 ],
-                "mics": {
-                    "all": self._ingest_mics_settings(),
-                    "mixerBuiltInMicMixed": False,
-                },
+                "mics": {"all": self._ingest_mics_settings()},
                 **self._mixer_settings(),
             }
         )
 
     def _ingest_mics_settings(self) -> list[dict]:
-        return [
-            {"name": f"{mic.stream_key} (SRT(LA))", "inputUid": mic.stream_id, "mixed": True}
-            for mic in self._mics
-        ]
+        return [{"name": f"{mic.stream_key} (SRT(LA))", "inputUid": mic.stream_id} for mic in self._mics]
 
     def _mixer_settings(self) -> dict:
         return {
@@ -784,7 +779,8 @@ class MixLevels:
 
 class MicMix(MicMixTestCase):
     """Stream a tone to each of two SRT server ingests, each with its own frequency, sample rate
-    and number of channels, mix both ingest mics without the built-in mic with the audio mixer at the
+    and number of channels, mix both ingest mics, the first as the video source of the scene and the
+    second turned on in the scene, without the built-in mic with the audio mixer at the
     given mixer output sample rate and number of channels, and record and stream over SRT to the
     test runner computer for 10 seconds. Validate that the mic status shows both mics, and that
     both the recording and the stream have the mixer output sample rate and number of channels
@@ -934,12 +930,13 @@ class MicMixBuiltIn(MicMixTestCase):
 
     def _measure_mixed_offsets(self, delay: float) -> Offsets:
         built_in_mic = self._built_in_mic
+        overrides = settings_overrides(self.moblin)
+        overrides["scenes"][0]["micModes"] = {mic_id(mic.stream_id): "On" for mic in self._mics}
         self.moblin.import_settings(
             overrides={
-                **settings_overrides(self.moblin),
+                **overrides,
                 "mics": {
                     "all": [mic_settings(built_in_mic, delay)] + self._ingest_mics_settings(),
-                    "mixerBuiltInMicMixed": True,
                     "mixerBuiltInMicId": built_in_mic["id"],
                 },
                 **self._mixer_settings(),

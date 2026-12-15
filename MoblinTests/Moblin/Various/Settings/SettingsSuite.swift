@@ -139,29 +139,53 @@ struct SettingsSuite {
     }
 
     @Test
-    func micMixedDefaultsToOff() throws {
-        let mic = try JSONDecoder().decode(SettingsMicsMic.self, from: Data("{}".utf8))
-        #expect(!mic.mixed)
+    func sceneMicModesDefaultToAuto() throws {
+        let scene = try JSONDecoder().decode(SettingsScene.self, from: Data("{}".utf8))
+        #expect(scene.micModes.isEmpty)
+        #expect(scene.getMicMode(mic: SettingsMicsMic()) == .auto)
     }
 
     @Test
-    func micMixedIsPersisted() throws {
+    func sceneMicModesArePersisted() throws {
+        let scene = SettingsScene(name: "Scene")
+        scene.micModes = ["1": .on, "2": .off]
+        let decoded = try JSONDecoder().decode(SettingsScene.self, from: JSONEncoder().encode(scene))
+        #expect(decoded.micModes == ["1": .on, "2": .off])
+    }
+
+    @Test
+    func sceneBuiltInMicIsPersisted() throws {
+        let scene = SettingsScene(name: "Scene")
+        scene.builtInMicId = "Mic"
+        let decoded = try JSONDecoder().decode(SettingsScene.self, from: JSONEncoder().encode(scene))
+        #expect(decoded.builtInMicId == "Mic")
+        #expect(scene.clone().builtInMicId == "Mic")
+    }
+
+    @Test
+    func sceneMicModesAreCloned() {
+        let scene = SettingsScene(name: "Scene")
+        scene.micModes = ["1": .on]
+        #expect(scene.clone().micModes == ["1": .on])
+    }
+
+    @Test
+    func sceneMicModeAutoIsNotStored() {
+        let scene = SettingsScene(name: "Scene")
         let mic = SettingsMicsMic()
-        mic.mixed = true
-        let decoded = try JSONDecoder().decode(SettingsMicsMic.self, from: JSONEncoder().encode(mic))
-        #expect(decoded.mixed)
+        scene.setMicMode(mic: mic, mode: .off)
+        #expect(scene.getMicMode(mic: mic) == .off)
+        scene.setMicMode(mic: mic, mode: .auto)
+        #expect(scene.micModes.isEmpty)
     }
 
     @Test
     func micsAudioMixerBuiltInMic() throws {
         let mics = SettingsMics()
         var decoded = try JSONDecoder().decode(SettingsMics.self, from: Data("{}".utf8))
-        #expect(decoded.mixerBuiltInMicMixed)
         #expect(decoded.mixerBuiltInMicId == "")
-        mics.mixerBuiltInMicMixed = false
         mics.mixerBuiltInMicId = "BuiltInMicrophoneDevice 2"
         decoded = try JSONDecoder().decode(SettingsMics.self, from: JSONEncoder().encode(mics))
-        #expect(!decoded.mixerBuiltInMicMixed)
         #expect(decoded.mixerBuiltInMicId == "BuiltInMicrophoneDevice 2")
     }
 

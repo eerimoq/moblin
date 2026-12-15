@@ -205,7 +205,7 @@ private struct StatusesView: View {
         if model.isShowingStatusMic() {
             StreamOverlayIconAndTextView(
                 icon: "music.mic",
-                text: mic.statusText(),
+                text: mic.statusText(isMixing: model.database.debug.audioMixer),
                 textPlacement: textPlacement
             )
         }

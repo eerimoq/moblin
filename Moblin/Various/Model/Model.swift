@@ -613,6 +613,7 @@ final class Model: NSObject, ObservableObject {
     let recording = RecordingProvider()
     var streamUptime = StreamUptimeProvider()
     let audio = AudioProvider()
+    let audioMixerMeters = AudioMixerMeters()
     var inputGainObservation: NSKeyValueObservation?
     var settings = Settings()
     var twitchChat: TwitchChat?

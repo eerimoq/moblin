@@ -3,7 +3,7 @@ import AVFoundation
 
 private let minimumLatency: Int64 = 2400
 
-struct AudioMixerSourceSettings {
+struct AudioMixerSourceSettings: Equatable {
     let id: String
     let cameraId: UUID?
     let gain: Float
@@ -15,10 +15,16 @@ struct AudioMixerOutputFormat: Equatable {
     var numberOfChannels: Int = 2
 }
 
-struct AudioMixerSettings {
+struct AudioMixerSettings: Equatable {
     let sources: [AudioMixerSourceSettings]
     let channelsMap: [Int: Int]
     let outputFormat: AudioMixerOutputFormat
+    let isMonitoring: Bool
+}
+
+struct AudioMixerStatus {
+    var inputs: [String: AudioMixerInputStatus] = [:]
+    var outputPeak: Float = 0
 }
 
 private final class AudioMixerSourceChannel {
@@ -63,6 +69,10 @@ final class AudioMixerSource {
         self.sampleRate = sampleRate
         update(settings: settings)
         currentDelay = delay
+    }
+
+    var isIdle: Bool {
+        (isRemoved || gain == 0) && currentGain == 0
     }
 
     func isSame(_ settings: AudioMixerSourceSettings, _ channelsMap: [Int: Int]) -> Bool {
@@ -225,7 +235,7 @@ final class AudioMixer {
     let sampleRate: Double
     private(set) var sources: [AudioMixerSource] = []
     private(set) var builtinInput: AudioMixerInput?
-    private(set) var bufferedInputs: [UUID: AudioMixerInput] = [:]
+    private(set) var bufferedInputs: [UUID: AudioMixerBufferedInput] = [:]
     private(set) var latency = minimumLatency
     private var buffer: AVAudioPCMBuffer
     private var outputs: [UnsafeMutablePointer<Float>]
@@ -233,6 +243,8 @@ final class AudioMixer {
     private var isMasterMuted = false
     private var currentMasterGain: Float = 1
     private var nextBlockStart: Int64?
+    private var outputPeak: Float = 0
+    private var isMonitoring = false
 
     init(format: AudioMixerOutputFormat = .init()) {
         sampleRate = format.sampleRate
@@ -240,32 +252,12 @@ final class AudioMixer {
         outputs = makeOutputs(buffer)
     }
 
-    func setNumberOfChannels(_ numberOfChannels: Int) {
-        guard numberOfChannels != outputs.count else {
-            return
-        }
-        buffer = makeBlockBuffer(sampleRate, AVAudioChannelCount(numberOfChannels))
-        outputs = makeOutputs(buffer)
-    }
-
-    func setSources(_ settings: [AudioMixerSourceSettings], channelsMap: [Int: Int] = [0: 0, 1: 1]) {
-        for source in sources where !settings.contains(where: { source.isSame($0, channelsMap) }) {
-            source.remove()
-        }
-        for setting in settings {
-            if let source = sources.first(where: { $0.isSame(setting, channelsMap) }) {
-                source.update(settings: setting)
-            } else {
-                let startIndex = makeStartIndex(setting.cameraId)
-                sources.append(AudioMixerSource(
-                    settings: setting,
-                    channelsMap: channelsMap,
-                    startIndex: startIndex,
-                    sampleRate: sampleRate
-                ))
-            }
-        }
+    func update(settings: AudioMixerSettings) {
+        setNumberOfChannels(settings.outputFormat.numberOfChannels)
+        isMonitoring = settings.isMonitoring
+        setSources(settings.sources, settings.channelsMap)
         updateInputs()
+        appendHeldSampleBuffers()
     }
 
     func setMasterGain(_ gain: Float) {
@@ -277,11 +269,37 @@ final class AudioMixer {
     }
 
     func appendBuiltin(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime, delay: Double = 0) {
-        builtinInput?.append(sampleBuffer, presentationTimeStamp + CMTime(seconds: delay))
+        builtinInput?.append(
+            sampleBuffer,
+            presentationTimeStamp + CMTime(seconds: delay),
+            measurePeak: isMonitoring
+        )
     }
 
     func appendBuffered(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
-        bufferedInputs[cameraId]?.append(sampleBuffer, sampleBuffer.presentationTimeStamp)
+        guard let input = bufferedInputs[cameraId] else {
+            return
+        }
+        if isBufferedInputUsed(cameraId) {
+            input.append(sampleBuffer, measurePeak: isMonitoring)
+        } else {
+            input.hold(sampleBuffer, duration: calcHoldDuration(cameraId))
+        }
+    }
+
+    func takeStatus() -> AudioMixerStatus {
+        let builtinStatus = builtinInput?.takeStatus()
+        let bufferedStatuses = bufferedInputs.compactMapValues { $0.input.takeStatus() }
+        var status = AudioMixerStatus(outputPeak: outputPeak)
+        for source in sources where !source.isRemoved {
+            if let cameraId = source.cameraId {
+                status.inputs[source.id] = bufferedStatuses[cameraId]
+            } else {
+                status.inputs[source.id] = builtinStatus
+            }
+        }
+        outputPeak = 0
+        return status
     }
 
     func renderNextBlock(now: CMTime) -> AudioMixerBlock? {
@@ -298,6 +316,33 @@ final class AudioMixer {
             return
         }
         while renderBlock(now: now, minimumLag: frames, onBlock: onBlock) {}
+    }
+
+    private func setNumberOfChannels(_ numberOfChannels: Int) {
+        guard numberOfChannels != outputs.count else {
+            return
+        }
+        buffer = makeBlockBuffer(sampleRate, AVAudioChannelCount(numberOfChannels))
+        outputs = makeOutputs(buffer)
+    }
+
+    private func setSources(_ settings: [AudioMixerSourceSettings], _ channelsMap: [Int: Int]) {
+        for source in sources where !settings.contains(where: { source.isSame($0, channelsMap) }) {
+            source.remove()
+        }
+        for setting in settings {
+            if let source = sources.first(where: { $0.isSame(setting, channelsMap) }) {
+                source.update(settings: setting)
+            } else {
+                let startIndex = makeStartIndex(setting.cameraId)
+                sources.append(AudioMixerSource(
+                    settings: setting,
+                    channelsMap: channelsMap,
+                    startIndex: startIndex,
+                    sampleRate: sampleRate
+                ))
+            }
+        }
     }
 
     private func renderBlock(now: CMTime, minimumLag: Int64, onBlock: (AudioMixerBlock) -> Void) -> Bool {
@@ -342,6 +387,12 @@ final class AudioMixer {
             var step = step
             vDSP_vrampmul(output, 1, &gain, &step, output, 1, frames)
             vDSP_vclip(output, 1, &low, &high, output, 1, frames)
+            if isMonitoring {
+                outputPeak = max(
+                    outputPeak,
+                    calcAudioMixerPeak(samples: output, count: audioMixerFramesPerBlock)
+                )
+            }
         }
         currentMasterGain = endGain
         if sources.contains(where: \.isRemoved) {
@@ -362,9 +413,24 @@ final class AudioMixer {
 
     private func input(_ cameraId: UUID?) -> AudioMixerInput? {
         if let cameraId {
-            bufferedInputs[cameraId]
+            bufferedInputs[cameraId]?.input
         } else {
             builtinInput
+        }
+    }
+
+    private func isBufferedInputUsed(_ cameraId: UUID) -> Bool {
+        isMonitoring || sources.contains { $0.cameraId == cameraId && !$0.isIdle }
+    }
+
+    private func calcHoldDuration(_ cameraId: UUID) -> Double {
+        let delay = sources.filter { $0.cameraId == cameraId }.map(\.delay).max() ?? 0
+        return Double(latency + max(delay, 0) + 3 * Int64(audioMixerFramesPerBlock)) / sampleRate
+    }
+
+    private func appendHeldSampleBuffers() {
+        for (cameraId, input) in bufferedInputs where isBufferedInputUsed(cameraId) {
+            input.appendHeld(measurePeak: isMonitoring)
         }
     }
 
@@ -378,7 +444,7 @@ final class AudioMixer {
             sources.contains { $0.cameraId == cameraId }
         }
         for case let cameraId? in sources.map(\.cameraId) where bufferedInputs[cameraId] == nil {
-            bufferedInputs[cameraId] = AudioMixerInput(isBuiltin: false, sampleRate: sampleRate)
+            bufferedInputs[cameraId] = AudioMixerBufferedInput(sampleRate: sampleRate)
         }
         latency = minimumLatency - min(sources.map(\.delay).min() ?? 0, 0)
     }

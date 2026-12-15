@@ -38,6 +38,7 @@ private class Stream {
 
 final class Processor: @unchecked Sendable {
     let audio = AudioUnit()
+    private var audioMixerSettings: AudioMixerSettings?
     let video: VideoUnit
     let recorder = Recorder()
     private var streams: [Stream] = []
@@ -123,7 +124,15 @@ final class Processor: @unchecked Sendable {
     }
 
     func setAudioMixer(settings: AudioMixerSettings?) {
+        guard settings != audioMixerSettings else {
+            return
+        }
+        audioMixerSettings = settings
         audio.setAudioMixer(settings: settings)
+    }
+
+    func takeAudioMixerStatus(onCompleted: @escaping @Sendable (AudioMixerStatus) -> Void) {
+        audio.takeAudioMixerStatus(onCompleted: onCompleted)
     }
 
     func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {

@@ -240,7 +240,21 @@ private struct SceneMicView: View {
     @ObservedObject var scene: SettingsScene
 
     var body: some View {
-        if database.showAllSettings, !database.debug.audioMixer {
+        if database.debug.audioMixer {
+            Section {
+                NavigationLink {
+                    MicMixerView(model: model,
+                                 audio: database.audio,
+                                 mics: database.mics,
+                                 sceneSelector: model.sceneSelector,
+                                 sceneId: scene.id)
+                } label: {
+                    Label("Audio mixer", systemImage: "slider.vertical.3")
+                }
+            } header: {
+                Text("Mic")
+            }
+        } else if database.showAllSettings {
             Section {
                 Toggle("Override", isOn: $scene.overrideMic)
                     .onChange(of: scene.overrideMic) { _ in

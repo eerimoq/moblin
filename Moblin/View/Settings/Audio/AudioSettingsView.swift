@@ -13,7 +13,7 @@ private struct MicView: View {
                 HStack {
                     Text("Mic")
                     Spacer()
-                    GrayTextView(text: mic.statusText())
+                    GrayTextView(text: mic.statusText(isMixing: model.database.debug.audioMixer))
                 }
             } icon: {
                 Image(systemName: "music.mic")
@@ -70,6 +70,13 @@ struct AudioSettingsView: View {
             }
             Section {
                 MicView(model: model, mics: database.mics, mic: model.mic)
+                if debug.audioMixer {
+                    NavigationLink {
+                        BuiltInMicSettingsView(model: model, mics: database.mics)
+                    } label: {
+                        Text("Default built-in mic")
+                    }
+                }
                 if database.showAllSettings {
                     NavigationLink {
                         MicsDelaySettingsView(model: model, mics: database.mics)
