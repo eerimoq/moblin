@@ -240,37 +240,40 @@ private struct BuiltInMicsView: View {
     @ObservedObject var mics: SettingsMics
     @ObservedObject var scene: SettingsScene
 
-    private func defaultName() -> String {
-        if let mic = model.getAudioMixerDefaultBuiltInMic() {
-            String(localized: "Default (\(mic.name))")
-        } else {
-            String(localized: "Default")
-        }
-    }
-
     var body: some View {
         let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
         Section {
-            HStack {
-                Text(defaultName())
-                    .lineLimit(1)
-                Spacer()
-                SelectedMicView(selected: !builtInMics.contains { $0.id == scene.builtInMicId })
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                model.setSceneBuiltInMic(scene: scene, id: "")
-            }
             ForEach(builtInMics) { mic in
-                BuiltInMicItemView(mic: mic, selected: mic.id == scene.builtInMicId)
+                BuiltInMicItemView(mic: mic, selected: mic.id == mics.mixerBuiltInMicId)
                     .onTapGesture {
-                        model.setSceneBuiltInMic(scene: scene, id: mic.id)
+                        if mic.connected {
+                            model.setAudioMixerDefaultBuiltInMic(id: mic.id)
+                        }
                     }
             }
+            Picker(selection: Binding(get: {
+                builtInMics.contains { $0.id == scene.builtInMicId } ? scene.builtInMicId : ""
+            }, set: {
+                model.setSceneBuiltInMic(scene: scene, id: $0)
+            })) {
+                Text("Default")
+                    .tag("")
+                ForEach(builtInMics) { mic in
+                    Text(mic.name)
+                        .tag(mic.id)
+                }
+            } label: {
+                Text("Built-in mic in \(scene.name)")
+                    .lineLimit(1)
+            }
         } header: {
-            Text("Built-in mic in \(scene.name)")
+            Text("Default built-in mic")
         } footer: {
-            Text("The default mic is used when the selected mic is not connected.")
+            VStack(alignment: .leading) {
+                Text("Used in all scenes that do not select another built-in mic.")
+                Text("")
+                Text("The default mic is used when the selected mic is not connected.")
+            }
         }
     }
 }
