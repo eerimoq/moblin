@@ -164,13 +164,7 @@ extension Model {
                 return
             }
             let user = command.user() ?? "Unknown"
-            self.chatTextToSpeech.say(
-                messageId: nil,
-                user: user,
-                userId: nil,
-                message: command.rest(),
-                isRedemption: false
-            )
+            self.chatTextToSpeech.sayPrioritized(user: user, message: command.rest())
         }
     }
 
