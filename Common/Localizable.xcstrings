@@ -5820,139 +5820,139 @@
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ — %@"
+            "value" : "%1$@ — %2$@"
           }
         }
       }
@@ -95998,139 +95998,139 @@
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D1spl@y %lld (%lldx%lld)"
+            "value" : "D1spl@y %1$lld (%2$lldx%3$lld)"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Skärm %lld (%lldx%lld)"
+            "value" : "Skärm %1$lld (%2$lldx%3$lld)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pantalla %lld (%lldx%lld)"
+            "value" : "Pantalla %1$lld (%2$lldx%3$lld)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bildschirm %lld (%lldx%lld)"
+            "value" : "Bildschirm %1$lld (%2$lldx%3$lld)"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Näyttö %lld (%lldx%lld)"
+            "value" : "Näyttö %1$lld (%2$lldx%3$lld)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Écran %lld (%lldx%lld)"
+            "value" : "Écran %1$lld (%2$lldx%3$lld)"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ekran %lld (%lldx%lld)"
+            "value" : "Ekran %1$lld (%2$lldx%3$lld)"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Màn hình %lld (%lldx%lld)"
+            "value" : "Màn hình %1$lld (%2$lldx%3$lld)"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Scherm %lld (%lldx%lld)"
+            "value" : "Scherm %1$lld (%2$lldx%3$lld)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "显示器 %lld (%lldx%lld)"
+            "value" : "显示器 %1$lld (%2$lldx%3$lld)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "顯示器 %lld (%lldx%lld)"
+            "value" : "顯示器 %1$lld (%2$lldx%3$lld)"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "顯示器 %lld (%lldx%lld)"
+            "value" : "顯示器 %1$lld (%2$lldx%3$lld)"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ekran %lld (%lldx%lld)"
+            "value" : "Ekran %1$lld (%2$lldx%3$lld)"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tela %lld (%lldx%lld)"
+            "value" : "Tela %1$lld (%2$lldx%3$lld)"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ecrã %lld (%lldx%lld)"
+            "value" : "Ecrã %1$lld (%2$lldx%3$lld)"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Layar %lld (%lldx%lld)"
+            "value" : "Layar %1$lld (%2$lldx%3$lld)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Schermo %lld (%lldx%lld)"
+            "value" : "Schermo %1$lld (%2$lldx%3$lld)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "ディスプレイ %lld (%lldx%lld)"
+            "value" : "ディスプレイ %1$lld (%2$lldx%3$lld)"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "डिस्प्ले %lld (%lldx%lld)"
+            "value" : "डिस्प्ले %1$lld (%2$lldx%3$lld)"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "디스플레이 %lld (%lldx%lld)"
+            "value" : "디스플레이 %1$lld (%2$lldx%3$lld)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Дисплей %lld (%lldx%lld)"
+            "value" : "Дисплей %1$lld (%2$lldx%3$lld)"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Дисплей %lld (%lldx%lld)"
+            "value" : "Дисплей %1$lld (%2$lldx%3$lld)"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Displej %lld (%lldx%lld)"
+            "value" : "Displej %1$lld (%2$lldx%3$lld)"
           }
         }
       }
