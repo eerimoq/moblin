@@ -131,6 +131,7 @@ extension Model {
                 self.setAllowHapticsAndSystemSoundsDuringRecording()
             }
         }
+        updateAudioSessionMicsAsync()
     }
 
     func teardownAudioSession() {

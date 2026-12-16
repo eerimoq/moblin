@@ -205,7 +205,7 @@ extension Model {
         let resolver = resolver ?? makeSceneResolver()
         let scene = getSelectedScene()
         let builtInMic = scene.map { getAudioMixerSceneBuiltInMic(scene: $0) } ?? defaultBuiltInMic
-        if let builtInMic, builtInMic != mic.current {
+        if let builtInMic, builtInMic.connected, builtInMic != mic.current {
             selectAudioMixerBuiltInMic(mic: builtInMic)
         }
         let mics = if let scene {
