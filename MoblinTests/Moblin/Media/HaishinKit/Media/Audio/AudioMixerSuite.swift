@@ -630,6 +630,76 @@ struct AudioMixerSuite {
         #expect(calcMaximumStep(samples) < 0.5 * Float.pi / 512 + 1e-6)
     }
 
+    @Test(arguments: [1200, 4800], [false, true])
+    func lateInputPlays(_ lateFrames: Int64, _ buffered: Bool) {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 2, false)
+        let id = buffered ? cameraId : nil
+        mixer.update(settings: createMixerSettings([createSettings(cameraId: id)]))
+        let output = Output()
+        for tick in 0 ..< 50 {
+            let now = CMTime(value: createTime(tick + 1).value + lateFrames, timescale: 48000)
+            mixer.renderBlocks(now: now) { output.append($0) }
+            let sampleBuffer = createSampleBuffer(format, tick) { _, _ in 0.5 }
+            if buffered {
+                mixer.appendBuffered(cameraId: cameraId, sampleBuffer)
+            } else {
+                mixer.appendBuiltin(sampleBuffer, createTime(tick))
+            }
+            mixer.measureLatency(cameraId: id, now: now)
+        }
+        #expect(mixer.latency == lateFrames + 1792)
+        #expect(output.isContinuous)
+        #expect(output.left.suffix(5 * 1024).allSatisfy { $0 == 0.5 })
+    }
+
+    @Test
+    func inputPlaysAgainWhenItBecomesLate() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 2, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        let output = Output()
+        for tick in 0 ..< 70 {
+            let lateFrames: Int64 = tick < 20 ? 0 : 4800
+            let now = CMTime(value: createTime(tick + 1).value + lateFrames, timescale: 48000)
+            mixer.renderBlocks(now: now) { output.append($0) }
+            mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0.5 }, createTime(tick))
+            mixer.measureLatency(cameraId: nil, now: now)
+            if tick == 19 {
+                #expect(mixer.latency == 2400)
+                #expect(mixer.builtinInput?.isMeasuringLatency == false)
+            }
+        }
+        #expect(mixer.latency == 4800 + 1792)
+        #expect(mixer.builtinInput?.isMeasuringLatency == false)
+        #expect(output.isContinuous)
+        #expect(output.left.suffix(5 * 1024).allSatisfy { $0 == 0.5 })
+    }
+
+    @Test
+    func singleLateInputKeepsLatency() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 2, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        for tick in 0 ..< 30 {
+            mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
+            mixer.measureLatency(cameraId: nil, now: createTime(tick == 5 ? tick + 10 : tick + 1))
+        }
+        #expect(mixer.latency == 2400)
+    }
+
+    @Test
+    func tooLateInputKeepsLatency() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 2, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        for tick in 0 ..< 30 {
+            mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
+            mixer.measureLatency(cameraId: nil, now: createTime(tick + 40))
+        }
+        #expect(mixer.latency == 2400)
+    }
+
     @Test
     func skipsForwardWhenOneSecondBehind() {
         let mixer = AudioMixer()

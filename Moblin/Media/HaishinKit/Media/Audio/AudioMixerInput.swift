@@ -20,6 +20,11 @@ final class AudioMixerInput {
     private let sampleRate: Double
     private(set) var numberOfChannels = 0
     private(set) var writeIndex: Int64 = 0
+    private(set) var requiredLatency: Int64 = 0
+    private(set) var isMeasuringLatency = true
+    private var unmeasuredFrames = 0
+    private var lowestLatency: Int64 = .max
+    private var numberOfMeasurements = 0
     private var ring: [UnsafeMutablePointer<Float>] = []
     private var scratch: [UnsafeMutablePointer<Float>] = []
     private let slipScratch = makeAudioMixerSamples(count: audioMixerFadeFrames)
@@ -72,6 +77,36 @@ final class AudioMixerInput {
             }
         }
         place(makeAudioMixerIndex(presentationTimeStamp, sampleRate) - converted.delay, converted.count)
+    }
+
+    func startMeasuringLatency() {
+        guard !isMeasuringLatency else {
+            return
+        }
+        isMeasuringLatency = true
+        unmeasuredFrames = 0
+        lowestLatency = .max
+        numberOfMeasurements = 0
+    }
+
+    func measureLatency(now: CMTime) -> Bool {
+        guard unmeasuredFrames > 0 else {
+            return false
+        }
+        let age = makeAudioMixerIndex(now, sampleRate) - writeIndex
+        let margin = audioMixerFadeFrames + audioMixerFramesPerBlock / 2
+        lowestLatency = min(lowestLatency, age + Int64(unmeasuredFrames + margin))
+        numberOfMeasurements += 1
+        unmeasuredFrames = 0
+        guard numberOfMeasurements == 10 else {
+            return false
+        }
+        isMeasuringLatency = false
+        guard lowestLatency > requiredLatency, lowestLatency <= Int64(sampleRate / 2) else {
+            return false
+        }
+        requiredLatency = lowestLatency
+        return true
     }
 
     func read(channel: Int, at index: Int64, count: Int, into output: UnsafeMutablePointer<Float>) {
@@ -203,6 +238,8 @@ final class AudioMixerInput {
 
     private func setFormat(_ description: inout AudioStreamBasicDescription) {
         streamDescription = description
+        isMeasuringLatency = false
+        startMeasuringLatency()
         let channels = Int(description.mChannelsPerFrame)
         if channels != numberOfChannels {
             allocateChannels(channels)
@@ -343,6 +380,7 @@ final class AudioMixerInput {
             ring[channel].update(from: scratch[channel] + offset + first, count: count - first)
         }
         writeIndex += Int64(count)
+        unmeasuredFrames = count
     }
 
     private func fadeOutTail(_ end: Int64) {

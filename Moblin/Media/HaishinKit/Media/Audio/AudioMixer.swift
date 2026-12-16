@@ -114,6 +114,9 @@ final class AudioMixerSource {
         currentDelay = delay
         let index = blockStart - delay
         let end = Int(min(max(input.writeIndex - index, 0), Int64(lookahead)))
+        if end < lookahead {
+            input.startMeasuringLatency()
+        }
         let isOverwritten = index < input.oldestIndex
         if isOverwritten, !isSilent {
             logger.debug("audio-mixer: Source \(id) input overwritten")
@@ -290,6 +293,18 @@ final class AudioMixer {
         }
     }
 
+    func measureLatency(cameraId: UUID?, now: @autoclosure () -> CMTime) {
+        guard let input = input(cameraId), input.isMeasuringLatency else {
+            return
+        }
+        if let cameraId, !isBufferedInputUsed(cameraId) {
+            return
+        }
+        if input.measureLatency(now: now()) {
+            updateLatency()
+        }
+    }
+
     func takeStatus() -> AudioMixerStatus {
         let builtinStatus = builtinInput?.takeStatus()
         let bufferedStatuses = bufferedInputs.compactMapValues { $0.input.takeStatus() }
@@ -449,7 +464,12 @@ final class AudioMixer {
         for case let cameraId? in sources.map(\.cameraId) where bufferedInputs[cameraId] == nil {
             bufferedInputs[cameraId] = AudioMixerBufferedInput(sampleRate: sampleRate)
         }
-        latency = minimumLatency - min(sources.map(\.delay).min() ?? 0, 0)
+        updateLatency()
+    }
+
+    private func updateLatency() {
+        let requiredLatency = sources.compactMap { input($0.cameraId)?.requiredLatency }.max() ?? 0
+        latency = max(requiredLatency, minimumLatency) - min(sources.map(\.delay).min() ?? 0, 0)
     }
 }
 

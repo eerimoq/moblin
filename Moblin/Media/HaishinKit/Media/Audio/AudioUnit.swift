@@ -625,6 +625,7 @@ extension AudioUnit: AVCaptureAudioDataOutputSampleBufferDelegate {
         let presentationTimeStamp = syncTimeToHost(processor: processor, sampleBuffer: sampleBuffer)
         if let mixer {
             mixer.appendBuiltin(sampleBuffer, presentationTimeStamp, delay: builtinDelay)
+            mixer.measureLatency(cameraId: nil, now: currentPresentationTimeStamp())
             return
         }
         updateBuiltinAudio(sampleBuffer, presentationTimeStamp)
@@ -653,6 +654,7 @@ extension AudioUnit: BufferedAudioSampleBufferDelegate {
         }
         if let mixer {
             mixer.appendBuffered(cameraId: cameraId, sampleBuffer)
+            mixer.measureLatency(cameraId: cameraId, now: currentPresentationTimeStamp())
             return
         }
         guard selectedBufferedAudioId == cameraId, let processor else {
