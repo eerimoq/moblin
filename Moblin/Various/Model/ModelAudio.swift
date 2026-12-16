@@ -382,6 +382,12 @@ extension Model {
         }
     }
 
+    @objc nonisolated func handleAudioAvailableInputsChange(notification _: Notification) {
+        DispatchQueue.main.async {
+            self.updateAudioSessionMicsAsync()
+        }
+    }
+
     private func handleAudioRouteChange() {
         updateIsBluetoothAudioOutput()
         stopTextToSpeechIfOutputNotAllowed()
@@ -494,7 +500,8 @@ extension Model {
     }
 
     private func manualSwitchMicIfNeededAfterRouteChange() {
-        if mic.current.isAudioSession(),
+        if mic.current != noMic || !database.debug.audioMixer,
+           mic.current.isAudioSession(),
            getActiveAudioSessionMic() != mic.current
         {
             selectMicDefault(mic: mic.current)
@@ -513,7 +520,7 @@ extension Model {
         database.mics.mics.first(where: { $0.connected })
     }
 
-    private func makeMicChangeToast(name: String) {
+    func makeMicChangeToast(name: String) {
         makeToast(title: String(localized: "Switched mic to '\(name)'"))
     }
 

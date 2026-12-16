@@ -15,6 +15,9 @@ private struct AudioMixerView: View {
                 } else {
                     model.reloadAudio()
                 }
+                if !debug.audioMixer {
+                    model.setupAudio()
+                }
             }
     }
 }

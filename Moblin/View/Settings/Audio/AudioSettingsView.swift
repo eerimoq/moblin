@@ -74,7 +74,7 @@ struct AudioSettingsView: View {
                     NavigationLink {
                         BuiltInMicSettingsView(model: model, mics: database.mics)
                     } label: {
-                        Text("Default built-in mic")
+                        Text("Built-in mics")
                     }
                 }
                 if database.showAllSettings {

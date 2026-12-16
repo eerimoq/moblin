@@ -175,13 +175,11 @@ class SettingsMics: Codable, ObservableObject {
     @Published var mics: [SettingsMicsMic] = []
     @Published var autoSwitch: Bool = true
     var defaultMic: String = ""
-    @Published var mixerBuiltInMicId: String = ""
 
     enum CodingKeys: CodingKey {
         case all
         case autoSwitch
         case defaultMic
-        case mixerBuiltInMicId
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -189,7 +187,6 @@ class SettingsMics: Codable, ObservableObject {
         try container.encode(.all, mics)
         try container.encode(.autoSwitch, autoSwitch)
         try container.encode(.defaultMic, defaultMic)
-        try container.encode(.mixerBuiltInMicId, mixerBuiltInMicId)
     }
 
     init() {}
@@ -199,7 +196,6 @@ class SettingsMics: Codable, ObservableObject {
         mics = container.decode(.all, [SettingsMicsMic].self, [])
         autoSwitch = container.decode(.autoSwitch, Bool.self, true)
         defaultMic = container.decode(.defaultMic, String.self, "")
-        mixerBuiltInMicId = container.decode(.mixerBuiltInMicId, String.self, "")
     }
 }
 

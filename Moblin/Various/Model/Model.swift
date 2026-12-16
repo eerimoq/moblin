@@ -1246,6 +1246,12 @@ final class Model: NSObject, ObservableObject {
         addObserver(UIApplication.willResignActiveNotification, #selector(handleApplicationDidChangeActive))
         addObserver(UIApplication.didBecomeActiveNotification, #selector(handleApplicationDidChangeActive))
         addObserver(AVAudioSession.routeChangeNotification, #selector(handleAudioRouteChange))
+        if #available(iOS 26, *) {
+            addObserver(
+                AVAudioSession.availableInputsChangeNotification,
+                #selector(handleAudioAvailableInputsChange)
+            )
+        }
         updateIsBluetoothAudioOutput()
         addObserver(
             UIApplication.didEnterBackgroundNotification,

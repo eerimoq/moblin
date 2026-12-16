@@ -154,6 +154,15 @@ struct SettingsSuite {
     }
 
     @Test
+    func sceneOverrideBuiltInMicIsPersisted() throws {
+        let scene = SettingsScene(name: "Scene")
+        scene.overrideBuiltInMic = true
+        let decoded = try JSONDecoder().decode(SettingsScene.self, from: JSONEncoder().encode(scene))
+        #expect(decoded.overrideBuiltInMic)
+        #expect(scene.clone().overrideBuiltInMic)
+    }
+
+    @Test
     func sceneBuiltInMicIsPersisted() throws {
         let scene = SettingsScene(name: "Scene")
         scene.builtInMicId = "Mic"
@@ -177,16 +186,6 @@ struct SettingsSuite {
         #expect(scene.getMicMode(mic: mic) == .off)
         scene.setMicMode(mic: mic, mode: .auto)
         #expect(scene.micModes.isEmpty)
-    }
-
-    @Test
-    func micsAudioMixerBuiltInMic() throws {
-        let mics = SettingsMics()
-        var decoded = try JSONDecoder().decode(SettingsMics.self, from: Data("{}".utf8))
-        #expect(decoded.mixerBuiltInMicId == "")
-        mics.mixerBuiltInMicId = "BuiltInMicrophoneDevice 2"
-        decoded = try JSONDecoder().decode(SettingsMics.self, from: JSONEncoder().encode(mics))
-        #expect(decoded.mixerBuiltInMicId == "BuiltInMicrophoneDevice 2")
     }
 
     @Test

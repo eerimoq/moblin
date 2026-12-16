@@ -23,6 +23,7 @@ private func createDisconnectedMic(_ mic: SettingsMicsMic) -> SettingsMicsMic {
 private let frontMic = createBuiltinMic(.front, 1)
 private let backMic = createBuiltinMic(.back, 2)
 private let usbMic = SettingsMicsMic(name: "USB Audio", inputUid: "AppleUSBAudioEngine:1", connected: true)
+private let bluetoothMic = SettingsMicsMic(name: "AirPods", inputUid: "00:11:22-tsco", connected: true)
 private let srtlaMic = SettingsMicsMic(name: srtlaCamera(name: "Cam 2"),
                                        inputUid: UUID().uuidString,
                                        connected: true)
@@ -44,9 +45,15 @@ private func useSrtla(_ videoSource: inout SettingsVideoSource) {
 struct ModelAudioMixerSuite {
     struct BuiltInMicCase: CustomTestStringConvertible {
         let testDescription: String
-        let id: String
-        let current: SettingsMicsMic
+        let mics: [SettingsMicsMic]
         let expected: SettingsMicsMic?
+    }
+
+    struct MoveBuiltInMicsCase: CustomTestStringConvertible {
+        let testDescription: String
+        let from: Int
+        let to: Int
+        let expected: [SettingsMicsMic]
     }
 
     final class SceneFixture {
@@ -76,8 +83,9 @@ struct ModelAudioMixerSuite {
 
     struct SceneBuiltInMicCase: CustomTestStringConvertible {
         let testDescription: String
+        let override: Bool
         let id: String
-        let expected: SettingsMicsMic
+        let expected: SettingsMicsMic?
     }
 
     struct SceneMicsCase: CustomTestStringConvertible {
@@ -90,6 +98,12 @@ struct ModelAudioMixerSuite {
         let testDescription: String
         let expected: AudioMixerMicVideoSource?
         let edit: @Sendable (SceneFixture) -> Void
+    }
+
+    struct AudibleMicCase: CustomTestStringConvertible {
+        let testDescription: String
+        let mic: SettingsMicsMic
+        let expected: Bool
     }
 
     struct SourceMicsCase: CustomTestStringConvertible {
@@ -116,67 +130,81 @@ struct ModelAudioMixerSuite {
     }
 
     @Test(arguments: [
-        BuiltInMicCase(testDescription: "Chosen mic", id: backMic.id, current: frontMic, expected: backMic),
-        BuiltInMicCase(testDescription: "Chosen disconnected mic",
-                       id: usbMic.id,
-                       current: backMic,
+        BuiltInMicCase(testDescription: "First mic",
+                       mics: [usbMic, frontMic, backMic],
+                       expected: usbMic),
+        BuiltInMicCase(testDescription: "First mic disconnected",
+                       mics: [createDisconnectedMic(usbMic), backMic, frontMic],
                        expected: backMic),
-        BuiltInMicCase(testDescription: "Chosen and current mic disconnected",
-                       id: usbMic.id,
-                       current: usbMic,
+        BuiltInMicCase(testDescription: "New mic when the first mic is disconnected",
+                       mics: [bluetoothMic, createDisconnectedMic(usbMic), frontMic],
+                       expected: bluetoothMic),
+        BuiltInMicCase(testDescription: "Mic below a connected mic",
+                       mics: [frontMic, bluetoothMic],
                        expected: frontMic),
-        BuiltInMicCase(
-            testDescription: "Current mic without a chosen mic",
-            id: "",
-            current: backMic,
-            expected: backMic
-        ),
-        BuiltInMicCase(
-            testDescription: "Unknown chosen mic",
-            id: "Unknown",
-            current: backMic,
-            expected: backMic
-        ),
-        BuiltInMicCase(testDescription: "First mic when an ingest is current",
-                       id: "",
-                       current: srtlaMic,
+        BuiltInMicCase(testDescription: "Ingest mic first",
+                       mics: [srtlaMic, frontMic, backMic],
                        expected: frontMic),
+        BuiltInMicCase(testDescription: "All disconnected",
+                       mics: [createDisconnectedMic(usbMic), createDisconnectedMic(frontMic)],
+                       expected: usbMic),
+        BuiltInMicCase(testDescription: "No built-in mic", mics: [srtlaMic, mediaPlayerMic], expected: nil),
     ])
     func builtInMic(_ testCase: BuiltInMicCase) {
-        #expect(makeAudioMixerBuiltInMic(mics: [srtlaMic, frontMic, backMic, createDisconnectedMic(usbMic)],
-                                         id: testCase.id,
-                                         current: testCase.current) == testCase.expected)
+        #expect(makeAudioMixerBuiltInMic(mics: testCase.mics) == testCase.expected)
     }
 
     @Test(arguments: [
-        SceneBuiltInMicCase(testDescription: "Default", id: "", expected: frontMic),
-        SceneBuiltInMicCase(testDescription: "Selected mic", id: backMic.id, expected: backMic),
-        SceneBuiltInMicCase(testDescription: "Disconnected mic", id: usbMic.id, expected: frontMic),
-        SceneBuiltInMicCase(testDescription: "Unknown mic", id: "Unknown", expected: frontMic),
-        SceneBuiltInMicCase(testDescription: "Ingest mic", id: srtlaMic.id, expected: frontMic),
+        MoveBuiltInMicsCase(testDescription: "Last to top",
+                            from: 2,
+                            to: 0,
+                            expected: [srtlaMic, backMic, usbMic, rtmpMic, frontMic]),
+        MoveBuiltInMicsCase(testDescription: "First to bottom",
+                            from: 0,
+                            to: 3,
+                            expected: [srtlaMic, frontMic, backMic, rtmpMic, usbMic]),
+        MoveBuiltInMicsCase(testDescription: "Same position",
+                            from: 1,
+                            to: 1,
+                            expected: [srtlaMic, usbMic, frontMic, rtmpMic, backMic]),
+    ])
+    func moveBuiltInMics(_ testCase: MoveBuiltInMicsCase) {
+        #expect(moveAudioMixerBuiltInMics(mics: [srtlaMic, usbMic, frontMic, rtmpMic, backMic],
+                                          fromOffsets: [testCase.from],
+                                          toOffset: testCase.to) == testCase.expected)
+    }
+
+    @Test(arguments: [
+        SceneBuiltInMicCase(
+            testDescription: "No override",
+            override: false,
+            id: backMic.id,
+            expected: frontMic
+        ),
+        SceneBuiltInMicCase(testDescription: "No mic selected", override: true, id: "", expected: frontMic),
+        SceneBuiltInMicCase(
+            testDescription: "Selected mic",
+            override: true,
+            id: backMic.id,
+            expected: backMic
+        ),
+        SceneBuiltInMicCase(
+            testDescription: "Disconnected mic",
+            override: true,
+            id: usbMic.id,
+            expected: usbMic
+        ),
+        SceneBuiltInMicCase(testDescription: "Unknown mic", override: true, id: "Unknown", expected: nil),
+        SceneBuiltInMicCase(testDescription: "Ingest mic", override: true, id: srtlaMic.id, expected: nil),
     ])
     func sceneBuiltInMic(_ testCase: SceneBuiltInMicCase) {
         let scene = SettingsScene(name: "Scene")
+        scene.overrideBuiltInMic = testCase.override
         scene.builtInMicId = testCase.id
         #expect(makeAudioMixerSceneBuiltInMic(
-            mics: [srtlaMic, frontMic, backMic, createDisconnectedMic(usbMic)],
-            scene: scene,
-            defaultMic: frontMic
+            mics: [srtlaMic, createDisconnectedMic(usbMic), frontMic, backMic],
+            scene: scene
         ) == testCase.expected)
-    }
-
-    @Test
-    func builtInMicWhenAllAreDisconnected() {
-        #expect(makeAudioMixerBuiltInMic(
-            mics: [createDisconnectedMic(frontMic), createDisconnectedMic(usbMic)],
-            id: usbMic.id,
-            current: frontMic
-        ) == usbMic)
-    }
-
-    @Test
-    func noBuiltInMic() {
-        #expect(makeAudioMixerBuiltInMic(mics: [srtlaMic, mediaPlayerMic], id: "", current: srtlaMic) == nil)
     }
 
     @Test
@@ -277,6 +305,17 @@ struct ModelAudioMixerSuite {
     }
 
     @Test(arguments: [
+        AudibleMicCase(testDescription: "Built-in mic", mic: usbMic, expected: true),
+        AudibleMicCase(testDescription: "Disconnected built-in mic",
+                       mic: createDisconnectedMic(usbMic),
+                       expected: false),
+        AudibleMicCase(testDescription: "Disconnected ingest mic", mic: rtmpMic, expected: true),
+    ])
+    func audibleMic(_ testCase: AudibleMicCase) {
+        #expect(AudioMixerMic(mic: testCase.mic, mode: .on, videoSource: nil).isAudible == testCase.expected)
+    }
+
+    @Test(arguments: [
         SourceMicsCase(testDescription: "Playing in no scene",
                        mic: srtlaMic, mode: .off, otherSceneMode: .off, isMonitoring: false, expected: []),
         SourceMicsCase(testDescription: "Playing in another scene",
@@ -293,6 +332,12 @@ struct ModelAudioMixerSuite {
                        otherSceneMode: .off,
                        isMonitoring: false,
                        expected: [rtmpMic]),
+        SourceMicsCase(testDescription: "Disconnected built-in mic",
+                       mic: createDisconnectedMic(usbMic),
+                       mode: .on,
+                       otherSceneMode: .on,
+                       isMonitoring: true,
+                       expected: []),
         SourceMicsCase(testDescription: "Monitoring",
                        mic: srtlaMic,
                        mode: .off,

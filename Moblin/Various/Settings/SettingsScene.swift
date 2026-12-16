@@ -4290,6 +4290,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     @Published var fillFrame: Bool = false
     @Published var overrideMic: Bool = false
     @Published var micId: String = ""
+    @Published var overrideBuiltInMic: Bool = false
     @Published var builtInMicId: String = ""
     @Published var micModes: [String: SettingsSceneMicMode] = [:]
     @Published var quickSwitchGroup: Int?
@@ -4332,6 +4333,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         case fillFrame
         case overrideMic
         case micId
+        case overrideBuiltInMic
         case builtInMicId
         case micModes
         case quickSwitchGroup
@@ -4352,6 +4354,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         try container.encode(.fillFrame, fillFrame)
         try container.encode(.overrideMic, overrideMic)
         try container.encode(.micId, micId)
+        try container.encode(.overrideBuiltInMic, overrideBuiltInMic)
         try container.encode(.builtInMicId, builtInMicId)
         try container.encode(.micModes, micModes)
         try container.encode(.quickSwitchGroup, quickSwitchGroup)
@@ -4376,6 +4379,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         fillFrame = container.decode(.fillFrame, Bool.self, false)
         overrideMic = container.decode(.overrideMic, Bool.self, false)
         micId = container.decode(.micId, String.self, "")
+        overrideBuiltInMic = container.decode(.overrideBuiltInMic, Bool.self, false)
         builtInMicId = container.decode(.builtInMicId, String.self, "")
         micModes = container.decode(.micModes, [String: SettingsSceneMicMode].self, [:])
         quickSwitchGroup = container.decode(.quickSwitchGroup, Int?.self, nil)
@@ -4401,6 +4405,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         new.fillFrame = fillFrame
         new.overrideMic = overrideMic
         new.micId = micId
+        new.overrideBuiltInMic = overrideBuiltInMic
         new.builtInMicId = builtInMicId
         new.micModes = micModes
         new.quickSwitchGroup = quickSwitchGroup

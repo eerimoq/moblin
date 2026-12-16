@@ -932,13 +932,12 @@ class MicMixBuiltIn(MicMixTestCase):
         built_in_mic = self._built_in_mic
         overrides = settings_overrides(self.moblin)
         overrides["scenes"][0]["micModes"] = {mic_id(mic.stream_id): "On" for mic in self._mics}
+        overrides["scenes"][0]["overrideBuiltInMic"] = True
+        overrides["scenes"][0]["builtInMicId"] = built_in_mic["id"]
         self.moblin.import_settings(
             overrides={
                 **overrides,
-                "mics": {
-                    "all": [mic_settings(built_in_mic, delay)] + self._ingest_mics_settings(),
-                    "mixerBuiltInMicId": built_in_mic["id"],
-                },
+                "mics": {"all": [mic_settings(built_in_mic, delay)] + self._ingest_mics_settings()},
                 **self._mixer_settings(),
             },
             files=alert_media_files(),

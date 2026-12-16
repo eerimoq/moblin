@@ -130,6 +130,10 @@ private struct MicDetailsView: View {
     let mode: SettingsSceneMicMode
     let videoSource: AudioMixerMicVideoSource?
 
+    private func mutedText() -> String? {
+        mic.muted ? String(localized: "Muted in all scenes") : nil
+    }
+
     private func formatText() -> String? {
         guard mic.connected else {
             return String(localized: "Disconnected")
@@ -154,7 +158,7 @@ private struct MicDetailsView: View {
     }
 
     var body: some View {
-        Text([formatText(), videoSourceText()].compactMap { $0 }.joined(separator: " · "))
+        Text([mutedText(), formatText(), videoSourceText()].compactMap { $0 }.joined(separator: " · "))
             .font(.footnote)
             .foregroundStyle(.secondary)
             .lineLimit(1)
@@ -200,6 +204,9 @@ private struct MicView: View {
                 model.setMicMuted(mic: mic, muted: !mic.muted)
             }
             if showingControls {
+                Text("All scenes")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 GainView(gainDb: $mic.gainDb, range: -24.0 ... 24.0) {
                     model.updateAudioGain()
                 }
@@ -210,7 +217,36 @@ private struct MicView: View {
     }
 }
 
-private struct MicsView: View {
+private struct MicOverrideView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var scene: SettingsScene
+
+    var body: some View {
+        let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
+        Toggle("Mic override", isOn: $scene.overrideBuiltInMic)
+            .onChange(of: scene.overrideBuiltInMic) { _ in
+                model.sceneOverrideBuiltInMicChanged(scene: scene)
+            }
+        if scene.overrideBuiltInMic {
+            Picker("Mic", selection: $scene.builtInMicId) {
+                if !builtInMics.contains(where: { $0.id == scene.builtInMicId }) {
+                    Text("Unknown 😢")
+                        .tag(scene.builtInMicId)
+                }
+                ForEach(builtInMics) { mic in
+                    Text(mic.name)
+                        .tag(mic.id)
+                }
+            }
+            .onChange(of: scene.builtInMicId) { _ in
+                model.updateAudioMixer()
+            }
+        }
+    }
+}
+
+private struct SceneView: View {
     let model: Model
     @ObservedObject var mics: SettingsMics
     @ObservedObject var modelMic: Mic
@@ -220,6 +256,7 @@ private struct MicsView: View {
     var body: some View {
         let audioMixerMics = model.getAudioMixerMics(scene: scene)
         Section {
+            MicOverrideView(model: model, mics: mics, scene: scene)
             ForEach(audioMixerMics.filter { showingHiddenMics || !$0.isHiddenByDefault }) { mic in
                 MicView(model: model,
                         scene: scene,
@@ -234,65 +271,25 @@ private struct MicsView: View {
                     showingHiddenMics.toggle()
                 } label: {
                     HCenter {
-                        Text(showingHiddenMics ? "Hide mics not in scene" : "Show mics not in scene")
+                        Text(showingHiddenMics ? "Hide inputs not in scene" : "Show inputs not in scene")
                     }
                 }
             }
         } header: {
-            Text("Mics in \(scene.name)")
-        } footer: {
-            VStack(alignment: .leading) {
-                Text("Auto plays the mic when its video source is in the scene.")
-                Text("")
-                Text("Gain, delay and mute apply in all scenes.")
-            }
+            Text("Scene: \(scene.name)")
         }
     }
 }
 
 private struct BuiltInMicsView: View {
     let model: Model
-    @ObservedObject var mics: SettingsMics
+    let mics: SettingsMics
 
     var body: some View {
         Section {
-            ForEach(makeAudioMixerBuiltInMics(mics: mics.mics)) { mic in
-                BuiltInMicItemView(mic: mic, selected: mic.id == mics.mixerBuiltInMicId)
-                    .onTapGesture {
-                        if mic.connected {
-                            model.setAudioMixerDefaultBuiltInMic(id: mic.id)
-                        }
-                    }
-            }
+            BuiltInMicsListView(model: model, mics: mics)
         } header: {
-            Text("Default built-in mic")
-        }
-    }
-}
-
-private struct SceneBuiltInMicView: View {
-    let model: Model
-    @ObservedObject var mics: SettingsMics
-    @ObservedObject var scene: SettingsScene
-
-    var body: some View {
-        let builtInMics = makeAudioMixerBuiltInMics(mics: mics.mics)
-        Section {
-            Picker(selection: Binding(get: {
-                builtInMics.contains { $0.id == scene.builtInMicId } ? scene.builtInMicId : ""
-            }, set: {
-                model.setSceneBuiltInMic(scene: scene, id: $0)
-            })) {
-                Text("Default")
-                    .tag("")
-                ForEach(builtInMics) { mic in
-                    Text(mic.name)
-                        .tag(mic.id)
-                }
-            } label: {
-                Text("Built-in mic in \(scene.name)")
-                    .lineLimit(1)
-            }
+            Text("Mic priority, all scenes")
         }
     }
 }
@@ -326,7 +323,7 @@ private struct OutputView: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("Output")
+            Text("Output, all scenes")
         }
     }
 }
@@ -341,10 +338,9 @@ struct MicMixerView: View {
     var body: some View {
         Form {
             if let scene = model.database.findScene(id: sceneId ?? sceneSelector.selectedSceneId) {
-                BuiltInMicsView(model: model, mics: mics)
-                MicsView(model: model, mics: mics, modelMic: model.mic, scene: scene)
-                SceneBuiltInMicView(model: model, mics: mics, scene: scene)
+                SceneView(model: model, mics: mics, modelMic: model.mic, scene: scene)
             }
+            BuiltInMicsView(model: model, mics: mics)
             OutputView(model: model, audio: audio, modelAudio: model.audio)
             ShortcutSectionView {
                 NavigationLink {

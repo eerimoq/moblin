@@ -1,22 +1,29 @@
-import Foundation
+import SwiftUI
 
 func makeAudioMixerBuiltInMics(mics: [SettingsMicsMic]) -> [SettingsMicsMic] {
     mics.filter { $0.isAudioSession() }
 }
 
-func makeAudioMixerBuiltInMic(mics: [SettingsMicsMic], id: String,
-                              current: SettingsMicsMic) -> SettingsMicsMic?
-{
+func makeAudioMixerBuiltInMic(mics: [SettingsMicsMic]) -> SettingsMicsMic? {
     let builtInMics = makeAudioMixerBuiltInMics(mics: mics)
-    let candidates = builtInMics.filter { $0.id == id } + builtInMics.filter { $0 == current } + builtInMics
-    return candidates.first { $0.connected } ?? candidates.first
+    return builtInMics.first { $0.connected } ?? builtInMics.first
 }
 
-func makeAudioMixerSceneBuiltInMic(mics: [SettingsMicsMic],
-                                   scene: SettingsScene,
-                                   defaultMic: SettingsMicsMic?) -> SettingsMicsMic?
+func makeAudioMixerSceneBuiltInMic(mics: [SettingsMicsMic], scene: SettingsScene) -> SettingsMicsMic? {
+    guard scene.overrideBuiltInMic, !scene.builtInMicId.isEmpty else {
+        return makeAudioMixerBuiltInMic(mics: mics)
+    }
+    return makeAudioMixerBuiltInMics(mics: mics).first { $0.id == scene.builtInMicId }
+}
+
+func moveAudioMixerBuiltInMics(mics: [SettingsMicsMic],
+                               fromOffsets: IndexSet,
+                               toOffset: Int) -> [SettingsMicsMic]
 {
-    makeAudioMixerBuiltInMics(mics: mics).first { $0.id == scene.builtInMicId && $0.connected } ?? defaultMic
+    var builtInMics = makeAudioMixerBuiltInMics(mics: mics)
+    builtInMics.move(fromOffsets: fromOffsets, toOffset: toOffset)
+    var iterator = builtInMics.makeIterator()
+    return mics.map { $0.isAudioSession() ? iterator.next() ?? $0 : $0 }
 }
 
 enum AudioMixerMicVideoSource: Equatable {
@@ -44,8 +51,12 @@ struct AudioMixerMic: Identifiable {
         }
     }
 
+    var isAvailable: Bool {
+        mic.connected || !mic.isAudioSession()
+    }
+
     var isAudible: Bool {
-        isPlaying && !mic.muted
+        isPlaying && !mic.muted && isAvailable
     }
 
     var isHiddenByDefault: Bool {
@@ -77,7 +88,8 @@ func makeAudioMixerSourceMics(mics: [AudioMixerMic],
 {
     let playingMicIds = Set(enabledScenesMics.filter(\.isPlaying).map(\.id))
     return mics.filter {
-        $0.isPlaying || ($0.mic.connected && (isMonitoring || playingMicIds.contains($0.id)))
+        ($0.isPlaying && $0.isAvailable)
+            || ($0.mic.connected && (isMonitoring || playingMicIds.contains($0.id)))
     }
 }
 
@@ -143,28 +155,25 @@ extension Model {
         }
     }
 
-    func getAudioMixerDefaultBuiltInMic() -> SettingsMicsMic? {
-        makeAudioMixerBuiltInMic(
-            mics: database.mics.mics,
-            id: database.mics.mixerBuiltInMicId,
-            current: mic.current
-        )
-    }
-
-    private func getAudioMixerSceneBuiltInMic(scene: SettingsScene) -> SettingsMicsMic? {
-        makeAudioMixerSceneBuiltInMic(mics: database.mics.mics,
-                                      scene: scene,
-                                      defaultMic: getAudioMixerDefaultBuiltInMic())
-    }
-
-    func setSceneBuiltInMic(scene: SettingsScene, id: String) {
-        scene.builtInMicId = id
+    func sceneOverrideBuiltInMicChanged(scene: SettingsScene) {
+        if scene.overrideBuiltInMic, scene.builtInMicId.isEmpty {
+            scene.builtInMicId = makeAudioMixerBuiltInMic(mics: database.mics.mics)?.id ?? ""
+        }
         updateAudioMixer()
     }
 
-    func setAudioMixerDefaultBuiltInMic(id: String) {
-        database.mics.mixerBuiltInMicId = id
+    func moveAudioMixerBuiltInMics(fromOffsets: IndexSet, toOffset: Int) {
+        database.mics.mics = Moblin.moveAudioMixerBuiltInMics(mics: database.mics.mics,
+                                                              fromOffsets: fromOffsets,
+                                                              toOffset: toOffset)
         updateAudioMixer()
+    }
+
+    func moveAudioMixerBuiltInMicToTop(mic: SettingsMicsMic) {
+        guard let index = makeAudioMixerBuiltInMics(mics: database.mics.mics).firstIndex(of: mic) else {
+            return
+        }
+        moveAudioMixerBuiltInMics(fromOffsets: [index], toOffset: 0)
     }
 
     func setAudioMixerSampleRate(sampleRate: SettingsAudioMixerSampleRate) {
@@ -189,7 +198,7 @@ extension Model {
 
     func getAudioMixerMics(scene: SettingsScene, resolver: SceneResolver? = nil) -> [AudioMixerMic] {
         makeAudioMixerMics(mics: database.mics.mics,
-                           builtInMic: getAudioMixerSceneBuiltInMic(scene: scene),
+                           builtInMic: makeAudioMixerSceneBuiltInMic(mics: database.mics.mics, scene: scene),
                            scene: scene,
                            resolvedScene: (resolver ?? makeSceneResolver()).resolve(scene))
     }
@@ -198,15 +207,21 @@ extension Model {
         guard database.debug.audioMixer, !isChatPhone() else {
             return
         }
-        let defaultBuiltInMic = getAudioMixerDefaultBuiltInMic()
-        if let defaultBuiltInMic, getMicById(id: database.mics.mixerBuiltInMicId) == nil {
-            database.mics.mixerBuiltInMicId = defaultBuiltInMic.id
-        }
         let resolver = resolver ?? makeSceneResolver()
         let scene = getSelectedScene()
-        let builtInMic = scene.map { getAudioMixerSceneBuiltInMic(scene: $0) } ?? defaultBuiltInMic
-        if let builtInMic, builtInMic.connected, builtInMic != mic.current {
-            selectAudioMixerBuiltInMic(mic: builtInMic)
+        let builtInMic = if let scene {
+            makeAudioMixerSceneBuiltInMic(mics: database.mics.mics, scene: scene)
+        } else {
+            makeAudioMixerBuiltInMic(mics: database.mics.mics)
+        }
+        if let builtInMic {
+            if !builtInMic.connected {
+                if builtInMic == mic.current {
+                    mic.current = noMic
+                }
+            } else if builtInMic != mic.current {
+                selectAudioMixerBuiltInMic(mic: builtInMic)
+            }
         }
         let mics = if let scene {
             getAudioMixerMics(scene: scene, resolver: resolver)
@@ -265,6 +280,9 @@ extension Model {
     }
 
     private func selectAudioMixerBuiltInMic(mic: SettingsMicsMic) {
+        if self.mic.current != noMic {
+            makeMicChangeToast(name: mic.name)
+        }
         selectMicDefault(mic: mic)
         self.mic.current = mic
     }
