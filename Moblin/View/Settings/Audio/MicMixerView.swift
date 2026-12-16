@@ -262,8 +262,6 @@ private struct BuiltInMicsView: View {
             }
         } header: {
             Text("Default built-in mic")
-        } footer: {
-            Text("Used in all scenes that do not select another built-in mic.")
         }
     }
 }
@@ -291,8 +289,6 @@ private struct SceneBuiltInMicView: View {
                 Text("Built-in mic in \(scene.name)")
                     .lineLimit(1)
             }
-        } footer: {
-            Text("The default mic is used when the selected mic is not connected.")
         }
     }
 }
