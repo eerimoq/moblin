@@ -230,21 +230,17 @@ extension Model {
         ))
     }
 
-    func monitorAudioMixer() async {
+    func startMonitoringAudioMixer() {
         audioMixerMeters.numberOfMonitors += 1
         updateAudioMixer()
-        defer {
-            audioMixerMeters.numberOfMonitors -= 1
-            updateAudioMixer()
-        }
-        _ = await media.takeAudioMixerStatus()
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(66))
-            await updateAudioMixerMeters(status: media.takeAudioMixerStatus())
-        }
     }
 
-    private func updateAudioMixerMeters(status: AudioMixerStatus) {
+    func stopMonitoringAudioMixer() {
+        audioMixerMeters.numberOfMonitors -= 1
+        updateAudioMixer()
+    }
+
+    func handleAudioMixerStatus(status: AudioMixerStatus) {
         updateAudioMixerLevel(level: audioMixerMeters.output, peak: status.outputPeak, gainDb: 0)
         for (id, meter) in audioMixerMeters.mics {
             let input = status.inputs[id]

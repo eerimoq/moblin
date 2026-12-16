@@ -336,8 +336,11 @@ struct MicMixerView: View {
             }
         }
         .navigationTitle("Audio mixer")
-        .task {
-            await model.monitorAudioMixer()
+        .onAppear {
+            model.startMonitoringAudioMixer()
+        }
+        .onDisappear {
+            model.stopMonitoringAudioMixer()
         }
     }
 }

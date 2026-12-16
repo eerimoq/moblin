@@ -177,6 +177,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
     private var builtinDelay = 0.0
     private var mixer: AudioMixer?
     private let mixerTimer = SimpleTimer(queue: processorPipelineQueue)
+    private var mixerRenderCount = 0
 
     override init() {
         super.init()
@@ -386,12 +387,6 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         }
     }
 
-    func takeAudioMixerStatus(onCompleted: @escaping @Sendable (AudioMixerStatus) -> Void) {
-        processorPipelineQueue.async {
-            onCompleted(self.mixer?.takeStatus() ?? AudioMixerStatus())
-        }
-    }
-
     func setSpeechToText(enabled: Bool) {
         processorPipelineQueue.async {
             self.speechToTextEnabled = enabled
@@ -485,6 +480,10 @@ final class AudioUnit: NSObject, @unchecked Sendable {
             if let sampleBuffer = block.buffer.makeSampleBuffer(presentationTimeStamp) {
                 appendOutputSampleBuffer(processor, sampleBuffer, presentationTimeStamp)
             }
+        }
+        mixerRenderCount += 1
+        if mixer.isMonitoring, mixerRenderCount.isMultiple(of: 3) {
+            processor.delegate.streamAudioMixerStatus(status: mixer.takeStatus())
         }
     }
 

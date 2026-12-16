@@ -1026,6 +1026,12 @@ extension Model: MediaDelegate {
         }
     }
 
+    nonisolated func mediaOnAudioMixerStatus(status: AudioMixerStatus) {
+        DispatchQueue.main.async {
+            self.handleAudioMixerStatus(status: status)
+        }
+    }
+
     nonisolated func mediaOnLowFpsImage(_ lowFpsImage: Data?, _ frameNumber: UInt64) {
         guard let lowFpsImage else {
             return

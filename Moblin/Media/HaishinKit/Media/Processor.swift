@@ -3,6 +3,7 @@ import SwiftUI
 
 protocol ProcessorDelegate: AnyObject {
     func streamAudioLevel(audioLevel: Float, numberOfAudioChannels: Int, sampleRate: Double)
+    func streamAudioMixerStatus(status: AudioMixerStatus)
     func streamLowFpsImage(lowFpsImage: Data?, frameNumber: UInt64)
     func streamVideoAttachCameraError()
     func streamVideoCaptureSessionError(_ message: String)
@@ -129,10 +130,6 @@ final class Processor: @unchecked Sendable {
         }
         audioMixerSettings = settings
         audio.setAudioMixer(settings: settings)
-    }
-
-    func takeAudioMixerStatus(onCompleted: @escaping @Sendable (AudioMixerStatus) -> Void) {
-        audio.takeAudioMixerStatus(onCompleted: onCompleted)
     }
 
     func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {

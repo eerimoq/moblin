@@ -244,7 +244,7 @@ final class AudioMixer {
     private var currentMasterGain: Float = 1
     private var nextBlockStart: Int64?
     private var outputPeak: Float = 0
-    private var isMonitoring = false
+    private(set) var isMonitoring = false
 
     init(format: AudioMixerOutputFormat = .init()) {
         sampleRate = format.sampleRate
@@ -254,7 +254,10 @@ final class AudioMixer {
 
     func update(settings: AudioMixerSettings) {
         setNumberOfChannels(settings.outputFormat.numberOfChannels)
-        isMonitoring = settings.isMonitoring
+        if settings.isMonitoring != isMonitoring {
+            isMonitoring = settings.isMonitoring
+            _ = takeStatus()
+        }
         setSources(settings.sources, settings.channelsMap)
         updateInputs()
         appendHeldSampleBuffers()

@@ -20,6 +20,7 @@ protocol MediaDelegate: AnyObject {
                             queue: DispatchQueue,
                             completion: (@Sendable (Data?, URLResponse?, (any Error)?) -> Void)?)
     func mediaOnAudioBuffer(_ sampleBuffer: CMSampleBuffer)
+    func mediaOnAudioMixerStatus(status: AudioMixerStatus)
     func mediaOnLowFpsImage(_ lowFpsImage: Data?, _ frameNumber: UInt64)
     func mediaOnAttachCameraError()
     func mediaOnCaptureSessionError(_ message: String)
@@ -705,18 +706,6 @@ final class Media: NSObject, @unchecked Sendable {
         processor?.setAudioMixer(settings: settings)
     }
 
-    @MainActor
-    func takeAudioMixerStatus() async -> AudioMixerStatus {
-        guard let processor else {
-            return AudioMixerStatus()
-        }
-        return await withCheckedContinuation { continuation in
-            processor.takeAudioMixerStatus {
-                continuation.resume(returning: $0)
-            }
-        }
-    }
-
     func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
         processor?.setMacScreenCaptureMics(targets: targets)
     }
@@ -1131,6 +1120,10 @@ extension Media: ProcessorDelegate {
             self.numberOfAudioChannels = numberOfAudioChannels
             self.audioSampleRate = sampleRate
         }
+    }
+
+    func streamAudioMixerStatus(status: AudioMixerStatus) {
+        delegate.mediaOnAudioMixerStatus(status: status)
     }
 
     func streamLowFpsImage(lowFpsImage: Data?, frameNumber: UInt64) {
