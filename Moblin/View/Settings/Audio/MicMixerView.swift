@@ -85,14 +85,16 @@ private struct GainView: View {
     let onChange: () -> Void
 
     var body: some View {
-        HStack {
-            Text("Gain")
+        VStack(alignment: .leading) {
+            HStack {
+                Text("Gain")
+                Spacer()
+                Text("\(formatOneDecimal(gainDb)) dB")
+            }
             Slider(value: $gainDb, in: range, step: 1.0)
                 .onChange(of: gainDb) { _ in
                     onChange()
                 }
-            Text("\(formatOneDecimal(gainDb)) dB")
-                .frame(width: 65)
         }
     }
 }
@@ -102,8 +104,12 @@ private struct DelayView: View {
     @ObservedObject var mic: SettingsMicsMic
 
     var body: some View {
-        HStack {
-            Text("Delay")
+        VStack(alignment: .leading) {
+            HStack {
+                Text("Delay")
+                Spacer()
+                Text("\(formatTwoDecimals(mic.delay)) s")
+            }
             Slider(
                 value: $mic.delay,
                 in: micDelayRange,
@@ -114,8 +120,6 @@ private struct DelayView: View {
                     }
                 }
             )
-            Text("\(formatTwoDecimals(mic.delay)) s")
-                .frame(width: 65)
         }
     }
 }
