@@ -43,7 +43,7 @@ struct AudioMixerMic: Identifiable {
     var isPlaying: Bool {
         switch mode {
         case .auto:
-            videoSource != nil
+            mic.isAudioSession() || videoSource != nil
         case .on:
             true
         case .off:
@@ -60,7 +60,7 @@ struct AudioMixerMic: Identifiable {
     }
 
     var isHiddenByDefault: Bool {
-        videoSource == nil && !isPlaying
+        !mic.isAudioSession() && videoSource == nil && !isPlaying
     }
 }
 

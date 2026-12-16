@@ -37,11 +37,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     }
 
     func isMic(of videoSource: SettingsVideoSource) -> Bool {
-        if isAudioSession() {
-            videoSource.isCaptureDevice()
-        } else {
-            videoSource.getBufferedCameraId()?.uuidString == inputUid
-        }
+        videoSource.getBufferedCameraId()?.uuidString == inputUid
     }
 
     func isAudioSession() -> Bool {

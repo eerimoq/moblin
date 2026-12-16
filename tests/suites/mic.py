@@ -652,7 +652,10 @@ class MicMixTestCase(TestCase):
                         **FRONT_SCENE_SETTINGS,
                         "cameraPosition": CameraPosition.SRTLA,
                         "srtlaCameraId": self._mics[0].stream_id,
-                        "micModes": {mic_id(mic.stream_id): "On" for mic in self._mics[1:]},
+                        "micModes": {
+                            "builtIn": "Off",
+                            **{mic_id(mic.stream_id): "On" for mic in self._mics[1:]},
+                        },
                     }
                 ],
                 "mics": {"all": self._ingest_mics_settings()},
@@ -780,7 +783,7 @@ class MixLevels:
 class MicMix(MicMixTestCase):
     """Stream a tone to each of two SRT server ingests, each with its own frequency, sample rate
     and number of channels, mix both ingest mics, the first as the video source of the scene and the
-    second turned on in the scene, without the built-in mic with the audio mixer at the
+    second turned on in the scene, with the built-in mic turned off, with the audio mixer at the
     given mixer output sample rate and number of channels, and record and stream over SRT to the
     test runner computer for 10 seconds. Validate that the mic status shows both mics, and that
     both the recording and the stream have the mixer output sample rate and number of channels

@@ -213,14 +213,14 @@ struct ModelAudioMixerSuite {
     }
 
     @Test(arguments: [
-        SceneMicsCase(testDescription: "No video source", expected: []) { _ in },
+        SceneMicsCase(testDescription: "No video source", expected: [backMic]) { _ in },
         SceneMicsCase(testDescription: "Built-in camera", expected: [backMic]) {
             $0.scene.videoSource.cameraPosition = .back
         },
         SceneMicsCase(testDescription: "External camera", expected: [backMic]) {
             $0.scene.videoSource.cameraPosition = .external
         },
-        SceneMicsCase(testDescription: "Ingest camera", expected: [srtlaMic]) {
+        SceneMicsCase(testDescription: "Ingest camera", expected: [backMic, srtlaMic]) {
             useSrtla(&$0.scene.videoSource)
         },
         SceneMicsCase(testDescription: "Built-in camera with ingest widget", expected: [backMic, srtlaMic]) {
@@ -228,24 +228,33 @@ struct ModelAudioMixerSuite {
             useSrtla(&$0.pictureInPicture.videoSource.videoSource)
             $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
         },
-        SceneMicsCase(testDescription: "Disabled widget", expected: []) {
+        SceneMicsCase(testDescription: "Disabled widget", expected: [backMic]) {
             useSrtla(&$0.pictureInPicture.videoSource.videoSource)
             $0.pictureInPicture.enabled = false
             $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
         },
-        SceneMicsCase(testDescription: "Widget in nested scene", expected: [srtlaMic]) {
+        SceneMicsCase(testDescription: "Widget in nested scene", expected: [backMic, srtlaMic]) {
             useSrtla(&$0.pictureInPicture.videoSource.videoSource)
             $0.nestedScene.widgets = [SettingsSceneWidget(widgetId: $0.pictureInPicture.id)]
             $0.scene.widgets = [SettingsSceneWidget(widgetId: $0.sceneWidget.id)]
         },
         SceneMicsCase(testDescription: "On without video source", expected: [backMic, rtmpMic]) {
-            $0.scene.setMicMode(mic: backMic, mode: .on)
             $0.scene.setMicMode(mic: rtmpMic, mode: .on)
         },
-        SceneMicsCase(testDescription: "On for another built-in mic", expected: [backMic]) {
-            $0.scene.setMicMode(mic: frontMic, mode: .on)
+        SceneMicsCase(testDescription: "Built-in mic on", expected: [backMic]) {
+            $0.scene.setMicMode(mic: backMic, mode: .on)
         },
-        SceneMicsCase(testDescription: "Off with video source", expected: []) {
+        SceneMicsCase(testDescription: "Built-in mic off", expected: []) {
+            $0.scene.setMicMode(mic: backMic, mode: .off)
+        },
+        SceneMicsCase(testDescription: "Built-in mic off with built-in camera", expected: []) {
+            $0.scene.videoSource.cameraPosition = .back
+            $0.scene.setMicMode(mic: backMic, mode: .off)
+        },
+        SceneMicsCase(testDescription: "Another built-in mic off", expected: []) {
+            $0.scene.setMicMode(mic: frontMic, mode: .off)
+        },
+        SceneMicsCase(testDescription: "Off with video source", expected: [backMic]) {
             useSrtla(&$0.scene.videoSource)
             $0.scene.setMicMode(mic: srtlaMic, mode: .off)
         },
@@ -257,20 +266,23 @@ struct ModelAudioMixerSuite {
     }
 
     @Test(arguments: [
-        SceneMicsCase(testDescription: "No video source", expected: [backMic, srtlaMic, rtmpMic]) { _ in },
+        SceneMicsCase(testDescription: "No video source", expected: [srtlaMic, rtmpMic]) { _ in },
         SceneMicsCase(testDescription: "Built-in camera", expected: [srtlaMic, rtmpMic]) {
             $0.scene.videoSource.cameraPosition = .back
         },
-        SceneMicsCase(testDescription: "Ingest camera", expected: [backMic, rtmpMic]) {
+        SceneMicsCase(testDescription: "Ingest camera", expected: [rtmpMic]) {
             useSrtla(&$0.scene.videoSource)
         },
-        SceneMicsCase(testDescription: "On without video source", expected: [backMic, srtlaMic]) {
+        SceneMicsCase(testDescription: "On without video source", expected: [srtlaMic]) {
             $0.scene.setMicMode(mic: rtmpMic, mode: .on)
         },
-        SceneMicsCase(testDescription: "Off without video source", expected: [backMic, srtlaMic, rtmpMic]) {
+        SceneMicsCase(testDescription: "Off without video source", expected: [srtlaMic, rtmpMic]) {
             $0.scene.setMicMode(mic: rtmpMic, mode: .off)
         },
-        SceneMicsCase(testDescription: "Off with video source", expected: [backMic, rtmpMic]) {
+        SceneMicsCase(testDescription: "Built-in mic off", expected: [srtlaMic, rtmpMic]) {
+            $0.scene.setMicMode(mic: backMic, mode: .off)
+        },
+        SceneMicsCase(testDescription: "Off with video source", expected: [rtmpMic]) {
             useSrtla(&$0.scene.videoSource)
             $0.scene.setMicMode(mic: srtlaMic, mode: .off)
         },

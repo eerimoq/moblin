@@ -144,7 +144,7 @@ private struct MicDetailsView: View {
     }
 
     private func videoSourceText() -> String? {
-        guard mode == .auto else {
+        guard mode == .auto, !mic.isAudioSession() else {
             return nil
         }
         return switch videoSource {
