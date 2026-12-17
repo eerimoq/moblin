@@ -65,6 +65,11 @@ struct BuiltInMicsView: View {
             BuiltInMicsListView(model: model, mics: mics)
         } header: {
             Text("Mic priority, all scenes")
+        } footer: {
+            Text("""
+            Only one of these mics can be used at a time. The highest priority connected mic \
+            is used, unless a scene overrides it.
+            """)
         }
     }
 }
