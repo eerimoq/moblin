@@ -8,6 +8,18 @@ struct Version {
 
 // swiftlint:disable line_length
 private let versions = [
+    Version(version: "41.1.0", date: "2026-12-17", changes: [
+        "• Add audio codec option to moblin:// links. 🧑‍🏭 ManonOnAir0",
+        "• Make video source widget bounding rectangles follow rotation and face crop. 🐛 Sander",
+        "• Can use Mac screen capture as mic.",
+        "• New UnVIP icon. 💡 Sander",
+        "• Only show black frame on phone screen when switching scene with mirroring changes.",
+        "• Allow showing non-mirrored front camera on phone screen.",
+        "• DJI OA6. :factory_worker: iChrisIRL",
+        "• Prioritize chat bot tts say messages in chat text to speech. 💡 xcopy94",
+        "• Experimental audio mixer. 🧑‍🏭 pjeweb",
+        "• Fix TTS on iOS 27.3. 🐛 BoostedBen and yattep",
+    ]),
     Version(version: "41.0.0", date: "2026-12-09", changes: [
         "• Bring back old Scene widgets quick button, and add a new quick button for widget controls.",
         "• Optionally create alias when creating a custom chat bot command. 💡 Crozbo",
