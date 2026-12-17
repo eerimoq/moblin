@@ -48,36 +48,3 @@ struct BuiltInMicsListView: View {
         }
     }
 }
-
-private struct BuiltInMicsHelpView: View {
-    var body: some View {
-        Text("Highest priority mic at the top of the list. Tap a mic to move it to the top.")
-        Text("")
-        Text("""
-        The highest priority connected mic is used in all scenes, except in scenes with mic override \
-        enabled. They only use the selected mic, even if it is not connected.
-        """)
-    }
-}
-
-struct BuiltInMicSettingsView: View {
-    let model: Model
-    let mics: SettingsMics
-
-    var body: some View {
-        Form {
-            Section {
-                List {
-                    BuiltInMicsListView(model: model, mics: mics)
-                }
-            } footer: {
-                VStack(alignment: .leading) {
-                    BuiltInMicsHelpView()
-                    Text("")
-                    SwipeLeftToDeleteHelpView(kind: String(localized: "a mic"))
-                }
-            }
-        }
-        .navigationTitle("Built-in mics")
-    }
-}

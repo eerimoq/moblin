@@ -12,18 +12,9 @@ private struct MicDelayView: View {
                 Slider(
                     value: $mic.delay,
                     in: micDelayRange,
-                    step: 0.01,
-                    onEditingChanged: { begin in
-                        guard !begin, model.database.debug.audioMixer else {
-                            return
-                        }
-                        model.updateMicDelay()
-                    }
+                    step: 0.01
                 )
                 .onChange(of: mic.delay) { _ in
-                    guard !model.database.debug.audioMixer else {
-                        return
-                    }
                     model.updateMicDelay()
                 }
                 Text("\(formatTwoDecimals(mic.delay)) s")

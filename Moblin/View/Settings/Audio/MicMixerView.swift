@@ -51,7 +51,6 @@ private struct LevelRowView: View {
     let level: AudioLevel
     let active: Bool
     let muted: Bool
-    let controlsLabel: LocalizedStringKey
     @Binding var showingControls: Bool
     let onToggleMute: () -> Void
 
@@ -65,7 +64,6 @@ private struct LevelRowView: View {
                     .foregroundStyle(muted ? .red : .blue)
                     .frame(width: 30, height: 24)
             }
-            .accessibilityLabel(muted ? "Unmute" : "Mute")
             Button {
                 showingControls.toggle()
             } label: {
@@ -73,28 +71,81 @@ private struct LevelRowView: View {
                     .foregroundStyle(.blue)
                     .frame(width: 30, height: 24)
             }
-            .accessibilityLabel(controlsLabel)
         }
         .buttonStyle(.borderless)
     }
 }
 
+private struct ValueHeaderView: View {
+    let title: LocalizedStringKey
+    let value: String
+    let isDefault: Bool
+    let onReset: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+            Button {
+                onReset()
+            } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .frame(width: 30, height: 24)
+            }
+            .buttonStyle(.borderless)
+            .disabled(isDefault)
+        }
+    }
+}
+
+private struct StepButtonView: View {
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .frame(width: 30, height: 24)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+private let gainRange: ClosedRange<Float> = -24.0 ... 24.0
+
 private struct GainView: View {
     @Binding var gainDb: Float
-    let range: ClosedRange<Float>
     let onChange: () -> Void
+
+    private func step(_ steps: Float) {
+        gainDb = (gainDb.rounded() + steps).clamped(to: gainRange)
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
-            HStack {
-                Text("Gain")
-                Spacer()
-                Text("\(formatOneDecimal(gainDb)) dB")
+            ValueHeaderView(title: "Gain",
+                            value: "\(formatOneDecimal(gainDb)) dB",
+                            isDefault: gainDb == 0)
+            {
+                gainDb = 0
             }
-            Slider(value: $gainDb, in: range, step: 1.0)
-                .onChange(of: gainDb) { _ in
-                    onChange()
+            HStack {
+                Slider(value: $gainDb, in: gainRange, step: 1.0)
+                    .onChange(of: gainDb) { _ in
+                        onChange()
+                    }
+                StepButtonView(systemImage: "minus.circle") {
+                    step(-1)
                 }
+                .disabled(gainDb <= gainRange.lowerBound)
+                StepButtonView(systemImage: "plus.circle") {
+                    step(1)
+                }
+                .disabled(gainDb >= gainRange.upperBound)
+            }
         }
     }
 }
@@ -103,23 +154,43 @@ private struct DelayView: View {
     let model: Model
     @ObservedObject var mic: SettingsMicsMic
 
+    private func setDelay(_ delay: Double) {
+        mic.delay = delay.clamped(to: micDelayRange)
+        model.updateMicDelay()
+    }
+
+    private func step(_ steps: Double) {
+        setDelay(((mic.delay * 100).rounded() + steps) / 100)
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
-            HStack {
-                Text("Delay")
-                Spacer()
-                Text("\(formatTwoDecimals(mic.delay)) s")
+            ValueHeaderView(title: "Delay",
+                            value: "\(formatTwoDecimals(mic.delay)) s",
+                            isDefault: mic.delay == 0)
+            {
+                setDelay(0)
             }
-            Slider(
-                value: $mic.delay,
-                in: micDelayRange,
-                step: 0.01,
-                onEditingChanged: { begin in
-                    if !begin {
-                        model.updateMicDelay()
+            HStack {
+                Slider(
+                    value: $mic.delay,
+                    in: micDelayRange,
+                    step: 0.01,
+                    onEditingChanged: { begin in
+                        if !begin {
+                            model.updateMicDelay()
+                        }
                     }
+                )
+                StepButtonView(systemImage: "minus.circle") {
+                    step(-1)
                 }
-            )
+                .disabled(mic.delay <= micDelayRange.lowerBound)
+                StepButtonView(systemImage: "plus.circle") {
+                    step(1)
+                }
+                .disabled(mic.delay >= micDelayRange.upperBound)
+            }
         }
     }
 }
@@ -129,10 +200,6 @@ private struct MicDetailsView: View {
     @ObservedObject var format: AudioMixerMicFormat
     let mode: SettingsSceneMicMode
     let videoSource: AudioMixerMicVideoSource?
-
-    private func mutedText() -> String? {
-        mic.muted ? String(localized: "Muted in all scenes") : nil
-    }
 
     private func formatText() -> String? {
         guard mic.connected else {
@@ -158,7 +225,7 @@ private struct MicDetailsView: View {
     }
 
     var body: some View {
-        Text([mutedText(), formatText(), videoSourceText()].compactMap { $0 }.joined(separator: " · "))
+        Text([formatText(), videoSourceText()].compactMap { $0 }.joined(separator: " · "))
             .font(.footnote)
             .foregroundStyle(.secondary)
             .lineLimit(1)
@@ -175,6 +242,20 @@ private struct MicView: View {
     let meter: AudioMixerMicMeter
     @State private var showingControls = false
 
+    private func modes() -> [SettingsSceneMicMode] {
+        mic.isAudioSession() ? [.on, .off] : SettingsSceneMicMode.allCases
+    }
+
+    private func selectedMode() -> SettingsSceneMicMode {
+        mic.isAudioSession() && mode == .auto ? .on : mode
+    }
+
+    private func setMode(mode: SettingsSceneMicMode) {
+        model.setSceneMicMode(scene: scene,
+                              mic: mic,
+                              mode: mic.isAudioSession() && mode == .on ? .auto : mode)
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
@@ -183,11 +264,11 @@ private struct MicView: View {
                     .lineLimit(1)
                 Spacer()
                 Picker("", selection: Binding(get: {
-                    mode
+                    selectedMode()
                 }, set: {
-                    model.setSceneMicMode(scene: scene, mic: mic, mode: $0)
+                    setMode(mode: $0)
                 })) {
-                    ForEach(SettingsSceneMicMode.allCases, id: \.self) {
+                    ForEach(modes(), id: \.self) {
                         Text($0.toString())
                     }
                 }
@@ -198,7 +279,6 @@ private struct MicView: View {
             LevelRowView(level: meter.level,
                          active: isPlaying && !mic.muted,
                          muted: mic.muted,
-                         controlsLabel: "Gain and delay",
                          showingControls: $showingControls)
             {
                 model.setMicMuted(mic: mic, muted: !mic.muted)
@@ -207,7 +287,7 @@ private struct MicView: View {
                 Text("All scenes")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                GainView(gainDb: $mic.gainDb, range: -24.0 ... 24.0) {
+                GainView(gainDb: $mic.gainDb) {
                     model.updateAudioGain()
                 }
                 DelayView(model: model, mic: mic)
@@ -307,13 +387,12 @@ private struct OutputView: View {
                 LevelRowView(level: model.audioMixerMeters.output,
                              active: !modelAudio.muted,
                              muted: modelAudio.muted,
-                             controlsLabel: "Gain",
                              showingControls: $showingControls)
                 {
                     model.setMuteOn(value: !modelAudio.muted)
                 }
                 if showingControls {
-                    GainView(gainDb: $audio.gainDb, range: 0.0 ... 24.0) {
+                    GainView(gainDb: $audio.gainDb) {
                         model.updateAudioGain()
                     }
                 }
@@ -334,23 +413,27 @@ struct MicMixerView: View {
     let mics: SettingsMics
     @ObservedObject var sceneSelector: SceneSelector
     var sceneId: UUID?
+    var showingAudioShortcut = true
 
     var body: some View {
         Form {
             if let scene = model.database.findScene(id: sceneId ?? sceneSelector.selectedSceneId) {
                 SceneView(model: model, mics: mics, modelMic: model.mic, scene: scene)
             }
-            BuiltInMicsView(model: model, mics: mics)
             OutputView(model: model, audio: audio, modelAudio: model.audio)
-            ShortcutSectionView {
-                NavigationLink {
-                    AudioSettingsView(database: model.database,
-                                      stream: model.stream,
-                                      mic: model.mic,
-                                      debug: model.database.debug,
-                                      audio: audio)
-                } label: {
-                    Label("Audio", systemImage: "waveform")
+            BuiltInMicsView(model: model, mics: mics)
+            if showingAudioShortcut, model.database.showAllSettings {
+                ShortcutSectionView {
+                    NavigationLink {
+                        AudioSettingsView(database: model.database,
+                                          stream: model.stream,
+                                          mic: model.mic,
+                                          debug: model.database.debug,
+                                          audio: audio,
+                                          showingAudioMixerShortcut: false)
+                    } label: {
+                        Label("Audio", systemImage: "waveform")
+                    }
                 }
             }
         }

@@ -13,7 +13,7 @@ private struct MicView: View {
                 HStack {
                     Text("Mic")
                     Spacer()
-                    GrayTextView(text: mic.statusText(isMixing: model.database.debug.audioMixer))
+                    GrayTextView(text: mic.statusText(isMixing: false))
                 }
             } icon: {
                 Image(systemName: "music.mic")
@@ -29,6 +29,15 @@ struct AudioSettingsView: View {
     @ObservedObject var mic: Mic
     @ObservedObject var debug: SettingsDebug
     @ObservedObject var audio: SettingsAudio
+    var showingAudioMixerShortcut = true
+
+    private func isShowingStreamShortcut() -> Bool {
+        database.showAllSettings && stream !== fallbackStream
+    }
+
+    private func isShowingAudioMixerShortcut() -> Bool {
+        debug.audioMixer && showingAudioMixerShortcut
+    }
 
     private func changeOutputChannel(value: String) -> String? {
         if Int(value) != nil {
@@ -56,37 +65,28 @@ struct AudioSettingsView: View {
 
     var body: some View {
         Form {
-            if database.showAllSettings, stream !== fallbackStream {
+            if isShowingStreamShortcut() || isShowingAudioMixerShortcut() {
                 ShortcutSectionView {
-                    NavigationLink {
-                        StreamAudioSettingsView(
-                            stream: stream,
-                            bitrate: Float(stream.audioBitrate / 1000)
-                        )
-                    } label: {
-                        Label("Audio", systemImage: "dot.radiowaves.left.and.right")
+                    if isShowingStreamShortcut() {
+                        NavigationLink {
+                            StreamAudioSettingsView(
+                                stream: stream,
+                                bitrate: Float(stream.audioBitrate / 1000)
+                            )
+                        } label: {
+                            Label("Audio", systemImage: "dot.radiowaves.left.and.right")
+                        }
                     }
-                }
-            }
-            Section {
-                MicView(model: model, mics: database.mics, mic: model.mic)
-                if debug.audioMixer {
-                    NavigationLink {
-                        BuiltInMicSettingsView(model: model, mics: database.mics)
-                    } label: {
-                        Text("Built-in mics")
-                    }
-                }
-                if database.showAllSettings {
-                    NavigationLink {
-                        MicsDelaySettingsView(model: model, mics: database.mics)
-                    } label: {
-                        Text("Delays")
-                    }
-                    NavigationLink {
-                        MicsGainSettingsView(model: model, mics: database.mics)
-                    } label: {
-                        Text("Gains")
+                    if isShowingAudioMixerShortcut() {
+                        NavigationLink {
+                            MicMixerView(model: model,
+                                         audio: audio,
+                                         mics: database.mics,
+                                         sceneSelector: model.sceneSelector,
+                                         showingAudioShortcut: false)
+                        } label: {
+                            Label("Audio mixer", systemImage: "slider.vertical.3")
+                        }
                     }
                 }
             }
@@ -101,6 +101,7 @@ struct AudioSettingsView: View {
                             Text($0.toString())
                         }
                     }
+                    .disabled(model.isLive || model.isRecording)
                     Picker("Sample rate", selection: Binding(get: {
                         audio.effectiveMixerSampleRate(codec: stream.audioCodec)
                     }, set: {
@@ -110,14 +111,35 @@ struct AudioSettingsView: View {
                             Text($0.toString())
                         }
                     }
+                    .disabled(model.isLive || model.isRecording)
                 } header: {
                     Text("Mixer output")
                 } footer: {
-                    if stream.audioCodec == .opus {
-                        Text("Opus does not support 44.1 kHz.")
+                    VStack(alignment: .leading) {
+                        if model.isLive || model.isRecording {
+                            Text("Channels and sample rate cannot be changed when live or recording.")
+                        }
+                        if stream.audioCodec == .opus {
+                            Text("Opus does not support 44.1 kHz.")
+                        }
                     }
                 }
-                .disabled(model.isLive || model.isRecording)
+            } else {
+                Section {
+                    MicView(model: model, mics: database.mics, mic: mic)
+                    if database.showAllSettings {
+                        NavigationLink {
+                            MicsDelaySettingsView(model: model, mics: database.mics)
+                        } label: {
+                            Text("Delays")
+                        }
+                        NavigationLink {
+                            MicsGainSettingsView(model: model, mics: database.mics)
+                        } label: {
+                            Text("Gains")
+                        }
+                    }
+                }
             }
             if database.showAllSettings {
                 Section {
@@ -135,21 +157,23 @@ struct AudioSettingsView: View {
                 } footer: {
                     Text("Typically only supported by external mics.")
                 }
-                Section {
-                    HStack {
-                        Image(systemName: "speaker.wave.1.fill")
-                        Slider(value: $audio.gainDb, in: 0.0 ... 24.0, step: 1.0)
-                            .onChange(of: audio.gainDb) { _ in
-                                model.updateAudioGain()
-                            }
-                        Image(systemName: "speaker.wave.3.fill")
-                        Text("\(formatOneDecimal(audio.gainDb)) dB")
-                            .frame(width: 65)
+                if !debug.audioMixer {
+                    Section {
+                        HStack {
+                            Image(systemName: "speaker.wave.1.fill")
+                            Slider(value: $audio.gainDb, in: 0.0 ... 24.0, step: 1.0)
+                                .onChange(of: audio.gainDb) { _ in
+                                    model.updateAudioGain()
+                                }
+                            Image(systemName: "speaker.wave.3.fill")
+                            Text("\(formatOneDecimal(audio.gainDb)) dB")
+                                .frame(width: 65)
+                        }
+                    } header: {
+                        Text("Output gain")
+                    } footer: {
+                        Text("0.0 dB by default, leaving the input level unchanged.")
                     }
-                } header: {
-                    Text("Output gain")
-                } footer: {
-                    Text("0.0 dB by default, leaving the input level unchanged.")
                 }
             }
             Section {
@@ -175,8 +199,10 @@ struct AudioSettingsView: View {
                 } footer: {
                     VStack(alignment: .leading) {
                         Text("Only works when front or back mic is selected.")
-                        Text("")
-                        Text("Switching between mono and stereo mics may not work.")
+                        if !debug.audioMixer {
+                            Text("")
+                            Text("Switching between mono and stereo mics may not work.")
+                        }
                     }
                 }
                 Section {
