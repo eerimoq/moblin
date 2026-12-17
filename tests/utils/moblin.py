@@ -456,6 +456,9 @@ class Moblin:
     def start_recording(self):
         self._request({"setRecord": {"on": True}})
 
+    def set_media_player_playing(self, on: bool) -> dict:
+        return self._request_result({"setMediaPlayerPlaying": {"on": on}})
+
     def stop_recording(self):
         self._request({"setRecord": {"on": False}})
 
