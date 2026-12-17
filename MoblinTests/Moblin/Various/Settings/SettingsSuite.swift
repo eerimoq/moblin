@@ -189,6 +189,15 @@ struct SettingsSuite {
     }
 
     @Test
+    func sceneMicModeOnIsNotStoredForLocalMic() {
+        let scene = SettingsScene(name: "Scene")
+        let mic = SettingsMicsMic()
+        mic.builtInOrientation = .bottom
+        scene.setMicMode(mic: mic, mode: .on)
+        #expect(scene.micModes.isEmpty)
+    }
+
+    @Test
     func audioMixerOutput() throws {
         let audio = SettingsAudio()
         var decoded = try JSONDecoder().decode(SettingsAudio.self, from: Data("{}".utf8))

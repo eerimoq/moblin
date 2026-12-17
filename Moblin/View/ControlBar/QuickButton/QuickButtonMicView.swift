@@ -73,13 +73,6 @@ private struct QuickButtonMicListView: View {
                     SwipeLeftToDeleteHelpView(kind: String(localized: "a mic"))
                 }
             }
-            if false {
-                Section {
-                    Toggle("Auto switch", isOn: $mics.autoSwitch)
-                } footer: {
-                    Text("Automatically switch to highest priority mic when plugged in.")
-                }
-            }
         }
         .navigationTitle("Mic")
     }

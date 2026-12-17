@@ -1,6 +1,6 @@
 import SwiftUI
 
-private func formatMicFormat(numberOfChannels: Int, sampleRate: Double) -> String {
+private func formatAudioFormat(numberOfChannels: Int, sampleRate: Double) -> String {
     let channels = switch numberOfChannels {
     case 1:
         String(localized: "Mono")
@@ -206,7 +206,7 @@ private struct MicDetailsView: View {
             return String(localized: "Disconnected")
         }
         return format.format.map {
-            formatMicFormat(numberOfChannels: $0.numberOfChannels, sampleRate: $0.sampleRate)
+            formatAudioFormat(numberOfChannels: $0.numberOfChannels, sampleRate: $0.sampleRate)
         }
     }
 
@@ -250,23 +250,16 @@ private struct MicView: View {
         mic.isAudioSession() && mode == .auto ? .on : mode
     }
 
-    private func setMode(mode: SettingsSceneMicMode) {
-        model.setSceneMicMode(scene: scene,
-                              mic: mic,
-                              mode: mic.isAudioSession() && mode == .on ? .auto : mode)
-    }
-
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
-                Image(systemName: mic.connected ? "cable.connector" : "cable.connector.slash")
                 Text(mic.name)
                     .lineLimit(1)
                 Spacer()
                 Picker("", selection: Binding(get: {
                     selectedMode()
                 }, set: {
-                    setMode(mode: $0)
+                    model.setSceneMicMode(scene: scene, mic: mic, mode: $0)
                 })) {
                     ForEach(modes(), id: \.self) {
                         Text($0.toString())
@@ -361,15 +354,51 @@ private struct SceneView: View {
     }
 }
 
-private struct BuiltInMicsView: View {
-    let model: Model
-    let mics: SettingsMics
+private struct OutputFormatView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var audio: SettingsAudio
+    @ObservedObject var stream: SettingsStream
+
+    private func isDisabled() -> Bool {
+        model.isLive || model.isRecording
+    }
 
     var body: some View {
-        Section {
-            BuiltInMicsListView(model: model, mics: mics)
-        } header: {
-            Text("Mic priority, all scenes")
+        Picker("Channels", selection: Binding(get: {
+            audio.mixerChannels
+        }, set: {
+            model.setAudioMixerChannels(channels: $0)
+        })) {
+            ForEach(SettingsAudioMixerChannels.allCases, id: \.self) {
+                Text($0.toString())
+            }
+        }
+        .disabled(isDisabled())
+        Picker("Sample rate", selection: Binding(get: {
+            audio.effectiveMixerSampleRate(codec: stream.audioCodec)
+        }, set: {
+            model.setAudioMixerSampleRate(sampleRate: $0)
+        })) {
+            ForEach(stream.audioCodec.mixerSampleRates(), id: \.self) {
+                Text($0.toString())
+            }
+        }
+        .disabled(isDisabled())
+    }
+}
+
+private struct OutputFooterView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var stream: SettingsStream
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            if model.isLive || model.isRecording {
+                Text("Channels and sample rate cannot be changed when live or recording.")
+            }
+            if stream.audioCodec == .opus {
+                Text("Opus does not support 44.1 kHz.")
+            }
         }
     }
 }
@@ -396,13 +425,20 @@ private struct OutputView: View {
                         model.updateAudioGain()
                     }
                 }
-                Text(formatMicFormat(numberOfChannels: format.numberOfChannels,
-                                     sampleRate: format.sampleRate))
+                Text(formatAudioFormat(numberOfChannels: format.numberOfChannels,
+                                       sampleRate: format.sampleRate))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            if showingControls {
+                OutputFormatView(audio: audio, stream: model.stream)
+            }
         } header: {
             Text("Output, all scenes")
+        } footer: {
+            if showingControls {
+                OutputFooterView(stream: model.stream)
+            }
         }
     }
 }

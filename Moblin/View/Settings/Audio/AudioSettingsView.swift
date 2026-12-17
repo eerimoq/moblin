@@ -90,41 +90,7 @@ struct AudioSettingsView: View {
                     }
                 }
             }
-            if debug.audioMixer {
-                Section {
-                    Picker("Channels", selection: Binding(get: {
-                        audio.mixerChannels
-                    }, set: {
-                        model.setAudioMixerChannels(channels: $0)
-                    })) {
-                        ForEach(SettingsAudioMixerChannels.allCases, id: \.self) {
-                            Text($0.toString())
-                        }
-                    }
-                    .disabled(model.isLive || model.isRecording)
-                    Picker("Sample rate", selection: Binding(get: {
-                        audio.effectiveMixerSampleRate(codec: stream.audioCodec)
-                    }, set: {
-                        model.setAudioMixerSampleRate(sampleRate: $0)
-                    })) {
-                        ForEach(stream.audioCodec.mixerSampleRates(), id: \.self) {
-                            Text($0.toString())
-                        }
-                    }
-                    .disabled(model.isLive || model.isRecording)
-                } header: {
-                    Text("Mixer output")
-                } footer: {
-                    VStack(alignment: .leading) {
-                        if model.isLive || model.isRecording {
-                            Text("Channels and sample rate cannot be changed when live or recording.")
-                        }
-                        if stream.audioCodec == .opus {
-                            Text("Opus does not support 44.1 kHz.")
-                        }
-                    }
-                }
-            } else {
+            if !debug.audioMixer {
                 Section {
                     MicView(model: model, mics: database.mics, mic: mic)
                     if database.showAllSettings {

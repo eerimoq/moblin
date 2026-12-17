@@ -387,9 +387,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     }
     if showAll {
         let audioImage = "waveform"
-        builder.add(audio, [], audioImage, searchKeywords("Sound", "Microphone", "Bluetooth", "Stereo")
-            + (database.debug.audioMixer ? searchKeywords("Channels", "Sample rate") : []))
-        {
+        builder.add(audio, [], audioImage, searchKeywords("Sound", "Microphone", "Bluetooth", "Stereo")) {
             AudioSettingsView(database: database,
                               stream: model.stream,
                               mic: model.mic,
@@ -407,7 +405,9 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                                 "Sync",
                                 "Gain",
                                 "Volume",
-                                "Loudness"
+                                "Loudness",
+                                "Channels",
+                                "Sample rate"
                             )
                             : [])
                         + ["usb"])

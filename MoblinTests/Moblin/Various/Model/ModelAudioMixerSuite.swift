@@ -241,9 +241,6 @@ struct ModelAudioMixerSuite {
         SceneMicsCase(testDescription: "On without video source", expected: [backMic, rtmpMic]) {
             $0.scene.setMicMode(mic: rtmpMic, mode: .on)
         },
-        SceneMicsCase(testDescription: "Built-in mic on", expected: [backMic]) {
-            $0.scene.setMicMode(mic: backMic, mode: .on)
-        },
         SceneMicsCase(testDescription: "Built-in mic off", expected: []) {
             $0.scene.setMicMode(mic: backMic, mode: .off)
         },

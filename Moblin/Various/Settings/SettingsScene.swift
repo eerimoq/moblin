@@ -4277,6 +4277,10 @@ enum SettingsSceneMicMode: String, Codable, CaseIterable {
     }
 }
 
+func isDefaultSceneMicMode(micId: String, mode: SettingsSceneMicMode) -> Bool {
+    mode == .auto || (micId == builtInSceneMicId && mode == .on)
+}
+
 class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     static let baseName = String(localized: "My scene")
     @Published var name: String
@@ -4428,7 +4432,8 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     }
 
     func setMicMode(mic: SettingsMicsMic, mode: SettingsSceneMicMode) {
-        micModes[mic.sceneMicId()] = mode == .auto ? nil : mode
+        let micId = mic.sceneMicId()
+        micModes[micId] = isDefaultSceneMicMode(micId: micId, mode: mode) ? nil : mode
     }
 }
 
