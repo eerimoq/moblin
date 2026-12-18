@@ -91,6 +91,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         request: URLRequest,
         styleSheet: String,
         widget: SettingsWidgetBrowser,
+        filesDirectory: URL,
         moblinAccess: Bool,
         proxyServer: NWEndpoint?
     ) {
@@ -115,6 +116,8 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = false
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.setURLSchemeHandler(BrowserEffectFilesSchemeHandler(directory: filesDirectory),
+                                          forURLScheme: browserFilesScheme)
         if let source = createStyleSheetSource(styleSheet: styleSheet) {
             addScript(configuration, source, .atDocumentEnd)
         }

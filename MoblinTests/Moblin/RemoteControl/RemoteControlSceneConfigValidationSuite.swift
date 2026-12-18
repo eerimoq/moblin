@@ -230,6 +230,10 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         WidgetCase("Default padel players", .scoreboard),
+        WidgetCase("Browser files without URL", .browser) {
+            $1.browser.source = .files
+            $1.browser.url = ""
+        },
         WidgetCase("Crop of unknown widget", .crop) { $1.crop.sourceWidgetId = UUID() },
         WidgetCase("Unknown scene", .scene) { $1.scene.sceneId = UUID() },
         WidgetCase("Text timer with default delta", .text) {
@@ -375,6 +379,7 @@ struct RemoteControlSceneConfigValidationSuite {
             $1.text.backgroundColor = RgbColor(red: 1, green: 2, blue: 3)
         },
         WidgetCase("Browser URL", .browser) { $1.browser.url = "https://example.org/" },
+        WidgetCase("Browser source", .browser) { $1.browser.source = .files },
         WidgetCase("Snapshot showtime", .snapshot) { $1.snapshot.showtime = 10 },
         WidgetCase("QR code message", .qrCode) { $1.qrCode.message = "Remote" },
         WidgetCase("Golf holes", .scoreboard) { $1.scoreboard.golf.numberOfHoles = 9 },

@@ -1112,6 +1112,7 @@ extension Model {
                 request: request,
                 styleSheet: widget.browser.styleSheet,
                 widget: widget.browser,
+                filesDirectory: browserStorage.makePath(id: widget.browser.id),
                 moblinAccess: widget.browser.moblinAccess,
                 proxyServer: getHttpProxyServerEndpoint()
             )

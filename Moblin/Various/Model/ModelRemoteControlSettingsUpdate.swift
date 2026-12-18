@@ -186,6 +186,7 @@ extension Model {
         let newBrowser = new.browser
         var changes = ChangeTracker()
         applyEffectsUpdate(widget: widget, new: new, changes: &changes)
+        changes.apply(&browser.source, newBrowser.source)
         changes.apply(&browser.url, newBrowser.url.trim())
         changes.apply(&browser.styleSheet, newBrowser.styleSheet.trim())
         changes.apply(&browser.width, newBrowser.width)

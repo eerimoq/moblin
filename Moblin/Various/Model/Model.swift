@@ -684,6 +684,7 @@ final class Model: NSObject, ObservableObject {
     let alertMediaStorage = AlertMediaStorage()
     let vTuberStorage = VTuberStorage()
     let pngTuberStorage = PngTuberStorage()
+    let browserStorage = BrowserStorage()
     let reconnectTimer = MainTimer()
     let haptics = Haptics()
     var logId = 1
@@ -1234,6 +1235,7 @@ final class Model: NSObject, ObservableObject {
         removeUnusedAlertMedias()
         removeUnusedVTubers()
         removeUnusedPngTubers()
+        removeUnusedBrowserFiles()
         addObserver(UIDevice.orientationDidChangeNotification, #selector(handleOrientationDidChange))
         store.iconImage = database.iconImage
         Task {
@@ -2202,6 +2204,19 @@ final class Model: NSObject, ObservableObject {
             }
             if !found {
                 pngTuberStorage.remove(id: pngTuberId)
+            }
+        }
+    }
+
+    private func removeUnusedBrowserFiles() {
+        for browserId in browserStorage.ids() {
+            var found = false
+            for widget in database.widgets where widget.browser.id == browserId {
+                found = true
+                break
+            }
+            if !found {
+                browserStorage.remove(id: browserId)
             }
         }
     }

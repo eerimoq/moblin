@@ -243,7 +243,7 @@ private func isValidBrowserUpdate(_ browser: SettingsWidgetBrowser,
                                   _ creating: Bool) -> Bool
 {
     let url = newBrowser.url.trim()
-    return (!creating || !url.isEmpty && isValidHttpUrl(url: url) == nil)
+    return (!creating || newBrowser.source == .files || !url.isEmpty && isValidHttpUrl(url: url) == nil)
         && isValidChange(browser.url, newBrowser.url) { isValidHttpUrl(url: $0.trim()) == nil }
         && isValidChange(browser.width, newBrowser.width) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.height, newBrowser.height) { $0 > 0 && $0 < 4000 }

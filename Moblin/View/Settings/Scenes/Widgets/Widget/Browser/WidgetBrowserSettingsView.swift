@@ -58,10 +58,27 @@ struct WidgetBrowserSettingsView: View {
 
     var body: some View {
         Section {
-            TextEditNavigationView(title: "URL",
-                                   value: browser.url,
-                                   onChange: isValidHttpUrl,
-                                   onSubmit: submitUrl)
+            Picker("Source", selection: $browser.source) {
+                ForEach(SettingsWidgetBrowserSource.allCases, id: \.self) { source in
+                    Text(source.toString())
+                }
+            }
+            .onChange(of: browser.source) { _ in
+                model.resetSelectedScene(changeScene: false)
+            }
+            if browser.source == .url {
+                TextEditNavigationView(title: "URL",
+                                       value: browser.url,
+                                       onChange: isValidHttpUrl,
+                                       onSubmit: submitUrl)
+            }
+        }
+        if browser.source == .files {
+            WidgetBrowserFilesPickerView(model: model, browser: browser) {
+                model.resetSelectedScene(changeScene: false)
+            }
+        }
+        Section {
             MultiLineTextFieldNavigationView(
                 title: String(localized: "Style sheet"),
                 placeholder: "body {}",

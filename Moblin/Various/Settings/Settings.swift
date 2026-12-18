@@ -2469,6 +2469,7 @@ private let exportDirectories = [
     alertsStorageDirectory,
     vTuberStorageDirectory,
     replayTransitionsStorageDirectory,
+    browserStorageDirectory,
 ]
 private let exportFiles = [
     stealthModeImagePath,

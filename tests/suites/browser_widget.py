@@ -1,6 +1,9 @@
+import base64
 import functools
 import logging
 import math
+import shutil
+import tempfile
 import time
 from pathlib import Path
 from urllib.parse import unquote
@@ -27,6 +30,7 @@ from ..utils.config import WEB_SERVER_PORT
 from ..utils.config import Capability
 from ..utils.generate_device_settings import RECORD_STREAM_SETTINGS
 from ..utils.generate_device_settings import BrowserMode
+from ..utils.generate_device_settings import BrowserSource
 from ..utils.generate_device_settings import CameraPosition
 from ..utils.generate_device_settings import browser_widget_settings
 from ..utils.generate_device_settings import scene_widget_settings
@@ -55,6 +59,9 @@ LOW_BEEP_FREQUENCY = 1200
 FIRST_WIDGET_ID = uuid()
 SECOND_WIDGET_ID = uuid()
 SAME_PAGE_WIDGET_ID = uuid()
+FILES_WIDGET_ID = uuid()
+FILES_BROWSER_ID = uuid()
+FILES_WEBSITE_DIR = WEBSITES_DIR / "BrowserWidgetFiles"
 MINIMUM_NUMBER_OF_BEEPS = 3
 
 
@@ -629,6 +636,87 @@ class BrowserWidgetConcurrentAudioSamePage(BrowserWidgetTestCase):
         self.assert_first_beeps_after_second_beeps(recording_file)
 
 
+def create_single_html_file_website(directory: Path):
+    image = directory / "qr.png"
+    create_qr_code_image("n 1 pts 999.0", image)
+    data = base64.b64encode(image.read_bytes()).decode("utf-8")
+    image.unlink()
+    (directory / "index.html").write_text(
+        f"""<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {{ margin: 0; padding: 0; }}
+      body {{ width: 1920px; height: 1080px; overflow: hidden; }}
+      img {{ position: absolute; left: 0; top: 0; width: 400px; height: 400px; }}
+    </style>
+  </head>
+  <body>
+    <img src="data:image/png;base64,{data}" />
+  </body>
+</html>
+"""
+    )
+
+
+def create_zipped_website(directory: Path):
+    shutil.copytree(FILES_WEBSITE_DIR, directory, dirs_exist_ok=True)
+    (directory / "images").mkdir()
+    create_qr_code_image("n 1 pts 999.0", directory / "images" / "qr.png")
+
+
+class BrowserWidgetFilesTestCase(BrowserWidgetTestCase):
+    def record_website(self, file_name: str, website: Path) -> Path:
+        self.moblin.import_settings(
+            overrides={
+                "streams": [RECORD_STREAM_SETTINGS],
+                "scenes": [
+                    {
+                        "cameraPosition": CameraPosition.NONE,
+                        "widgets": [scene_widget_settings(FILES_WIDGET_ID, 0, 0, 100)],
+                        "enabled": True,
+                    }
+                ],
+                "widgets": [
+                    browser_widget_settings(
+                        "Browser",
+                        FILES_WIDGET_ID,
+                        "",
+                        id=FILES_BROWSER_ID,
+                        source=BrowserSource.FILES,
+                        fileName=file_name,
+                    )
+                ],
+            },
+            files={f"Browser/{FILES_BROWSER_ID}": website},
+        )
+        return self.moblin.record(10, f"{type(self).__name__}.mp4")
+
+
+class BrowserWidgetFilesSingleHtmlFile(BrowserWidgetFilesTestCase):
+    """Website from a single HTML file with an inline image."""
+
+    def run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            website = Path(directory)
+            create_single_html_file_website(website)
+            recording_file = self.record_website("page.html", website)
+        self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(0, 0))[90:])
+
+
+class BrowserWidgetFilesZip(BrowserWidgetFilesTestCase):
+    """Website as unzipped from a zip file; a module script fetches JSON for an image, and a style sheet in a folder."""
+
+    def run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            website = Path(directory)
+            create_zipped_website(website)
+            recording_file = self.record_website("website.zip", website)
+        self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(0, 0))[90:])
+        self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(480, 0))[90:])
+
+
 def tests(moblin: Moblin):
     return [
         BrowserWidgetModes(moblin),
@@ -650,4 +738,6 @@ def tests(moblin: Moblin):
         BrowserWidgetConcurrentAudio(moblin),
         BrowserWidgetConcurrentAudioPlay(moblin),
         BrowserWidgetConcurrentAudioSamePage(moblin),
+        BrowserWidgetFilesSingleHtmlFile(moblin),
+        BrowserWidgetFilesZip(moblin),
     ]

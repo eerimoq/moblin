@@ -1014,8 +1014,25 @@ enum SettingsWidgetBrowserMode: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsWidgetBrowserSource: String, Codable, CaseIterable {
+    case url = "URL"
+    case files = "Files"
+
+    func toString() -> String {
+        switch self {
+        case .url:
+            String(localized: "URL")
+        case .files:
+            String(localized: "Files")
+        }
+    }
+}
+
 class SettingsWidgetBrowser: Codable, ObservableObject {
+    var id: UUID = .init()
+    @Published var source: SettingsWidgetBrowserSource = .url
     @Published var url: String = ""
+    @Published var fileName: String = ""
     @Published var width: Int = 500
     @Published var height: Int = 500
     @Published var mode: SettingsWidgetBrowserMode = .periodicAudioAndVideo
@@ -1028,7 +1045,10 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     init() {}
 
     enum CodingKeys: CodingKey {
+        case id
+        case source
         case url
+        case fileName
         case width
         case height
         case audioOnly
@@ -1042,7 +1062,10 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.source, source)
         try container.encode(.url, url)
+        try container.encode(.fileName, fileName)
         try container.encode(.width, width)
         try container.encode(.height, height)
         try container.encode(.mode, mode)
@@ -1055,7 +1078,10 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        source = container.decode(.source, SettingsWidgetBrowserSource.self, .url)
         url = container.decode(.url, String.self, "")
+        fileName = container.decode(.fileName, String.self, "")
         width = container.decode(.width, Int.self, 500)
         height = container.decode(.height, Int.self, 500)
         if let decodedMode = try? container.decode(SettingsWidgetBrowserMode.self, forKey: .mode) {
@@ -1072,10 +1098,18 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     }
 
     func getRequest() -> URLRequest? {
-        guard let url = URL(string: url) else {
-            return nil
+        switch source {
+        case .url:
+            guard let url = URL(string: url) else {
+                return nil
+            }
+            return URLRequest(url: url)
+        case .files:
+            guard !fileName.isEmpty else {
+                return nil
+            }
+            return URLRequest(url: makeBrowserFilesUrl(id: id))
         }
-        return URLRequest(url: url)
     }
 }
 

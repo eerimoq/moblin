@@ -72,6 +72,11 @@ class Alignment(StrEnum):
     TOP_RIGHT = "TopRight"
 
 
+class BrowserSource(StrEnum):
+    FILES = "Files"
+    URL = "URL"
+
+
 class BrowserMode(StrEnum):
     AUDIO_AND_VIDEO_ONLY = "audioAndVideoOnly"
     AUDIO_ONLY = "audioOnly"

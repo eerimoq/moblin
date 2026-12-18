@@ -549,6 +549,9 @@ struct RemoteControlRemoteSceneSettingsWidget: Codable, Equatable {
         enabled = widget.enabled
         switch widget.type {
         case .browser:
+            guard widget.browser.source == .url else {
+                return nil
+            }
             type = .browser(data: RemoteControlRemoteSceneSettingsWidgetTypeBrowser(browser: widget.browser))
         case .image:
             return nil
