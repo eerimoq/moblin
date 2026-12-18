@@ -1,21 +1,6 @@
 import SwiftUI
 import ZipArchive
 
-private struct PickerView: UIViewControllerRepresentable {
-    @EnvironmentObject var model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.item],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private func unzipLive2DModel(from url: URL, to directory: URL) throws {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try ZipArchiveReader.withFile(url.path) { reader in
@@ -70,7 +55,7 @@ struct WidgetVTuberPickerView: View {
                 model.onDocumentPickerUrl = onUrl
             }
             .sheet(isPresented: $showPicker) {
-                PickerView()
+                DocumentPickerView(model: model, types: [.item])
             }
         } header: {
             Text("Model")

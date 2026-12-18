@@ -73,7 +73,7 @@ private struct CameraSettingsCubeLutsView: View {
                 model.onDocumentPickerUrl = onUrl
             }
             .sheet(isPresented: $showPicker) {
-                AlertPickerView(model: model, type: .item)
+                DocumentPickerView(model: model, types: [.item])
             }
         } header: {
             Text("My .cube LUTs")

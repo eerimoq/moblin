@@ -2,21 +2,6 @@ import CoreMedia
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct VideoPickerView: UIViewControllerRepresentable {
-    let model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.movie],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private let ffmpegCommand = """
 ffmpeg -c:v libvpx-vp9 -i input.webm -c:v hevc_videotoolbox -alpha_quality 1 -vtag hvc1 output.mov
 """
@@ -77,7 +62,7 @@ private struct StingerView: View {
                         }
                     }
                     .sheet(isPresented: $showPicker) {
-                        VideoPickerView(model: model)
+                        DocumentPickerView(model: model, types: [.movie])
                     }
                 } footer: {
                     Text("Use the HEVC/H.265 codec with alpha channel for transparent background.")

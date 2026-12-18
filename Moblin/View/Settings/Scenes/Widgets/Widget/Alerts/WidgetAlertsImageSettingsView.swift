@@ -65,7 +65,7 @@ private struct CustomImageView: View {
                     }
                 }
                 .sheet(isPresented: $showPicker) {
-                    AlertPickerView(model: model, type: .gif)
+                    DocumentPickerView(model: model, types: [.gif])
                 }
             } footer: {
                 Text("Only GIF:s are supported.")

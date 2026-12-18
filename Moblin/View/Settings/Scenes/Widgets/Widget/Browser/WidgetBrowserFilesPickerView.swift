@@ -1,20 +1,5 @@
 import SwiftUI
 
-private struct PickerView: UIViewControllerRepresentable {
-    @EnvironmentObject var model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.html, .zip],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 struct WidgetBrowserFilesPickerView: View {
     let model: Model
     @ObservedObject var browser: SettingsWidgetBrowser
@@ -57,7 +42,7 @@ struct WidgetBrowserFilesPickerView: View {
                 model.onDocumentPickerUrl = onUrl
             }
             .sheet(isPresented: $showPicker) {
-                PickerView()
+                DocumentPickerView(model: model, types: [.html, .zip])
             }
         } header: {
             Text("Website")

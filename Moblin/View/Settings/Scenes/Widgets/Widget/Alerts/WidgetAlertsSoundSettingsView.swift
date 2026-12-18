@@ -54,7 +54,7 @@ private struct CustomSoundView: View {
                     }
                 }
                 .sheet(isPresented: $showPicker) {
-                    AlertPickerView(model: model, type: .audio)
+                    DocumentPickerView(model: model, types: [.audio])
                 }
             }
         }

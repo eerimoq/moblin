@@ -5,22 +5,6 @@ import UniformTypeIdentifiers
 
 let alertTestNames = ["Mark", "Natasha", "Pedro", "Anna"]
 
-struct AlertPickerView: UIViewControllerRepresentable {
-    let model: Model
-    let type: UTType
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [type],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 struct AlertTextToSpeechView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var alert: SettingsWidgetAlertsAlert
@@ -89,21 +73,6 @@ private func getImageName(model: Model, id: UUID?) -> String {
     model.database.alertsMediaGallery.allImages().first(where: { $0.id == id })?.name ?? ""
 }
 
-private struct VideoPickerView: UIViewControllerRepresentable {
-    let model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.movie],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private struct VideoView: View {
     let model: Model
     @ObservedObject var alert: SettingsWidgetAlertsAlert
@@ -135,7 +104,7 @@ private struct VideoView: View {
                         }
                     }
                     .sheet(isPresented: $showPicker) {
-                        VideoPickerView(model: model)
+                        DocumentPickerView(model: model, types: [.movie])
                     }
                 }
             }
