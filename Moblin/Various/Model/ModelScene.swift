@@ -983,8 +983,8 @@ extension Model {
         return videoSourceIds
     }
 
-    private func registerGlobalFaceDetectionsVideoEffects(scene: SettingsScene,
-                                                          videoSourceIds: Set<UUID>) -> [VideoEffect]
+    private func registerGlobalVideoEffects(scene: SettingsScene,
+                                            videoSourceIds: Set<UUID>) -> [VideoEffect]
     {
         reactionEffect.setVideoSources(scene: scene.faceEffectsEnabled, ids: videoSourceIds)
         var effects: [VideoEffect] = [reactionEffect]
@@ -996,11 +996,6 @@ extension Model {
             beautyEffect.setVideoSources(scene: scene.faceEffectsEnabled, ids: videoSourceIds)
             effects.append(beautyEffect)
         }
-        return effects
-    }
-
-    private func registerGlobalCameraVideoEffects(scene: SettingsScene) -> [VideoEffect] {
-        var effects: [VideoEffect] = []
         let fixedHorizonStatus: String
         if isFixedHorizonEnabled(scene: scene) {
             fixedHorizonEffect.start(portrait: stream.portrait)
@@ -1016,11 +1011,6 @@ extension Model {
         if isQuickButtonOn(type: .cameraMan) {
             effects.append(cameraManEffect)
         }
-        return effects
-    }
-
-    private func registerGlobalVideoEffects() -> [VideoEffect] {
-        var effects: [VideoEffect] = []
         if isQuickButtonOn(type: .whirlpool) {
             effects.append(whirlpoolEffect)
         }
@@ -1419,14 +1409,11 @@ extension Model {
         enabledChatEmoteComboEffects.removeAll()
         let faceEffectsVideoSourceIds =
             makeFaceEffectsVideoSourceIds(drawnWidgets: resolvedScene.drawnWidgets())
-        effects += registerGlobalFaceDetectionsVideoEffects(scene: scene,
-                                                            videoSourceIds: faceEffectsVideoSourceIds)
-        effects += registerGlobalCameraVideoEffects(scene: scene)
+        effects += registerGlobalVideoEffects(scene: scene, videoSourceIds: faceEffectsVideoSourceIds)
         addSceneEffects(resolvedScene.drawnWidgets(), &effects, &needsSpeechToText)
         for effect in enabledAlertsEffects {
             effect.setVideoSources(scene: scene.faceEffectsEnabled, ids: faceEffectsVideoSourceIds)
         }
-        effects += registerGlobalVideoEffects()
         if !drawOnStream.lines.isEmpty {
             effects.append(drawOnStreamEffect)
         }
