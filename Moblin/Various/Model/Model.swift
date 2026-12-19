@@ -3414,42 +3414,63 @@ final class Model: NSObject, ObservableObject {
         database.face.blurFaces = on
         setFilterQuickButton(type: .blurFaces, on: on)
         updateFaceFilterSettings()
+        if on {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func toggleBlurFaces() {
         database.face.blurFaces.toggle()
         toggleFilterQuickButton(type: .blurFaces)
         updateFaceFilterSettings()
+        if database.face.blurFaces {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func toggleBlurText() {
         database.face.blurText.toggle()
         toggleFilterQuickButton(type: .blurText)
         updateFaceFilterSettings()
+        if database.face.blurText {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func setPrivacy(on: Bool) {
         database.face.blurBackground = on
         setFilterQuickButton(type: .privacy, on: on)
         updateFaceFilterSettings()
+        if on {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func togglePrivacy() {
         database.face.blurBackground.toggle()
         toggleFilterQuickButton(type: .privacy)
         updateFaceFilterSettings()
+        if database.face.blurBackground {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func setMoblinInMouth(on: Bool) {
         database.face.showMoblin = on
         setFilterQuickButton(type: .moblinInMouth, on: on)
         updateFaceFilterSettings()
+        if on {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func toggleMoblinInMouth() {
         database.face.showMoblin.toggle()
         toggleFilterQuickButton(type: .moblinInMouth)
         updateFaceFilterSettings()
+        if database.face.showMoblin {
+            makeToastIfNoFaceEffectsVideoSource()
+        }
     }
 
     func handleWorkout(stats: WatchProtocolWorkoutStats) {

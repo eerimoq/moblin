@@ -66,10 +66,10 @@ struct StreamOverlayRightBeautyView: View {
             }
             .tint(.white)
         }
-        .onChange(of: beauty.enabled) { _ in
+        .onChange(of: beauty.enabled) { enabled in
             model.updateBeautyButtonState()
             model.sceneUpdated(updateRemoteScene: false)
-            if beauty.enabled {
+            if enabled, !model.makeToastIfNoFaceEffectsVideoSource() {
                 model.makeToast(
                     title: String(localized: "Other widgets will not work with Beauty filters enabled"),
                     subTitle: String(localized: "Too much work to fix it, sorry.")

@@ -669,6 +669,9 @@ extension Model {
         if #available(iOS 17, *), let reaction = reaction.toSystem() {
             triggerAppleReaction(reaction: reaction)
         } else {
+            guard reaction.isApple() || !makeToastIfNoFaceEffectsVideoSource() else {
+                return
+            }
             switch reaction {
             case .glasses:
                 reactionEffect.play(reaction: .glasses)

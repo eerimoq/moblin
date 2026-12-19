@@ -947,6 +947,29 @@ extension Model {
                                       strength: database.beauty.shapeStrength)
     }
 
+    private func hasFaceEffectsVideoSource() -> Bool {
+        guard let scene = getSelectedScene() else {
+            return false
+        }
+        if scene.faceEffectsEnabled {
+            return true
+        }
+        let resolvedScene = makeSceneResolver().resolve(scene, includeRemote: true)
+        return !makeFaceEffectsVideoSourceIds(drawnWidgets: resolvedScene.drawnWidgets()).isEmpty
+    }
+
+    @discardableResult
+    func makeToastIfNoFaceEffectsVideoSource() -> Bool {
+        guard !hasFaceEffectsVideoSource() else {
+            return false
+        }
+        makeToast(
+            title: String(localized: "Face effects are off in this scene"),
+            subTitle: String(localized: "Enable them in the scene or one of its video source widgets")
+        )
+        return true
+    }
+
     private func makeFaceEffectsVideoSourceIds(drawnWidgets: [ResolvedSceneWidget]) -> Set<UUID> {
         var videoSourceIds: Set<UUID> = []
         for drawnWidget in drawnWidgets where drawnWidget.widget.type == .videoSource {
