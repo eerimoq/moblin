@@ -10,6 +10,14 @@ struct WidgetChatSettingsView: View {
         model.chatWidgetSettingsChanged(widget: widget)
     }
 
+    private func submitMaximumAge(value: String) {
+        guard let maximumAge = Int(value), maximumAge > 0 else {
+            return
+        }
+        chat.maximumAge = maximumAge
+        setEffectSettings()
+    }
+
     var body: some View {
         Section {
             HStack {
@@ -57,6 +65,22 @@ struct WidgetChatSettingsView: View {
                 }
             }
             .onChange(of: chat.maximumNumberOfMessages) { _ in
+                setEffectSettings()
+            }
+            NavigationLink {
+                TextEditView(
+                    title: String(localized: "Maximum age"),
+                    value: String(chat.maximumAge),
+                    footers: [String(localized: "Maximum message age in seconds.")]
+                ) {
+                    submitMaximumAge(value: $0)
+                }
+            } label: {
+                Toggle(isOn: $chat.maximumAgeEnabled) {
+                    TextItemLocalizedView(name: "Maximum age", value: String(chat.maximumAge))
+                }
+            }
+            .onChange(of: chat.maximumAgeEnabled) { _ in
                 setEffectSettings()
             }
             if database.showAllSettings {

@@ -45,6 +45,7 @@ private class ChatRenderer {
     private var layoutPending = false
     private var pixelBufferPool: CVPixelBufferPool?
     private var pixelBufferPoolSize = CGSize.zero
+    private let expiryTimer = MainTimer()
 
     init(settings: SettingsWidgetChat,
          chat: ChatProvider,
@@ -85,6 +86,7 @@ private class ChatRenderer {
     func stop() {
         cancellables = []
         stateCancellables = []
+        expiryTimer.stop()
         for lineView in lineViews.values {
             lineView.unregister()
         }
@@ -150,8 +152,10 @@ private class ChatRenderer {
     }
 
     private func layout() {
+        let now = ContinuousClock.now
         let posts = chat.posts.suffix(settings.maximumNumberOfMessages)
-            .filter { !$0.state.deleted }
+            .filter { !$0.state.deleted && !isExpired(post: $0, now: now) }
+        scheduleExpiry(posts: posts, now: now)
         stateCancellables = posts.map { post in
             post.state.objectWillChange.sink { [weak self] _ in
                 self?.scheduleRender()
@@ -212,6 +216,27 @@ private class ChatRenderer {
         containerView.layoutIfNeeded()
         for lineView in lineViews.values {
             lineView.layer.displayIfNeeded()
+        }
+    }
+
+    private func expiryTime(post: ChatPost) -> ContinuousClock.Instant {
+        post.timestampTime + .seconds(settings.maximumAge)
+    }
+
+    private func isExpired(post: ChatPost, now: ContinuousClock.Instant) -> Bool {
+        settings.maximumAgeEnabled && expiryTime(post: post) <= now
+    }
+
+    private func scheduleExpiry(posts: some Sequence<ChatPost>, now: ContinuousClock.Instant) {
+        guard settings.maximumAgeEnabled,
+              let expiry = posts.map({ expiryTime(post: $0) }).min()
+        else {
+            expiryTimer.stop()
+            return
+        }
+        let timeout = Double(now.duration(to: expiry).milliseconds + 1) / 1000
+        expiryTimer.startSingleShot(timeout: timeout) { [weak self] in
+            self?.scheduleRender()
         }
     }
 

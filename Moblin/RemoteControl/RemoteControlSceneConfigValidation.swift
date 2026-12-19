@@ -285,6 +285,7 @@ private func isValidChatUpdate(_ chat: SettingsWidgetChat, _ newChat: SettingsWi
         && isValidChange(chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages) {
             (1 ... 10).contains($0)
         }
+        && isValidChange(chat.maximumAge, newChat.maximumAge) { $0 > 0 }
 }
 
 private func isValidSlideshowUpdate(_ slideshow: SettingsWidgetSlideshow,

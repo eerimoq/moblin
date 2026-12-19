@@ -1971,6 +1971,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
     @Published var animatedEmotes: Bool = false
     var heightToBeMigrated: Float = 1
     @Published var maximumNumberOfMessages: Int = 5
+    @Published var maximumAge: Int = 30
+    @Published var maximumAgeEnabled: Bool = false
 
     enum CodingKeys: CodingKey {
         case id
@@ -1991,6 +1993,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         case animatedEmotes
         case height
         case maximumNumberOfMessages
+        case maximumAge
+        case maximumAgeEnabled
     }
 
     init() {}
@@ -2014,6 +2018,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         try container.encode(.sharedChatIcons, sharedChatIcons)
         try container.encode(.animatedEmotes, animatedEmotes)
         try container.encode(.maximumNumberOfMessages, maximumNumberOfMessages)
+        try container.encode(.maximumAge, maximumAge)
+        try container.encode(.maximumAgeEnabled, maximumAgeEnabled)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -2040,6 +2046,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         animatedEmotes = container.decode(.animatedEmotes, Bool.self, false)
         heightToBeMigrated = container.decode(.height, Float.self, 1)
         maximumNumberOfMessages = container.decode(.maximumNumberOfMessages, Int.self, 5)
+        maximumAge = container.decode(.maximumAge, Int.self, 30)
+        maximumAgeEnabled = container.decode(.maximumAgeEnabled, Bool.self, false)
     }
 
     func update(other: SettingsWidgetChat) {
@@ -2062,6 +2070,8 @@ class SettingsWidgetChat: Codable, ObservableObject {
         sharedChatIcons = other.sharedChatIcons
         animatedEmotes = other.animatedEmotes
         maximumNumberOfMessages = other.maximumNumberOfMessages
+        maximumAge = other.maximumAge
+        maximumAgeEnabled = other.maximumAgeEnabled
     }
 }
 

@@ -271,6 +271,7 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Snapshot showtime", .snapshot) { $1.snapshot.showtime = 7 },
         WidgetCase("Chat font size", .chat) { $1.chat.fontSize = 100 },
         WidgetCase("Chat messages", .chat) { $1.chat.maximumNumberOfMessages = 11 },
+        WidgetCase("Chat maximum age", .chat) { $1.chat.maximumAge = 0 },
         WidgetCase("Map size", .map) { $1.map.size = 100 },
         WidgetCase("Map delay", .map) { $1.map.delay = 11 },
         WidgetCase("Emote combo minimum", .chatEmoteCombo) { $1.chatEmoteCombo.minimumCombo = 1 },

@@ -296,6 +296,8 @@ extension Model {
         changes.apply(&chat.sharedChatIcons, newChat.sharedChatIcons)
         changes.apply(&chat.animatedEmotes, newChat.animatedEmotes)
         changes.apply(&chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages)
+        changes.apply(&chat.maximumAge, newChat.maximumAge)
+        changes.apply(&chat.maximumAgeEnabled, newChat.maximumAgeEnabled)
         if changes.changed, !creating {
             chatWidgetSettingsChanged(widget: widget)
         }
