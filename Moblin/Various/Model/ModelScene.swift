@@ -947,8 +947,19 @@ extension Model {
                                       strength: database.beauty.shapeStrength)
     }
 
-    private func registerGlobalVideoEffects(scene: SettingsScene) -> [VideoEffect] {
+    private func registerGlobalFaceDetectionsVideoEffects() -> [VideoEffect] {
         var effects: [VideoEffect] = [reactionEffect]
+        if isFaceEnabled() {
+            effects.append(faceEffect)
+        }
+        if database.beauty.enabled {
+            effects.append(beautyEffect)
+        }
+        return effects
+    }
+
+    private func registerGlobalCameraVideoEffects(scene: SettingsScene) -> [VideoEffect] {
+        var effects: [VideoEffect] = []
         let fixedHorizonStatus: String
         if isFixedHorizonEnabled(scene: scene) {
             fixedHorizonEffect.start(portrait: stream.portrait)
@@ -961,12 +972,14 @@ extension Model {
         if fixedHorizonStatus != statusTopRight.fixedHorizonStatus {
             statusTopRight.fixedHorizonStatus = fixedHorizonStatus
         }
-        if isFaceEnabled() {
-            effects.append(faceEffect)
-        }
         if isQuickButtonOn(type: .cameraMan) {
             effects.append(cameraManEffect)
         }
+        return effects
+    }
+
+    private func registerGlobalVideoEffects() -> [VideoEffect] {
+        var effects: [VideoEffect] = []
         if isQuickButtonOn(type: .whirlpool) {
             effects.append(whirlpoolEffect)
         }
@@ -994,9 +1007,6 @@ extension Model {
         if isQuickButtonOn(type: .pixellate) {
             pixellateEffect.setSettings(strength: database.pixellateStrength)
             effects.append(pixellateEffect)
-        }
-        if database.beauty.enabled {
-            effects.append(beautyEffect)
         }
         if isQuickButtonOn(type: .crt) {
             effects.append(crtEffect)
@@ -1361,13 +1371,15 @@ extension Model {
             }
             effects.append(lutEffect)
         }
-        effects += registerGlobalVideoEffects(scene: scene)
         var needsSpeechToText = false
         enabledAlertsEffects.removeAll()
         enabledSnapshotEffects.removeAll()
         enabledChatEffects.removeAll()
         enabledChatEmoteComboEffects.removeAll()
+        effects += registerGlobalFaceDetectionsVideoEffects()
+        effects += registerGlobalCameraVideoEffects(scene: scene)
         addSceneEffects(resolvedScene.drawnWidgets(), &effects, &needsSpeechToText)
+        effects += registerGlobalVideoEffects()
         if !drawOnStream.lines.isEmpty {
             effects.append(drawOnStreamEffect)
         }
