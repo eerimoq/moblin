@@ -959,8 +959,7 @@ final class VideoUnit: NSObject, @unchecked Sendable {
                     .imageBuffer
             }
             guard let videoSourceImageBuffer else {
-                detectionJobs.removeAll()
-                break
+                continue
             }
             detectionJobs.append(
                 DetectionJob(videoSourceId: videoSourceId,
