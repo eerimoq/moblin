@@ -2090,8 +2090,8 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .reactions,
-                                 imageOn: "face.smiling",
-                                 imageOff: "face.smiling.inverse",
+                                 imageOn: "face.smiling.inverse",
+                                 imageOff: "face.smiling",
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .pixellate,
