@@ -206,6 +206,16 @@ struct WidgetVideoSourceSettingsView: View {
         } header: {
             Text("Face tracking")
         }
+        Section {
+            Toggle("Enabled", isOn: $videoSource.faceEffectsEnabled)
+                .onChange(of: videoSource.faceEffectsEnabled) { _ in
+                    model.sceneUpdated()
+                }
+        } header: {
+            Text("Face effects")
+        } footer: {
+            Text("Show reactions, face effects, beauty and face positioned alerts on this video source.")
+        }
         WidgetEffectsView(model: model, widget: widget)
     }
 }

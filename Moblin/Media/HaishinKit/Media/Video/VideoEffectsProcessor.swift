@@ -131,10 +131,12 @@ final class VideoEffectsProcessor {
             switch effect.needsFaceDetections(presentationTimeStamp) {
             case .off:
                 break
-            case let .now(videoSourceId):
-                let videoSourceId = videoSourceId ?? sceneVideoSourceId
-                ids.insert(videoSourceId)
-                previousFaceDetectionTimes[videoSourceId] = presentationTimeStamp
+            case let .now(videoSourceIds):
+                for videoSourceId in videoSourceIds {
+                    let videoSourceId = videoSourceId ?? sceneVideoSourceId
+                    ids.insert(videoSourceId)
+                    previousFaceDetectionTimes[videoSourceId] = presentationTimeStamp
+                }
             case let .interval(videoSourceId, interval):
                 let videoSourceId = videoSourceId ?? sceneVideoSourceId
                 if let currentInterval = detectionsIntervals[videoSourceId] {
@@ -167,10 +169,12 @@ final class VideoEffectsProcessor {
             switch effect.needsTextDetections(presentationTimeStamp) {
             case .off:
                 break
-            case let .now(videoSourceId):
-                let videoSourceId = videoSourceId ?? sceneVideoSourceId
-                ids.insert(videoSourceId)
-                previousTextDetectionTimes[videoSourceId] = presentationTimeStamp
+            case let .now(videoSourceIds):
+                for videoSourceId in videoSourceIds {
+                    let videoSourceId = videoSourceId ?? sceneVideoSourceId
+                    ids.insert(videoSourceId)
+                    previousTextDetectionTimes[videoSourceId] = presentationTimeStamp
+                }
             case let .interval(videoSourceId, interval):
                 let videoSourceId = videoSourceId ?? sceneVideoSourceId
                 if let currentInterval = detectionsIntervals[videoSourceId] {
@@ -239,7 +243,8 @@ final class VideoEffectsProcessor {
             detections: completion.detections,
             presentationTimeStamp: sampleBuffer.presentationTimeStamp,
             videoUnit: videoUnit,
-            isFirstAfterAttach: completion.isFirstAfterAttach
+            isFirstAfterAttach: completion.isFirstAfterAttach,
+            effects: enabledEffects
         )
         if isMetalPetalGraphicsEnabled() {
             return applyEffectsMetalPetal(

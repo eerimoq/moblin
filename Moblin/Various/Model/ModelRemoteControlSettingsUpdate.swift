@@ -389,6 +389,8 @@ extension Model {
         settings.apply(&videoSource.mirror, newVideoSource.mirror)
         settings.apply(&videoSource.trackFaceEnabled, newVideoSource.trackFaceEnabled)
         settings.apply(&videoSource.trackFaceZoom, newVideoSource.trackFaceZoom)
+        var faceEffects = ChangeTracker()
+        faceEffects.apply(&videoSource.faceEffectsEnabled, newVideoSource.faceEffectsEnabled)
         guard !creating else {
             return
         }
@@ -399,6 +401,9 @@ extension Model {
         }
         if settings.changed {
             videoSourceWidgetSettingsChanged(widget: widget)
+        }
+        if faceEffects.changed {
+            sceneUpdated()
         }
     }
 
@@ -593,6 +598,8 @@ extension Model {
         changes.apply(&scene.fillFrame, new.fillFrame)
         let settingsChanged = changes.changed
         let rotationChanged = changes.apply(&scene.videoSourceRotation, new.videoSourceRotation)
+        var faceEffects = ChangeTracker()
+        faceEffects.apply(&scene.faceEffectsEnabled, new.faceEffectsEnabled)
         guard !creating else {
             return
         }
@@ -602,6 +609,9 @@ extension Model {
             sceneVideoSourceSettingsChanged()
         } else if rotationChanged {
             sceneVideoSourceRotationChanged()
+        }
+        if faceEffects.changed {
+            sceneUpdated()
         }
     }
 

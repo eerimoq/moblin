@@ -166,6 +166,10 @@ private struct VideoSourceView: View {
                         .onChange(of: scene.fillFrame) { _ in
                             model.sceneVideoSourceSettingsChanged()
                         }
+                    Toggle("Face effects", isOn: $scene.faceEffectsEnabled)
+                        .onChange(of: scene.faceEffectsEnabled) { _ in
+                            model.sceneUpdated()
+                        }
                 }
             }
         } header: {

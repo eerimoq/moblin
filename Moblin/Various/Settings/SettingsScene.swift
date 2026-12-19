@@ -3372,6 +3372,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
     @Published var rotation: Double = 0.0
     @Published var trackFaceEnabled: Bool = false
     @Published var trackFaceZoom: Double = 0.75
+    @Published var faceEffectsEnabled: Bool = false
     @Published var mirror: Bool = false
     @Published var borderWidth: Double = 0
     var borderColor: RgbColor = .init(red: 0, green: 0, blue: 0)
@@ -3402,6 +3403,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         case rotation
         case trackFaceEnabled
         case trackFaceZoom
+        case faceEffectsEnabled
         case mirror
         case borderWidth
         case borderColor
@@ -3423,6 +3425,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         try container.encode(.rotation, rotation)
         try container.encode(.trackFaceEnabled, trackFaceEnabled)
         try container.encode(.trackFaceZoom, trackFaceZoom)
+        try container.encode(.faceEffectsEnabled, faceEffectsEnabled)
         try container.encode(.mirror, mirror)
         try container.encode(.borderWidth, borderWidth)
         try container.encode(.borderColor, borderColor)
@@ -3440,6 +3443,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         rotation = container.decode(.rotation, Double.self, 0.0)
         trackFaceEnabled = container.decode(.trackFaceEnabled, Bool.self, false)
         trackFaceZoom = container.decode(.trackFaceZoom, Double.self, 0.75)
+        faceEffectsEnabled = container.decode(.faceEffectsEnabled, Bool.self, false)
         mirror = container.decode(.mirror, Bool.self, false)
         borderWidth = container.decode(.borderWidth, Double.self, 0)
         borderColor = container.decode(.borderColor, RgbColor.self, .init(red: 0, green: 0, blue: 0))
@@ -3450,7 +3454,8 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         VideoSourceEffectSettings(rotation: rotation,
                                   trackFaceEnabled: trackFaceEnabled,
                                   trackFaceZoom: 1.5 + (1 - trackFaceZoom) * 4,
-                                  mirror: mirror)
+                                  mirror: mirror,
+                                  faceEffectsEnabled: faceEffectsEnabled)
     }
 
     func toCameraId() -> SettingsCameraId {
@@ -4326,6 +4331,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     @Published var videoStabilizationMode: SettingsVideoStabilizationMode = .off
     @Published var overrideVideoStabilizationMode: Bool = false
     @Published var fillFrame: Bool = false
+    @Published var faceEffectsEnabled: Bool = true
     @Published var overrideMic: Bool = false
     @Published var micId: String = ""
     @Published var overrideBuiltInMic: Bool = false
@@ -4369,6 +4375,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         case videoStabilizationMode
         case overrideVideoStabilizationMode
         case fillFrame
+        case faceEffectsEnabled
         case overrideMic
         case micId
         case overrideBuiltInMic
@@ -4390,6 +4397,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         try container.encode(.videoStabilizationMode, videoStabilizationMode)
         try container.encode(.overrideVideoStabilizationMode, overrideVideoStabilizationMode)
         try container.encode(.fillFrame, fillFrame)
+        try container.encode(.faceEffectsEnabled, faceEffectsEnabled)
         try container.encode(.overrideMic, overrideMic)
         try container.encode(.micId, micId)
         try container.encode(.overrideBuiltInMic, overrideBuiltInMic)
@@ -4415,6 +4423,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         )
         overrideVideoStabilizationMode = container.decode(.overrideVideoStabilizationMode, Bool.self, false)
         fillFrame = container.decode(.fillFrame, Bool.self, false)
+        faceEffectsEnabled = container.decode(.faceEffectsEnabled, Bool.self, true)
         overrideMic = container.decode(.overrideMic, Bool.self, false)
         micId = container.decode(.micId, String.self, "")
         overrideBuiltInMic = container.decode(.overrideBuiltInMic, Bool.self, false)
@@ -4441,6 +4450,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
         new.videoStabilizationMode = videoStabilizationMode
         new.overrideVideoStabilizationMode = overrideVideoStabilizationMode
         new.fillFrame = fillFrame
+        new.faceEffectsEnabled = faceEffectsEnabled
         new.overrideMic = overrideMic
         new.micId = micId
         new.overrideBuiltInMic = overrideBuiltInMic

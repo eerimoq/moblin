@@ -7,6 +7,7 @@ struct VideoSourceEffectSettings {
     var trackFaceEnabled: Bool = false
     var trackFaceZoom: Double = 2.2
     var mirror: Bool = false
+    var faceEffectsEnabled: Bool = false
 }
 
 class PositionInterpolator {
@@ -177,7 +178,9 @@ final class VideoSourceEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func execute(_ backgroundImage: CIImage, _ info: VideoEffectInfo) -> CIImage {
-        guard let sceneWidget, var widgetImage = info.getCiImage(videoSourceId) else {
+        guard let sceneWidget,
+              var widgetImage = info.getCiImage(videoSourceId, settings.faceEffectsEnabled)
+        else {
             return backgroundImage
         }
         if settings.trackFaceEnabled {
@@ -197,7 +200,11 @@ final class VideoSourceEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func executeMetalPetal(_ backgroundImage: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
-        guard let sceneWidget, let widgetImage = info.getMetalPetalImage(videoSourceId) else {
+        guard let sceneWidget, let widgetImage = info.getMetalPetalImage(
+            videoSourceId,
+            settings.faceEffectsEnabled
+        )
+        else {
             return backgroundImage
         }
         var shape = WidgetShape(contentRegion: widgetImage.extent)

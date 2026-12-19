@@ -110231,6 +110231,9 @@
         }
       }
     },
+    "Face effects" : {
+
+    },
     "Face tracking" : {
       "localizations" : {
         "de" : {
@@ -196969,6 +196972,7 @@
       }
     },
     "Only works on faces in the scene's video source." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -197109,6 +197113,9 @@
           }
         }
       }
+    },
+    "Only works on faces in video sources with face effects enabled." : {
+
     },
     "Only works when front or back mic is selected." : {
       "localizations" : {
@@ -260914,6 +260921,9 @@
           }
         }
       }
+    },
+    "Show reactions, face effects, beauty and face positioned alerts on this video source." : {
+
     },
     "Show recent max G-force" : {
       "localizations" : {

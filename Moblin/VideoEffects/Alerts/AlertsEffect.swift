@@ -77,6 +77,7 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
     private let bundledSounds: [SettingsAlertsMediaGalleryItem]
     private var aiBaseUrl: URL?
     private var pipeline = Pipeline()
+    private var faceAlertImage: EffectImageCiImage?
     private var messageLineView: ChatLineUiView?
 
     init(
@@ -97,7 +98,7 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
         if pipeline.landmarkSettings != nil {
-            .now(nil)
+            videoSourcesDetectionsMode()
         } else {
             .off
         }
@@ -105,14 +106,13 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
 
     override func execute(_ image: CIImage, _ info: VideoEffectInfo) -> CIImage {
         let (alertImage, messageImage) = getNext(info.presentationTimeStamp.seconds)
+        faceAlertImage = nil
         guard let alertImage, let messageImage else {
             return image
         }
-        if let landmarkSettings = pipeline.landmarkSettings {
-            return executePositionFace(image,
-                                       info.sceneFaceDetections(),
-                                       alertImage.getCiImage(),
-                                       landmarkSettings)
+        if pipeline.landmarkSettings != nil {
+            faceAlertImage = alertImage
+            return super.execute(image, info)
         } else {
             return executePositionScene(image,
                                         alertImage.getCiImage(),
@@ -123,20 +123,45 @@ final class AlertsEffect: VideoEffect, @unchecked Sendable {
 
     override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
         let (alertImage, messageImage) = getNext(info.presentationTimeStamp.seconds)
+        faceAlertImage = nil
         guard let alertImage, let messageImage else {
             return image
         }
-        if let landmarkSettings = pipeline.landmarkSettings {
-            return executePositionFaceMetalPetal(image,
-                                                 info.sceneFaceDetections(),
-                                                 alertImage.getMetalPetalImage(),
-                                                 landmarkSettings)
+        if pipeline.landmarkSettings != nil {
+            faceAlertImage = alertImage
+            return super.executeMetalPetal(image, info)
         } else {
             return executePositionSceneMetalPetal(image,
                                                   alertImage.getMetalPetalImage(),
                                                   messageImage.getMetalPetalImage(),
                                                   pipeline.layout)
         }
+    }
+
+    override func executeVideoSource(_ image: CIImage,
+                                     _ videoSource: VideoEffectVideoSource,
+                                     _ info: VideoEffectInfo) -> CIImage
+    {
+        guard let faceAlertImage, let landmarkSettings = pipeline.landmarkSettings else {
+            return image
+        }
+        return executePositionFace(image,
+                                   info.faceDetections(videoSource.id),
+                                   faceAlertImage.getCiImage(),
+                                   landmarkSettings)
+    }
+
+    override func executeVideoSourceMetalPetal(_ image: MTIImage,
+                                               _ videoSource: VideoEffectVideoSource,
+                                               _ info: VideoEffectInfo) -> MTIImage
+    {
+        guard let faceAlertImage, let landmarkSettings = pipeline.landmarkSettings else {
+            return image
+        }
+        return executePositionFaceMetalPetal(image,
+                                             info.faceDetections(videoSource.id),
+                                             faceAlertImage.getMetalPetalImage(),
+                                             landmarkSettings)
     }
 
     override func isEnabled() -> Bool {

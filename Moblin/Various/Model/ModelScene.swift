@@ -947,12 +947,30 @@ extension Model {
                                       strength: database.beauty.shapeStrength)
     }
 
-    private func registerGlobalFaceDetectionsVideoEffects() -> [VideoEffect] {
+    private func makeFaceEffectsVideoSourceIds(drawnWidgets: [ResolvedSceneWidget]) -> Set<UUID> {
+        var videoSourceIds: Set<UUID> = []
+        for drawnWidget in drawnWidgets where drawnWidget.widget.type == .videoSource {
+            let videoSource = drawnWidget.widget.videoSource
+            if videoSource.faceEffectsEnabled,
+               let videoSourceId = getVideoSourceId(cameraId: videoSource.toCameraId())
+            {
+                videoSourceIds.insert(videoSourceId)
+            }
+        }
+        return videoSourceIds
+    }
+
+    private func registerGlobalFaceDetectionsVideoEffects(scene: SettingsScene,
+                                                          videoSourceIds: Set<UUID>) -> [VideoEffect]
+    {
+        reactionEffect.setVideoSources(scene: scene.faceEffectsEnabled, ids: videoSourceIds)
         var effects: [VideoEffect] = [reactionEffect]
         if isFaceEnabled() {
+            faceEffect.setVideoSources(scene: scene.faceEffectsEnabled, ids: videoSourceIds)
             effects.append(faceEffect)
         }
         if database.beauty.enabled {
+            beautyEffect.setVideoSources(scene: scene.faceEffectsEnabled, ids: videoSourceIds)
             effects.append(beautyEffect)
         }
         return effects
@@ -1376,9 +1394,15 @@ extension Model {
         enabledSnapshotEffects.removeAll()
         enabledChatEffects.removeAll()
         enabledChatEmoteComboEffects.removeAll()
-        effects += registerGlobalFaceDetectionsVideoEffects()
+        let faceEffectsVideoSourceIds =
+            makeFaceEffectsVideoSourceIds(drawnWidgets: resolvedScene.drawnWidgets())
+        effects += registerGlobalFaceDetectionsVideoEffects(scene: scene,
+                                                            videoSourceIds: faceEffectsVideoSourceIds)
         effects += registerGlobalCameraVideoEffects(scene: scene)
         addSceneEffects(resolvedScene.drawnWidgets(), &effects, &needsSpeechToText)
+        for effect in enabledAlertsEffects {
+            effect.setVideoSources(scene: scene.faceEffectsEnabled, ids: faceEffectsVideoSourceIds)
+        }
         effects += registerGlobalVideoEffects()
         if !drawOnStream.lines.isEmpty {
             effects.append(drawOnStreamEffect)

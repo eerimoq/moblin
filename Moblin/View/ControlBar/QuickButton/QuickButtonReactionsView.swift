@@ -46,7 +46,7 @@ struct QuickButtonReactionsView: View {
             } header: {
                 Text("Moblin")
             } footer: {
-                Text("Only works on faces in the scene's video source.")
+                Text("Only works on faces in video sources with face effects enabled.")
             }
             FeatureVideosSectionView(videos: [.reactions])
         }

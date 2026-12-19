@@ -291,8 +291,11 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     private var current: ReactionEffectReaction?
     private var playingLayers: [ReactionEffectLayer] = []
     private var playingLipstickColorOffset: Int?
-    private var playingDragon: ReactionEffectDragon?
+    private var playingDragon = false
+    private var dragonBasePresentationTimeStamp: Double?
+    private var dragons: [VideoEffectVideoSource: ReactionEffectDragon] = [:]
     private var basePresentationTimeStamp: Double?
+    private var images: [ReactionEffectImage] = []
 
     override init() {
         super.init()
@@ -339,8 +342,11 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         processorPipelineQueue.async {
             self.playingLayers = layers
             self.playingLipstickColorOffset = lipstickColorOffset
-            self.playingDragon = isDragon ? ReactionEffectDragon() : nil
+            self.playingDragon = isDragon
+            self.dragonBasePresentationTimeStamp = nil
+            self.dragons.removeAll()
             self.basePresentationTimeStamp = nil
+            self.images = []
         }
     }
 
@@ -351,22 +357,40 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
-        if playingLayers.isEmpty, playingDragon == nil {
-            .off
+        if isPlaying() {
+            videoSourcesDetectionsMode()
         } else {
-            .now(nil)
+            .off
         }
     }
 
     override func isEnabled() -> Bool {
-        !playingLayers.isEmpty || playingDragon != nil
+        isPlaying()
+    }
+
+    private func isPlaying() -> Bool {
+        !playingLayers.isEmpty || playingDragon
     }
 
     override func execute(_ image: CIImage, _ info: VideoEffectInfo) -> CIImage {
-        let images = getNextImages(info.presentationTimeStamp.seconds)
-        let dragon = getNextDragonImage(info, image.extent.size)
+        update(info.presentationTimeStamp.seconds)
+        return super.execute(image, info)
+    }
+
+    override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
+        update(info.presentationTimeStamp.seconds)
+        return super.executeMetalPetal(image, info)
+    }
+
+    override func executeVideoSource(_ image: CIImage,
+                                     _ videoSource: VideoEffectVideoSource,
+                                     _ info: VideoEffectInfo) -> CIImage
+    {
+        let presentationTimeStamp = info.presentationTimeStamp.seconds
+        let detections = sortFacesLeftToRight(info.faceDetections(videoSource.id) ?? [])
+        let dragon = getNextDragonImage(videoSource, presentationTimeStamp, detections, image.extent.size)
         var outputImage = image
-        for (index, detection) in sortFacesLeftToRight(info.sceneFaceDetections() ?? []).enumerated() {
+        for (index, detection) in detections.enumerated() {
             if let playingLipstickColorOffset,
                let lipstick = makeLipstickImage(
                    detection,
@@ -403,12 +427,16 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         return outputImage.cropped(to: image.extent)
     }
 
-    override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
-        let images = getNextImages(info.presentationTimeStamp.seconds)
+    override func executeVideoSourceMetalPetal(_ image: MTIImage,
+                                               _ videoSource: VideoEffectVideoSource,
+                                               _ info: VideoEffectInfo) -> MTIImage
+    {
+        let presentationTimeStamp = info.presentationTimeStamp.seconds
         let imageSize = image.extent.size
-        let dragon = getNextDragonImage(info, imageSize)
+        let detections = sortFacesLeftToRight(info.faceDetections(videoSource.id) ?? [])
+        let dragon = getNextDragonImage(videoSource, presentationTimeStamp, detections, imageSize)
         var layers: [MTILayer] = []
-        for (index, detection) in sortFacesLeftToRight(info.sceneFaceDetections() ?? []).enumerated() {
+        for (index, detection) in detections.enumerated() {
             if let playingLipstickColorOffset,
                let lipstick = makeLipstickImage(
                    detection,
@@ -453,20 +481,41 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         return filter.outputImage ?? image
     }
 
-    private func getNextDragonImage(_ info: VideoEffectInfo,
+    private func update(_ presentationTimeStamp: Double) {
+        images = getNextImages(presentationTimeStamp)
+        updateDragon(presentationTimeStamp)
+    }
+
+    private func updateDragon(_ presentationTimeStamp: Double) {
+        guard playingDragon else {
+            return
+        }
+        if dragonBasePresentationTimeStamp == nil {
+            dragonBasePresentationTimeStamp = presentationTimeStamp
+        }
+        guard presentationTimeStamp - dragonBasePresentationTimeStamp! >= reactionEffectDragonDuration + 2
+        else {
+            return
+        }
+        playingDragon = false
+        dragons.removeAll()
+        completeCurrentIfDone()
+    }
+
+    private func getNextDragonImage(_ videoSource: VideoEffectVideoSource,
+                                    _ presentationTimeStamp: Double,
+                                    _ detections: [VNFaceObservation],
                                     _ imageSize: CGSize) -> (image: CGImage, rect: CGRect)?
     {
-        guard let playingDragon else {
+        guard playingDragon else {
             return nil
         }
-        let image = playingDragon.update(info.presentationTimeStamp.seconds,
-                                         info.sceneFaceDetections() ?? [],
-                                         imageSize)
-        if playingDragon.isDone() {
-            self.playingDragon = nil
-            completeCurrentIfDone()
+        let dragon = dragons[videoSource] ?? ReactionEffectDragon()
+        dragons[videoSource] = dragon
+        guard !dragon.isDone() else {
+            return nil
         }
-        return image
+        return dragon.update(presentationTimeStamp, detections, imageSize)
     }
 
     private func getNextImages(_ presentationTimeStamp: Double) -> [ReactionEffectImage] {
@@ -495,7 +544,7 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     }
 
     private func completeCurrentIfDone() {
-        guard playingLayers.isEmpty, playingDragon == nil else {
+        guard playingLayers.isEmpty, !playingDragon else {
             return
         }
         DispatchQueue.main.async {

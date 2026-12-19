@@ -75,7 +75,7 @@ final class FaceEffect: VideoEffect, @unchecked Sendable {
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
         if settings.blurFaces || settings.blurBackground || settings.showMouth {
-            .now(nil)
+            videoSourcesDetectionsMode()
         } else {
             .off
         }
@@ -83,14 +83,17 @@ final class FaceEffect: VideoEffect, @unchecked Sendable {
 
     override func needsTextDetections(_: Double) -> VideoEffectDetectionsMode {
         if settings.blurText {
-            .now(nil)
+            videoSourcesDetectionsMode()
         } else {
             .off
         }
     }
 
-    override func execute(_ image: CIImage, _ info: VideoEffectInfo) -> CIImage {
-        guard let detections = info.sceneDetections() else {
+    override func executeVideoSource(_ image: CIImage,
+                                     _ videoSource: VideoEffectVideoSource,
+                                     _ info: VideoEffectInfo) -> CIImage
+    {
+        guard let detections = info.detections[videoSource.id] else {
             return image
         }
         var outputImage: CIImage? = image
@@ -112,8 +115,11 @@ final class FaceEffect: VideoEffect, @unchecked Sendable {
         return outputImage ?? image
     }
 
-    override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
-        guard let detections = info.sceneDetections() else {
+    override func executeVideoSourceMetalPetal(_ image: MTIImage,
+                                               _ videoSource: VideoEffectVideoSource,
+                                               _ info: VideoEffectInfo) -> MTIImage
+    {
+        guard let detections = info.detections[videoSource.id] else {
             return image
         }
         let blurFaces = settings.blurFaces && !detections.face.isEmpty
