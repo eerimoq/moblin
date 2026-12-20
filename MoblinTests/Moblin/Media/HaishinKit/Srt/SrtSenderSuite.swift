@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 private class ModelMock {
+    private(set) var connectionCount = 0
+    private(set) var packetCount = 0
     private let connected = MessageQueue<Void>()
     private let disconnected = MessageQueue<Void>()
     private let packets = MessageQueue<String>()
@@ -22,6 +24,7 @@ private class ModelMock {
 
 extension ModelMock: SrtSenderDelegate {
     func srtSenderConnected() {
+        connectionCount += 1
         connected.put(())
     }
 
@@ -30,6 +33,7 @@ extension ModelMock: SrtSenderDelegate {
     }
 
     func srtSenderOutput(packet: Data) {
+        packetCount += 1
         packets.put(packet.hexString())
     }
 }
@@ -48,6 +52,32 @@ struct SrtSenderSuite {
         await model.waitForConnected()
         sender.send(now: .now.advanced(by: .seconds(6)))
         await model.waitForDisconnected()
+    }
+
+    @Test
+    func ignoresLateHandshakeReplies() throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let induction = try createInductionHandshake()
+        let conclusion = try createConclusionHandshake()
+        sender.start()
+        srtlaClientQueue.sync {
+            sender.input(packet: induction)
+            sender.input(packet: conclusion)
+            #expect(model.connectionCount == 1)
+            sender.input(packet: induction)
+            sender.input(packet: conclusion)
+            #expect(model.packetCount == 2)
+            #expect(model.connectionCount == 1)
+        }
+        sender.stop()
+        srtlaClientQueue.sync {
+            sender.input(packet: induction)
+            sender.input(packet: conclusion)
+            #expect(model.packetCount == 2)
+            #expect(model.connectionCount == 1)
+        }
     }
 
     private func checkInductionHandshake(packet: String) -> (UInt32, UInt32) {

@@ -476,6 +476,9 @@ class SrtSender: @unchecked Sendable {
     }
 
     private func handleHandshakePacket(reader: ByteReader) throws {
+        guard state == .connecting else {
+            return
+        }
         _ = try reader.readUInt32()
         _ = try reader.readUInt16()
         _ = try reader.readUInt16()
