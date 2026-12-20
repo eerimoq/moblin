@@ -20,6 +20,8 @@ private let versions = [
         "• Experimental audio mixer. 🧑‍🏭 pjeweb",
         "• Fix TTS on iOS 27.3. 🐛 BoostedBen and yattep",
         "• Movie, 4:3, CRT and other filter quick buttons no longer affect widgets.",
+        "• Swarm it reaction. Drones named after recent chatters swarm the head.",
+        "• Mega cook reaction.",
     ]),
     Version(version: "41.0.0", date: "2026-12-09", changes: [
         "• Bring back old Scene widgets quick button, and add a new quick button for widget controls.",

@@ -16,6 +16,8 @@ enum SettingsReaction: Codable, CaseIterable {
     case clown
     case poop
     case dragon
+    case megaCook
+    case swarmIt
 
     init?(value: String?) {
         switch value {
@@ -45,6 +47,10 @@ enum SettingsReaction: Codable, CaseIterable {
             self = .poop
         case "dragon":
             self = .dragon
+        case "megacook":
+            self = .megaCook
+        case "swarmit":
+            self = .swarmIt
         default:
             return nil
         }
@@ -107,6 +113,10 @@ enum SettingsReaction: Codable, CaseIterable {
             String(localized: "Poop")
         case .dragon:
             String(localized: "Dragon")
+        case .megaCook:
+            String(localized: "Mega cook")
+        case .swarmIt:
+            String(localized: "Swarm it")
         }
     }
 }

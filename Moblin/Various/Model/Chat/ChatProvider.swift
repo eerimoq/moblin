@@ -68,6 +68,22 @@ class ChatProvider: ObservableObject {
         }
     }
 
+    func recentSenderNames(maximum: Int) -> [String] {
+        var users: Set<String> = []
+        var names: [String] = []
+        for post in posts.reversed() where names.count < maximum {
+            guard let user = post.user,
+                  let displayName = post.displayName,
+                  !post.state.deleted,
+                  users.insert(user).inserted
+            else {
+                continue
+            }
+            names.append(displayName)
+        }
+        return names
+    }
+
     func pause() {
         paused = true
         pausedPostsCount = 0

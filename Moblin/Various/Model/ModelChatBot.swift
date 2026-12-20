@@ -687,6 +687,10 @@ extension Model {
                 reactionEffect.play(reaction: .poop)
             case .dragon:
                 reactionEffect.play(reaction: .dragon)
+            case .megaCook:
+                reactionEffect.play(reaction: .megaCook)
+            case .swarmIt:
+                reactionEffect.playSwarmIt(droneNames: chat.recentSenderNames(maximum: 10))
             default:
                 break
             }

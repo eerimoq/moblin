@@ -127,7 +127,7 @@ private func makeReactionEffectDragonMouth(_ detection: VNFaceObservation,
                                      ears: makeEars(detection, imageSize, earsDown))
 }
 
-final class ReactionEffectDragon {
+final class ReactionEffectDragon: ReactionEffectAnimation {
     private var particles: [ReactionEffectDragonParticle] = []
     private var smokeParticles: [ReactionEffectDragonParticle] = []
     private let gradients = makeFireGradients()
@@ -142,7 +142,7 @@ final class ReactionEffectDragon {
 
     func update(_ presentationTimeStamp: Double,
                 _ detections: [VNFaceObservation],
-                _ imageSize: CGSize) -> (image: CGImage, rect: CGRect)?
+                _ imageSize: CGSize) -> [ReactionEffectSprite]
     {
         if basePresentationTimeStamp == nil {
             basePresentationTimeStamp = presentationTimeStamp
@@ -157,7 +157,10 @@ final class ReactionEffectDragon {
             done = true
         }
         step(timeDelta, mouths)
-        return makeImage(imageSize)
+        guard let image = makeImage(imageSize) else {
+            return []
+        }
+        return [ReactionEffectSprite(image: ReactionEffectSpriteImage(image: image.image), rect: image.rect)]
     }
 
     func step(_ timeDelta: Double, _ mouths: [ReactionEffectDragonMouth]) {

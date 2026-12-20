@@ -3,6 +3,27 @@ import Foundation
 import Testing
 
 struct SettingsMacrosSuite {
+    struct ReactionValueCase: CustomTestStringConvertible {
+        let value: String
+        let reaction: SettingsReaction?
+
+        var testDescription: String {
+            value
+        }
+    }
+
+    @Test(arguments: [
+        ReactionValueCase(value: "dragon", reaction: .dragon),
+        ReactionValueCase(value: "megacook", reaction: .megaCook),
+        ReactionValueCase(value: "swarmit", reaction: .swarmIt),
+        ReactionValueCase(value: "megaCook", reaction: nil),
+        ReactionValueCase(value: "swarmIt", reaction: nil),
+        ReactionValueCase(value: "swarm", reaction: nil),
+    ])
+    func reactionFromValue(testCase: ReactionValueCase) {
+        #expect(SettingsReaction(value: testCase.value) == testCase.reaction)
+    }
+
     @Test
     func numbersAreComparedNumerically() {
         #expect(SettingsMacrosActionIfComparison.greaterThan.evaluate(value: "9", otherValue: "10") == false)

@@ -126,6 +126,8 @@ struct ChatBotCommandSuite {
         ("rai", .rain),
         ("balloons", .balloons),
         ("balons", .balloons),
+        ("megacook", .megaCook),
+        ("swarmit", .swarmIt),
     ] as [(String, ChatBotReactionArgument?)])
     func fuzzyMatchReaction(word: String, expected: ChatBotReactionArgument?) throws {
         let message = createMessage(text: "!moblin \(word)")
