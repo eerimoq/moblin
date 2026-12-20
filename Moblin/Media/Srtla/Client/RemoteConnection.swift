@@ -36,7 +36,74 @@ protocol RemoteConnectionDelegate: AnyObject {
     func remoteConnectionOnMoblinkReconnect(connection: RemoteConnection)
 }
 
+struct SrtlaLinkHealth {
+    private var lastConfirmation: ContinuousClock.Instant
+    private var losses = 0
+    private var lastProbe: ContinuousClock.Instant?
+    private var lastRefresh: ContinuousClock.Instant?
+    private var refreshAttempts = 0
+    private var awaitingReply = false
+    private(set) var rejected = false
+
+    init(now: ContinuousClock.Instant) {
+        lastConfirmation = now
+    }
+
+    mutating func confirm(now: ContinuousClock.Instant) {
+        lastConfirmation = now
+        losses = 0
+    }
+
+    mutating func confirmRegistration(now: ContinuousClock.Instant) {
+        confirm(now: now)
+        awaitingReply = false
+        rejected = false
+        refreshAttempts = 0
+    }
+
+    mutating func rejectRegistration() {
+        if awaitingReply {
+            awaitingReply = false
+            rejected = true
+        }
+    }
+
+    mutating func shouldRefresh(now: ContinuousClock.Instant, received: ContinuousClock.Instant,
+                                rtt: Int, pending: Bool) -> Bool
+    {
+        let silence = pending ? max(250, 2 * rtt + 50) : max(1500, 1000 + 2 * rtt)
+        guard rejected || received.duration(to: now) >= .milliseconds(silence) else {
+            return false
+        }
+        let interval = min(4000, max(300, 2 * rtt) << max(0, refreshAttempts - 1))
+        if let lastRefresh, lastRefresh.duration(to: now) < .milliseconds(interval) {
+            return false
+        }
+        awaitingReply = true
+        lastRefresh = now
+        refreshAttempts = min(5, refreshAttempts + 1)
+        return true
+    }
+
+    mutating func recordLoss() {
+        losses += 1
+    }
+
+    mutating func shouldProbe(now: ContinuousClock.Instant) -> Bool {
+        if let lastProbe, lastProbe.duration(to: now) < .milliseconds(100) {
+            return false
+        }
+        lastProbe = now
+        return true
+    }
+
+    func isStalled(now: ContinuousClock.Instant, rtt: Int) -> Bool {
+        losses >= 10 && lastConfirmation.duration(to: now) >= .milliseconds(max(100, 2 * rtt))
+    }
+}
+
 class RemoteConnection: @unchecked Sendable {
+    var health: SrtlaLinkHealth?
     var type: NWInterface.InterfaceType?
     private var connection: NWConnection? {
         didSet {
@@ -46,6 +113,7 @@ class RemoteConnection: @unchecked Sendable {
     }
 
     private var connectTimer = SimpleTimer(queue: srtlaClientQueue)
+    private var refreshTimer: SimpleTimer?
     private var keepaliveTimer = SimpleTimer(queue: srtlaClientQueue)
     private var latestReceivedTime = ContinuousClock.now
     private var packetsInFlight: Set<UInt32> = []
@@ -155,7 +223,7 @@ class RemoteConnection: @unchecked Sendable {
     }
 
     func score() -> Int {
-        guard state == .registered else {
+        guard state == .registered, health?.rejected != true else {
             return -1
         }
         if type == nil {
@@ -191,6 +259,12 @@ class RemoteConnection: @unchecked Sendable {
         }
     }
 
+    func probeStalledLink(now: ContinuousClock.Instant) {
+        if health?.shouldProbe(now: now) == true {
+            sendSrtlaKeepalive()
+        }
+    }
+
     func probe() {
         groupId = Data.random(length: 256)
         sendSrtlaReg2()
@@ -200,8 +274,7 @@ class RemoteConnection: @unchecked Sendable {
         self.groupId = groupId
         hasFullGroupId = true
         if state == .shouldSendRegisterRequest {
-            sendSrtlaReg2()
-            state = .waitForRegisterResponse
+            startRegistration()
         }
     }
 
@@ -217,11 +290,17 @@ class RemoteConnection: @unchecked Sendable {
         packetsInFlight = packetsInFlight.filter { sn in !isSrtSnAcked(sn: sn, ackSn: ackSn) }
     }
 
-    func handleSrtNakSn(sn: UInt32) {
+    func handleSrtNakSn(sn: UInt32) -> Bool {
         if packetsInFlight.remove(sn) == nil {
-            return
+            return false
         }
+        health?.recordLoss()
         windowSize = max(windowSize - windowDecrement, windowMinimum * windowMultiply)
+        return true
+    }
+
+    func isInFlight(sn: UInt32) -> Bool {
+        packetsInFlight.contains(sn)
     }
 
     func handleSrtlaAckSn(sn: UInt32) {
@@ -258,6 +337,7 @@ class RemoteConnection: @unchecked Sendable {
     }
 
     private func cancelAllTimers() {
+        refreshTimer = nil
         keepaliveTimer.stop()
         connectTimer.stop()
     }
@@ -275,6 +355,10 @@ class RemoteConnection: @unchecked Sendable {
                 self.reconnect(reason: "Connection timeout")
             }
             latestReceivedTime = .now
+            if health != nil {
+                health = SrtlaLinkHealth(now: latestReceivedTime)
+                rtt = 0
+            }
             packetsInFlight.removeAll()
             totalDataSentByteCount = 0
             windowSize = windowDefault * windowMultiply
@@ -282,8 +366,7 @@ class RemoteConnection: @unchecked Sendable {
                 self.state = .registered
                 connectTimer.stop()
             } else if self.state == .shouldSendRegisterRequest || hasFullGroupId {
-                sendSrtlaReg2()
-                self.state = .waitForRegisterResponse
+                startRegistration()
             } else {
                 self.state = .shouldSendRegisterRequest
             }
@@ -365,6 +448,19 @@ class RemoteConnection: @unchecked Sendable {
         dataPacketsToSend.removeAll()
     }
 
+    private func startRegistration() {
+        sendSrtlaReg2()
+        state = .waitForRegisterResponse
+        if health != nil {
+            keepaliveTimer.startPeriodic(interval: 0.5) { [weak self] in
+                guard let self, state == .waitForRegisterResponse else {
+                    return
+                }
+                sendSrtlaReg2()
+            }
+        }
+    }
+
     private func sendSrtlaReg2() {
         logger.debug("srtla: \(typeString): Sending reg 2 (register connection)")
         var packet = createSrtlaPacket(type: .reg2, length: srtControlTypeSize + groupId.count)
@@ -401,14 +497,16 @@ class RemoteConnection: @unchecked Sendable {
         guard packet.count >= 10 else {
             return
         }
+        health?.confirm(now: .now)
         let sendTime = packet.getInt64Be(offset: srtControlTypeSize)
         rtt = Int((getKeepAliveTime() - sendTime).clamped(to: 0 ... 10000))
     }
 
     private func handleSrtlaAck(packet: Data) {
-        guard (packet.count % 4) == 0 else {
+        guard packet.count >= 8, (packet.count % 4) == 0 else {
             return
         }
+        health?.confirmRegistration(now: .now)
         for offset in stride(from: 4, to: packet.count, by: 4) {
             delegate?.remoteConnectionOnSrtlaAck(sn: packet.getUInt32Be(offset: offset))
         }
@@ -433,10 +531,21 @@ class RemoteConnection: @unchecked Sendable {
 
     private func handleSrtlaReg3() {
         logger.debug("srtla: \(typeString): Got reg 3 (connection registered)")
+        if state == .registered {
+            health?.confirmRegistration(now: .now)
+            return
+        }
         guard state == .waitForRegisterResponse else {
             return
         }
         state = .registered
+        health?.confirmRegistration(now: .now)
+        if health != nil {
+            refreshTimer = SimpleTimer(queue: srtlaClientQueue)
+            refreshTimer?.startPeriodic(interval: 0.25) { [weak self] in
+                self?.refreshRegistration()
+            }
+        }
         delegate?.remoteConnectionOnRegistered()
         connectTimer.stop()
         keepaliveTimer.startPeriodic(interval: 1) {
@@ -448,16 +557,29 @@ class RemoteConnection: @unchecked Sendable {
         }
     }
 
+    private func refreshRegistration() {
+        guard state == .registered, hasFullGroupId,
+              health?.shouldRefresh(now: .now, received: latestReceivedTime, rtt: rtt,
+                                    pending: !packetsInFlight.isEmpty) == true
+        else {
+            return
+        }
+        sendSrtlaReg2()
+    }
+
     private func handleSrtlaRegErr() {
+        health?.rejectRegistration()
         logger.debug("srtla: \(typeString): Register error")
     }
 
     private func handleSrtlaRegNgp() {
+        health?.rejectRegistration()
         logger.debug("srtla: \(typeString): Register no group")
         delegate?.remoteConnectionOnRegNgp(connection: self)
     }
 
     private func handleSrtlaRegNak() {
+        health?.rejectRegistration()
         logger.debug("srtla: \(typeString): Register nak")
     }
 
