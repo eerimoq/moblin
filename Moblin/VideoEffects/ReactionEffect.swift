@@ -451,14 +451,11 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
     }
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
-        guard isPlaying() else {
-            return .off
+        if isPlaying() {
+            videoSourcesDetectionsMode()
+        } else {
+            .off
         }
-        let mode = videoSourcesDetectionsMode()
-        if playingLayers.isEmpty, playingAnimation == .swarmIt, case let .now(ids) = mode, ids.count == 1 {
-            return .interval(ids[0], 0.1)
-        }
-        return mode
     }
 
     override func isEnabled() -> Bool {
