@@ -38,6 +38,30 @@ extension ModelMock: SrtSenderDelegate {
     }
 }
 
+struct SrtHandshakeRetryDelayCase: CustomTestStringConvertible {
+    let attempt: Int
+    let roundTripTime: Double?
+    let delay: Double
+
+    var testDescription: String {
+        "attempt \(attempt), round trip time \(roundTripTime.map { "\($0) s" } ?? "unknown")"
+    }
+}
+
+enum SrtHandshakePhaseCase: CaseIterable, CustomTestStringConvertible {
+    case induction
+    case conclusion
+
+    var testDescription: String {
+        switch self {
+        case .induction:
+            "induction"
+        case .conclusion:
+            "conclusion"
+        }
+    }
+}
+
 struct SrtSenderSuite {
     @Test
     func connectDisconnect() async throws {
@@ -80,6 +104,122 @@ struct SrtSenderSuite {
         }
     }
 
+    @Test(arguments: [
+        SrtHandshakeRetryDelayCase(attempt: 0, roundTripTime: nil, delay: 0.25),
+        SrtHandshakeRetryDelayCase(attempt: 1, roundTripTime: nil, delay: 0.5),
+        SrtHandshakeRetryDelayCase(attempt: 2, roundTripTime: nil, delay: 1),
+        SrtHandshakeRetryDelayCase(attempt: 7, roundTripTime: nil, delay: 1),
+        SrtHandshakeRetryDelayCase(attempt: 0, roundTripTime: 0.01, delay: 0.25),
+        SrtHandshakeRetryDelayCase(attempt: 0, roundTripTime: 0.2, delay: 0.4),
+        SrtHandshakeRetryDelayCase(attempt: 0, roundTripTime: 1, delay: 0.5),
+        SrtHandshakeRetryDelayCase(attempt: 1, roundTripTime: 0.2, delay: 0.5),
+    ])
+    func handshakeRetryDelay(retry: SrtHandshakeRetryDelayCase) {
+        #expect(SrtHandshakeRetryPolicy.delay(attempt: retry.attempt,
+                                              roundTripTime: retry.roundTripTime) == retry.delay)
+    }
+
+    @Test
+    func resendsHandshakeWhenReplyIsLost() async throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let inductionReply = try createInductionHandshake()
+        let conclusionReply = try createConclusionHandshake()
+        sender.start()
+        let induction = await model.waitForPacket()
+        _ = checkInductionHandshake(packet: induction)
+        #expect(await model.waitForPacket() == induction)
+        srtlaClientQueue.sync {
+            sender.input(packet: inductionReply)
+        }
+        let conclusion = await model.waitForPacket()
+        _ = checkConclusionHandshake(packet: conclusion)
+        #expect(await model.waitForPacket() == conclusion)
+        let packetCount = srtlaClientQueue.sync {
+            sender.input(packet: conclusionReply)
+            return model.packetCount
+        }
+        await model.waitForConnected()
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(srtlaClientQueue.sync { model.packetCount } == packetCount)
+    }
+
+    @Test
+    func keepsFirstInductionChallenge() async throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let inductionReply = try createInductionHandshake()
+        let otherInductionReply = try createInductionHandshake(synCookie: "12345678")
+        sender.start()
+        srtlaClientQueue.sync {
+            sender.input(packet: inductionReply)
+            sender.input(packet: inductionReply)
+            sender.input(packet: otherInductionReply)
+            #expect(model.packetCount == 2)
+        }
+        _ = await checkInductionHandshake(packet: model.waitForPacket())
+        let conclusion = await model.waitForPacket()
+        _ = checkConclusionHandshake(packet: conclusion)
+        #expect(await model.waitForPacket() == conclusion)
+    }
+
+    @Test
+    func ignoresConclusionReplyBeforeConclusionRequest() throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let inductionReply = try createInductionHandshake()
+        let conclusionReply = try createConclusionHandshake()
+        sender.start()
+        srtlaClientQueue.sync {
+            sender.input(packet: conclusionReply)
+            #expect(model.connectionCount == 0)
+            sender.input(packet: inductionReply)
+            sender.input(packet: conclusionReply)
+            #expect(model.connectionCount == 1)
+        }
+        sender.stop()
+    }
+
+    @Test(arguments: SrtHandshakePhaseCase.allCases)
+    func stopEndsHandshakeRetries(phase: SrtHandshakePhaseCase) async throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let inductionReply = try createInductionHandshake()
+        sender.start()
+        if phase == .conclusion {
+            srtlaClientQueue.sync {
+                sender.input(packet: inductionReply)
+            }
+        }
+        sender.stop()
+        await model.waitForDisconnected()
+        let packetCount = srtlaClientQueue.sync { model.packetCount }
+        try await Task.sleep(for: .seconds(1))
+        #expect(srtlaClientQueue.sync { model.packetCount } == packetCount)
+    }
+
+    @Test
+    func lateInductionReplyDoesNotExtendConnectTimeout() async throws {
+        let sender = SrtSender(streamId: "1234", latency: 2000, experimental: false)
+        let model = ModelMock()
+        sender.delegate = model
+        let inductionReply = try createInductionHandshake()
+        let startTime = ContinuousClock.now
+        sender.start()
+        try await Task.sleep(for: .seconds(4))
+        srtlaClientQueue.sync {
+            #expect(model.packetCount > 1)
+            sender.input(packet: inductionReply)
+        }
+        await model.waitForDisconnected()
+        #expect(startTime.duration(to: .now) < .seconds(6))
+        #expect(model.connectionCount == 0)
+    }
+
     private func checkInductionHandshake(packet: String) -> (UInt32, UInt32) {
         #expect(packet.count == 128)
         #expect(packet.substring(begin: 0, end: 16) == "8000000000000000")
@@ -91,10 +231,10 @@ struct SrtSenderSuite {
         return (timestamp, sequenceNumber)
     }
 
-    private func createInductionHandshake() throws -> Data {
+    private func createInductionHandshake(synCookie: String = "00000000") throws -> Data {
         try Data(hexString: """
         80000000000000000000000000000000000000040000000200000fe6000005dc\
-        00002000000000012ab1f77c000000000100007f000000000000000000000000
+        00002000000000012ab1f77c\(synCookie)0100007f000000000000000000000000
         """)
     }
 
