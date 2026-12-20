@@ -1035,6 +1035,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     @Published var fileName: String = ""
     @Published var width: Int = 500
     @Published var height: Int = 500
+    @Published var matchStreamResolution: Bool = false
     @Published var mode: SettingsWidgetBrowserMode = .periodicAudioAndVideo
     @Published var baseFps: Float = 5.0
     @Published var styleSheet: String = ""
@@ -1051,6 +1052,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         case fileName
         case width
         case height
+        case matchStreamResolution
         case audioOnly
         case mode
         case fps
@@ -1068,6 +1070,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         try container.encode(.fileName, fileName)
         try container.encode(.width, width)
         try container.encode(.height, height)
+        try container.encode(.matchStreamResolution, matchStreamResolution)
         try container.encode(.mode, mode)
         try container.encode(.fps, baseFps)
         try container.encode(.styleSheet, styleSheet)
@@ -1084,6 +1087,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         fileName = container.decode(.fileName, String.self, "")
         width = container.decode(.width, Int.self, 500)
         height = container.decode(.height, Int.self, 500)
+        matchStreamResolution = container.decode(.matchStreamResolution, Bool.self, false)
         if let decodedMode = try? container.decode(SettingsWidgetBrowserMode.self, forKey: .mode) {
             mode = decodedMode
         } else {

@@ -92,18 +92,34 @@ struct WidgetBrowserSettingsView: View {
                     "p {color: red;}",
                 ]
             )
-            TextEditNavigationView(
-                title: String(localized: "Width"),
-                value: String(browser.width),
-                onChange: changeWidthHeight,
-                onSubmit: submitWidth,
-                keyboardType: .numbersAndPunctuation
-            )
-            TextEditNavigationView(title: String(localized: "Height"),
-                                   value: String(browser.height),
-                                   onChange: changeWidthHeight,
-                                   onSubmit: submitHeight,
-                                   keyboardType: .numbersAndPunctuation)
+        }
+        Section {
+            Toggle("Match stream resolution", isOn: $browser.matchStreamResolution)
+                .onChange(of: browser.matchStreamResolution) { _ in
+                    model.resetSelectedScene(changeScene: false)
+                }
+            if browser.matchStreamResolution {
+                TextItemLocalizedView(name: "Width", value: String(browser.width))
+                TextItemLocalizedView(name: "Height", value: String(browser.height))
+            } else {
+                TextEditNavigationView(
+                    title: String(localized: "Width"),
+                    value: String(browser.width),
+                    onChange: changeWidthHeight,
+                    onSubmit: submitWidth,
+                    keyboardType: .numbersAndPunctuation
+                )
+                TextEditNavigationView(title: String(localized: "Height"),
+                                       value: String(browser.height),
+                                       onChange: changeWidthHeight,
+                                       onSubmit: submitHeight,
+                                       keyboardType: .numbersAndPunctuation)
+            }
+        } footer: {
+            Text("""
+            When enabled, the webpage is rendered at the stream resolution, which is useful \
+            for full screen overlays.
+            """)
         }
         Section {
             Toggle("Local only", isOn: $browser.localOnly)

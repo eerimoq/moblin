@@ -1146,6 +1146,7 @@ extension Model {
         }
         browserEffects.removeAll()
         for widget in widgets where widget.type == .browser {
+            matchStreamResolutionIfEnabled(browser: widget.browser)
             guard let request = widget.browser.getRequest() else {
                 continue
             }
@@ -1161,6 +1162,21 @@ extension Model {
             browserEffects[widget.id] = effect
         }
         moblinCloudMediaShareEffectsReset()
+    }
+
+    private func matchStreamResolutionIfEnabled(browser: SettingsWidgetBrowser) {
+        guard browser.matchStreamResolution else {
+            return
+        }
+        let canvasSize = media.getCanvasSize()
+        let width = Int(canvasSize.width)
+        let height = Int(canvasSize.height)
+        if browser.width != width {
+            browser.width = width
+        }
+        if browser.height != height {
+            browser.height = height
+        }
     }
 
     private func resetMapVideoEffects(widgets: [SettingsWidget]) {
