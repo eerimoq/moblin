@@ -15,7 +15,7 @@ struct SettingsWidgetBrowserSuite {
         let source: SettingsWidgetBrowserSource
         let url: String
         let fileName: String
-        let expected: (SettingsWidgetBrowser) -> URL?
+        let expected: @Sendable (SettingsWidgetBrowser) -> URL?
     }
 
     @Test(arguments: [
