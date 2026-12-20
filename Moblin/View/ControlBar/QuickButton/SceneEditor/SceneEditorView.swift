@@ -1026,6 +1026,7 @@ private struct SceneEditorAddWidgetButtonView: View {
     let selection: SceneEditorSelection
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
+    @State private var createWidgetWhenAddWidgetDismissed = false
 
     private func selectCreatedWidget() {
         let widgetId = model.createWidgetWizard.widget.id
@@ -1058,10 +1059,17 @@ private struct SceneEditorAddWidgetButtonView: View {
                 }
             } footer: {
                 SceneEditorPopoverCreateRowView(text: String(localized: "Create widget")) {
+                    createWidgetWhenAddWidgetDismissed = true
                     presentingAddWidget = false
-                    model.createWidgetWizard.reset(scene: scene)
-                    presentingCreateWizard = true
                 }
+            }
+            .onDisappear {
+                guard createWidgetWhenAddWidgetDismissed else {
+                    return
+                }
+                createWidgetWhenAddWidgetDismissed = false
+                model.createWidgetWizard.reset(scene: scene)
+                presentingCreateWizard = true
             }
         }
         .sheet(isPresented: $presentingCreateWizard, onDismiss: selectCreatedWidget) {
