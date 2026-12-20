@@ -79,6 +79,11 @@ struct MoblinCloudSettingsView: View {
             } footer: {
                 Text("Keep the Moblin Cloud key to yourself.")
             }
+            if moblinCloud.enabled {
+                Section {
+                    QuickButtonLivePlaceView(model: model, places: model.moblinCloudPlaces)
+                }
+            }
             Section {
                 Picker("Message", selection: $moblinCloud.alertsWidgetId) {
                     Text("-- None --")
@@ -150,5 +155,8 @@ struct MoblinCloudSettingsView: View {
             }
         }
         .navigationTitle("Moblin Cloud")
+        .onAppear {
+            model.moblinCloudLoadPlaces()
+        }
     }
 }

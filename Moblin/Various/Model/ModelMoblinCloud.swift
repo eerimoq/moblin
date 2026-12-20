@@ -1,4 +1,5 @@
 import Collections
+import CoreLocation
 import CryptoKit
 import DeviceCheck
 import Foundation
@@ -73,6 +74,19 @@ class MoblinCloudMediaShare {
     var started = false
     let timer = MainTimer()
     let endedTimer = MainTimer()
+}
+
+class MoblinCloudPlaces: ObservableObject {
+    @Published var places: [RemoteControlPlace] = []
+    @Published var more = false
+    @Published var current: RemoteControlPlace?
+    @Published var loaded = false
+    @Published var loading = false
+    @Published var connected = false
+}
+
+func moblinCloudPlaceDay(date: Date, timeZone: TimeZone) -> String {
+    Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().format(date)
 }
 
 struct MoblinCloudMediaShareMedia {
@@ -325,6 +339,9 @@ extension Model {
         if ok != statusTopRight.moblinCloudOk {
             statusTopRight.moblinCloudOk = ok
         }
+        if ok != moblinCloudPlaces.connected {
+            moblinCloudPlaces.connected = ok
+        }
     }
 
     private func getMoblinCloudWheelOfLuckWidget() -> SettingsWidget? {
@@ -367,6 +384,114 @@ extension Model {
 
     func moblinCloudSendIcon() {
         moblinCloud?.sendIcon(id: database.iconImage)
+    }
+
+    func moblinCloudPlaceToday() -> String {
+        moblinCloudPlaceDay(date: .now, timeZone: .current)
+    }
+
+    private func moblinCloudGetPlacesFailed(offset: Int) {
+        let places = moblinCloudPlaces
+        places.loading = false
+        if offset == 0 {
+            places.loaded = false
+        }
+        places.more = false
+    }
+
+    private func moblinCloudGetPlaces(loaded: [RemoteControlPlace], count: Int) {
+        let places = moblinCloudPlaces
+        guard !places.loading else {
+            return
+        }
+        guard let moblinCloud else {
+            places.loaded = false
+            return
+        }
+        places.loading = true
+        moblinCloud.performRequest(data: .getPlaces(offset: loaded.count)) { [weak self] data in
+            guard case let .getPlaces(places: found, more: more, current: current) = data else {
+                self?.moblinCloudGetPlacesFailed(offset: loaded.count)
+                return
+            }
+            places.loading = false
+            let loaded = loaded + found
+            if more, !found.isEmpty, loaded.count < count {
+                self?.moblinCloudGetPlaces(loaded: loaded, count: count)
+                return
+            }
+            places.places = loaded
+            places.more = more
+            places.current = current
+            places.loaded = true
+        } onError: { [weak self] _ in
+            self?.moblinCloudGetPlacesFailed(offset: loaded.count)
+        }
+    }
+
+    func moblinCloudLoadPlaces() {
+        moblinCloudGetPlaces(loaded: [], count: 0)
+    }
+
+    func moblinCloudLoadMorePlaces() {
+        moblinCloudGetPlaces(loaded: moblinCloudPlaces.places, count: 0)
+    }
+
+    private func moblinCloudReloadPlaces() {
+        moblinCloudGetPlaces(loaded: [], count: moblinCloudPlaces.places.count)
+    }
+
+    func moblinCloudPlacesDisconnected() {
+        moblinCloudPlaces.loaded = false
+    }
+
+    private func moblinCloudChangePlaces(request: RemoteControlStreamerRequest) {
+        moblinCloud?.performRequest(data: request) { [weak self] _ in
+            self?.moblinCloudReloadPlaces()
+        } onError: { [weak self] message in
+            self?.makeErrorToast(title: message ?? String(localized: "Moblin Cloud did not answer"))
+        }
+    }
+
+    func moblinCloudUpdatePlace(place: RemoteControlPlace) {
+        moblinCloudChangePlaces(request: .updatePlace(
+            id: place.id,
+            name: place.name,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            date: place.date,
+            endDate: place.endDate,
+            public: place.public
+        ))
+    }
+
+    func moblinCloudDeletePlace(id: String) {
+        moblinCloudChangePlaces(request: .deletePlace(id: id))
+    }
+
+    func moblinCloudNewPlaceLocation() -> CLLocation? {
+        guard isLocationEnabled(), let location = locationManager.getLatestKnownLocation(),
+              !isLocationInPrivacyRegion(location: location)
+        else {
+            return nil
+        }
+        return location
+    }
+
+    func moblinCloudCreatePlace(place: RemoteControlPlace, countryCode: String?) {
+        let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
+        guard !isLocationInPrivacyRegion(location: location) else {
+            return
+        }
+        moblinCloudChangePlaces(request: .createPlace(
+            name: place.name,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            date: place.date,
+            endDate: place.endDate,
+            public: place.public,
+            countryCode: countryCode
+        ))
     }
 
     private func getMoblinCloudMediaShareEffect() -> BrowserEffect? {
@@ -660,6 +785,18 @@ class MoblinCloud {
         streamer?.sendMediaShare(state: state)
     }
 
+    func performRequest(
+        data: RemoteControlStreamerRequest,
+        onSuccess: @escaping (RemoteControlStreamerResponse?) -> Void,
+        onError: @escaping (String?) -> Void
+    ) {
+        guard let streamer else {
+            onError(nil)
+            return
+        }
+        streamer.performRequest(data: data, onSuccess: onSuccess, onError: onError)
+    }
+
     func stateChanged(state: RemoteControlState) {
         guard requestingStatus else {
             return
@@ -710,6 +847,7 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
     func remoteControlStreamerDisconnected() {
         setRequestingStatus(false)
         setRequestingPreview(false)
+        model?.moblinCloudPlacesDisconnected()
         model?.tally.hide()
         model?.updateMoblinCloudStatus()
     }

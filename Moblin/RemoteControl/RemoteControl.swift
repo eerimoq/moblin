@@ -156,6 +156,44 @@ enum RemoteControlEvent: Codable {
     case mediaShare(state: RemoteControlMediaShareState)
 }
 
+enum RemoteControlStreamerRequest: Codable {
+    case getPlaces(offset: Int)
+    case createPlace(
+        name: String,
+        latitude: Double,
+        longitude: Double,
+        date: String?,
+        endDate: String?,
+        public: Bool,
+        countryCode: String?
+    )
+    case updatePlace(
+        id: String,
+        name: String,
+        latitude: Double,
+        longitude: Double,
+        date: String?,
+        endDate: String?,
+        public: Bool
+    )
+    case deletePlace(id: String)
+}
+
+enum RemoteControlStreamerResponse: Codable {
+    case getPlaces(places: [RemoteControlPlace], more: Bool, current: RemoteControlPlace?)
+    case error(message: String)
+}
+
+struct RemoteControlPlace: Codable, Equatable, Identifiable {
+    var id: String
+    var name: String
+    var latitude: Double
+    var longitude: Double
+    var date: String?
+    var endDate: String?
+    var `public`: Bool
+}
+
 enum RemoteControlMediaShareState: Codable {
     case unavailable
     case idle(lastEnded: RemoteControlMediaShareEnded?)
@@ -1528,6 +1566,7 @@ enum RemoteControlMessageToStreamer: Codable {
     case hello(apiVersion: String, authentication: RemoteControlAuthentication)
     case identified(result: RemoteControlResult)
     case request(id: Int, data: RemoteControlRequest)
+    case response(id: Int, result: RemoteControlResult, data: RemoteControlStreamerResponse?)
     case pong
 
     func toJson() -> String? {
@@ -1550,6 +1589,7 @@ enum RemoteControlMessageToAssistant: Codable {
     case identify(streamerId: String?, authentication: String)
     case response(id: Int, result: RemoteControlResult, data: RemoteControlResponse?)
     case event(data: RemoteControlEvent)
+    case request(id: Int, data: RemoteControlStreamerRequest)
     case preview(preview: Data)
     case twitchStart(channelName: String?, channelId: String, accessToken: String)
     case ping

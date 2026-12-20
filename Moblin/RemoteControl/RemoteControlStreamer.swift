@@ -99,6 +99,11 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     )
 }
 
+private struct RemoteControlStreamerRequestResponse {
+    let onSuccess: (RemoteControlStreamerResponse?) -> Void
+    let onError: (String?) -> Void
+}
+
 @MainActor
 class RemoteControlStreamer {
     private var clientUrl: URL
@@ -112,6 +117,8 @@ class RemoteControlStreamer {
     private var gotPong = true
     private var wrongPassword = false
     private let streamerId: String
+    private var nextId: Int = 0
+    private var requests: [Int: RemoteControlStreamerRequestResponse] = [:]
 
     init(clientUrl: URL,
          password: String,
@@ -155,6 +162,7 @@ class RemoteControlStreamer {
         stopKeepAlive()
         let wasConnected = connected
         connected = false
+        failRequests()
         if !wrongPassword {
             connectionErrorMessage = String(localized: "Disconnected")
         }
@@ -211,6 +219,49 @@ class RemoteControlStreamer {
             return
         }
         send(message: .event(data: .mediaShare(state: state)))
+    }
+
+    func performRequest(
+        data: RemoteControlStreamerRequest,
+        onSuccess: @escaping (RemoteControlStreamerResponse?) -> Void,
+        onError: @escaping (String?) -> Void
+    ) {
+        guard connected else {
+            onError(nil)
+            return
+        }
+        let id = getNextId()
+        requests[id] = RemoteControlStreamerRequestResponse(onSuccess: onSuccess, onError: onError)
+        send(message: .request(id: id, data: data))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            self?.requests.removeValue(forKey: id)?.onError(nil)
+        }
+    }
+
+    private func getNextId() -> Int {
+        nextId += 1
+        return nextId
+    }
+
+    private func failRequests() {
+        let requests = requests
+        self.requests.removeAll()
+        for request in requests.values {
+            request.onError(nil)
+        }
+    }
+
+    private func handleResponse(id: Int, result: RemoteControlResult, data: RemoteControlStreamerResponse?) {
+        guard let request = requests.removeValue(forKey: id) else {
+            return
+        }
+        if case let .error(message: message) = data {
+            request.onError(message)
+        } else if case .ok = result {
+            request.onSuccess(data)
+        } else {
+            request.onError(nil)
+        }
     }
 
     func sendPreview(preview: Data) {
@@ -274,6 +325,8 @@ class RemoteControlStreamer {
                 }
             case let .request(id: id, data: data):
                 handleRequest(id: id, data: data)
+            case let .response(id: id, result: result, data: data):
+                handleResponse(id: id, result: result, data: data)
             case .pong:
                 gotPong = true
             }

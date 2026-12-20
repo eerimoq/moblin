@@ -606,6 +606,8 @@ class RemoteControlAssistant: NSObject {
                 )
             case .ping:
                 handlePing()
+            case let .request(id: id, data: _):
+                send(message: .response(id: id, result: .unknownRequest, data: nil))
             }
         } catch {
             logger.debug("remote-control-assistant: Failed to process message with error \(error)")

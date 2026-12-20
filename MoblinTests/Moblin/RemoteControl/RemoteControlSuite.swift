@@ -68,6 +68,15 @@ struct RemoteControlSuite {
         #expect(json.contains(#""currentStreamId":"\#(streamId)""#))
     }
 
+    private func encodeRequest(_ request: RemoteControlStreamerRequest) throws -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try String(
+            bytes: encoder.encode(RemoteControlMessageToAssistant.request(id: 7, data: request)),
+            encoding: .utf8
+        )
+    }
+
     private func encode(_ request: RemoteControlRequest) throws -> String? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -139,6 +148,137 @@ struct RemoteControlSuite {
         #expect(try encode(.setGimbalMovement(x: 1, y: -1)) == #"{"setGimbalMovement":{"x":1,"y":-1}}"#)
         #expect(try encode(.animateGimbal(motion: .kapow)) == #"{"animateGimbal":{"motion":{"kapow":{}}}}"#)
         #expect(try encode(.saveGimbalPreset) == #"{"saveGimbalPreset":{}}"#)
+    }
+
+    @Test
+    func placeResponses() throws {
+        let message = try RemoteControlMessageToStreamer.fromJson(data: """
+        {"response":{"id":3,"result":{"ok":{}},"data":{"getPlaces":{"places":[\
+        {"id":"a","name":"Stockholm","latitude":59.5,"longitude":18.25,\
+        "date":"2025-06-01","endDate":"2025-06-03","public":true},\
+        {"id":"b","name":"Someday","latitude":1.5,"longitude":-2.5,"public":false}],"more":true}}}}
+        """)
+        guard case let .response(id: 3, result: .ok, data: .getPlaces(
+            places: places,
+            more: more,
+            current: current
+        )) = message else {
+            Issue.record("Not getPlaces")
+            return
+        }
+        #expect(places == [
+            RemoteControlPlace(
+                id: "a",
+                name: "Stockholm",
+                latitude: 59.5,
+                longitude: 18.25,
+                date: "2025-06-01",
+                endDate: "2025-06-03",
+                public: true
+            ),
+            RemoteControlPlace(
+                id: "b",
+                name: "Someday",
+                latitude: 1.5,
+                longitude: -2.5,
+                date: nil,
+                endDate: nil,
+                public: false
+            ),
+        ])
+        #expect(more)
+        #expect(current == nil)
+        let second = try RemoteControlMessageToStreamer.fromJson(data: """
+        {"response":{"id":4,"result":{"ok":{}},"data":{"getPlaces":{"places":[],"more":false,\
+        "current":{"id":"a","name":"Stockholm","latitude":59.5,"longitude":18.25,"date":"2025-06-01","public":true}}}}}
+        """)
+        guard case let .response(
+            id: 4,
+            result: .ok,
+            data: .getPlaces(places: _, more: false, current: place)
+        ) =
+            second
+        else {
+            Issue.record("Not getPlaces")
+            return
+        }
+        #expect(place == RemoteControlPlace(
+            id: "a",
+            name: "Stockholm",
+            latitude: 59.5,
+            longitude: 18.25,
+            date: "2025-06-01",
+            endDate: nil,
+            public: true
+        ))
+        guard case .response(id: 5, result: .ok, data: nil) = try RemoteControlMessageToStreamer
+            .fromJson(data: #"{"response":{"id":5,"result":{"ok":{}}}}"#)
+        else {
+            Issue.record("Not an empty response")
+            return
+        }
+        guard case let .response(id: 6, result: .error, data: .error(message: message)) =
+            try RemoteControlMessageToStreamer.fromJson(data: """
+            {"response":{"id":6,"result":{"error":{}},"data":{"error":{"message":"At most 500 places can be added."}}}}
+            """)
+        else {
+            Issue.record("Not an error")
+            return
+        }
+        #expect(message == "At most 500 places can be added.")
+    }
+
+    @Test
+    func placeRequests() throws {
+        #expect(try encodeRequest(.getPlaces(offset: 25)) ==
+            #"{"request":{"data":{"getPlaces":{"offset":25}},"id":7}}"#)
+        #expect(try encodeRequest(.deletePlace(id: "a")) ==
+            #"{"request":{"data":{"deletePlace":{"id":"a"}},"id":7}}"#)
+        #expect(try encodeRequest(.createPlace(
+            name: "Visby",
+            latitude: 57.5,
+            longitude: 18.25,
+            date: "2025-06-04",
+            endDate: "2025-06-06",
+            public: true,
+            countryCode: "SE"
+        )) == """
+        {"request":{"data":{"createPlace":{"countryCode":"SE","date":"2025-06-04","endDate":"2025-06-06",\
+        "latitude":57.5,"longitude":18.25,"name":"Visby","public":true}},"id":7}}
+        """)
+        #expect(try encodeRequest(.updatePlace(
+            id: "a",
+            name: "Sea",
+            latitude: 0.5,
+            longitude: -0.5,
+            date: nil,
+            endDate: nil,
+            public: false
+        )) == """
+        {"request":{"data":{"updatePlace":{"id":"a","latitude":0.5,"longitude":-0.5,"name":"Sea",\
+        "public":false}},"id":7}}
+        """)
+    }
+
+    struct PlaceDayCase: CustomTestStringConvertible {
+        let timeZone: String
+        let day: String
+
+        var testDescription: String {
+            timeZone
+        }
+    }
+
+    @Test(arguments: [
+        PlaceDayCase(timeZone: "UTC", day: "2025-06-04"),
+        PlaceDayCase(timeZone: "Asia/Tokyo", day: "2025-06-05"),
+        PlaceDayCase(timeZone: "America/Los_Angeles", day: "2025-06-04"),
+    ])
+    func placeDayIsInTheTimeZone(testCase: PlaceDayCase) throws {
+        #expect(try moblinCloudPlaceDay(
+            date: Date(timeIntervalSince1970: 1_749_078_000),
+            timeZone: #require(TimeZone(identifier: testCase.timeZone))
+        ) == testCase.day)
     }
 
     @Test

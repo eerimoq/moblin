@@ -736,6 +736,7 @@ final class Model: NSObject, ObservableObject {
     var moblinCloud: MoblinCloud?
     let moblinCloudTipEffects = MoblinCloudTipEffects()
     let moblinCloudMediaShare = MoblinCloudMediaShare()
+    let moblinCloudPlaces = MoblinCloudPlaces()
     var isRemoteControlAssistantRequestingPreview = false
     var isRemoteControlAssistantRequestingStatus = false
     var isRemoteControlAssistantRequestingStats = false

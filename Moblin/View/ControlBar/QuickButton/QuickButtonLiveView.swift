@@ -115,6 +115,21 @@ private struct ShortcutView: View {
     }
 }
 
+private struct MoblinCloudView: View {
+    let model: Model
+    @ObservedObject var moblinCloud: SettingsMoblinCloud
+
+    var body: some View {
+        if moblinCloud.enabled {
+            Section {
+                QuickButtonLivePlaceView(model: model, places: model.moblinCloudPlaces)
+            } header: {
+                Text("Moblin Cloud")
+            }
+        }
+    }
+}
+
 struct QuickButtonLiveView: View {
     let model: Model
     @ObservedObject var database: Database
@@ -165,11 +180,13 @@ struct QuickButtonLiveView: View {
                 if database.showAllSettings, isGoLiveNotificationConfigured() {
                     GoLiveNotificationView(model: model, stream: stream)
                 }
+                MoblinCloudView(model: model, moblinCloud: database.moblinCloud)
                 ShortcutView(model: model, database: database, stream: stream)
             }
         }
         .navigationTitle("Stream")
         .onAppear {
+            model.moblinCloudLoadPlaces()
             loadTwitchStreamInfo(model: model, stream: stream, loggedIn: stream.twitchLoggedIn) {
                 twitchTitle = $0
                 twitchCategory = $1
