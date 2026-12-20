@@ -100,16 +100,14 @@ private struct SceneWizardSettingsView: View {
                     .disabled(isValidName() != nil)
                 }
             } else {
-                Section {
-                    WizardVideoSourcePickerView(
-                        model: model,
-                        onChange: onCameraChange,
-                        items: videoSources.all().map {
-                            InlinePickerItem(id: $0.id, text: $0.name)
-                        },
-                        selectedId: model.getCameraId(scene: createSceneWizard.scene)
-                    )
-                }
+                WizardVideoSourcePickerView(
+                    model: model,
+                    onChange: onCameraChange,
+                    items: videoSources.all().map {
+                        InlinePickerItem(id: $0.id, text: $0.name)
+                    },
+                    selectedId: model.getCameraId(scene: createSceneWizard.scene)
+                )
                 Section {
                     NavigationLink {
                         SelectWidgetsView(model: model,

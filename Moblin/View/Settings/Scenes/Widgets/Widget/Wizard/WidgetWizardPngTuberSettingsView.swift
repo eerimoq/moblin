@@ -14,16 +14,14 @@ struct WidgetWizardPngTuberSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                WizardVideoSourcePickerView(
-                    model: model,
-                    onChange: onCameraChange,
-                    items: videoSources.all().map {
-                        InlinePickerItem(id: $0.id, text: $0.name)
-                    },
-                    selectedId: model.getCameraId(pngTuberWidget: pngTuber)
-                )
-            }
+            WizardVideoSourcePickerView(
+                model: model,
+                onChange: onCameraChange,
+                items: videoSources.all().map {
+                    InlinePickerItem(id: $0.id, text: $0.name)
+                },
+                selectedId: model.getCameraId(pngTuberWidget: pngTuber)
+            )
             WidgetPngTuberPickerView(model: model, pngTuber: pngTuber)
             WidgetWizardCreateButtonView(model: model,
                                          createWidgetWizard: createWidgetWizard,

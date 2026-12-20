@@ -6,25 +6,33 @@ struct WizardVideoSourcePickerView: View {
     var items: [InlinePickerItem]
     @State var selectedId: String
 
-    private func onVideoSourceChange(id: String) {
-        selectedId = id
-        onChange(id)
-    }
-
     var body: some View {
-        NavigationLink {
-            VideoSourcePickerView(
-                model: model,
-                onChange: onVideoSourceChange,
-                items: items,
-                selectedId: selectedId
-            )
-        } label: {
-            HStack {
-                Text("Video source")
-                Spacer()
-                GrayTextView(text: items.first(where: { $0.id == selectedId })?.text ?? "Unknown 😢")
+        Section {
+            Picker("Video source", selection: $selectedId) {
+                ForEach(items) { item in
+                    Text(item.text)
+                        .tag(item.id)
+                }
+                if !items.contains(where: { $0.id == selectedId }) {
+                    Text("Unknown 😢")
+                        .tag(selectedId)
+                }
             }
+            .onChange(of: selectedId) { id in
+                onChange(id)
+            }
+        }
+        if let screenCapture = model.getScreenCapture(idString: selectedId) {
+            ScreenCaptureTargetView(model: model, screenCapture: screenCapture)
+        }
+        if let stream = model.getMobcamStream(idString: selectedId) {
+            MobcamClientStreamDeviceView(model: model,
+                                         mobcamClient: model.database.mobcamClient,
+                                         stream: stream)
+        }
+        ShortcutSectionView {
+            IngestsShortcutView(model: model)
+            ScreenCapturesShortcutView(model: model)
         }
     }
 }
@@ -43,16 +51,14 @@ struct WidgetWizardVideoSourceSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                WizardVideoSourcePickerView(
-                    model: model,
-                    onChange: onCameraChange,
-                    items: videoSources.all().map {
-                        InlinePickerItem(id: $0.id, text: $0.name)
-                    },
-                    selectedId: model.getCameraId(videoSourceWidget: videoSource)
-                )
-            }
+            WizardVideoSourcePickerView(
+                model: model,
+                onChange: onCameraChange,
+                items: videoSources.all().map {
+                    InlinePickerItem(id: $0.id, text: $0.name)
+                },
+                selectedId: model.getCameraId(videoSourceWidget: videoSource)
+            )
             WidgetWizardCreateButtonView(model: model,
                                          createWidgetWizard: createWidgetWizard,
                                          presentingCreateWizard: $presentingCreateWizard)
