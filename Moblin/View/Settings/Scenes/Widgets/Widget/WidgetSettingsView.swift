@@ -291,8 +291,6 @@ struct WidgetSettingsSectionsView: View {
             WidgetBrowserSettingsView(widget: widget, browser: widget.browser)
         case .text:
             WidgetTextSettingsView(widget: widget, text: widget.text)
-        case .crop:
-            WidgetCropSettingsView(widget: widget)
         case .map:
             WidgetMapSettingsView(widget: widget, delay: widget.map.delay, size: widget.map.size)
         case .scene:

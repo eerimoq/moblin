@@ -4,11 +4,6 @@ import SwiftUI
 import Vision
 import WebKit
 
-struct WidgetCrop: @unchecked Sendable {
-    let crop: SettingsWidgetCrop
-    let sceneWidget: SettingsSceneWidget
-}
-
 private func createStyleSheetSource(styleSheet: String) -> String? {
     guard !styleSheet.isEmpty else {
         return nil
@@ -75,7 +70,6 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
     private var nextSnapshotTime = ContinuousClock.now
     private let scale: Double
     private var sceneWidget: SettingsSceneWidget?
-    private var crops: [WidgetCrop] = []
     private let server: BrowserEffectServer
     private let speechToText: Bool
     private var stopped = false
@@ -207,11 +201,11 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
     }
 
     @MainActor
-    func setSceneWidget(sceneWidget: SettingsSceneWidget?, crops: [WidgetCrop]) {
+    func setSceneWidget(sceneWidget: SettingsSceneWidget?) {
         layout = sceneWidget?.layout
         stopTakeSnapshots()
-        if sceneWidget != nil || !crops.isEmpty {
-            setSceneWidgetEnabled(sceneWidget: sceneWidget, crops: crops)
+        if let sceneWidget {
+            setSceneWidgetEnabled(sceneWidget: sceneWidget)
         } else if isLoaded {
             setSceneWidgetDisabled()
         }
@@ -232,18 +226,6 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
             image = applyEffectsResizeMirrorMove(snapshot, sceneWidget, false, image.extent, info)
                 .composited(over: image)
         }
-        for crop in crops {
-            let y = Int(snapshot.extent.height) - crop.crop.y - crop.crop.height
-            image = snapshot
-                .cropped(to: CGRect(x: crop.crop.x,
-                                    y: y,
-                                    width: crop.crop.width,
-                                    height: crop.crop.height))
-                .translated(x: -Double(crop.crop.x), y: Double(y))
-                .resizeMirrorMove(crop.sceneWidget.layout, image.extent.size, false)
-                .cropped(to: image.extent)
-                .composited(over: image)
-        }
         return image
     }
 
@@ -258,16 +240,6 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
                                                            false,
                                                            image,
                                                            info)
-        }
-        for crop in crops {
-            let contentRegion = CGRect(x: crop.crop.x,
-                                       y: crop.crop.y,
-                                       width: crop.crop.width,
-                                       height: crop.crop.height)
-            image = snapshot.resizeMirrorMoveComposited(crop.sceneWidget.layout,
-                                                        false,
-                                                        image,
-                                                        .init(contentRegion: contentRegion))
         }
         return image
     }
@@ -299,10 +271,9 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
     }
 
     @MainActor
-    private func setSceneWidgetEnabled(sceneWidget: SettingsSceneWidget?, crops: [WidgetCrop]) {
+    private func setSceneWidgetEnabled(sceneWidget: SettingsSceneWidget) {
         processorPipelineQueue.async {
             self.sceneWidget = sceneWidget
-            self.crops = crops
         }
         if !isLoaded {
             load()

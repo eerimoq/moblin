@@ -76,8 +76,6 @@ extension Model {
             updateTextWidget(widget, new, creating)
         case .browser:
             updateBrowserWidget(widget, new, creating)
-        case .crop:
-            updateCropWidget(widget, new, creating)
         case .map:
             updateMapWidget(widget, new, creating)
         case .scene:
@@ -196,20 +194,6 @@ extension Model {
         changes.apply(&browser.baseFps, newBrowser.baseFps)
         changes.apply(&browser.moblinAccess, newBrowser.moblinAccess)
         changes.apply(&browser.speechToText, newBrowser.speechToText)
-        if changes.changed, !creating {
-            resetSelectedScene(changeScene: false)
-        }
-    }
-
-    private func updateCropWidget(_ widget: SettingsWidget, _ new: SettingsWidget, _ creating: Bool) {
-        let crop = widget.crop
-        let newCrop = new.crop
-        var changes = ChangeTracker()
-        changes.apply(&crop.sourceWidgetId, newCrop.sourceWidgetId)
-        changes.apply(&crop.x, newCrop.x)
-        changes.apply(&crop.y, newCrop.y)
-        changes.apply(&crop.width, newCrop.width)
-        changes.apply(&crop.height, newCrop.height)
         if changes.changed, !creating {
             resetSelectedScene(changeScene: false)
         }

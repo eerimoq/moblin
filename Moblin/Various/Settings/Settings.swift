@@ -1299,6 +1299,11 @@ class SettingsMoblinCloud: Codable, ObservableObject {
     }
 }
 
+private struct RemovedWidget: Decodable {
+    let id: UUID
+    let type: String
+}
+
 class Database: Codable, ObservableObject {
     @Published var streams: [SettingsStream] = []
     @Published var scenes: [SettingsScene] = []
@@ -1632,6 +1637,13 @@ class Database: Codable, ObservableObject {
         streams = container.decode(.streams, [SettingsStream].self, [])
         scenes = container.decode(.scenes, [SettingsScene].self, [])
         widgets = container.decode(.widgets, [SettingsWidget].self, [])
+        let removedWidgetIds = container.decode(.widgets, [RemovedWidget].self, [])
+            .filter { $0.type == "Crop" }
+            .map(\.id)
+        widgets.removeAll(where: { removedWidgetIds.contains($0.id) })
+        for scene in scenes {
+            scene.widgets.removeAll(where: { removedWidgetIds.contains($0.widgetId) })
+        }
         show = container.decode(.show, SettingsShow.self, .init())
         zoom = container.decode(.zoom, SettingsZoom.self, .init())
         tapToFocus = container.decode(.tapToFocus, Bool.self, false)

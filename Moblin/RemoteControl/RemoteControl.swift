@@ -563,8 +563,6 @@ struct RemoteControlRemoteSceneSettingsWidget: Codable, Equatable {
             return nil
         case .text:
             type = .text(data: RemoteControlRemoteSceneSettingsWidgetTypeText(text: widget.text))
-        case .crop:
-            return nil
         case .map:
             type = .map(data: RemoteControlRemoteSceneSettingsWidgetTypeMap(map: widget.map))
         case .scene:

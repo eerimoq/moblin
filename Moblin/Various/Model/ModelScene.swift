@@ -1422,7 +1422,7 @@ extension Model {
                                            rotation: scene.videoSourceRotation,
                                            mirror: scene.mirror)
         for effect in browserEffects.values where !effects.contains(effect) {
-            effect.setSceneWidget(sceneWidget: nil, crops: [])
+            effect.setSceneWidget(sceneWidget: nil)
         }
         for effect in mapEffects.values where !effects.contains(effect) {
             effect.setSceneWidget(sceneWidget: nil)
@@ -1467,9 +1467,7 @@ extension Model {
             case .text:
                 addSceneTextEffects(sceneWidget, widget, &effects, &needsSpeechToText)
             case .browser:
-                addSceneBrowserEffects(sceneWidget, widget, drawnWidgets, &effects, &needsSpeechToText)
-            case .crop:
-                addSceneCropEffects(widget, drawnWidgets, &effects)
+                addSceneBrowserEffects(sceneWidget, widget, &effects, &needsSpeechToText)
             case .map:
                 addSceneMapEffects(sceneWidget, widget, &effects)
             case .scene:
@@ -1534,38 +1532,17 @@ extension Model {
     private func addSceneBrowserEffects(
         _ sceneWidget: SettingsSceneWidget,
         _ widget: SettingsWidget,
-        _ drawnWidgets: [ResolvedSceneWidget],
         _ effects: inout [VideoEffect],
         _ needsSpeechToText: inout Bool
     ) {
         guard let effect = browserEffects[widget.id], !effects.contains(effect) else {
             return
         }
-        effect.setSceneWidget(
-            sceneWidget: sceneWidget.clone(),
-            crops: findWidgetCrops(drawnWidgets, widget.id)
-        )
+        effect.setSceneWidget(sceneWidget: sceneWidget.clone())
         effects.append(effect)
         if widget.browser.moblinAccess, widget.browser.speechToText {
             needsSpeechToText = true
         }
-    }
-
-    private func addSceneCropEffects(
-        _ widget: SettingsWidget,
-        _ drawnWidgets: [ResolvedSceneWidget],
-        _ effects: inout [VideoEffect]
-    ) {
-        let sourceWidgetId = widget.crop.sourceWidgetId
-        guard let effect = browserEffects[sourceWidgetId], !effects.contains(effect) else {
-            return
-        }
-        let sceneWidget = drawnWidgets.first(where: { $0.widget.id == sourceWidgetId })?.sceneWidget
-        effect.setSceneWidget(
-            sceneWidget: sceneWidget?.clone(),
-            crops: findWidgetCrops(drawnWidgets, sourceWidgetId)
-        )
-        effects.append(effect)
     }
 
     private func addSceneMapEffects(
@@ -1801,14 +1778,6 @@ extension Model {
 
     private func getLocalAndRemoteWidgets() -> [SettingsWidget] {
         database.widgets + remoteSceneWidgets
-    }
-
-    private func findWidgetCrops(_ drawnWidgets: [ResolvedSceneWidget],
-                                 _ sourceWidgetId: UUID) -> [WidgetCrop]
-    {
-        drawnWidgets
-            .filter { $0.widget.type == .crop && $0.widget.crop.sourceWidgetId == sourceWidgetId }
-            .map { WidgetCrop(crop: $0.widget.crop.clone(), sceneWidget: $0.sceneWidget.clone()) }
     }
 
     func isSceneShownInSelectedScene(scene: SettingsScene) -> Bool {

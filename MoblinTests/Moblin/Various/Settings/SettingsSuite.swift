@@ -42,6 +42,20 @@ struct SettingsSuite {
     }
 
     @Test
+    func removedCropWidgetIsDroppedOnDecode() throws {
+        let cropId = UUID()
+        let textId = UUID()
+        let json = """
+        {"widgets":[{"id":"\(cropId)","type":"Crop","name":"Crop"},\
+        {"id":"\(textId)","type":"Text","name":"Text"}],\
+        "scenes":[{"name":"Main","widgets":[{"widgetId":"\(cropId)"},{"widgetId":"\(textId)"}]}]}
+        """
+        let database = try JSONDecoder().decode(Database.self, from: Data(json.utf8))
+        #expect(database.widgets.map(\.id) == [textId])
+        #expect(database.scenes[0].widgets.map(\.widgetId) == [textId])
+    }
+
+    @Test
     func textToSpeechVoicesWithoutElevenLabsDecode() throws {
         let json = """
         {"textToSpeechLanguageVoices":{"en":{"type":"ttsMonster","apple":{"voice":""},\

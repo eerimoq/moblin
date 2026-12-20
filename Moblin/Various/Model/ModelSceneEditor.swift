@@ -348,7 +348,7 @@ extension Model {
             return videoSourceWidgetOutlineSize(widget.videoSource, layout, canvasSize) ?? box
         case .snapshot, .slideshow:
             return box
-        case .text, .alerts, .scoreboard, .crop, .scene:
+        case .text, .alerts, .scoreboard, .scene:
             return nil
         }
     }

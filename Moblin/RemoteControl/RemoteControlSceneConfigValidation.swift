@@ -83,8 +83,6 @@ func isValidRemoteControlWidgetUpdate(widget: SettingsWidget,
     case .browser:
         return isValidBrowserUpdate(widget.browser, new.browser, creating)
             && isValidEffectsUpdate(widget, new, database)
-    case .crop:
-        return isValidCropUpdate(widget.crop, new.crop, creating, database)
     case .map:
         return isValidChange(widget.map.size, new.map.size) { (500 ... 10000).contains($0) }
             && isValidChange(widget.map.delay, new.map.delay) { (0 ... 10).contains($0) }
@@ -248,23 +246,6 @@ private func isValidBrowserUpdate(_ browser: SettingsWidgetBrowser,
         && isValidChange(browser.width, newBrowser.width) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.height, newBrowser.height) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.baseFps, newBrowser.baseFps) { (1 ... 15).contains($0) }
-}
-
-private func isValidCropUpdate(_ crop: SettingsWidgetCrop,
-                               _ newCrop: SettingsWidgetCrop,
-                               _ creating: Bool,
-                               _ database: Database) -> Bool
-{
-    isValidChange(crop.sourceWidgetId, newCrop.sourceWidgetId) { sourceWidgetId in
-        guard let sourceWidget = database.findWidget(id: sourceWidgetId) else {
-            return creating
-        }
-        return sourceWidget.type == .browser
-    }
-        && isValidChange(crop.x, newCrop.x) { $0 >= 0 }
-        && isValidChange(crop.y, newCrop.y) { $0 >= 0 }
-        && isValidChange(crop.width, newCrop.width) { $0 > 0 }
-        && isValidChange(crop.height, newCrop.height) { $0 > 0 }
 }
 
 private func isValidSceneWidgetUpdate(_ scene: SettingsWidgetScene,

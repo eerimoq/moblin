@@ -125,7 +125,6 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
   - VTuber and PNGTuber widgets.
   - Wheel of luck widget.
   - Bingo card widget.
-  - Crop widget.
   - Pomodoro timer widget.
   - Scoreboard widget.
     - Padel.

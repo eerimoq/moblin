@@ -951,52 +951,6 @@ class SettingsWidgetText: Codable, ObservableObject {
     }
 }
 
-class SettingsWidgetCrop: Codable {
-    var sourceWidgetId: UUID = .init()
-    var x: Int = 0
-    var y: Int = 0
-    var width: Int = 200
-    var height: Int = 200
-
-    enum CodingKeys: CodingKey {
-        case sourceWidgetId
-        case x
-        case y
-        case width
-        case height
-    }
-
-    init() {}
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(.sourceWidgetId, sourceWidgetId)
-        try container.encode(.x, x)
-        try container.encode(.y, y)
-        try container.encode(.width, width)
-        try container.encode(.height, height)
-    }
-
-    required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        sourceWidgetId = container.decode(.sourceWidgetId, UUID.self, .init())
-        x = container.decode(.x, Int.self, 0)
-        y = container.decode(.y, Int.self, 0)
-        width = container.decode(.width, Int.self, 200)
-        height = container.decode(.height, Int.self, 200)
-    }
-
-    func clone() -> SettingsWidgetCrop {
-        let new = SettingsWidgetCrop()
-        new.sourceWidgetId = sourceWidgetId
-        new.x = x
-        new.y = y
-        new.width = width
-        new.height = height
-        return new
-    }
-}
-
 enum SettingsWidgetBrowserMode: String, Codable, CaseIterable {
     case periodicAudioAndVideo
     case audioAndVideoOnly
@@ -2591,7 +2545,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var type: SettingsWidgetType = .text
     var text: SettingsWidgetText = .init()
     var browser: SettingsWidgetBrowser = .init()
-    var crop: SettingsWidgetCrop = .init()
     var map: SettingsWidgetMap = .init()
     var scene: SettingsWidgetScene = .init()
     var qrCode: SettingsWidgetQrCode = .init()
@@ -2624,7 +2577,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         case type
         case text
         case browser
-        case crop
         case map
         case scene
         case qrCode
@@ -2654,8 +2606,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             try container.encode(.text, text)
         case .browser:
             try container.encode(.browser, browser)
-        case .crop:
-            try container.encode(.crop, crop)
         case .map:
             try container.encode(.map, map)
         case .scene:
@@ -2700,7 +2650,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         type = container.decode(.type, SettingsWidgetType.self, .text)
         text = container.decode(.text, SettingsWidgetText.self, .init())
         browser = container.decode(.browser, SettingsWidgetBrowser.self, .init())
-        crop = container.decode(.crop, SettingsWidgetCrop.self, .init())
         map = container.decode(.map, SettingsWidgetMap.self, .init())
         scene = container.decode(.scene, SettingsWidgetScene.self, .init())
         qrCode = container.decode(.qrCode, SettingsWidgetQrCode.self, .init())
@@ -2809,7 +2758,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             .image,
             .browser,
             .text,
-            .crop,
             .map,
             .qrCode,
             .alerts,
@@ -2831,7 +2779,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         [
             .image,
             .browser,
-            .crop,
             .map,
             .qrCode,
             .videoSource,
@@ -2855,7 +2802,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
             .image,
             .browser,
             .text,
-            .crop,
             .map,
             .qrCode,
             .alerts,
@@ -4168,7 +4114,6 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
     case scoreboard = "Scoreboard"
     case wheelOfLuck = "Wheel of luck"
     case bingoCard = "Bingo card"
-    case crop = "Crop"
     case pomodoroTimer = "Pomodoro timer"
 
     func toString() -> String {
@@ -4207,8 +4152,6 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
             String(localized: "Wheel of luck")
         case .bingoCard:
             String(localized: "Bingo card")
-        case .crop:
-            String(localized: "Crop")
         case .pomodoroTimer:
             String(localized: "Pomodoro timer")
         }
@@ -4222,8 +4165,6 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
             "globe"
         case .text:
             "textformat"
-        case .crop:
-            "crop"
         case .map:
             "map"
         case .snapshot:
@@ -4297,8 +4238,6 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
             String(
                 localized: "A scoreboard widget shows a sports scoreboard, controlled with an Apple Watch."
             )
-        case .crop:
-            String(localized: "A crop widget shows parts of a browser widget.")
         case .wheelOfLuck:
             String(localized: "A wheel of luck widget shows a wheel of luck that you can spin.")
         case .bingoCard:

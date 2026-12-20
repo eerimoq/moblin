@@ -42,7 +42,6 @@ class WidgetType(StrEnum):
     BROWSER = "Browser"
     CHAT = "Chat"
     CHAT_EMOTE_COMBO = "Chat emote combo"
-    CROP = "Crop"
     IMAGE = "Image"
     MAP = "Map"
     PNG_TUBER = "PNGTuber"
