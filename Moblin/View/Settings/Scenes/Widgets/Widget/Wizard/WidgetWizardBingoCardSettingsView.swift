@@ -13,10 +13,9 @@ struct WidgetWizardBingoCardSettingsView: View {
                 .onChange(of: bingoCard.squaresText) { _ in
                     bingoCard.squaresTextChanged()
                 }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))
         .toolbar {

@@ -25,10 +25,9 @@ struct WidgetWizardVTuberSettingsView: View {
                 )
             }
             WidgetVTuberPickerView(model: model, vTuber: vTuber)
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(vTuber.modelName.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

@@ -43,10 +43,9 @@ struct WidgetWizardSceneSettingsView: View {
             } header: {
                 Text("Scene")
             }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))
         .toolbar {

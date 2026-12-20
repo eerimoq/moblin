@@ -44,10 +44,9 @@ struct WidgetWizardBrowserSettingsView: View {
             case .files:
                 WidgetBrowserFilesPickerView(model: model, browser: browser)
             }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(!isValid())
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

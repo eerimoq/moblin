@@ -25,10 +25,9 @@ struct WidgetWizardPngTuberSettingsView: View {
                 )
             }
             WidgetPngTuberPickerView(model: model, pngTuber: pngTuber)
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(pngTuber.modelName.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

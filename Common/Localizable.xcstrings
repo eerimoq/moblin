@@ -241438,6 +241438,7 @@
       }
     },
     "Scenes to add the widget to" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -5,95 +5,24 @@ func basicWidgetSettingsTitle(_ createWidgetWizard: CreateWidgetWizard) -> Strin
     String(localized: "Basic \(createWidgetWizard.type.toString()) widget settings")
 }
 
-private struct AddWidgetToSceneView: View {
-    @ObservedObject var scene: SceneToAddWidgetTo
-
-    var body: some View {
-        Button {
-            scene.enabled.toggle()
-        } label: {
-            HStack {
-                Text(scene.scene.name)
-                Spacer()
-                if scene.enabled {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
-                        .font(.title2)
-                }
-            }
-        }
-        .foregroundStyle(.primary)
-    }
-}
-
-@MainActor
-private class SceneToAddWidgetTo: Identifiable, ObservableObject {
-    let id: UUID = .init()
-    let scene: SettingsScene
-    @Published var enabled: Bool
-
-    init(scene: SettingsScene, enabled: Bool) {
-        self.scene = scene
-        self.enabled = enabled
-    }
-}
-
-private struct SelectScenesView: View {
+struct WidgetWizardCreateButtonView: View {
     let model: Model
-    @ObservedObject var database: Database
-    @ObservedObject var createWidgetWizard: CreateWidgetWizard
+    let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool
-    @State private var scenesToAddWidgetTo: [SceneToAddWidgetTo] = []
 
     private func create() {
         presentingCreateWizard = false
+        let sceneId = createWidgetWizard.sceneId ?? model.getSelectedScene()?.id
         model.widgetWizardCreate(type: createWidgetWizard.type,
                                  name: createWidgetWizard.name,
                                  widget: createWidgetWizard.widget,
-                                 scenes: scenesToAddWidgetTo.filter(\.enabled).map(\.scene))
+                                 scenes: model.database.scenes.filter { $0.id == sceneId })
     }
-
-    var body: some View {
-        Form {
-            Section {
-                ForEach(scenesToAddWidgetTo) { scene in
-                    AddWidgetToSceneView(scene: scene)
-                }
-            }
-            Section {
-                TextButtonView("Create") {
-                    create()
-                }
-            }
-        }
-        .navigationTitle("Scenes to add the widget to")
-        .toolbar {
-            CloseToolbar(presenting: $presentingCreateWizard)
-        }
-        .onAppear {
-            let sceneId = createWidgetWizard.sceneId ?? model.getSelectedScene()?.id
-            scenesToAddWidgetTo = database.scenes.map {
-                SceneToAddWidgetTo(scene: $0, enabled: $0.id == sceneId)
-            }
-        }
-    }
-}
-
-struct WidgetWizardSelectScenesNavigationView: View {
-    let model: Model
-    @ObservedObject var database: Database
-    @ObservedObject var createWidgetWizard: CreateWidgetWizard
-    @Binding var presentingCreateWizard: Bool
 
     var body: some View {
         Section {
-            NavigationLink {
-                SelectScenesView(model: model,
-                                 database: database,
-                                 createWidgetWizard: createWidgetWizard,
-                                 presentingCreateWizard: $presentingCreateWizard)
-            } label: {
-                WizardNextButtonView()
+            TextButtonView("Create") {
+                create()
             }
         }
     }
@@ -132,6 +61,16 @@ struct WidgetWizardSettingsView: View {
         isValidName() == nil
     }
 
+    private func hasSettingsPage() -> Bool {
+        switch createWidgetWizard.type {
+        case .text, .browser, .videoSource, .image, .slideshow, .vTuber, .pngTuber, .wheelOfLuck, .bingoCard,
+             .scoreboard, .scene:
+            true
+        default:
+            false
+        }
+    }
+
     var body: some View {
         Form {
             Section {
@@ -155,90 +94,95 @@ struct WidgetWizardSettingsView: View {
                         .bold()
                 }
             }
-            Section {
-                NavigationLink {
-                    switch createWidgetWizard.type {
-                    case .text:
-                        WidgetWizardTextSettingsView(model: model,
-                                                     database: database,
-                                                     createWidgetWizard: createWidgetWizard,
-                                                     text: createWidgetWizard.widget.text,
-                                                     presentingCreateWizard: $presentingCreateWizard)
-                    case .browser:
-                        WidgetWizardBrowserSettingsView(model: model,
-                                                        database: database,
-                                                        createWidgetWizard: createWidgetWizard,
-                                                        browser: createWidgetWizard.widget.browser,
-                                                        presentingCreateWizard: $presentingCreateWizard)
-                    case .videoSource:
-                        WidgetWizardVideoSourceSettingsView(model: model,
-                                                            database: database,
-                                                            createWidgetWizard: createWidgetWizard,
-                                                            videoSource: createWidgetWizard.widget
-                                                                .videoSource,
-                                                            videoSources: model.videoSources,
-                                                            presentingCreateWizard: $presentingCreateWizard)
-                    case .image:
-                        WidgetWizardImageSettingsView(model: model,
-                                                      database: database,
-                                                      widget: createWidgetWizard.widget,
-                                                      createWidgetWizard: createWidgetWizard,
-                                                      presentingCreateWizard: $presentingCreateWizard)
-                    case .slideshow:
-                        WidgetWizardSlideshowSettingsView(model: model,
-                                                          database: database,
-                                                          createWidgetWizard: createWidgetWizard,
-                                                          slideshow: createWidgetWizard.widget.slideshow,
-                                                          presentingCreateWizard: $presentingCreateWizard)
-                    case .vTuber:
-                        WidgetWizardVTuberSettingsView(model: model,
-                                                       database: database,
-                                                       vTuber: createWidgetWizard.widget.vTuber,
-                                                       videoSources: model.videoSources,
-                                                       createWidgetWizard: createWidgetWizard,
-                                                       presentingCreateWizard: $presentingCreateWizard)
-                    case .pngTuber:
-                        WidgetWizardPngTuberSettingsView(model: model,
+            if hasSettingsPage() {
+                Section {
+                    NavigationLink {
+                        switch createWidgetWizard.type {
+                        case .text:
+                            WidgetWizardTextSettingsView(model: model,
                                                          database: database,
-                                                         pngTuber: createWidgetWizard.widget.pngTuber,
-                                                         videoSources: model.videoSources,
                                                          createWidgetWizard: createWidgetWizard,
+                                                         text: createWidgetWizard.widget.text,
                                                          presentingCreateWizard: $presentingCreateWizard)
-                    case .wheelOfLuck:
-                        WidgetWizardWheelOfLuckSettingsView(model: model,
+                        case .browser:
+                            WidgetWizardBrowserSettingsView(model: model,
                                                             database: database,
-                                                            wheelOfLuck: createWidgetWizard.widget
-                                                                .wheelOfLuck,
                                                             createWidgetWizard: createWidgetWizard,
+                                                            browser: createWidgetWizard.widget.browser,
                                                             presentingCreateWizard: $presentingCreateWizard)
-                    case .bingoCard:
-                        WidgetWizardBingoCardSettingsView(model: model,
+                        case .videoSource:
+                            WidgetWizardVideoSourceSettingsView(model: model,
+                                                                database: database,
+                                                                createWidgetWizard: createWidgetWizard,
+                                                                videoSource: createWidgetWizard.widget
+                                                                    .videoSource,
+                                                                videoSources: model.videoSources,
+                                                                presentingCreateWizard: $presentingCreateWizard)
+                        case .image:
+                            WidgetWizardImageSettingsView(model: model,
                                                           database: database,
-                                                          bingoCard: createWidgetWizard.widget.bingoCard,
+                                                          widget: createWidgetWizard.widget,
                                                           createWidgetWizard: createWidgetWizard,
                                                           presentingCreateWizard: $presentingCreateWizard)
-                    case .scoreboard:
-                        WidgetWizardScoreboardSettingsView(model: model,
+                        case .slideshow:
+                            WidgetWizardSlideshowSettingsView(model: model,
+                                                              database: database,
+                                                              createWidgetWizard: createWidgetWizard,
+                                                              slideshow: createWidgetWizard.widget.slideshow,
+                                                              presentingCreateWizard: $presentingCreateWizard)
+                        case .vTuber:
+                            WidgetWizardVTuberSettingsView(model: model,
                                                            database: database,
-                                                           scoreboard: createWidgetWizard.widget.scoreboard,
+                                                           vTuber: createWidgetWizard.widget.vTuber,
+                                                           videoSources: model.videoSources,
                                                            createWidgetWizard: createWidgetWizard,
                                                            presentingCreateWizard: $presentingCreateWizard)
-                    case .scene:
-                        WidgetWizardSceneSettingsView(model: model,
-                                                      database: database,
-                                                      scene: createWidgetWizard.widget.scene,
-                                                      createWidgetWizard: createWidgetWizard,
-                                                      presentingCreateWizard: $presentingCreateWizard)
-                    default:
-                        SelectScenesView(model: model,
-                                         database: database,
-                                         createWidgetWizard: createWidgetWizard,
-                                         presentingCreateWizard: $presentingCreateWizard)
+                        case .pngTuber:
+                            WidgetWizardPngTuberSettingsView(model: model,
+                                                             database: database,
+                                                             pngTuber: createWidgetWizard.widget.pngTuber,
+                                                             videoSources: model.videoSources,
+                                                             createWidgetWizard: createWidgetWizard,
+                                                             presentingCreateWizard: $presentingCreateWizard)
+                        case .wheelOfLuck:
+                            WidgetWizardWheelOfLuckSettingsView(model: model,
+                                                                database: database,
+                                                                wheelOfLuck: createWidgetWizard.widget
+                                                                    .wheelOfLuck,
+                                                                createWidgetWizard: createWidgetWizard,
+                                                                presentingCreateWizard: $presentingCreateWizard)
+                        case .bingoCard:
+                            WidgetWizardBingoCardSettingsView(model: model,
+                                                              database: database,
+                                                              bingoCard: createWidgetWizard.widget.bingoCard,
+                                                              createWidgetWizard: createWidgetWizard,
+                                                              presentingCreateWizard: $presentingCreateWizard)
+                        case .scoreboard:
+                            WidgetWizardScoreboardSettingsView(model: model,
+                                                               database: database,
+                                                               scoreboard: createWidgetWizard.widget
+                                                                   .scoreboard,
+                                                               createWidgetWizard: createWidgetWizard,
+                                                               presentingCreateWizard: $presentingCreateWizard)
+                        case .scene:
+                            WidgetWizardSceneSettingsView(model: model,
+                                                          database: database,
+                                                          scene: createWidgetWizard.widget.scene,
+                                                          createWidgetWizard: createWidgetWizard,
+                                                          presentingCreateWizard: $presentingCreateWizard)
+                        default:
+                            EmptyView()
+                        }
+                    } label: {
+                        WizardNextButtonView()
                     }
-                } label: {
-                    WizardNextButtonView()
+                    .disabled(!canGoNext())
                 }
-                .disabled(!canGoNext())
+            } else {
+                WidgetWizardCreateButtonView(model: model,
+                                             createWidgetWizard: createWidgetWizard,
+                                             presentingCreateWizard: $presentingCreateWizard)
+                    .disabled(!canGoNext())
             }
         }
         .navigationTitle("Create widget wizard")

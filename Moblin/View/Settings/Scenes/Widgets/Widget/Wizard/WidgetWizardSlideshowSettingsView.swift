@@ -64,10 +64,9 @@ struct WidgetWizardSlideshowSettingsView: View {
     var body: some View {
         Form {
             SlidesView(model: model, slideshow: slideshow, presentingCreateWizard: $presentingCreateWizard)
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(slideshow.slides.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))
