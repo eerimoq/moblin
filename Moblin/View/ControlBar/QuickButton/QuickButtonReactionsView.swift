@@ -10,11 +10,17 @@ private struct ReactionsGridView: View {
                 Button {
                     model.triggerReaction(reaction: reaction)
                 } label: {
-                    Text(reaction.toString())
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    VStack(spacing: 4) {
+                        Image(reaction.image())
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 50)
+                        Text(reaction.toString())
+                            .font(.caption)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
             }

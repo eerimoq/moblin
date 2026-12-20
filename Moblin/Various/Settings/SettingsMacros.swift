@@ -119,6 +119,41 @@ enum SettingsReaction: Codable, CaseIterable {
             String(localized: "Swarm it")
         }
     }
+
+    func image() -> String {
+        switch self {
+        case .fireworks:
+            "ReactionFireworks"
+        case .balloons:
+            "ReactionBalloons"
+        case .hearts:
+            "ReactionHearts"
+        case .confetti:
+            "ReactionConfetti"
+        case .lasers:
+            "ReactionLasers"
+        case .rain:
+            "ReactionRain"
+        case .glasses:
+            "ReactionGlasses"
+        case .sparkle:
+            "ReactionSparkle"
+        case .pope:
+            "ReactionPope"
+        case .pizzaChef:
+            "ReactionPizzaChef"
+        case .clown:
+            "ReactionClown"
+        case .poop:
+            "ReactionPoop"
+        case .dragon:
+            "ReactionDragon"
+        case .megaCook:
+            "ReactionMegaCook"
+        case .swarmIt:
+            "ReactionSwarmIt"
+        }
+    }
 }
 
 enum SettingsMacrosActionFunction: String, CaseIterable, Codable {
