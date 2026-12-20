@@ -196,6 +196,7 @@ struct WidgetLayoutView: View {
             total: Double(total),
             onSubmit: {
                 model.sceneUpdatedThrottled()
+                model.browserWidgetFrameChanged(sceneWidget: sceneWidget)
             },
             incrementImageName: "plus.circle",
             decrementImageName: "minus.circle",

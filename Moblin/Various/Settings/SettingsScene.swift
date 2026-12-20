@@ -1014,6 +1014,23 @@ enum SettingsWidgetBrowserMode: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsWidgetBrowserResolution: String, Codable, CaseIterable {
+    case manual
+    case stream
+    case widgetFrame
+
+    func toString() -> String {
+        switch self {
+        case .manual:
+            String(localized: "Manual")
+        case .stream:
+            String(localized: "Stream")
+        case .widgetFrame:
+            String(localized: "Widget frame")
+        }
+    }
+}
+
 enum SettingsWidgetBrowserSource: String, Codable, CaseIterable {
     case url = "URL"
     case files = "Files"
@@ -1035,7 +1052,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     @Published var fileName: String = ""
     @Published var width: Int = 500
     @Published var height: Int = 500
-    @Published var matchStreamResolution: Bool = false
+    @Published var resolution: SettingsWidgetBrowserResolution = .manual
     @Published var mode: SettingsWidgetBrowserMode = .periodicAudioAndVideo
     @Published var baseFps: Float = 5.0
     @Published var styleSheet: String = ""
@@ -1052,7 +1069,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         case fileName
         case width
         case height
-        case matchStreamResolution
+        case resolution
         case audioOnly
         case mode
         case fps
@@ -1070,7 +1087,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         try container.encode(.fileName, fileName)
         try container.encode(.width, width)
         try container.encode(.height, height)
-        try container.encode(.matchStreamResolution, matchStreamResolution)
+        try container.encode(.resolution, resolution)
         try container.encode(.mode, mode)
         try container.encode(.fps, baseFps)
         try container.encode(.styleSheet, styleSheet)
@@ -1087,7 +1104,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         fileName = container.decode(.fileName, String.self, "")
         width = container.decode(.width, Int.self, 500)
         height = container.decode(.height, Int.self, 500)
-        matchStreamResolution = container.decode(.matchStreamResolution, Bool.self, false)
+        resolution = container.decode(.resolution, SettingsWidgetBrowserResolution.self, .manual)
         if let decodedMode = try? container.decode(SettingsWidgetBrowserMode.self, forKey: .mode) {
             mode = decodedMode
         } else {
@@ -2832,7 +2849,10 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasSize() -> Bool {
-        [
+        if isBrowserWithWidgetFrameResolution() {
+            return false
+        }
+        return [
             .image,
             .browser,
             .crop,
@@ -2851,7 +2871,11 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasWidthAndHeight() -> Bool {
-        [.chat, .pomodoroTimer].contains(type)
+        [.chat, .pomodoroTimer].contains(type) || isBrowserWithWidgetFrameResolution()
+    }
+
+    func isBrowserWithWidgetFrameResolution() -> Bool {
+        type == .browser && browser.resolution == .widgetFrame
     }
 
     func hasAlignment() -> Bool {

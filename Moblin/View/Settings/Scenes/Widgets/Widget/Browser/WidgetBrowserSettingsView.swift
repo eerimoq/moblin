@@ -94,14 +94,16 @@ struct WidgetBrowserSettingsView: View {
             )
         }
         Section {
-            Toggle("Match stream resolution", isOn: $browser.matchStreamResolution)
-                .onChange(of: browser.matchStreamResolution) { _ in
-                    model.resetSelectedScene(changeScene: false)
+            Picker("Resolution", selection: $browser.resolution) {
+                ForEach(SettingsWidgetBrowserResolution.allCases, id: \.self) { resolution in
+                    Text(resolution.toString())
                 }
-            if browser.matchStreamResolution {
-                TextItemLocalizedView(name: "Width", value: String(browser.width))
-                TextItemLocalizedView(name: "Height", value: String(browser.height))
-            } else {
+            }
+            .onChange(of: browser.resolution) { _ in
+                model.resetSelectedScene(changeScene: false)
+            }
+            switch browser.resolution {
+            case .manual:
                 TextEditNavigationView(
                     title: String(localized: "Width"),
                     value: String(browser.width),
@@ -114,12 +116,26 @@ struct WidgetBrowserSettingsView: View {
                                        onChange: changeWidthHeight,
                                        onSubmit: submitHeight,
                                        keyboardType: .numbersAndPunctuation)
+            case .stream, .widgetFrame:
+                TextItemLocalizedView(name: "Width", value: String(browser.width))
+                TextItemLocalizedView(name: "Height", value: String(browser.height))
             }
         } footer: {
-            Text("""
-            When enabled, the webpage is rendered at the stream resolution, which is useful \
-            for full screen overlays.
-            """)
+            switch browser.resolution {
+            case .manual:
+                Text("The webpage is rendered at the given width and height.")
+            case .stream:
+                Text("""
+                The webpage is rendered at the stream resolution, which is useful for full \
+                screen overlays.
+                """)
+            case .widgetFrame:
+                Text("""
+                The webpage is rendered at the size of the widget's frame in the scene. Resize \
+                the frame in the scene editor or with the width and height in the scene's widget \
+                settings.
+                """)
+            }
         }
         Section {
             Toggle("Local only", isOn: $browser.localOnly)

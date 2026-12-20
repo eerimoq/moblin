@@ -1146,7 +1146,7 @@ extension Model {
         }
         browserEffects.removeAll()
         for widget in widgets where widget.type == .browser {
-            matchStreamResolutionIfEnabled(browser: widget.browser)
+            updateBrowserResolution(widget: widget)
             guard let request = widget.browser.getRequest() else {
                 continue
             }
@@ -1164,19 +1164,76 @@ extension Model {
         moblinCloudMediaShareEffectsReset()
     }
 
-    private func matchStreamResolutionIfEnabled(browser: SettingsWidgetBrowser) {
-        guard browser.matchStreamResolution else {
+    private func updateBrowserResolution(widget: SettingsWidget) {
+        let size: CGSize
+        switch widget.browser.resolution {
+        case .manual:
             return
+        case .stream:
+            size = media.getCanvasSize()
+        case .widgetFrame:
+            guard let sceneWidget = findBrowserSceneWidget(widgetId: widget.id) else {
+                return
+            }
+            size = browserWidgetFrameSize(layout: sceneWidget.layout)
         }
-        let canvasSize = media.getCanvasSize()
-        let width = Int(canvasSize.width)
-        let height = Int(canvasSize.height)
+        let browser = widget.browser
+        let width = max(Int(size.width.rounded()), 1)
+        let height = max(Int(size.height.rounded()), 1)
         if browser.width != width {
             browser.width = width
         }
         if browser.height != height {
             browser.height = height
         }
+    }
+
+    private func browserWidgetFrameSize(layout: SettingsWidgetLayout) -> CGSize {
+        let canvasSize = media.getCanvasSize()
+        return CGSize(width: toPixels(layout.width, canvasSize.width),
+                      height: toPixels(layout.height, canvasSize.height))
+    }
+
+    // Prefer the frame in the selected scene, as a widget may be in several scenes.
+    private func findBrowserSceneWidget(widgetId: UUID) -> SettingsSceneWidget? {
+        if let scene = getSelectedScene() {
+            let drawnWidgets = makeSceneResolver().resolve(scene, includeRemote: true).localDrawnWidgets()
+            if let drawnWidget = drawnWidgets.first(where: { $0.widget.id == widgetId }) {
+                return drawnWidget.sceneWidget
+            }
+        }
+        for scene in database.scenes {
+            if let sceneWidget = scene.widgets.first(where: { $0.widgetId == widgetId }) {
+                return sceneWidget
+            }
+        }
+        return nil
+    }
+
+    func browserWidgetFrameChanged(sceneWidget: SettingsSceneWidget) {
+        guard let widget = findWidget(id: sceneWidget.widgetId),
+              widget.isBrowserWithWidgetFrameResolution()
+        else {
+            return
+        }
+        let size = browserWidgetFrameSize(layout: sceneWidget.layout)
+        guard Int(size.width.rounded()) != widget.browser.width
+            || Int(size.height.rounded()) != widget.browser.height
+        else {
+            return
+        }
+        resetSelectedScene(changeScene: false)
+    }
+
+    // The webpage is rendered at the frame size, so draw it unscaled to fill the frame.
+    private func browserEffectSceneWidget(_ sceneWidget: SettingsSceneWidget,
+                                          _ widget: SettingsWidget) -> SettingsSceneWidget
+    {
+        let sceneWidget = sceneWidget.clone()
+        if widget.isBrowserWithWidgetFrameResolution() {
+            sceneWidget.layout.size = max(sceneWidget.layout.width, sceneWidget.layout.height)
+        }
+        return sceneWidget
     }
 
     private func resetMapVideoEffects(widgets: [SettingsWidget]) {
@@ -1558,7 +1615,7 @@ extension Model {
             return
         }
         effect.setSceneWidget(
-            sceneWidget: sceneWidget.clone(),
+            sceneWidget: browserEffectSceneWidget(sceneWidget, widget),
             crops: findWidgetCrops(drawnWidgets, widget.id)
         )
         effects.append(effect)
@@ -1576,9 +1633,9 @@ extension Model {
         guard let effect = browserEffects[sourceWidgetId], !effects.contains(effect) else {
             return
         }
-        let sceneWidget = drawnWidgets.first(where: { $0.widget.id == sourceWidgetId })?.sceneWidget
+        let sourceWidget = drawnWidgets.first(where: { $0.widget.id == sourceWidgetId })
         effect.setSceneWidget(
-            sceneWidget: sceneWidget?.clone(),
+            sceneWidget: sourceWidget.map { browserEffectSceneWidget($0.sceneWidget, $0.widget) },
             crops: findWidgetCrops(drawnWidgets, sourceWidgetId)
         )
         effects.append(effect)
