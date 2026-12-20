@@ -89,6 +89,7 @@ extension Model {
         if sceneEditor.undos.count > 50 {
             sceneEditor.undos.removeFirst()
         }
+        browserWidgetFrameChanged(sceneWidget: undo.sceneWidget)
     }
 
     func sceneEditorUndo() {
@@ -97,6 +98,7 @@ extension Model {
         }
         undo.sceneWidget.layout = undo.layout
         sceneUpdated()
+        browserWidgetFrameChanged(sceneWidget: undo.sceneWidget)
     }
 
     func sceneEditorMoveWidget(sceneWidget: SettingsSceneWidget, rect: CGRect) {
@@ -312,6 +314,10 @@ extension Model {
         case .bingoCard:
             return CGSize(width: side + 10, height: side + 10)
         case .browser:
+            if widget.isBrowserWithWidgetFrameResolution() {
+                return CGSize(width: toPixels(layout.width, canvasSize.width),
+                              height: toPixels(layout.height, canvasSize.height))
+            }
             return fitInLayout(
                 CGSize(width: Double(widget.browser.width), height: Double(widget.browser.height)),
                 layout,
