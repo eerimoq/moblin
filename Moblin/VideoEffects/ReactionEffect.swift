@@ -425,10 +425,12 @@ final class ReactionEffect: VideoEffect, @unchecked Sendable {
         }
         let lipstickColorOffset = reaction == .clown ? lipstickColors.indices.randomElement() : nil
         let droneImages = droneImages
-        var swarmItLabels: [ReactionEffectSpriteImage] = []
+        let swarmItLabels: [ReactionEffectSpriteImage]
         if reaction == .swarmIt {
             swarmItLabels = swarmItDroneNames.compactMap(makeReactionEffectSwarmItLabelImage)
             swarmItDroneNames = []
+        } else {
+            swarmItLabels = []
         }
         processorPipelineQueue.async {
             self.playingLayers = layers

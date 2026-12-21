@@ -8,7 +8,7 @@ func toPixels(_ percentage: Double, _ total: Double) -> Double {
     (percentage * total) / 100
 }
 
-protocol EffectImage {
+protocol EffectImage: Sendable {
     func getCiImage() -> CIImage
     func getMetalPetalImage() -> MTIImage
 }

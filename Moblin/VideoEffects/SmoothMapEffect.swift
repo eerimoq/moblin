@@ -14,7 +14,7 @@ private struct SmoothMapState {
     }
 }
 
-private struct SmoothMapSnapshot {
+private struct SmoothMapSnapshot: @unchecked Sendable {
     let snapshot: MKMapSnapshotter.Snapshot
     let image: CIImage
     let pixelsPerPoint: Double
