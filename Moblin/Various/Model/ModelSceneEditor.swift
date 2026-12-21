@@ -127,8 +127,10 @@ extension Model {
     func sceneEditorResizeWidgetWidthAndHeight(sceneWidget: SettingsSceneWidget, rect: CGRect) {
         let canvasSize = sceneEditor.canvasSize
         var layout = sceneEditorLayout(sceneWidget.layout, rect, canvasSize)
-        layout.width = (100 * rect.width / canvasSize.width).clamped(to: widgetLayoutWidthAndHeightRange)
-        layout.height = (100 * rect.height / canvasSize.height).clamped(to: widgetLayoutWidthAndHeightRange)
+        layout.width = (100 * rect.width / layout.crop.width / canvasSize.width)
+            .clamped(to: widgetLayoutWidthAndHeightRange)
+        layout.height = (100 * rect.height / layout.crop.height / canvasSize.height)
+            .clamped(to: widgetLayoutWidthAndHeightRange)
         sceneWidget.layout = layout
         sceneUpdatedThrottled()
     }
@@ -289,6 +291,10 @@ extension Model {
         guard widget.hasCrop(), !layout.crop.isFull() else {
             return widgetContentOutlineSize(widget, layout, canvasSize)
         }
+        if widget.hasWidthAndHeight() {
+            return CGSize(width: layout.crop.width * toPixels(layout.width, canvasSize.width),
+                          height: layout.crop.height * toPixels(layout.height, canvasSize.height))
+        }
         var fullSizeLayout = layout
         fullSizeLayout.size = 100
         guard let size = widgetContentOutlineSize(widget, fullSizeLayout, canvasSize) else {
@@ -312,6 +318,10 @@ extension Model {
         case .bingoCard:
             return CGSize(width: side + 10, height: side + 10)
         case .browser:
+            if widget.browser.matchSceneSize {
+                return CGSize(width: toPixels(layout.width, canvasSize.width),
+                              height: toPixels(layout.height, canvasSize.height))
+            }
             return fitInLayout(
                 CGSize(width: Double(widget.browser.width), height: Double(widget.browser.height)),
                 layout,

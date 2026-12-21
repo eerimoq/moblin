@@ -24165,6 +24165,7 @@
       }
     },
     "A crop widget shows parts of a browser widget." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -164592,6 +164593,9 @@
         }
       }
     },
+    "Match size in scene" : {
+
+    },
     "Max bandwidth follows input" : {
       "localizations" : {
         "de" : {
@@ -271493,6 +271497,7 @@
       }
     },
     "Source widget" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -335601,6 +335606,9 @@
           }
         }
       }
+    },
+    "When \"Match size in scene\" is enabled, the webpage is rendered in the width and height the widget has in each scene, without scaling." : {
+
     },
     "When not live" : {
       "localizations" : {

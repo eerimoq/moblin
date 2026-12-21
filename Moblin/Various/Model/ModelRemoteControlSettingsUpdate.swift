@@ -189,12 +189,15 @@ extension Model {
         changes.apply(&browser.styleSheet, newBrowser.styleSheet.trim())
         changes.apply(&browser.width, newBrowser.width)
         changes.apply(&browser.height, newBrowser.height)
+        let matchSceneSizeChanged = changes.apply(&browser.matchSceneSize, newBrowser.matchSceneSize)
         changes.apply(&browser.localOnly, newBrowser.localOnly)
         changes.apply(&browser.mode, newBrowser.mode)
         changes.apply(&browser.baseFps, newBrowser.baseFps)
         changes.apply(&browser.moblinAccess, newBrowser.moblinAccess)
         changes.apply(&browser.speechToText, newBrowser.speechToText)
-        if changes.changed, !creating {
+        if matchSceneSizeChanged, !creating {
+            browserWidgetMatchSceneSizeChanged(widget: widget)
+        } else if changes.changed, !creating {
             resetSelectedScene(changeScene: false)
         }
     }

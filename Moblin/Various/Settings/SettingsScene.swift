@@ -989,6 +989,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     @Published var fileName: String = ""
     @Published var width: Int = 500
     @Published var height: Int = 500
+    @Published var matchSceneSize: Bool = false
     @Published var mode: SettingsWidgetBrowserMode = .periodicAudioAndVideo
     @Published var baseFps: Float = 5.0
     @Published var styleSheet: String = ""
@@ -1005,6 +1006,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         case fileName
         case width
         case height
+        case matchSceneSize
         case audioOnly
         case mode
         case fps
@@ -1022,6 +1024,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         try container.encode(.fileName, fileName)
         try container.encode(.width, width)
         try container.encode(.height, height)
+        try container.encode(.matchSceneSize, matchSceneSize)
         try container.encode(.mode, mode)
         try container.encode(.fps, baseFps)
         try container.encode(.styleSheet, styleSheet)
@@ -1038,6 +1041,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         fileName = container.decode(.fileName, String.self, "")
         width = container.decode(.width, Int.self, 500)
         height = container.decode(.height, Int.self, 500)
+        matchSceneSize = container.decode(.matchSceneSize, Bool.self, false)
         if let decodedMode = try? container.decode(SettingsWidgetBrowserMode.self, forKey: .mode) {
             mode = decodedMode
         } else {
@@ -2776,9 +2780,11 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasSize() -> Bool {
-        [
+        if type == .browser {
+            return !browser.matchSceneSize
+        }
+        return [
             .image,
-            .browser,
             .map,
             .qrCode,
             .videoSource,
@@ -2794,7 +2800,7 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasWidthAndHeight() -> Bool {
-        [.chat, .pomodoroTimer].contains(type)
+        [.chat, .pomodoroTimer].contains(type) || type == .browser && browser.matchSceneSize
     }
 
     func hasAlignment() -> Bool {

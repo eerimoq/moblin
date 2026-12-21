@@ -1163,6 +1163,19 @@ extension Model {
         moblinCloudMediaShareEffectsReset()
     }
 
+    func browserWidgetMatchSceneSizeChanged(widget: SettingsWidget) {
+        if widget.browser.matchSceneSize {
+            let canvasSize = media.getCanvasSize()
+            let size = CGSize(width: Double(widget.browser.width), height: Double(widget.browser.height))
+            for scene in database.scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    sceneWidget.layout = browserMatchSceneSizeLayout(sceneWidget.layout, size, canvasSize)
+                }
+            }
+        }
+        resetSelectedScene(changeScene: false)
+    }
+
     private func resetMapVideoEffects(widgets: [SettingsWidget]) {
         mapEffects.removeAll()
         for widget in widgets where widget.type == .map {
@@ -1538,7 +1551,7 @@ extension Model {
         guard let effect = browserEffects[widget.id], !effects.contains(effect) else {
             return
         }
-        effect.setSceneWidget(sceneWidget: sceneWidget.clone())
+        effect.setSceneWidget(sceneWidget: sceneWidget.clone(), canvasSize: media.getCanvasSize())
         effects.append(effect)
         if widget.browser.moblinAccess, widget.browser.speechToText {
             needsSpeechToText = true

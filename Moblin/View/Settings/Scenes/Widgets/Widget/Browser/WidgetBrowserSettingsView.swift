@@ -47,6 +47,10 @@ struct WidgetBrowserSettingsView: View {
         model.resetSelectedScene(changeScene: false)
     }
 
+    private func matchSceneSizeChanged() {
+        model.browserWidgetMatchSceneSizeChanged(widget: widget)
+    }
+
     private func submitFps(value: Float) {
         browser.baseFps = value
         model.resetSelectedScene(changeScene: false)
@@ -92,18 +96,29 @@ struct WidgetBrowserSettingsView: View {
                     "p {color: red;}",
                 ]
             )
-            TextEditNavigationView(
-                title: String(localized: "Width"),
-                value: String(browser.width),
-                onChange: changeWidthHeight,
-                onSubmit: submitWidth,
-                keyboardType: .numbersAndPunctuation
-            )
-            TextEditNavigationView(title: String(localized: "Height"),
-                                   value: String(browser.height),
-                                   onChange: changeWidthHeight,
-                                   onSubmit: submitHeight,
-                                   keyboardType: .numbersAndPunctuation)
+            Toggle("Match size in scene", isOn: $browser.matchSceneSize)
+                .onChange(of: browser.matchSceneSize) { _ in
+                    matchSceneSizeChanged()
+                }
+            if !browser.matchSceneSize {
+                TextEditNavigationView(
+                    title: String(localized: "Width"),
+                    value: String(browser.width),
+                    onChange: changeWidthHeight,
+                    onSubmit: submitWidth,
+                    keyboardType: .numbersAndPunctuation
+                )
+                TextEditNavigationView(title: String(localized: "Height"),
+                                       value: String(browser.height),
+                                       onChange: changeWidthHeight,
+                                       onSubmit: submitHeight,
+                                       keyboardType: .numbersAndPunctuation)
+            }
+        } footer: {
+            Text("""
+            When \"Match size in scene\" is enabled, the webpage is rendered in the width and \
+            height the widget has in each scene, without scaling.
+            """)
         }
         Section {
             Toggle("Local only", isOn: $browser.localOnly)

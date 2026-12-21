@@ -591,4 +591,25 @@ struct RemoteControlSuite {
         let wire = RemoteControlRemoteSceneSettingsWidgetTypeScene(scene: scene)
         #expect(wire.toSettings().sceneId == scene.sceneId)
     }
+
+    @Test
+    func browserWidgetMatchSceneSizeOverRemoteControl() throws {
+        let browser = SettingsWidgetBrowser()
+        browser.matchSceneSize = true
+        let data = try JSONEncoder()
+            .encode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser(browser: browser))
+        let decoded = try JSONDecoder().decode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser.self,
+                                               from: data)
+        #expect(decoded.toSettings().matchSceneSize)
+    }
+
+    @Test
+    func browserWidgetFromOlderPeerOverRemoteControl() throws {
+        let data = Data("""
+        {"url":"https://example.com","width":500,"height":500,"mode":"audioOnly","fps":5,"styleSheet":""}
+        """.utf8)
+        let decoded = try JSONDecoder().decode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser.self,
+                                               from: data)
+        #expect(!decoded.toSettings().matchSceneSize)
+    }
 }

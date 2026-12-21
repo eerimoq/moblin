@@ -629,6 +629,7 @@ struct RemoteControlRemoteSceneSettingsWidgetTypeBrowser: Codable, Equatable {
     let url: String
     let width: Int
     let height: Int
+    var matchSceneSize: Bool?
     let mode: SettingsWidgetBrowserMode
     let fps: Float
     let styleSheet: String
@@ -637,6 +638,7 @@ struct RemoteControlRemoteSceneSettingsWidgetTypeBrowser: Codable, Equatable {
         url = browser.url
         width = browser.width
         height = browser.height
+        matchSceneSize = browser.matchSceneSize
         mode = browser.mode
         fps = browser.baseFps
         styleSheet = browser.styleSheet
@@ -647,6 +649,7 @@ struct RemoteControlRemoteSceneSettingsWidgetTypeBrowser: Codable, Equatable {
         browser.url = url
         browser.width = width
         browser.height = height
+        browser.matchSceneSize = matchSceneSize ?? false
         browser.mode = mode
         browser.baseFps = fps
         browser.styleSheet = styleSheet
