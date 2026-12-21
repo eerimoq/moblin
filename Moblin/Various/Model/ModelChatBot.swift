@@ -111,14 +111,20 @@ extension Model {
     }
 
     private func handleChatBotMessageLocation(command: ChatBotCommand) {
-        guard command.popFirstArgument(ChatBotLocationArgument.self) == .data else {
-            return
-        }
-        switch command.popFirstArgument(ChatBotLocationDataArgument.self) {
-        case .reset:
-            handleChatBotMessageLocationDataReset(command: command)
-        case .split:
-            handleChatBotMessageLocationDataSplit(command: command)
+        switch command.popFirstArgument(ChatBotLocationArgument.self) {
+        case .on:
+            handleChatBotMessageLocationOn(command: command)
+        case .off:
+            handleChatBotMessageLocationOff(command: command)
+        case .data:
+            switch command.popFirstArgument(ChatBotLocationDataArgument.self) {
+            case .reset:
+                handleChatBotMessageLocationDataReset(command: command)
+            case .split:
+                handleChatBotMessageLocationDataSplit(command: command)
+            case nil:
+                break
+            }
         case nil:
             break
         }
@@ -202,6 +208,26 @@ extension Model {
             for mapEffect in self.mapEffects.values {
                 mapEffect.zoomOutTemporarily()
             }
+        }
+    }
+
+    private func handleChatBotMessageLocationOn(command: ChatBotCommand) {
+        executeIfUserAllowedToUseChatBot(
+            permissions: database.chat.botCommandPermissions.location,
+            command: command
+        ) {
+            self.database.location.enabled = true
+            self.reloadLocation()
+        }
+    }
+
+    private func handleChatBotMessageLocationOff(command: ChatBotCommand) {
+        executeIfUserAllowedToUseChatBot(
+            permissions: database.chat.botCommandPermissions.location,
+            command: command
+        ) {
+            self.database.location.enabled = false
+            self.reloadLocation()
         }
     }
 

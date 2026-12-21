@@ -73,6 +73,8 @@ enum ChatBotMapZoomArgument: String, ChatBotArgument {
 }
 
 enum ChatBotLocationArgument: String, ChatBotArgument {
+    case on
+    case off
     case data
 }
 

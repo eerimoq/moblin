@@ -94085,6 +94085,9 @@
         }
       }
     },
+    "Disables location tracking." : {
+
+    },
     "Disconnect protection" : {
       "localizations" : {
         "de" : {
@@ -103644,6 +103647,9 @@
           }
         }
       }
+    },
+    "Enables location tracking." : {
+
     },
     "End" : {
       "localizations" : {
