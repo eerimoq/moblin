@@ -305,6 +305,12 @@ private struct LocationPermissionsSettingsView: View {
             )
         } footer: {
             VStack(alignment: .leading) {
+                Text(String("!moblin location on"))
+                Text("Enables location tracking.")
+                Text("")
+                Text(String("!moblin location off"))
+                Text("Disables location tracking.")
+                Text("")
                 Text(String("!moblin location data reset"))
                 Text("Resets distances, average speed and slope.")
                 Text("")
