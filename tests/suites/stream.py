@@ -371,6 +371,144 @@ class StreamSrtlaBondingToSelf(StreamTestCase):
         self.assert_equal(set(relay.forwarded_bytes), {primary_ip_address, secondary_ip_address})
 
 
+class StreamSrtlaFailoverRebindToSelf(StreamTestCase):
+    """SRTLA failover stream from Moblin to its own ingest surviving a mid-stream NAT port rebind."""
+
+    def setup(self):
+        self.moblin.import_settings(
+            overrides={
+                "streams": [
+                    {
+                        "enabled": True,
+                        "bitrateRateControl": BitrateRateControl.CBR,
+                        "url": self.moblin.tester_srtla_url(SRTLA_STREAM_ID),
+                        "srt": {
+                            "adaptiveBitrateEnabled": False,
+                            "srtlaImplementation": "Failover",
+                        },
+                        "bitrate": 5_000_000,
+                    }
+                ],
+                "srtlaServer": {
+                    "enabled": True,
+                    "srtPort": SRT_SERVER_PORT,
+                    "srtlaPort": SRTLA_SERVER_PORT,
+                    "streams": [
+                        {
+                            "id": SRTLA_INGEST_ID,
+                            "name": "Test",
+                            "streamId": SRTLA_STREAM_ID,
+                        }
+                    ],
+                },
+            }
+        )
+
+    def run(self):
+        primary_ip_address = socket.gethostbyname(self.moblin.ip_address)
+        self.moblin.set_scene(SceneName.FRONT)
+        with UdpRelay((primary_ip_address, SRTLA_SERVER_PORT), ("0.0.0.0", TESTER_SRTLA_PORT)) as relay:
+            self.moblin.go_live()
+            self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 5_000_000)
+            self.moblin.wait_for_ingests(
+                bitrate=Range(4_000_000, 6_000_000),
+                total_bytes=5_000_000,
+                number_of_ingests=1,
+            )
+            clients_before = set(relay.client_addresses)
+            reg2_before = relay.srtla_reg2_count
+            relay.rebind_upstream()
+            self.moblin.wait_for_ingests(
+                bitrate=Range(4_000_000, 6_000_000),
+                total_bytes=10_000_000,
+                number_of_ingests=1,
+            )
+            self.moblin.end()
+        self.assert_equal(relay.srtla_reg1_count, 1)
+        self.assert_greater(relay.srtla_reg2_count, reg2_before)
+        self.assert_equal(relay.client_addresses, clients_before)
+
+
+class StreamSrtlaFailoverBondingToSelf(StreamTestCase):
+    """SRTLA failover stream over two interfaces surviving a primary uplink blackhole and port rebind."""
+
+    def setup(self):
+        self.skip_if_no_secondary_ip_address()
+        self.moblin.wait_for_tcp_ports(
+            WEB_REMOTE_CONTROL_PORT,
+            ip_address=self.moblin.secondary_ip_address,
+        )
+        self.moblin.import_settings(
+            overrides={
+                "streams": [
+                    {
+                        "enabled": True,
+                        "bitrateRateControl": BitrateRateControl.CBR,
+                        "url": self.moblin.tester_srtla_url(SRTLA_STREAM_ID),
+                        "srt": {
+                            "adaptiveBitrateEnabled": False,
+                            "srtlaImplementation": "Failover",
+                        },
+                        "bitrate": 5_000_000,
+                    }
+                ],
+                "srtlaServer": {
+                    "enabled": True,
+                    "srtPort": SRT_SERVER_PORT,
+                    "srtlaPort": SRTLA_SERVER_PORT,
+                    "streams": [
+                        {
+                            "id": SRTLA_INGEST_ID,
+                            "name": "Test",
+                            "streamId": SRTLA_STREAM_ID,
+                        }
+                    ],
+                },
+            }
+        )
+
+    def run(self):
+        assert self.moblin.secondary_ip_address is not None
+        primary_ip_address = socket.gethostbyname(self.moblin.ip_address)
+        secondary_ip_address = socket.gethostbyname(self.moblin.secondary_ip_address)
+        self.moblin.set_scene(SceneName.FRONT)
+        with UdpRelay((secondary_ip_address, SRTLA_SERVER_PORT), ("0.0.0.0", TESTER_SRTLA_PORT)) as relay:
+            self.moblin.go_live()
+            self.moblin.wait_for_bonding_connections(2)
+            self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 5_000_000)
+            self.moblin.wait_for_ingests(
+                bitrate=Range(4_000_000, 6_000_000),
+                total_bytes=5_000_000,
+                number_of_ingests=1,
+            )
+            secondary_packets_before = relay.forwarded_packets.get(secondary_ip_address, 0)
+            relay.drop_uplink(primary_ip_address)
+            self.moblin.wait_for_ingests(
+                bitrate=Range(4_000_000, 6_000_000),
+                total_bytes=5_000_000,
+                number_of_ingests=1,
+            )
+            dropped_primary = relay.dropped_uplink_packets.get(primary_ip_address, 0)
+            secondary_packets_during = (
+                relay.forwarded_packets.get(secondary_ip_address, 0) - secondary_packets_before
+            )
+            relay.drop_uplink(None)
+            clients_before = set(relay.client_addresses)
+            reg2_before = relay.srtla_reg2_count
+            relay.rebind_upstream()
+            self.moblin.wait_for_ingests(
+                bitrate=Range(4_000_000, 6_000_000),
+                total_bytes=5_000_000,
+                number_of_ingests=1,
+            )
+            self.moblin.end()
+        self.assert_equal(set(relay.forwarded_bytes), {primary_ip_address, secondary_ip_address})
+        self.assert_less(dropped_primary, secondary_packets_during // 4)
+        self.assert_equal(relay.srtla_reg1_count, 1)
+        self.assert_greater(relay.srtla_reg2_count, reg2_before)
+        self.assert_equal(relay.client_addresses, clients_before)
+
+
 class StreamWhipToMediaMtx(StreamTestCase):
     """WHIP stream from Moblin to MediaMTX for a few seconds."""
 
@@ -569,6 +707,8 @@ def tests(moblin: Moblin):
         StreamRistBondingToFfmpeg(moblin),
         StreamSrtlaToSelf(moblin),
         StreamSrtlaBondingToSelf(moblin),
+        StreamSrtlaFailoverRebindToSelf(moblin),
+        StreamSrtlaFailoverBondingToSelf(moblin),
         StreamWhipToMediaMtx(moblin),
         StreamMultiRtmpToMediaMtx(moblin),
         StreamSrtToFfmpegVideoStabilizationSync(moblin),

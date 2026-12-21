@@ -201,6 +201,7 @@ enum SettingsStreamSrtImplementation: String, Codable, CaseIterable {
 enum SettingsStreamSrtlaImplementation: String, Codable, CaseIterable {
     case classic = "Classic"
     case experimental = "Experimental"
+    case failover = "Failover"
 
     func toString() -> String {
         switch self {
@@ -208,6 +209,8 @@ enum SettingsStreamSrtlaImplementation: String, Codable, CaseIterable {
             String(localized: "Classic")
         case .experimental:
             String(localized: "Experimental")
+        case .failover:
+            String(localized: "Experimental failover")
         }
     }
 }

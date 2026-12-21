@@ -154,10 +154,17 @@ struct StreamSrtSettingsView: View {
                         model.reloadStreamIfEnabled(stream: stream)
                     }
                 } footer: {
-                    Text("""
-                    \"Experimental\" drops duplicate SRT acknowledgements received on multiple \
-                    connections.
-                    """)
+                    if srt.srtlaImplementation == .failover {
+                        Text("""
+                        Prefer responsive connections, retry lost packets on another connection and \
+                        register silent connections again. This may increase cellular data usage.
+                        """)
+                    } else {
+                        Text("""
+                        \"Experimental\" drops duplicate SRT acknowledgements received on multiple \
+                        connections.
+                        """)
+                    }
                 }
             }
         }
