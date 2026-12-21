@@ -193,25 +193,9 @@ struct KickPusherKickGift: Decodable {
 }
 
 struct KickPusherKicksGiftedEvent: Decodable {
-    var message: String
+    var message: String?
     var sender: KickPusherKickSender
     var gift: KickPusherKickGift
-}
-
-private func decodeEvent(message: String) throws -> (String, String) {
-    if let jsonData = message.data(using: String.Encoding.utf8) {
-        let data = try JSONSerialization.jsonObject(
-            with: jsonData,
-            options: JSONSerialization.ReadingOptions.mutableContainers
-        )
-        if let jsonResult: NSDictionary = data as? NSDictionary,
-           let type: String = jsonResult["event"] as? String,
-           let data: String = jsonResult["data"] as? String
-        {
-            return (type, data)
-        }
-    }
-    throw "Failed to get message event type"
 }
 
 private func decodeChatMessageEvent(data: String) throws -> ChatMessageEvent {
@@ -246,11 +230,6 @@ private func decodeKicksGiftedEvent(data: String) throws -> KickPusherKicksGifte
     try JSONDecoder().decode(KickPusherKicksGiftedEvent.self, from: data.utf8Data)
 }
 
-private let url =
-    URL(
-        string: "wss://ws-us2.pusher.com/app/34bf7a0ff419a2a775b9?protocol=7&client=js&version=7.6.0&flash=false"
-    )!
-
 @MainActor
 protocol KickPusherDelegate: AnyObject {
     func kickPusherMakeErrorToast(title: String, subTitle: String?)
@@ -279,8 +258,7 @@ protocol KickPusherDelegate: AnyObject {
 final class KickPusher: NSObject {
     private var channelName: String
     private var channelId: String
-    private var chatroomChannelId: String
-    private var webSocket: WebSocketClient
+    private let centrifugo: KickCentrifugo
     private var emotes: Emotes
     private var badges: KickBadges
     private let settings: SettingsStreamChat
@@ -297,11 +275,10 @@ final class KickPusher: NSObject {
         self.delegate = delegate
         self.channelName = channelName
         self.channelId = channelId
-        self.chatroomChannelId = chatroomChannelId
         self.settings = settings.clone()
         emotes = Emotes()
         badges = KickBadges()
-        webSocket = .init(url: url)
+        centrifugo = KickCentrifugo(channelId: channelId, chatroomChannelId: chatroomChannelId)
     }
 
     func start() {
@@ -320,9 +297,8 @@ final class KickPusher: NSObject {
             onOk: handleOk,
             settings: settings
         )
-        webSocket = .init(url: url)
-        webSocket.delegate = self
-        webSocket.start()
+        centrifugo.delegate = self
+        centrifugo.start()
     }
 
     func stop() {
@@ -332,12 +308,12 @@ final class KickPusher: NSObject {
 
     func stopInternal() {
         emotes.stop()
-        webSocket.stop()
+        centrifugo.stop()
         gotInfo = false
     }
 
     func isConnected() -> Bool {
-        webSocket.isConnected()
+        centrifugo.isConnected()
     }
 
     func hasEmotes() -> Bool {
@@ -364,9 +340,8 @@ final class KickPusher: NSObject {
         delegate?.kickPusherMakeErrorToast(title: title, subTitle: nil)
     }
 
-    private func handleMessage(message: String) {
+    private func handleEvent(type: String, data: String) {
         do {
-            let (type, data) = try decodeEvent(message: message)
             // Handle supported Kick events (no auth required for these)
             switch type {
             case "App\\Events\\ChatMessageEvent":
@@ -389,10 +364,7 @@ final class KickPusher: NSObject {
                 logger.debug("kick: pusher: \(channelId): Unsupported type: \(type)")
             }
         } catch {
-            logger
-                .info(
-                    "kick: pusher: \(channelId): Failed to process message \"\(message)\" with error \(error)"
-                )
+            logger.info("kick: pusher: \(channelId): Failed to process \(type) with error \(error)")
         }
     }
 
@@ -480,37 +452,10 @@ final class KickPusher: NSObject {
         }
         return nil
     }
-
-    private func sendMessage(message: String) {
-        logger.debug("kick: pusher: \(channelId): Sending \(message)")
-        webSocket.send(string: message)
-    }
-
-    private func sendSubscribe(channel: String) {
-        sendMessage(
-            message: """
-            {\"event\":\"pusher:subscribe\",
-             \"data\":{\"auth\":\"\",\"channel\":\"\(channel)\"}}
-            """
-        )
-    }
 }
 
-extension KickPusher: WebSocketClientDelegate {
-    func webSocketClientConnected(_: WebSocketClient) {
-        logger.debug("kick: Connected")
-        sendSubscribe(channel: "chatrooms.\(channelId).v2")
-        sendSubscribe(channel: "chatroom_\(channelId)")
-        sendSubscribe(channel: "chatrooms.\(channelId)")
-        sendSubscribe(channel: "predictions-channel-\(channelId)")
-        sendSubscribe(channel: "channel_\(chatroomChannelId)")
-    }
-
-    func webSocketClientDisconnected(_: WebSocketClient) {
-        logger.debug("kick: Disconnected")
-    }
-
-    func webSocketClientReceiveMessage(_: WebSocketClient, string: String) {
-        handleMessage(message: string)
+extension KickPusher: KickCentrifugoDelegate {
+    func kickCentrifugoEvent(type: String, data: String) {
+        handleEvent(type: type, data: data)
     }
 }
