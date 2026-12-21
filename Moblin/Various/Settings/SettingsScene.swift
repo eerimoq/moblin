@@ -2780,10 +2780,11 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasSize() -> Bool {
-        if type == .browser {
-            return !browser.matchSceneSize
+        if isBrowserWithSceneSize() {
+            return false
         }
         return [
+            .browser,
             .image,
             .map,
             .qrCode,
@@ -2800,7 +2801,10 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     func hasWidthAndHeight() -> Bool {
-        [.chat, .pomodoroTimer].contains(type) || type == .browser && browser.matchSceneSize
+        if isBrowserWithSceneSize() {
+            return true
+        }
+        return [.chat, .pomodoroTimer].contains(type)
     }
 
     func hasAlignment() -> Bool {
@@ -2827,6 +2831,10 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
 
     func hasCrop() -> Bool {
         [.image, .browser, .map, .qrCode, .videoSource, .snapshot].contains(type)
+    }
+
+    private func isBrowserWithSceneSize() -> Bool {
+        type == .browser && browser.matchSceneSize
     }
 }
 
