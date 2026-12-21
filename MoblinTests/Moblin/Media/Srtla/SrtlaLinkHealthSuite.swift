@@ -10,6 +10,33 @@ private struct HealthCase: CustomTestStringConvertible {
     let stalled: Bool
 }
 
+private enum GrantStep: Sendable {
+    case arm
+    case consume
+    case revoke
+}
+
+private struct GrantCase: CustomTestStringConvertible, Sendable {
+    let testDescription: String
+    let steps: [GrantStep]
+    let granted: Bool
+}
+
+private func makeGrant(steps: [GrantStep]) -> SrtlaRegistrationGrant {
+    var grant = SrtlaRegistrationGrant()
+    for step in steps {
+        switch step {
+        case .arm:
+            grant.arm()
+        case .consume:
+            _ = grant.consume()
+        case .revoke:
+            grant.revoke()
+        }
+    }
+    return grant
+}
+
 private func makeHealth(now: ContinuousClock.Instant, losses: Int) -> SrtlaLinkHealth {
     var health = SrtlaLinkHealth(now: now)
     for _ in 0 ..< losses {
@@ -144,5 +171,19 @@ struct SrtlaLinkHealthSuite {
         let saved = try JSONDecoder().decode(SettingsStreamSrt.self, from: data)
         #expect(saved.srtlaImplementation == .failover)
         #expect(saved.clone().srtlaImplementation == .failover)
+    }
+
+    @Test(arguments: [
+        GrantCase(testDescription: "REG3 without REG2", steps: [], granted: false),
+        GrantCase(testDescription: "REG3 answering REG2", steps: [.arm], granted: true),
+        GrantCase(testDescription: "duplicate REG3", steps: [.arm, .consume], granted: false),
+        GrantCase(testDescription: "several REG2 one grant", steps: [.arm, .arm, .consume], granted: false),
+        GrantCase(testDescription: "REG3 after rejection", steps: [.arm, .revoke], granted: false),
+        GrantCase(testDescription: "refresh REG2 re-arms", steps: [.arm, .consume, .arm], granted: true),
+    ])
+    private func reg3IsHonoredOncePerRegistrationRequest(grantCase: GrantCase) {
+        var grant = makeGrant(steps: grantCase.steps)
+        let granted = grant.consume()
+        #expect(granted == grantCase.granted)
     }
 }
