@@ -74,7 +74,7 @@ struct BrowserEffectSuite {
         BrowserLayoutCase(testDescription: "Wide limited by width",
                           size: 50,
                           browserSize: CGSize(width: 1000, height: 100),
-                          expected: CGSize(width: 50, height: 5 * 16 / 9)),
+                          expected: CGSize(width: 50, height: 8.888889)),
         BrowserLayoutCase(testDescription: "Cropped to left half",
                           size: 50,
                           crop: .init(x: 0, y: 0, width: 0.5, height: 1),
