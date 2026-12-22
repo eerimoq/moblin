@@ -103,6 +103,11 @@ class BitrateRateControl(StrEnum):
     VBR = "VBR"
 
 
+class SrtlaImplementation(StrEnum):
+    CLASSIC = "Classic"
+    EXPERIMENTAL = "Experimental"
+
+
 class VideoEffectType(StrEnum):
     LUT = "lut"
     SHAPE = "shape"
