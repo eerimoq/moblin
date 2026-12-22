@@ -44,7 +44,6 @@ private let placeSpan = MKCoordinateSpan(latitudeDelta: 0.25, longitudeDelta: 0.
 
 private struct PlaceFormView: View {
     let model: Model
-    @ObservedObject var orientation: Orientation
     let place: RemoteControlPlace?
     @State var name: String
     @State var region: MKCoordinateRegion
@@ -52,7 +51,7 @@ private struct PlaceFormView: View {
     @State var date: Date
     @State var endDate: Date
     @State var published: Bool
-    let onDone: () -> Void
+    @Environment(\.dismiss) var dismiss
     @State private var suggestedName = ""
     @State private var countryCode: String?
 
@@ -145,22 +144,20 @@ private struct PlaceFormView: View {
         } else {
             model.moblinCloudCreatePlace(place: edited(), countryCode: countryCode)
         }
-        onDone()
+        dismiss()
     }
 
-    private func form(map: Bool) -> some View {
+    var body: some View {
         Form {
             Section {
                 TextField("Name", text: $name)
             }
-            if map {
-                Section {
-                    PlaceMapView(region: $region)
-                        .aspectRatio(4 / 3, contentMode: .fill)
-                        .listRowInsets(EdgeInsets())
-                } footer: {
-                    Text(mapHelp())
-                }
+            Section {
+                PlaceMapView(region: $region)
+                    .frame(height: 200)
+                    .listRowInsets(EdgeInsets())
+            } footer: {
+                Text(mapHelp())
             }
             Section {
                 if hasDate {
@@ -193,28 +190,6 @@ private struct PlaceFormView: View {
                 .disabled(!isAvailable())
             }
         }
-    }
-
-    var body: some View {
-        Group {
-            if orientation.isPortrait {
-                form(map: true)
-            } else {
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading) {
-                        PlaceMapView(region: $region)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                        Text(mapHelp())
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding()
-                    form(map: false)
-                }
-                .background(Color(uiColor: .systemGroupedBackground))
-            }
-        }
         .onChange(of: date) { [date] newDate in
             if Calendar.current.isDate(date, inSameDayAs: endDate) {
                 endDate = newDate
@@ -236,15 +211,13 @@ private struct PlaceFormView: View {
                 await lookUp()
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-private struct PlaceSheetView: View {
+private struct PlaceEditView: View {
     let model: Model
     let title: LocalizedStringKey
     let place: RemoteControlPlace?
-    @Binding var presenting: Bool
 
     private func region() -> MKCoordinateRegion {
         guard let place else {
@@ -265,25 +238,17 @@ private struct PlaceSheetView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            PlaceFormView(
-                model: model,
-                orientation: model.orientation,
-                place: place,
-                name: place?.name ?? "",
-                region: region(),
-                hasDate: place == nil || date() != nil,
-                date: date() ?? .now,
-                endDate: endDate() ?? date() ?? .now,
-                published: place?.public ?? true
-            ) {
-                presenting = false
-            }
-            .navigationTitle(title)
-            .toolbar {
-                CloseToolbar(presenting: $presenting)
-            }
-        }
+        PlaceFormView(
+            model: model,
+            place: place,
+            name: place?.name ?? "",
+            region: region(),
+            hasDate: place == nil || date() != nil,
+            date: date() ?? .now,
+            endDate: endDate() ?? date() ?? .now,
+            published: place?.public ?? true
+        )
+        .navigationTitle(title)
     }
 }
 
@@ -350,20 +315,16 @@ private struct PlaceRowView: View {
     let model: Model
     let place: RemoteControlPlace
     let current: Bool
-    @State private var presentingEdit = false
 
     private func delete() {
         model.moblinCloudDeletePlace(id: place.id)
     }
 
     var body: some View {
-        Button {
-            presentingEdit = true
+        NavigationLink {
+            PlaceEditView(model: model, title: "Place", place: place)
         } label: {
             PlaceView(place: place, current: current, today: model.moblinCloudPlaceToday())
-        }
-        .sheet(isPresented: $presentingEdit) {
-            PlaceSheetView(model: model, title: "Place", place: place, presenting: $presentingEdit)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             SwipeLeftToDeleteButtonView {
@@ -389,12 +350,13 @@ private struct PlacesView: View {
                         presentingCreate = true
                     }
                     .sheet(isPresented: $presentingCreate) {
-                        PlaceSheetView(
-                            model: model,
-                            title: "Create place",
-                            place: nil,
-                            presenting: $presentingCreate
-                        )
+                        NavigationStack {
+                            PlaceEditView(model: model, title: "Create place", place: nil)
+                                .navigationBarTitleDisplayMode(.inline)
+                                .toolbar {
+                                    CloseToolbar(presenting: $presentingCreate)
+                                }
+                        }
                     }
                 }
                 Section {
@@ -429,9 +391,6 @@ private struct PlacesView: View {
             } else if !places.connected {
                 Text("Not connected to Moblin Cloud.")
             }
-        }
-        .onAppear {
-            model.moblinCloudLoadPlaces()
         }
         .onChange(of: places.connected) { connected in
             if connected {
