@@ -87,7 +87,7 @@ private struct PostView: View {
                         if !chatSettings.compactEvents {
                             HighlightMessageView(
                                 deleted: state.deleted,
-                                style: style,
+                                style: style.highlightTitleStyle(),
                                 highlight: highlight,
                                 linkUrl: $linkUrl
                             )

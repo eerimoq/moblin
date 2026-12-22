@@ -141,6 +141,12 @@ struct ChatLineStyle {
         return content(items: items, topAligned: post.isBigGif())
     }
 
+    func highlightTitleStyle() -> ChatLineStyle {
+        var style = self
+        style.fontSize *= 2 / 3
+        return style
+    }
+
     func makeHighlightContent(highlight: ChatHighlight,
                               titleSegments: [ChatPostSegment],
                               deleted: Bool) -> ChatLineContent

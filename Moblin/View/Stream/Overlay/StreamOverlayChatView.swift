@@ -115,7 +115,7 @@ private struct PostView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         if !chatSettings.compactEvents {
                             HighlightMessageView(deleted: state.deleted,
-                                                 style: style,
+                                                 style: style.highlightTitleStyle(),
                                                  highlight: highlight,
                                                  interactive: interactive,
                                                  linkUrl: $linkUrl)

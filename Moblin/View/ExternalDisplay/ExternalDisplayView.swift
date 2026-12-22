@@ -73,7 +73,7 @@ private struct PostView: View {
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         if !chatSettings.compactEvents {
-                            HighlightMessageView(style: style, highlight: highlight)
+                            HighlightMessageView(style: style.highlightTitleStyle(), highlight: highlight)
                         }
                         LineView(deleted: state.deleted,
                                  post: post,
