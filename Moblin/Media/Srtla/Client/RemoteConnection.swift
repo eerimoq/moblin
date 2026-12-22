@@ -49,6 +49,7 @@ class RemoteConnection: @unchecked Sendable {
     private var keepaliveTimer = SimpleTimer(queue: srtlaClientQueue)
     private var latestReceivedTime = ContinuousClock.now
     private var packetsInFlight: Set<UInt32> = []
+    private var nakedPacketsInFlightCount = 0
     private var windowSize: Int = 0
     private var hasFullGroupId: Bool = false
     private var groupId = Data()
@@ -163,7 +164,7 @@ class RemoteConnection: @unchecked Sendable {
         } else if priority == 0 {
             return -1
         } else {
-            let score = windowSize / (packetsInFlight.count + 1)
+            let score = windowSize / (packetsInFlightCount() + 1)
             if windowSize > windowStableMaximum * windowMultiply {
                 return Int(Float(score) * priority)
             } else if windowSize > windowStableMinimum * windowMultiply {
@@ -215,17 +216,21 @@ class RemoteConnection: @unchecked Sendable {
 
     func handleSrtAckSn(sn ackSn: UInt32) {
         packetsInFlight = packetsInFlight.filter { sn in !isSrtSnAcked(sn: sn, ackSn: ackSn) }
+        nakedPacketsInFlightCount = 0
     }
 
-    func handleSrtNakSn(sn: UInt32) {
-        if packetsInFlight.remove(sn) == nil {
+    func handleSrtNakSn(sn: UInt32, implementation: SettingsStreamSrtlaImplementation) {
+        guard packetsInFlight.remove(sn) != nil else {
             return
+        }
+        if implementation == .experimental {
+            nakedPacketsInFlightCount += 1
         }
         windowSize = max(windowSize - windowDecrement, windowMinimum * windowMultiply)
     }
 
     func handleSrtlaAckSn(sn: UInt32) {
-        if packetsInFlight.remove(sn) != nil, packetsInFlight.count * windowMultiply > windowSize {
+        if packetsInFlight.remove(sn) != nil, packetsInFlightCount() * windowMultiply > windowSize {
             windowSize += windowIncrement - 1
         }
         windowSize = min(windowSize + 1, windowMaximum * windowMultiply)
@@ -240,7 +245,7 @@ class RemoteConnection: @unchecked Sendable {
                 .debug(
                     """
                     srtla: \(typeString): Score: \(score()), In flight: \
-                    \(packetsInFlight.count), Window size: \(windowSize), \
+                    \(packetsInFlightCount()), Window size: \(windowSize), \
                     Priority: \(priority)
                     """
                 )
@@ -255,6 +260,10 @@ class RemoteConnection: @unchecked Sendable {
             return nil
         }
         return totalDataSentByteCount
+    }
+
+    private func packetsInFlightCount() -> Int {
+        packetsInFlight.count + nakedPacketsInFlightCount
     }
 
     private func cancelAllTimers() {
@@ -276,6 +285,7 @@ class RemoteConnection: @unchecked Sendable {
             }
             latestReceivedTime = .now
             packetsInFlight.removeAll()
+            nakedPacketsInFlightCount = 0
             totalDataSentByteCount = 0
             windowSize = windowDefault * windowMultiply
             if type == nil {

@@ -495,7 +495,7 @@ extension SrtlaClient: RemoteConnectionDelegate {
 
     func remoteConnectionOnSrtNak(sn: UInt32) {
         for connection in remoteConnections {
-            connection.handleSrtNakSn(sn: sn)
+            connection.handleSrtNakSn(sn: sn, implementation: srtlaImplementation)
         }
     }
 
