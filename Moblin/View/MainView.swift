@@ -539,6 +539,7 @@ struct MainView: View {
         self.orientation = orientation
         self.quickButtons = quickButtons
         UITextField.appearance().clearButtonMode = .always
+        UITextField.appearance(whenContainedInInstancesOf: [UIDatePicker.self]).clearButtonMode = .never
     }
 
     private func handleTapToFocus(size: CGSize, location: CGPoint) {
