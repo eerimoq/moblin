@@ -98,18 +98,15 @@ private struct GoLiveNotificationView: View {
 
 private struct ShortcutView: View {
     let model: Model
-    @ObservedObject var database: Database
     @ObservedObject var stream: SettingsStream
 
     var body: some View {
         ShortcutSectionView {
             StreamingPlatformsShortcutView(model: model, stream: stream)
-            if database.showAllSettings {
-                NavigationLink {
-                    GoLiveNotificationSettingsView(stream: stream)
-                } label: {
-                    Label("Go live notification", systemImage: "dot.radiowaves.left.and.right")
-                }
+            NavigationLink {
+                GoLiveNotificationSettingsView(stream: stream)
+            } label: {
+                Label("Go live notification", systemImage: "dot.radiowaves.left.and.right")
             }
         }
     }
@@ -177,11 +174,11 @@ struct QuickButtonLiveView: View {
                 if !stream.soopChannelName.isEmpty {
                     SoopView(stream: stream)
                 }
-                if database.showAllSettings, isGoLiveNotificationConfigured() {
+                if isGoLiveNotificationConfigured() {
                     GoLiveNotificationView(model: model, stream: stream)
                 }
                 MoblinCloudView(model: model, moblinCloud: database.moblinCloud)
-                ShortcutView(model: model, database: database, stream: stream)
+                ShortcutView(model: model, stream: stream)
             }
         }
         .navigationTitle("Stream")

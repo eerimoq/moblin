@@ -73,21 +73,19 @@ struct StreamObsRemoteControlSettingsInnerView: View {
             likely broken, and back to the main scene once everything seems to work again.
             """)
         }
-        if model.database.showAllSettings {
-            Section {
-                Toggle("BRB scene when video source is broken", isOn: Binding(get: {
-                    stream.obsBrbSceneVideoSourceBroken
-                }, set: { value in
-                    stream.obsBrbSceneVideoSourceBroken = value
-                }))
-                .disabled(stream.obsBrbScene.isEmpty)
-            } footer: {
-                Text("""
-                Moblin will switch to the BRB scene configured above when the current scene's \
-                SRT(LA) or RTMP video source is disconnected. Typically enable when using Moblin \
-                as SRT(LA) server at home, streaming to OBS on the same computer.
-                """)
-            }
+        Section {
+            Toggle("BRB scene when video source is broken", isOn: Binding(get: {
+                stream.obsBrbSceneVideoSourceBroken
+            }, set: { value in
+                stream.obsBrbSceneVideoSourceBroken = value
+            }))
+            .disabled(stream.obsBrbScene.isEmpty)
+        } footer: {
+            Text("""
+            Moblin will switch to the BRB scene configured above when the current scene's \
+            SRT(LA) or RTMP video source is disconnected. Typically enable when using Moblin \
+            as SRT(LA) server at home, streaming to OBS on the same computer.
+            """)
         }
         Section {
             TextEditNavigationView(
@@ -99,31 +97,29 @@ struct StreamObsRemoteControlSettingsInnerView: View {
         } footer: {
             Text("The name of the Source in OBS that receives the stream from Moblin.")
         }
-        if model.database.showAllSettings {
-            Section {
-                Toggle("Auto start streaming when going live", isOn: Binding(get: {
-                    stream.obsAutoStartStream
-                }, set: { value in
-                    stream.obsAutoStartStream = value
-                }))
-                Toggle("Auto stop streaming when ending stream", isOn: Binding(get: {
-                    stream.obsAutoStopStream
-                }, set: { value in
-                    stream.obsAutoStopStream = value
-                }))
-            }
-            Section {
-                Toggle("Auto start recording when going live", isOn: Binding(get: {
-                    stream.obsAutoStartRecording
-                }, set: { value in
-                    stream.obsAutoStartRecording = value
-                }))
-                Toggle("Auto stop recording when ending stream", isOn: Binding(get: {
-                    stream.obsAutoStopRecording
-                }, set: { value in
-                    stream.obsAutoStopRecording = value
-                }))
-            }
+        Section {
+            Toggle("Auto start streaming when going live", isOn: Binding(get: {
+                stream.obsAutoStartStream
+            }, set: { value in
+                stream.obsAutoStartStream = value
+            }))
+            Toggle("Auto stop streaming when ending stream", isOn: Binding(get: {
+                stream.obsAutoStopStream
+            }, set: { value in
+                stream.obsAutoStopStream = value
+            }))
+        }
+        Section {
+            Toggle("Auto start recording when going live", isOn: Binding(get: {
+                stream.obsAutoStartRecording
+            }, set: { value in
+                stream.obsAutoStartRecording = value
+            }))
+            Toggle("Auto stop recording when ending stream", isOn: Binding(get: {
+                stream.obsAutoStopRecording
+            }, set: { value in
+                stream.obsAutoStopRecording = value
+            }))
         }
     }
 }

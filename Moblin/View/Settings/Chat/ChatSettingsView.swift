@@ -2,7 +2,6 @@ import SwiftUI
 
 private struct ChatSettingsGeneralView: View {
     let model: Model
-    @ObservedObject var database: Database
     @ObservedObject var chat: SettingsChat
 
     private func submitMaximumAge(value: String) {
@@ -44,27 +43,25 @@ private struct ChatSettingsGeneralView: View {
                 Text("Text to speech")
             }
         }
-        if database.showAllSettings {
-            ChatFiltersSettingsView(chat: chat)
-            ChatNicknamesSettingsView(model: model, nicknames: chat.nicknames)
-            NavigationLink {
-                TextEditView(
-                    title: String(localized: "Maximum age"),
-                    value: String(chat.maximumAge),
-                    footers: [String(localized: "Maximum message age in seconds.")]
-                ) {
-                    submitMaximumAge(value: $0)
-                }
-            } label: {
-                Toggle(isOn: $chat.maximumAgeEnabled) {
-                    TextItemLocalizedView(name: "Maximum age", value: String(chat.maximumAge))
-                }
+        ChatFiltersSettingsView(chat: chat)
+        ChatNicknamesSettingsView(model: model, nicknames: chat.nicknames)
+        NavigationLink {
+            TextEditView(
+                title: String(localized: "Maximum age"),
+                value: String(chat.maximumAge),
+                footers: [String(localized: "Maximum message age in seconds.")]
+            ) {
+                submitMaximumAge(value: $0)
             }
-            Toggle("Show deleted messages", isOn: $chat.showDeletedMessages)
-                .onChange(of: chat.showDeletedMessages) { _ in
-                    model.reloadChatMessages()
-                }
+        } label: {
+            Toggle(isOn: $chat.maximumAgeEnabled) {
+                TextItemLocalizedView(name: "Maximum age", value: String(chat.maximumAge))
+            }
         }
+        Toggle("Show deleted messages", isOn: $chat.showDeletedMessages)
+            .onChange(of: chat.showDeletedMessages) { _ in
+                model.reloadChatMessages()
+            }
     }
 }
 
@@ -84,19 +81,17 @@ struct ChatSettingsView: View {
             }
             Section {
                 Toggle("Activity feed", isOn: $chat.activityFeed)
-                ChatSettingsAppearanceView(model: model, database: database, chat: chat)
+                ChatSettingsAppearanceView(model: model, chat: chat)
                 ChatSettingsLayoutView(model: model, database: database, chat: chat)
-                ChatSettingsGeneralView(model: model, database: database, chat: chat)
+                ChatSettingsGeneralView(model: model, chat: chat)
             }
-            if database.showAllSettings {
-                Section {
-                    Toggle("Background chat", isOn: $chat.background)
-                } footer: {
-                    Text("""
-                    Enable to keep chat alive when the app is in background mode, even if not \
-                    streaming.
-                    """)
-                }
+            Section {
+                Toggle("Background chat", isOn: $chat.background)
+            } footer: {
+                Text("""
+                Enable to keep chat alive when the app is in background mode, even if not \
+                streaming.
+                """)
             }
             if chat.enabled {
                 Section {

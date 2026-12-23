@@ -32,7 +32,7 @@ struct AudioSettingsView: View {
     var showingAudioMixerShortcut = true
 
     private func isShowingStreamShortcut() -> Bool {
-        database.showAllSettings && stream !== fallbackStream
+        stream !== fallbackStream
     }
 
     private func isShowingAudioMixerShortcut() -> Bool {
@@ -93,53 +93,49 @@ struct AudioSettingsView: View {
             if !debug.audioMixer {
                 Section {
                     MicView(model: model, mics: database.mics, mic: mic)
-                    if database.showAllSettings {
-                        NavigationLink {
-                            MicsDelaySettingsView(model: model, mics: database.mics)
-                        } label: {
-                            Text("Delays")
-                        }
-                        NavigationLink {
-                            MicsGainSettingsView(model: model, mics: database.mics)
-                        } label: {
-                            Text("Gains")
-                        }
+                    NavigationLink {
+                        MicsDelaySettingsView(model: model, mics: database.mics)
+                    } label: {
+                        Text("Delays")
+                    }
+                    NavigationLink {
+                        MicsGainSettingsView(model: model, mics: database.mics)
+                    } label: {
+                        Text("Gains")
                     }
                 }
             }
-            if database.showAllSettings {
+            Section {
+                HStack {
+                    Image(systemName: "speaker.fill")
+                    Slider(value: $mic.inputGain, in: 0.0 ... 1.0, step: 0.1)
+                    Image(systemName: "speaker.wave.3.fill")
+                }
+                .disabled(mic.current.isAudioSession() && !mic.inputGainSettable)
+                .onChange(of: mic.inputGain) { _ in
+                    model.setInputGainIfSupported(inputGain: mic.inputGain)
+                }
+            } header: {
+                Text("Input gain")
+            } footer: {
+                Text("Typically only supported by external mics.")
+            }
+            if !debug.audioMixer {
                 Section {
                     HStack {
-                        Image(systemName: "speaker.fill")
-                        Slider(value: $mic.inputGain, in: 0.0 ... 1.0, step: 0.1)
+                        Image(systemName: "speaker.wave.1.fill")
+                        Slider(value: $audio.gainDb, in: 0.0 ... 24.0, step: 1.0)
+                            .onChange(of: audio.gainDb) { _ in
+                                model.updateAudioGain()
+                            }
                         Image(systemName: "speaker.wave.3.fill")
-                    }
-                    .disabled(mic.current.isAudioSession() && !mic.inputGainSettable)
-                    .onChange(of: mic.inputGain) { _ in
-                        model.setInputGainIfSupported(inputGain: mic.inputGain)
+                        Text("\(formatOneDecimal(audio.gainDb)) dB")
+                            .frame(width: 65)
                     }
                 } header: {
-                    Text("Input gain")
+                    Text("Output gain")
                 } footer: {
-                    Text("Typically only supported by external mics.")
-                }
-                if !debug.audioMixer {
-                    Section {
-                        HStack {
-                            Image(systemName: "speaker.wave.1.fill")
-                            Slider(value: $audio.gainDb, in: 0.0 ... 24.0, step: 1.0)
-                                .onChange(of: audio.gainDb) { _ in
-                                    model.updateAudioGain()
-                                }
-                            Image(systemName: "speaker.wave.3.fill")
-                            Text("\(formatOneDecimal(audio.gainDb)) dB")
-                                .frame(width: 65)
-                        }
-                    } header: {
-                        Text("Output gain")
-                    } footer: {
-                        Text("0.0 dB by default, leaving the input level unchanged.")
-                    }
+                    Text("0.0 dB by default, leaving the input level unchanged.")
                 }
             }
             Section {
@@ -150,47 +146,45 @@ struct AudioSettingsView: View {
             } footer: {
                 Text("Makes most Bluetooth speakers work better.")
             }
-            if database.showAllSettings {
-                Section {
-                    Toggle("Prefer stereo mic", isOn: $audio.preferStereoMic)
-                        .onChange(of: audio.preferStereoMic) { _ in
-                            if mic.current.isAudioSession() {
-                                model.reloadAudioSession()
-                                model.selectMicDefault(mic: mic.current)
-                            }
-                        }
-                    if debug.audioMixer, audio.preferStereoMic, audio.mixerChannels == .mono {
-                        Text("⚠️ Mixer output is mono.")
-                    }
-                } footer: {
-                    VStack(alignment: .leading) {
-                        Text("Only works when front or back mic is selected.")
-                        if !debug.audioMixer {
-                            Text("")
-                            Text("Switching between mono and stereo mics may not work.")
+            Section {
+                Toggle("Prefer stereo mic", isOn: $audio.preferStereoMic)
+                    .onChange(of: audio.preferStereoMic) { _ in
+                        if mic.current.isAudioSession() {
+                            model.reloadAudioSession()
+                            model.selectMicDefault(mic: mic.current)
                         }
                     }
+                if debug.audioMixer, audio.preferStereoMic, audio.mixerChannels == .mono {
+                    Text("⚠️ Mixer output is mono.")
                 }
-                Section {
-                    TextEditNavigationView(
-                        title: String(localized: "Output channel 1"),
-                        value: String(audio.outputToInputChannelsMap.channel1 + 1),
-                        onChange: changeOutputChannel,
-                        onSubmit: submitOutputChannel1
-                    )
-                    .disabled(model.isLive || model.isRecording)
-                    TextEditNavigationView(
-                        title: String(localized: "Output channel 2"),
-                        value: String(audio.outputToInputChannelsMap.channel2 + 1),
-                        onChange: changeOutputChannel,
-                        onSubmit: submitOutputChannel2
-                    )
-                    .disabled(model.isLive || model.isRecording)
-                } header: {
-                    Text("Input to output channel mapping")
-                } footer: {
-                    Text("Mono audio only uses output channel 1. Stereo audio uses both output channels.")
+            } footer: {
+                VStack(alignment: .leading) {
+                    Text("Only works when front or back mic is selected.")
+                    if !debug.audioMixer {
+                        Text("")
+                        Text("Switching between mono and stereo mics may not work.")
+                    }
                 }
+            }
+            Section {
+                TextEditNavigationView(
+                    title: String(localized: "Output channel 1"),
+                    value: String(audio.outputToInputChannelsMap.channel1 + 1),
+                    onChange: changeOutputChannel,
+                    onSubmit: submitOutputChannel1
+                )
+                .disabled(model.isLive || model.isRecording)
+                TextEditNavigationView(
+                    title: String(localized: "Output channel 2"),
+                    value: String(audio.outputToInputChannelsMap.channel2 + 1),
+                    onChange: changeOutputChannel,
+                    onSubmit: submitOutputChannel2
+                )
+                .disabled(model.isLive || model.isRecording)
+            } header: {
+                Text("Input to output channel mapping")
+            } footer: {
+                Text("Mono audio only uses output channel 1. Stereo audio uses both output channels.")
             }
         }
         .navigationTitle("Audio")

@@ -234,14 +234,12 @@ struct ScenesSettingsView: View {
             ScenesListView(database: database)
             OpenSceneEditorButtonView(model: model)
             WidgetsSettingsView(database: database)
-            if database.showAllSettings {
-                SceneSwitching(database: database, debug: database.debug)
-                AutoSwitchersSettingsView(autoSceneSwitchers: database.autoSceneSwitchers, showSelector: true)
-                DisconnectProtectionSettingsView(database: database,
-                                                 disconnectProtection: database.disconnectProtection)
-                RemoteSceneView(selectedSceneId: database.remoteSceneId)
-                GraphicsView(database: database)
-            }
+            SceneSwitching(database: database, debug: database.debug)
+            AutoSwitchersSettingsView(autoSceneSwitchers: database.autoSceneSwitchers, showSelector: true)
+            DisconnectProtectionSettingsView(database: database,
+                                             disconnectProtection: database.disconnectProtection)
+            RemoteSceneView(selectedSceneId: database.remoteSceneId)
+            GraphicsView(database: database)
         }
         .navigationTitle("Scenes")
     }

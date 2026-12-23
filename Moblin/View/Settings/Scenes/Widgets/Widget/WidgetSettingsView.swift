@@ -323,7 +323,7 @@ struct WidgetSettingsSectionsView: View {
         case .snapshot:
             WidgetSnapshotSettingsView(model: model, widget: widget, snapshot: widget.snapshot)
         case .chat:
-            WidgetChatSettingsView(model: model, database: database, widget: widget, chat: widget.chat)
+            WidgetChatSettingsView(model: model, widget: widget, chat: widget.chat)
         case .chatEmoteCombo:
             WidgetChatEmoteComboSettingsView(
                 model: model,

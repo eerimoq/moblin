@@ -149,7 +149,6 @@ private struct LayoutView: View {
 
 struct StreamReplaySettingsView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
     let stream: SettingsStream
     @ObservedObject var replay: SettingsStreamReplay
 
@@ -163,33 +162,31 @@ struct StreamReplaySettingsView: View {
                         }
                     }
             }
-            if database.showAllSettings {
-                LayoutView(model: model, replay: replay)
-                Section {
-                    Picker("Transition", selection: $replay.transitionType) {
-                        ForEach(SettingsStreamReplayTransitionType.allCases, id: \.self) { transitionType in
-                            Text(transitionType.toString())
-                        }
-                    }
-                    switch replay.transitionType {
-                    case .fade:
-                        EmptyView()
-                    case .stingers:
-                        StingerView(model: model, title: "In video", stinger: $replay.inStinger)
-                        StingerView(model: model, title: "Out video", stinger: $replay.outStinger)
-                    case .none:
-                        EmptyView()
+            LayoutView(model: model, replay: replay)
+            Section {
+                Picker("Transition", selection: $replay.transitionType) {
+                    ForEach(SettingsStreamReplayTransitionType.allCases, id: \.self) { transitionType in
+                        Text(transitionType.toString())
                     }
                 }
-                Section {
-                    Picker("Post trigger delay", selection: $replay.postTriggerDelay) {
-                        ForEach([2, 3, 4, 5], id: \.self) { delay in
-                            Text(formatShortDuration(seconds: delay))
-                        }
-                    }
-                } footer: {
-                    Text("Seconds to record after the Instant replay/Save replay button is pressed.")
+                switch replay.transitionType {
+                case .fade:
+                    EmptyView()
+                case .stingers:
+                    StingerView(model: model, title: "In video", stinger: $replay.inStinger)
+                    StingerView(model: model, title: "Out video", stinger: $replay.outStinger)
+                case .none:
+                    EmptyView()
                 }
+            }
+            Section {
+                Picker("Post trigger delay", selection: $replay.postTriggerDelay) {
+                    ForEach([2, 3, 4, 5], id: \.self) { delay in
+                        Text(formatShortDuration(seconds: delay))
+                    }
+                }
+            } footer: {
+                Text("Seconds to record after the Instant replay/Save replay button is pressed.")
             }
         }
         .navigationTitle("Replay")
