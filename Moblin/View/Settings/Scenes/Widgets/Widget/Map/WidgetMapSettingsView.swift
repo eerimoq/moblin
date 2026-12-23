@@ -21,8 +21,7 @@ struct WidgetMapSettingsView: View {
         }
         ShortcutSectionView {
             NavigationLink {
-                LocationSettingsView(database: model.database,
-                                     location: model.database.location,
+                LocationSettingsView(location: model.database.location,
                                      locationManager: model.locationManager,
                                      stream: $model.stream)
             } label: {

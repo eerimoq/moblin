@@ -1,15 +1,12 @@
 import SwiftUI
 
 private struct AppearanceSettingsView: View {
-    @ObservedObject var database: Database
     @ObservedObject var quickButtons: SettingsQuickButtons
 
     var body: some View {
         Section {
-            if database.showAllSettings {
-                Toggle("Scroll", isOn: $quickButtons.enableScroll)
-                Toggle("Two columns", isOn: $quickButtons.twoColumns)
-            }
+            Toggle("Scroll", isOn: $quickButtons.enableScroll)
+            Toggle("Two columns", isOn: $quickButtons.twoColumns)
             Toggle("Big buttons", isOn: $quickButtons.bigButtons)
             Toggle("Show name", isOn: $quickButtons.showName)
         } header: {
@@ -105,8 +102,7 @@ struct QuickButtonsSettingsView: View {
 
     var body: some View {
         Form {
-            AppearanceSettingsView(database: model.database,
-                                   quickButtons: model.database.quickButtonsGeneral)
+            AppearanceSettingsView(quickButtons: model.database.quickButtonsGeneral)
             FeatureVideosSectionView(videos: [.findQuickButtons])
             if showAll {
                 ButtonsSettingsView(model: model, database: model.database)

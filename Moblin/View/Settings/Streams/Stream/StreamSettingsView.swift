@@ -255,42 +255,40 @@ struct StreamSettingsView: View {
                 } label: {
                     TextItemLocalizedView(name: "URL", value: stream.url, sensitive: true)
                 }
-                if database.showAllSettings {
-                    switch stream.getProtocol() {
-                    case .srt:
-                        NavigationLink {
-                            StreamSrtSettingsView(stream: stream, srt: stream.srt)
-                        } label: {
-                            Text("SRT(LA)")
-                        }
-                    case .rtmp:
-                        NavigationLink {
-                            StreamRtmpSettingsView(stream: stream)
-                        } label: {
-                            Text("RTMP")
-                        }
-                        StreamMultiStreamingSettingsView(
-                            stream: stream,
-                            multiStreaming: stream.multiStreaming
-                        )
-                    case .rist:
-                        NavigationLink {
-                            StreamRistSettingsView(stream: stream)
-                        } label: {
-                            Text("RIST")
-                        }
-                    case .whip:
-                        NavigationLink {
-                            StreamWhipSettingsView(model: model, stream: stream, whip: stream.whip)
-                        } label: {
-                            Text("WHIP")
-                        }
-                    case .mobcam:
-                        NavigationLink {
-                            StreamMobcamSettingsView(stream: stream)
-                        } label: {
-                            Text("Mobcam")
-                        }
+                switch stream.getProtocol() {
+                case .srt:
+                    NavigationLink {
+                        StreamSrtSettingsView(stream: stream, srt: stream.srt)
+                    } label: {
+                        Text("SRT(LA)")
+                    }
+                case .rtmp:
+                    NavigationLink {
+                        StreamRtmpSettingsView(stream: stream)
+                    } label: {
+                        Text("RTMP")
+                    }
+                    StreamMultiStreamingSettingsView(
+                        stream: stream,
+                        multiStreaming: stream.multiStreaming
+                    )
+                case .rist:
+                    NavigationLink {
+                        StreamRistSettingsView(stream: stream)
+                    } label: {
+                        Text("RIST")
+                    }
+                case .whip:
+                    NavigationLink {
+                        StreamWhipSettingsView(model: model, stream: stream, whip: stream.whip)
+                    } label: {
+                        Text("WHIP")
+                    }
+                case .mobcam:
+                    NavigationLink {
+                        StreamMobcamSettingsView(stream: stream)
+                    } label: {
+                        Text("Mobcam")
                     }
                 }
             }
@@ -300,44 +298,39 @@ struct StreamSettingsView: View {
                 } label: {
                     Text("Video")
                 }
-                if database.showAllSettings {
-                    NavigationLink {
-                        StreamAudioSettingsView(
-                            stream: stream,
-                            bitrate: Float(stream.audioBitrate / 1000)
-                        )
-                    } label: {
-                        Text("Audio")
-                    }
-                    NavigationLink {
-                        StreamRecordingSettingsView(stream: stream, recording: stream.recording)
-                    } label: {
-                        IconAndTextSettingView(image: "record.circle", text: "Recording")
-                    }
+                NavigationLink {
+                    StreamAudioSettingsView(
+                        stream: stream,
+                        bitrate: Float(stream.audioBitrate / 1000)
+                    )
+                } label: {
+                    Text("Audio")
                 }
                 NavigationLink {
-                    StreamReplaySettingsView(database: database,
-                                             stream: stream,
+                    StreamRecordingSettingsView(stream: stream, recording: stream.recording)
+                } label: {
+                    IconAndTextSettingView(image: "record.circle", text: "Recording")
+                }
+                NavigationLink {
+                    StreamReplaySettingsView(stream: stream,
                                              replay: stream.replay)
                 } label: {
                     IconAndTextSettingView(image: "play", text: "Replay")
                 }
-                if database.showAllSettings {
-                    NavigationLink {
-                        StreamSnapshotSettingsView(model: model, stream: stream, recording: stream.recording)
-                    } label: {
-                        IconAndTextSettingView(image: "camera.aperture", text: "Snapshot")
-                    }
-                    NavigationLink {
-                        StreamPreviewStreamSettingsView(
-                            stream: stream,
-                            previewStream: stream.previewStream,
-                            debug: model.database.debug,
-                            audio: model.database.audio
-                        )
-                    } label: {
-                        IconAndTextSettingView(image: "video.circle", text: "Preview stream")
-                    }
+                NavigationLink {
+                    StreamSnapshotSettingsView(model: model, stream: stream, recording: stream.recording)
+                } label: {
+                    IconAndTextSettingView(image: "camera.aperture", text: "Snapshot")
+                }
+                NavigationLink {
+                    StreamPreviewStreamSettingsView(
+                        stream: stream,
+                        previewStream: stream.previewStream,
+                        debug: model.database.debug,
+                        audio: model.database.audio
+                    )
+                } label: {
+                    IconAndTextSettingView(image: "video.circle", text: "Preview stream")
                 }
                 if !isMac() {
                     Toggle(isOn: $stream.portrait) {
@@ -379,24 +372,22 @@ struct StreamSettingsView: View {
                             }
                         }
                 }
-                if database.showAllSettings {
-                    NavigationLink {
-                        GoLiveNotificationSettingsView(stream: stream)
-                    } label: {
-                        Text("Go live notification")
-                    }
-                    NavigationLink {
-                        StreamRealtimeIrlSettingsView(model: model, stream: stream)
-                    } label: {
-                        Toggle("RealtimeIRL", isOn: Binding(get: {
-                            stream.realtimeIrlEnabled
-                        }, set: { value in
-                            stream.realtimeIrlEnabled = value
-                            if stream.enabled {
-                                model.reloadLocation()
-                            }
-                        }))
-                    }
+                NavigationLink {
+                    GoLiveNotificationSettingsView(stream: stream)
+                } label: {
+                    Text("Go live notification")
+                }
+                NavigationLink {
+                    StreamRealtimeIrlSettingsView(model: model, stream: stream)
+                } label: {
+                    Toggle("RealtimeIRL", isOn: Binding(get: {
+                        stream.realtimeIrlEnabled
+                    }, set: { value in
+                        stream.realtimeIrlEnabled = value
+                        if stream.enabled {
+                            model.reloadLocation()
+                        }
+                    }))
                 }
                 NavigationLink {
                     StreamEmotesSettingsView(stream: stream)
@@ -404,31 +395,29 @@ struct StreamSettingsView: View {
                     Text("Emotes")
                 }
             }
-            if database.showAllSettings {
-                Section {
-                    NavigationLink {
-                        TextEditView(
-                            title: String(localized: "Estimated viewer delay"),
-                            value: formatOneDecimal(stream.estimatedViewerDelay),
-                            keyboardType: .numbersAndPunctuation
-                        ) {
-                            guard let latency = Float($0), latency >= 0.0, latency <= 15.0 else {
-                                return
-                            }
-                            stream.estimatedViewerDelay = latency
+            Section {
+                NavigationLink {
+                    TextEditView(
+                        title: String(localized: "Estimated viewer delay"),
+                        value: formatOneDecimal(stream.estimatedViewerDelay),
+                        keyboardType: .numbersAndPunctuation
+                    ) {
+                        guard let latency = Float($0), latency >= 0.0, latency <= 15.0 else {
+                            return
                         }
-                    } label: {
-                        TextItemLocalizedView(
-                            name: "Estimated viewer delay",
-                            value: formatShortDuration(seconds: Int(stream.estimatedViewerDelay))
-                        )
+                        stream.estimatedViewerDelay = latency
                     }
-                } footer: {
-                    Text("""
-                    Estimated viewer delay, for example used to make it easier to take \
-                    snapshots using the chat bot. It does not delay the stream.
-                    """)
+                } label: {
+                    TextItemLocalizedView(
+                        name: "Estimated viewer delay",
+                        value: formatShortDuration(seconds: Int(stream.estimatedViewerDelay))
+                    )
                 }
+            } footer: {
+                Text("""
+                Estimated viewer delay, for example used to make it easier to take \
+                snapshots using the chat bot. It does not delay the stream.
+                """)
             }
         }
         .navigationTitle("Stream")

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetChatSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
     let widget: SettingsWidget
     @ObservedObject var chat: SettingsWidgetChat
 
@@ -42,19 +41,17 @@ struct WidgetChatSettingsView: View {
                 Text(String(Int(chat.fontSize)))
                     .frame(width: 25)
             }
-            if database.showAllSettings {
-                FontSettingsView(font: $chat.font) {
+            FontSettingsView(font: $chat.font) {
+                setEffectSettings()
+            }
+            Toggle("Bold name", isOn: $chat.boldUsername)
+                .onChange(of: chat.boldUsername) { _ in
                     setEffectSettings()
                 }
-                Toggle("Bold name", isOn: $chat.boldUsername)
-                    .onChange(of: chat.boldUsername) { _ in
-                        setEffectSettings()
-                    }
-                Toggle("Bold message", isOn: $chat.boldMessage)
-                    .onChange(of: chat.boldMessage) { _ in
-                        setEffectSettings()
-                    }
-            }
+            Toggle("Bold message", isOn: $chat.boldMessage)
+                .onChange(of: chat.boldMessage) { _ in
+                    setEffectSettings()
+                }
         } header: {
             Text("Font")
         }
@@ -83,41 +80,37 @@ struct WidgetChatSettingsView: View {
             .onChange(of: chat.maximumAgeEnabled) { _ in
                 setEffectSettings()
             }
-            if database.showAllSettings {
-                Picker("Display style", selection: $chat.displayStyle) {
-                    ForEach(SettingsChatDisplayStyle.allCases, id: \.self) { displayStyle in
-                        Text(displayStyle.toString())
-                    }
+            Picker("Display style", selection: $chat.displayStyle) {
+                ForEach(SettingsChatDisplayStyle.allCases, id: \.self) { displayStyle in
+                    Text(displayStyle.toString())
                 }
-                .onChange(of: chat.displayStyle) { _ in
+            }
+            .onChange(of: chat.displayStyle) { _ in
+                setEffectSettings()
+            }
+            Toggle("Badges", isOn: $chat.badges)
+                .onChange(of: chat.badges) { _ in
                     setEffectSettings()
                 }
-                Toggle("Badges", isOn: $chat.badges)
-                    .onChange(of: chat.badges) { _ in
-                        setEffectSettings()
-                    }
-                Toggle("Animated emotes", isOn: $chat.animatedEmotes)
-                    .onChange(of: chat.animatedEmotes) { _ in
-                        setEffectSettings()
-                    }
-                Toggle("Shared chat icons", isOn: $chat.sharedChatIcons)
-                    .onChange(of: chat.sharedChatIcons) { _ in
-                        setEffectSettings()
-                    }
-            }
+            Toggle("Animated emotes", isOn: $chat.animatedEmotes)
+                .onChange(of: chat.animatedEmotes) { _ in
+                    setEffectSettings()
+                }
+            Toggle("Shared chat icons", isOn: $chat.sharedChatIcons)
+                .onChange(of: chat.sharedChatIcons) { _ in
+                    setEffectSettings()
+                }
         } header: {
             Text("General")
         }
         Section {
-            if database.showAllSettings {
-                RgbColorPickerView(title: "Name", color: $chat.usernameColorColor) {
-                    chat.usernameColor = $0
-                    setEffectSettings()
-                }
-                RgbColorPickerView(title: "Message", color: $chat.messageColorColor) {
-                    chat.messageColor = $0
-                    setEffectSettings()
-                }
+            RgbColorPickerView(title: "Name", color: $chat.usernameColorColor) {
+                chat.usernameColor = $0
+                setEffectSettings()
+            }
+            RgbColorPickerView(title: "Message", color: $chat.messageColorColor) {
+                chat.messageColor = $0
+                setEffectSettings()
             }
             Toggle(isOn: $chat.backgroundColorEnabled) {
                 RgbColorPickerView(title: "Background", color: $chat.backgroundColorColor) {

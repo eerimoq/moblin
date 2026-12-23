@@ -364,15 +364,13 @@ struct StreamVideoSettingsView: View {
             FpsSettingsView(stream: stream)
             LowLightBoostSettingsView(stream: stream)
             CodecSettingsView(stream: stream)
-            if database.showAllSettings {
-                RateControlView(stream: stream)
-                BitrateSettingsView(database: database, stream: stream)
-                KeyFrameIntervalSettingsView(stream: stream)
-                BFramesSettingsView(stream: stream)
-                ColorRangeSettingsView(stream: stream)
-                AdaptiveResolutionSettingsView(stream: stream)
-                StreamTimecodesSettingsView(stream: stream)
-            }
+            RateControlView(stream: stream)
+            BitrateSettingsView(database: database, stream: stream)
+            KeyFrameIntervalSettingsView(stream: stream)
+            BFramesSettingsView(stream: stream)
+            ColorRangeSettingsView(stream: stream)
+            AdaptiveResolutionSettingsView(stream: stream)
+            StreamTimecodesSettingsView(stream: stream)
         }
         .navigationTitle("Video")
     }

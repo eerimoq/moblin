@@ -458,7 +458,7 @@ struct MicMixerView: View {
             }
             OutputView(model: model, audio: audio, modelAudio: model.audio)
             BuiltInMicsView(model: model, mics: mics)
-            if showingAudioShortcut, model.database.showAllSettings {
+            if showingAudioShortcut {
                 ShortcutSectionView {
                     NavigationLink {
                         AudioSettingsView(database: model.database,

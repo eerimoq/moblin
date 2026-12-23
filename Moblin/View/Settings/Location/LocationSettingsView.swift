@@ -23,7 +23,6 @@ private struct PrivacyRegionView: View {
 
 struct LocationSettingsView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
     @ObservedObject var location: SettingsLocation
     @ObservedObject var locationManager: Location
     @Binding var stream: SettingsStream
@@ -46,24 +45,22 @@ struct LocationSettingsView: View {
                     Text("⚠️ Allow Moblin to access your location in iOS Settings to use location.")
                 }
             }
-            if database.showAllSettings {
-                Section {
-                    Picker("Desired accuracy", selection: $location.desiredAccuracy) {
-                        ForEach(SettingsLocationDesiredAccuracy.allCases, id: \.self) { accuracy in
-                            Text(accuracy.toString())
-                        }
+            Section {
+                Picker("Desired accuracy", selection: $location.desiredAccuracy) {
+                    ForEach(SettingsLocationDesiredAccuracy.allCases, id: \.self) { accuracy in
+                        Text(accuracy.toString())
                     }
-                    .onChange(of: location.desiredAccuracy) { _ in
-                        model.reloadLocation()
+                }
+                .onChange(of: location.desiredAccuracy) { _ in
+                    model.reloadLocation()
+                }
+                Picker("Distance filter", selection: $location.distanceFilter) {
+                    ForEach(SettingsLocationDistanceFilter.allCases, id: \.self) { distanceFilter in
+                        Text(distanceFilter.toString())
                     }
-                    Picker("Distance filter", selection: $location.distanceFilter) {
-                        ForEach(SettingsLocationDistanceFilter.allCases, id: \.self) { distanceFilter in
-                            Text(distanceFilter.toString())
-                        }
-                    }
-                    .onChange(of: location.distanceFilter) { _ in
-                        model.reloadLocation()
-                    }
+                }
+                .onChange(of: location.distanceFilter) { _ in
+                    model.reloadLocation()
                 }
             }
             Section {
@@ -80,7 +77,7 @@ struct LocationSettingsView: View {
             } footer: {
                 Text("Resets distances, average speed and slope.")
             }
-            if database.showAllSettings, stream !== fallbackStream {
+            if stream !== fallbackStream {
                 ShortcutSectionView {
                     NavigationLink {
                         StreamRealtimeIrlSettingsView(model: model, stream: stream)

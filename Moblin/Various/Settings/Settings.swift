@@ -1341,7 +1341,6 @@ class Database: Codable, ObservableObject {
     var srtlaServer: SettingsSrtlaServer = .init()
     var mediaPlayers: SettingsMediaPlayers = .init()
     var screenCaptures: SettingsScreenCaptures = .init()
-    @Published var showAllSettings: Bool = false
     @Published var portrait: Bool = false
     @Published var autoRotateToPortrait: Bool = false
     var djiDevices: SettingsDjiDevices = .init()
@@ -1472,7 +1471,6 @@ class Database: Codable, ObservableObject {
         case srtlaServer
         case mediaPlayers
         case screenCaptures
-        case showAllSettings
         case portrait
         case autoRotateToPortrait
         case djiDevices
@@ -1570,7 +1568,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.srtlaServer, srtlaServer)
         try container.encode(.mediaPlayers, mediaPlayers)
         try container.encode(.screenCaptures, screenCaptures)
-        try container.encode(.showAllSettings, showAllSettings)
         try container.encode(.portrait, portrait)
         try container.encode(.autoRotateToPortrait, autoRotateToPortrait)
         try container.encode(.djiDevices, djiDevices)
@@ -1690,7 +1687,6 @@ class Database: Codable, ObservableObject {
         srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         mediaPlayers = container.decode(.mediaPlayers, SettingsMediaPlayers.self, .init())
         screenCaptures = container.decode(.screenCaptures, SettingsScreenCaptures.self, .init())
-        showAllSettings = container.decode(.showAllSettings, Bool.self, false)
         portrait = container.decode(.portrait, Bool.self, false)
         autoRotateToPortrait = container.decode(.autoRotateToPortrait, Bool.self, false)
         djiDevices = container.decode(.djiDevices, SettingsDjiDevices.self, .init())

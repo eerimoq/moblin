@@ -264,70 +264,60 @@ struct CameraSettingsView: View {
                 }
             }
             Section {
-                if database.showAllSettings {
-                    NavigationLink {
-                        ZoomSettingsView(zoom: database.zoom)
-                    } label: {
-                        Text("Zoom")
-                    }
+                NavigationLink {
+                    ZoomSettingsView(zoom: database.zoom)
+                } label: {
+                    Text("Zoom")
                 }
                 VideoStabilizationSettingsView(model: model, mode: database.videoStabilizationMode)
-                if database.showAllSettings {
-                    FixedHorizonView(model: model, database: database)
-                }
+                FixedHorizonView(model: model, database: database)
                 MirrorFrontCameraView(model: model, database: database)
                 SelfieStickDoesNotWorkView(database: database, selfieStick: database.selfieStick)
             }
-            if database.showAllSettings {
-                Section {
-                    TapScreenToFocusSettingsView(model: model, database: database)
-                } footer: {
-                    Text("⚠️ Does not work well when interactive chat is enabled.")
-                }
+            Section {
+                TapScreenToFocusSettingsView(model: model, database: database)
+            } footer: {
+                Text("⚠️ Does not work well when interactive chat is enabled.")
             }
-            if database.showAllSettings {
-                Section {
-                    CameraControlsView(model: model, database: database)
-                } footer: {
-                    Text(
-                        "⚠️ Hijacks volume buttons. You can only change volume in Control Center when enabled."
-                    )
-                }
+            Section {
+                CameraControlsView(model: model, database: database)
+            } footer: {
+                Text(
+                    "⚠️ Hijacks volume buttons. You can only change volume in Control Center when enabled."
+                )
             }
-            if database.showAllSettings {
-                CameraPreviewSettingsView(model: model, database: database)
-                PhotoShootSettingsView(model: model, database: database)
-                Section {
-                    Picker("Color space", selection: $color.space) {
-                        ForEach(colorSpaces(), id: \.self) {
-                            Text($0.rawValue)
-                        }
-                    }
-                    .onChange(of: color.space) { _ in
-                        model.colorSpaceUpdated()
-                    }
-                    .disabled(model.isLive || model.isRecording)
-                    if model.supportsAppleLog || model.supportsAppleLog2 {
-                        NavigationLink {
-                            CameraSettingsAppleLogLutView(model: model, color: color)
-                        } label: {
-                            Text("Apple Log LUT")
-                        }
-                    }
-                } footer: {
-                    if model.supportsAppleLog || model.supportsAppleLog2 {
-                        Text("The Apple Log LUT is only applied when the Apple Log color space is selected.")
+            CameraPreviewSettingsView(model: model, database: database)
+            PhotoShootSettingsView(model: model, database: database)
+            Section {
+                Picker("Color space", selection: $color.space) {
+                    ForEach(colorSpaces(), id: \.self) {
+                        Text($0.rawValue)
                     }
                 }
-                Section {
+                .onChange(of: color.space) { _ in
+                    model.colorSpaceUpdated()
+                }
+                .disabled(model.isLive || model.isRecording)
+                if model.supportsAppleLog || model.supportsAppleLog2 {
                     NavigationLink {
-                        CameraSettingsLutsView(color: color)
+                        CameraSettingsAppleLogLutView(model: model, color: color)
                     } label: {
-                        Text("LUTs")
+                        Text("Apple Log LUT")
                     }
-                } footer: {
-                    Text("LUTs modifies image colors when applied.")
                 }
+            } footer: {
+                if model.supportsAppleLog || model.supportsAppleLog2 {
+                    Text("The Apple Log LUT is only applied when the Apple Log color space is selected.")
+                }
+            }
+            Section {
+                NavigationLink {
+                    CameraSettingsLutsView(color: color)
+                } label: {
+                    Text("LUTs")
+                }
+            } footer: {
+                Text("LUTs modifies image colors when applied.")
             }
         }
         .navigationTitle("Camera")

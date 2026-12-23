@@ -202,16 +202,14 @@ struct DisplaySettingsView: View {
                 Text("Local overlays do not appear on stream.")
             }
             Section {
-                if database.showAllSettings {
-                    ExternalDisplayContentView(model: model, database: database)
-                    NavigationLink {
-                        LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, database: database)
-                    } label: {
-                        Text("Network interface names")
-                    }
-                    Toggle("Low bitrate warning", isOn: $database.lowBitrateWarning)
-                    Toggle("Recording confirmations", isOn: $database.startStopRecordingConfirmations)
+                ExternalDisplayContentView(model: model, database: database)
+                NavigationLink {
+                    LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, database: database)
+                } label: {
+                    Text("Network interface names")
                 }
+                Toggle("Low bitrate warning", isOn: $database.lowBitrateWarning)
+                Toggle("Recording confirmations", isOn: $database.startStopRecordingConfirmations)
             } header: {
                 Text("General")
             }
@@ -243,33 +241,31 @@ struct DisplaySettingsView: View {
                     Text("Rotate the user interface to portrait when the device is held in portrait.")
                 }
             }
-            if database.showAllSettings {
-                if !isMac() {
-                    Section {
-                        Toggle(isOn: Binding(get: {
-                            database.portrait
-                        }, set: { _ in
-                            model.setDisplayPortrait(portrait: !database.portrait)
-                        })) {
-                            Text("Portrait")
-                        }
-                        HStack {
-                            Text("Video position")
-                            Slider(value: $model.portraitVideoOffsetFromTop, in: 0 ... 1) {
-                                Text("")
-                            }
-                        }
-                        .onChange(of: model.portraitVideoOffsetFromTop) {
-                            database.portraitVideoOffsetFromTop = $0
-                        }
-                    } footer: {
-                        VStack(alignment: .leading) {
-                            Text("Useful when using an external camera and a portrait phone holder.")
+            if !isMac() {
+                Section {
+                    Toggle(isOn: Binding(get: {
+                        database.portrait
+                    }, set: { _ in
+                        model.setDisplayPortrait(portrait: !database.portrait)
+                    })) {
+                        Text("Portrait")
+                    }
+                    HStack {
+                        Text("Video position")
+                        Slider(value: $model.portraitVideoOffsetFromTop, in: 0 ... 1) {
                             Text("")
-                            Text(
-                                "To stream in portrait, enable Settings → Streams → \(model.stream.name) → Portrait."
-                            )
                         }
+                    }
+                    .onChange(of: model.portraitVideoOffsetFromTop) {
+                        database.portraitVideoOffsetFromTop = $0
+                    }
+                } footer: {
+                    VStack(alignment: .leading) {
+                        Text("Useful when using an external camera and a portrait phone holder.")
+                        Text("")
+                        Text(
+                            "To stream in portrait, enable Settings → Streams → \(model.stream.name) → Portrait."
+                        )
                     }
                 }
             }
