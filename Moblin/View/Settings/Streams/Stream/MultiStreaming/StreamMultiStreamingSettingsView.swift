@@ -64,7 +64,10 @@ struct StreamMultiStreamingSettingsView: View {
                 }
                 if !stream.supportsMultiStreaming() {
                     Section {
-                        Text("Only RTMP streams can have additional destinations.")
+                        Text("""
+                        Only RTMP streams can have additional destinations. \
+                        This stream uses \(stream.protocolString()).
+                        """)
                     }
                 }
                 Section {
