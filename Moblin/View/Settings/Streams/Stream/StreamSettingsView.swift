@@ -269,10 +269,6 @@ struct StreamSettingsView: View {
                         } label: {
                             Text("RTMP")
                         }
-                        StreamMultiStreamingSettingsView(
-                            stream: stream,
-                            multiStreaming: stream.multiStreaming
-                        )
                     case .rist:
                         NavigationLink {
                             StreamRistSettingsView(stream: stream)
@@ -291,6 +287,12 @@ struct StreamSettingsView: View {
                         } label: {
                             Text("Mobcam")
                         }
+                    }
+                    if stream.getProtocol() != .mobcam {
+                        StreamMultiStreamingSettingsView(
+                            stream: stream,
+                            multiStreaming: stream.multiStreaming
+                        )
                     }
                 }
             }

@@ -53,6 +53,9 @@ struct StreamMultiStreamingSettingsView: View {
                         Text("")
                         Text("⚠️ This will increase network bandwidth usage, system load and device heat.")
                     }
+                    if stream.getProtocol() != .rtmp {
+                        Text("Only RTMP streams can have additional destinations.")
+                    }
                 }
                 Section {
                     List {
@@ -78,6 +81,7 @@ struct StreamMultiStreamingSettingsView: View {
                         presentingCreate = true
                     }
                     .disabled(stream.enabled && (model.isLive || model.isRecording))
+                    .disabled(stream.getProtocol() != .rtmp)
                     .sheet(isPresented: $presentingCreate) {
                         CreateNameUrlSheetView(
                             title: "Create destination",

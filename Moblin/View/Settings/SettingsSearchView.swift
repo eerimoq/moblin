@@ -78,7 +78,11 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
         streams,
         [],
         streamImage,
-        searchKeywords("Stream", "Platform", "Server", "Destination") + ["url"]
+        searchKeywords("Stream", "Platform", "Server", "Destination", "Multi streaming") + [
+            "url",
+            "multistreaming",
+            "restreaming",
+        ]
     ) {
         StreamsSettingsView(createStreamWizard: model.createStreamWizard, database: database)
     }
