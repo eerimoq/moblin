@@ -5,6 +5,10 @@ private struct DestinationView: View {
     @ObservedObject var stream: SettingsStream
     @ObservedObject var destination: SettingsStreamMultiStreamingDestination
 
+    private func toggleDisabled() -> Bool {
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
+    }
+
     var body: some View {
         NavigationLink {
             Form {
@@ -28,7 +32,7 @@ private struct DestinationView: View {
             .onChange(of: destination.enabled) { _ in
                 model.reloadStreamIfEnabled(stream: stream)
             }
-            .disabled(stream.enabled && (model.isLive || model.isRecording))
+            .disabled(toggleDisabled())
         }
     }
 }
@@ -44,6 +48,10 @@ struct StreamMultiStreamingSettingsView: View {
         return String(count)
     }
 
+    private func createDisabled() -> Bool {
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
+    }
+
     var body: some View {
         NavigationLink {
             Form {
@@ -52,6 +60,11 @@ struct StreamMultiStreamingSettingsView: View {
                         Text("Stream to additional destinations directly from this device.")
                         Text("")
                         Text("⚠️ This will increase network bandwidth usage, system load and device heat.")
+                    }
+                }
+                if !stream.supportsMultiStreaming() {
+                    Section {
+                        Text("Only RTMP streams can have additional destinations.")
                     }
                 }
                 Section {
@@ -77,7 +90,7 @@ struct StreamMultiStreamingSettingsView: View {
                     CreateButtonView {
                         presentingCreate = true
                     }
-                    .disabled(stream.enabled && (model.isLive || model.isRecording))
+                    .disabled(createDisabled())
                     .sheet(isPresented: $presentingCreate) {
                         CreateNameUrlSheetView(
                             title: "Create destination",
@@ -103,7 +116,9 @@ struct StreamMultiStreamingSettingsView: View {
             HStack {
                 Text("Multi streaming")
                 Spacer()
-                GrayTextView(text: numberOfEnabledDestinations())
+                if stream.supportsMultiStreaming() {
+                    GrayTextView(text: numberOfEnabledDestinations())
+                }
             }
         }
     }

@@ -25,6 +25,7 @@ private let recording = RemoteControlStreamState(isRecording: true)
 struct RemoteControlStreamConfigValidationSuite {
     final class Fixture {
         let main = SettingsStream(name: "Main")
+        let rtmp = SettingsStream(name: "RTMP")
         let other = SettingsStream(name: "Other")
         let streams: [SettingsStream]
 
@@ -37,7 +38,10 @@ struct RemoteControlStreamConfigValidationSuite {
             let relay = SettingsStreamSrtConnectionPriority(name: "Relay")
             relay.relayId = UUID()
             main.srt.connectionPriorities.priorities.append(relay)
-            streams = [main, other]
+            rtmp.enabled = true
+            rtmp.url = "rtmp://example.com/live/key"
+            rtmp.multiStreaming.destinations = [destination("First")]
+            streams = [main, rtmp, other]
         }
 
         func stream(_ name: String) -> SettingsStream {
@@ -169,18 +173,22 @@ struct RemoteControlStreamConfigValidationSuite {
         StreamCase("Destination URL while live", "Main", live) {
             $0.multiStreaming.destinations[0].url = "rtmp://example.com/live/key"
         },
-        StreamCase("Destination enabled while recording", "Main", recording) {
+        StreamCase("Destination enabled while recording", "RTMP", recording) {
             $0.multiStreaming.destinations[0].enabled = true
         },
-        StreamCase("Destination added while live", "Main", live) {
+        StreamCase("Destination added while live", "RTMP", live) {
             $0.multiStreaming.destinations.append(destination("Third"))
         },
         StreamCase("Destination deleted while recording", "Main", recording) {
             $0.multiStreaming.destinations.removeLast()
         },
+        StreamCase("Destination enabled with SRT") { $0.multiStreaming.destinations[0].enabled = true },
+        StreamCase("Destination added with SRT") {
+            $0.multiStreaming.destinations.append(destination("Third"))
+        },
         StreamCase("Destination empty name") { $0.multiStreaming.destinations[0].name = "" },
         StreamCase("Destination duplicated name") { $0.multiStreaming.destinations[0].name = "Second" },
-        StreamCase("Added destination with invalid URL") {
+        StreamCase("Added destination with invalid URL", "RTMP") {
             $0.multiStreaming.destinations.append(destination("Third", "no url"))
         },
         StreamCase("Recording override while recording", "Main", recording) {
@@ -272,8 +280,10 @@ struct RemoteControlStreamConfigValidationSuite {
         StreamCase("Destination URL") {
             $0.multiStreaming.destinations[0].url = "rtmps://example.com/live/key"
         },
-        StreamCase("Destination enabled") { $0.multiStreaming.destinations[0].enabled = true },
-        StreamCase("Destination added") { $0.multiStreaming.destinations.append(destination("Third")) },
+        StreamCase("Destination enabled", "RTMP") { $0.multiStreaming.destinations[0].enabled = true },
+        StreamCase("Destination added", "RTMP") {
+            $0.multiStreaming.destinations.append(destination("Third"))
+        },
         StreamCase("Destination deleted") { $0.multiStreaming.destinations.removeFirst() },
         StreamCase("Destination renamed while live", "Main", live) {
             $0.multiStreaming.destinations[0].name = "Renamed"
@@ -326,6 +336,7 @@ struct RemoteControlStreamConfigValidationSuite {
         StreamCase("URL while live", "Other", live) { $0.url = "rtmp://example.com/live/key" },
         StreamCase("Resolution while live", "Other", live) { $0.resolution = .r1280x720 },
         StreamCase("Destination", "Other", recording) {
+            $0.url = "rtmp://example.com/live/key"
             $0.multiStreaming.destinations = [destination("First", "rtmp://example.com/live/key")]
         },
     ])
