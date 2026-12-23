@@ -73,6 +73,10 @@ struct SrtlaServerSettingsView: View {
     @ObservedObject var srtlaServer: SettingsSrtlaServer
     @State private var presentingCreate = false
 
+    private func streamPorts() -> [UInt16] {
+        srtlaServer.streams.compactMap(\.srtPort)
+    }
+
     private func submitSrtPort(value: String) {
         guard let port = UInt16(value) else {
             return
@@ -119,7 +123,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRT port"),
                         value: String(srtlaServer.srtPort),
-                        onChange: isValidPort,
+                        onChange: { srtlaServerPortError(value: $0, usedPorts: streamPorts()) },
                         onSubmit: submitSrtPort,
                         keyboardType: .numbersAndPunctuation
                     )
@@ -131,7 +135,10 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRTLA port"),
                         value: String(srtlaServer.srtlaPort),
-                        onChange: isValidPort,
+                        onChange: {
+                            srtlaServerPortError(value: $0,
+                                                 usedPorts: streamPorts().flatMap { [$0 &- 1, $0] })
+                        },
                         onSubmit: submitSrtlaPort,
                         keyboardType: .numbersAndPunctuation
                     )

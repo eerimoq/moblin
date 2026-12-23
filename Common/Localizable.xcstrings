@@ -198916,6 +198916,9 @@
         }
       }
     },
+    "Only needed for cameras that cannot send a stream id. Any stream id is accepted on this port." : {
+
+    },
     "Only needed for chat." : {
       "localizations" : {
         "de" : {

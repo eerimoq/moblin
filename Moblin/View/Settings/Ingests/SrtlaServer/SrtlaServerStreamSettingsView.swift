@@ -15,6 +15,16 @@ func srtlaStreamIdError(streamId: String, existingStreamIds: [String]) -> String
     return nil
 }
 
+func srtlaServerPortError(value: String, usedPorts: [UInt16]) -> String? {
+    if let error = isValidPort(value: value) {
+        return error
+    }
+    if usedPorts.contains(UInt16(value)!) {
+        return String(localized: "Already in use")
+    }
+    return nil
+}
+
 struct SrtlaServerStreamSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var status: StatusOther
@@ -36,6 +46,25 @@ struct SrtlaServerStreamSettingsView: View {
             return
         }
         stream.streamId = streamId
+    }
+
+    private func changeSrtPort(value: String) -> String? {
+        guard !value.isEmpty else {
+            return nil
+        }
+        let otherStreamsPorts = srtlaServer.streams.filter { $0.id != stream.id }.compactMap(\.srtPort)
+        return srtlaServerPortError(
+            value: value,
+            usedPorts: [srtlaServer.srtPort, srtlaServer.srtlaPort, srtlaServer.srtlaSrtPort()]
+                + otherStreamsPorts
+        )
+    }
+
+    private func formatSrtUrl(ip: String) -> String {
+        if let port = stream.srtPort {
+            return "srt://\(ip):\(port)"
+        }
+        return formatUrl(proto: "srt", ip: ip, port: srtlaServer.srtPort)
     }
 
     private func formatUrl(proto: String, ip: String, port: UInt16) -> String {
@@ -67,10 +96,25 @@ struct SrtlaServerStreamSettingsView: View {
                     Text("The stream name is shown in the list of cameras in scene settings.")
                 }
                 Section {
+                    TextEditNavigationView(
+                        title: String(localized: "SRT port"),
+                        value: stream.srtPort.map(String.init) ?? "",
+                        onChange: changeSrtPort,
+                        onSubmit: { stream.srtPort = UInt16($0) },
+                        keyboardType: .numbersAndPunctuation
+                    )
+                    .disabled(srtlaServer.enabled)
+                } footer: {
+                    Text("""
+                    Only needed for cameras that cannot send a stream id. Any stream id is accepted \
+                    on this port.
+                    """)
+                }
+                Section {
                     UrlsView(
                         status: status,
                         title: String(localized: "SRT URLs"),
-                        formatUrl: { formatUrl(proto: "srt", ip: $0, port: srtlaServer.srtPort) }
+                        formatUrl: formatSrtUrl
                     )
                     UrlsView(
                         status: status,
