@@ -61,7 +61,9 @@ struct StreamMultiStreamingSettingsView: View {
                         Text("")
                         Text("⚠️ This will increase network bandwidth usage, system load and device heat.")
                     }
-                    if !stream.supportsMultiStreaming() {
+                }
+                if !stream.supportsMultiStreaming() {
+                    Section {
                         Text("Only RTMP streams can have additional destinations.")
                     }
                 }
