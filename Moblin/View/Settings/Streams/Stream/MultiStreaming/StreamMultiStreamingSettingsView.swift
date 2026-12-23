@@ -44,6 +44,10 @@ struct StreamMultiStreamingSettingsView: View {
         return String(count)
     }
 
+    private func createDisabled() -> Bool {
+        stream.getProtocol() != .rtmp || (stream.enabled && (model.isLive || model.isRecording))
+    }
+
     var body: some View {
         NavigationLink {
             Form {
@@ -80,8 +84,7 @@ struct StreamMultiStreamingSettingsView: View {
                     CreateButtonView {
                         presentingCreate = true
                     }
-                    .disabled(stream.enabled && (model.isLive || model.isRecording))
-                    .disabled(stream.getProtocol() != .rtmp)
+                    .disabled(createDisabled())
                     .sheet(isPresented: $presentingCreate) {
                         CreateNameUrlSheetView(
                             title: "Create destination",
