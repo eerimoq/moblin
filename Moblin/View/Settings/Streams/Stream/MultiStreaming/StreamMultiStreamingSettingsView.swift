@@ -5,6 +5,10 @@ private struct DestinationView: View {
     @ObservedObject var stream: SettingsStream
     @ObservedObject var destination: SettingsStreamMultiStreamingDestination
 
+    private func toggleDisabled() -> Bool {
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
+    }
+
     var body: some View {
         NavigationLink {
             Form {
@@ -28,7 +32,7 @@ private struct DestinationView: View {
             .onChange(of: destination.enabled) { _ in
                 model.reloadStreamIfEnabled(stream: stream)
             }
-            .disabled(stream.enabled && (model.isLive || model.isRecording))
+            .disabled(toggleDisabled())
         }
     }
 }
@@ -45,7 +49,7 @@ struct StreamMultiStreamingSettingsView: View {
     }
 
     private func createDisabled() -> Bool {
-        stream.getProtocol() != .rtmp || (stream.enabled && (model.isLive || model.isRecording))
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
     }
 
     var body: some View {
@@ -57,7 +61,7 @@ struct StreamMultiStreamingSettingsView: View {
                         Text("")
                         Text("⚠️ This will increase network bandwidth usage, system load and device heat.")
                     }
-                    if stream.getProtocol() != .rtmp {
+                    if !stream.supportsMultiStreaming() {
                         Text("Only RTMP streams can have additional destinations.")
                     }
                 }
@@ -110,7 +114,9 @@ struct StreamMultiStreamingSettingsView: View {
             HStack {
                 Text("Multi streaming")
                 Spacer()
-                GrayTextView(text: numberOfEnabledDestinations())
+                if stream.supportsMultiStreaming() {
+                    GrayTextView(text: numberOfEnabledDestinations())
+                }
             }
         }
     }

@@ -1842,6 +1842,10 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
     }
 
+    func supportsMultiStreaming() -> Bool {
+        getProtocol() == .rtmp
+    }
+
     private func isRtmps() -> Bool {
         getScheme() == "rtmps"
     }
