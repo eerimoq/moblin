@@ -59,9 +59,8 @@ private struct SettingsSearchItemsBuilder {
 }
 
 @MainActor
-func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchItem] {
+func settingsSearchItems(model: Model, database: Database, showAll: Bool) -> [SettingsSearchItem] {
     var builder = SettingsSearchItemsBuilder()
-    let showAll = database.showAllSettings
     let stream = model.stream
     let streams = String(localized: "Streams")
     let scenes = String(localized: "Scenes")
@@ -678,13 +677,20 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
 }
 
 struct SettingsSearchResultsView: View {
+    @ObservedObject var database: Database
     let items: [SettingsSearchItem]
+    let allItems: [SettingsSearchItem]
     let text: String
 
-    var body: some View {
-        let items = items.filter {
+    private func matching(_ items: [SettingsSearchItem]) -> [SettingsSearchItem] {
+        items.filter {
             settingsSearchMatches(text: text, title: $0.title, path: $0.path, keywords: $0.keywords)
         }
+    }
+
+    var body: some View {
+        let items = matching(items)
+        let numberOfHidden = matching(allItems).count - items.count
         if items.isEmpty {
             Text("No results")
                 .foregroundStyle(.secondary)
@@ -707,6 +713,13 @@ struct SettingsSearchResultsView: View {
                             Image(systemName: item.image)
                         }
                     }
+                }
+            }
+        }
+        if numberOfHidden > 0 {
+            Section {
+                TextButtonView("Show all settings (\(numberOfHidden) hidden)") {
+                    database.showAllSettings = true
                 }
             }
         }

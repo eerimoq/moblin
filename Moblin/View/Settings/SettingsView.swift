@@ -25,6 +25,7 @@ private struct SettingsFormView: View {
     @ObservedObject var database: Database
     let searchText: String
     let searchItems: [SettingsSearchItem]
+    let allSearchItems: [SettingsSearchItem]
 
     var body: some View {
         Form {
@@ -32,7 +33,10 @@ private struct SettingsFormView: View {
                 InfoBannerView(text: "Settings that would stop the stream are disabled when live.")
             }
             if !searchText.isEmpty {
-                SettingsSearchResultsView(items: searchItems, text: searchText)
+                SettingsSearchResultsView(database: database,
+                                          items: searchItems,
+                                          allItems: allSearchItems,
+                                          text: searchText)
             } else {
                 SettingsContentView(database: database)
             }
@@ -56,14 +60,25 @@ struct SettingsView: View {
     @ObservedObject var database: Database
     @State private var searchText = ""
     @State private var searchItems: [SettingsSearchItem] = []
+    @State private var allSearchItems: [SettingsSearchItem] = []
 
     private func updateSearchItems() {
-        searchItems = searchText.isEmpty ? [] : settingsSearchItems(model: model, database: database)
+        guard !searchText.isEmpty else {
+            return
+        }
+        searchItems = settingsSearchItems(model: model, database: database, showAll: database.showAllSettings)
+        allSearchItems = settingsSearchItems(model: model, database: database, showAll: true)
     }
 
     var body: some View {
-        SettingsFormView(database: database, searchText: searchText, searchItems: searchItems)
+        SettingsFormView(database: database,
+                         searchText: searchText,
+                         searchItems: searchItems,
+                         allSearchItems: allSearchItems)
             .onChange(of: searchText.isEmpty) { _ in
+                updateSearchItems()
+            }
+            .onChange(of: database.showAllSettings) { _ in
                 updateSearchItems()
             }
             .onAppear {
