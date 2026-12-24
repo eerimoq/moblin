@@ -280,7 +280,7 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
   - UI in portrait, but video in landscape. To be improved.
 - Background streaming.
   - With audio.
-  - Video will be a freezed frame as video cannot be captured in background.
+  - Video may freeze unless picture in picture is enabled and supported.
 - Simple poll.
   - Chat types 1, 2 or 3.
 - Chat bot.
