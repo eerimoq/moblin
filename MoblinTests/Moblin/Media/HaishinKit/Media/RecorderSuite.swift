@@ -26,15 +26,20 @@ private final class RecorderTester: RecorderDelegate, @unchecked Sendable {
         try? FileManager.default.removeItem(at: url)
     }
 
-    func record(audioDelay: (Double) -> Double) -> Bool {
+    func record(audioSampleRate: Int = 48000,
+                audioChannels: Int = 0,
+                audioBitrate: Int = 128_000,
+                audioDelay: (Double) -> Double) -> Bool
+    {
         let recorder = Recorder()
         recorder.delegate = self
         recorder.startRunning(url: url,
                               replay: false,
                               audioOutputSettings: [
                                   AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-                                  AVSampleRateKey: 48000,
-                                  AVNumberOfChannelsKey: 0,
+                                  AVSampleRateKey: audioSampleRate,
+                                  AVNumberOfChannelsKey: audioChannels,
+                                  AVEncoderBitRateKey: audioBitrate,
                               ],
                               videoOutputSettings: [
                                   AVVideoCodecKey: AVVideoCodecType.h264,
@@ -215,6 +220,17 @@ struct RecorderSuite {
         #expect(audioDuration ?? 0 > 1.5)
         let toneTime = try #require(try await loadToneTime(tester.url))
         #expect(isEqual(toneTime, 1.0, epsilon: 0.06), "Tone at \(toneTime)")
+    }
+
+    @Test(arguments: [(48000, 1, 320_000), (48000, 2, 32000), (16000, 1, 128_000)])
+    func clampsUnsupportedAudioBitrate(sampleRate: Int, channels: Int, bitrate: Int) async throws {
+        let tester = RecorderTester(toneTime: 1.0)
+        #expect(tester.record(audioSampleRate: sampleRate,
+                              audioChannels: channels,
+                              audioBitrate: bitrate,
+                              audioDelay: { _ in 0 }))
+        let audioDuration = try await loadTrackDuration(tester.url, .audio)
+        #expect(audioDuration ?? 0 > 1.5)
     }
 
     @Test
