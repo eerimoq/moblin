@@ -75,7 +75,7 @@ struct VideoSourcePickerView: View {
             InlinePickerSectionView(
                 onChange: onChange,
                 footers: footers + (isPhone()
-                    ? [String(localized: "iOS does not support USB cameras on iPhone.")]
+                    ? [String(localized: "iPhone does not support USB cameras.")]
                     : []),
                 items: items,
                 selectedId: $selectedId

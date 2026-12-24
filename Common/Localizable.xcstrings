@@ -146932,9 +146932,6 @@
         }
       }
     },
-    "iOS does not support USB cameras on iPhone." : {
-
-    },
     "IP address or domain name" : {
       "localizations" : {
         "de" : {
@@ -147082,6 +147079,9 @@
           }
         }
       }
+    },
+    "iPhone does not support USB cameras." : {
+
     },
     "IPv4" : {
       "localizations" : {
