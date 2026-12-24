@@ -29,7 +29,7 @@ private struct InlinePickerSectionView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } footer: {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 10) {
                 ForEach(footers, id: \.self) { footer in
                     Text(footer)
                 }
@@ -74,7 +74,9 @@ struct VideoSourcePickerView: View {
         Form {
             InlinePickerSectionView(
                 onChange: onChange,
-                footers: footers,
+                footers: footers + (isPhone()
+                    ? [String(localized: "iPhone does not support USB cameras.")]
+                    : []),
                 items: items,
                 selectedId: $selectedId
             )

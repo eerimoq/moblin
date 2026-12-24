@@ -112,7 +112,6 @@ private struct VideoSourceView: View {
                         auto cameras do not perform well when zoom is 0.5-1.0x since the ultra wide camera \
                         will be used.
                         """),
-                        "",
                         String(localized: """
                         Auto cameras use more energy as multiple cameras are powered on, even if only \
                         one is used at a time. This allows the phone to quickly change camera when zooming.
