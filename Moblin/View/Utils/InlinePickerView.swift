@@ -29,7 +29,7 @@ private struct InlinePickerSectionView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } footer: {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 10) {
                 ForEach(footers, id: \.self) { footer in
                     Text(footer)
                 }
