@@ -41,6 +41,42 @@ struct SettingsSuite {
                                    ]))
     }
 
+    @Test(arguments: ["erik", "Erik", "ERIK"])
+    func chatFilterMatchesUserIgnoringCase(user: String) {
+        let filter = SettingsChatFilter()
+        filter.enabled = true
+        filter.user = "Erik"
+        #expect(filter.isMatching(user: user, segments: []))
+    }
+
+    @Test(arguments: [nil, "", "eri", "erik2"])
+    func chatFilterDoesNotMatchOtherUser(user: String?) {
+        let filter = SettingsChatFilter()
+        filter.enabled = true
+        filter.user = "Erik"
+        #expect(!filter.isMatching(user: user, segments: []))
+    }
+
+    @Test(arguments: ["erik", "Erik", "ERIK"])
+    func chatNicknameMatchesUserIgnoringCase(user: String) {
+        let nickname = SettingsChatNickname()
+        nickname.user = "Erik"
+        nickname.nickname = "Boss"
+        let nicknames = SettingsChatNicknames()
+        nicknames.nicknames = [nickname]
+        #expect(nicknames.getNickname(user: user) == "Boss")
+    }
+
+    @Test(arguments: ["", "eri", "erik2"])
+    func chatNicknameDoesNotMatchOtherUser(user: String) {
+        let nickname = SettingsChatNickname()
+        nickname.user = "Erik"
+        nickname.nickname = "Boss"
+        let nicknames = SettingsChatNicknames()
+        nicknames.nicknames = [nickname]
+        #expect(nicknames.getNickname(user: user) == nil)
+    }
+
     @Test
     func removedCropWidgetIsDroppedOnDecode() throws {
         let cropId = UUID()

@@ -1,6 +1,10 @@
 import Foundation
 import SwiftUI
 
+private func isSameUsername(_ first: String?, _ second: String) -> Bool {
+    first?.caseInsensitiveCompare(second) == .orderedSame
+}
+
 class SettingsChatFilter: Identifiable, Codable, ObservableObject {
     var id = UUID()
     @Published var enabled: Bool = false
@@ -18,7 +22,7 @@ class SettingsChatFilter: Identifiable, Codable, ObservableObject {
         guard enabled else {
             return false
         }
-        if self.user.count > 0, user?.caseInsensitiveCompare(self.user) != .orderedSame {
+        if self.user.count > 0, !isSameUsername(user, self.user) {
             return false
         }
         var segmentsIterator = segments.makeIterator()
@@ -550,6 +554,10 @@ class SettingsChatNickname: Codable, Identifiable, ObservableObject {
         user = container.decode(.user, String.self, "")
         nickname = container.decode(.nickname, String.self, "")
     }
+
+    func isMatching(user: String) -> Bool {
+        isSameUsername(user, self.user)
+    }
 }
 
 class SettingsChatNicknames: Codable, ObservableObject {
@@ -572,7 +580,7 @@ class SettingsChatNicknames: Codable, ObservableObject {
     }
 
     func getNickname(user: String) -> String? {
-        nicknames.first(where: { $0.user == user })?.nickname
+        nicknames.first(where: { $0.isMatching(user: user) })?.nickname
     }
 }
 
