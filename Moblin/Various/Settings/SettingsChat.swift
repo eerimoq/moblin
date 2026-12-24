@@ -18,7 +18,7 @@ class SettingsChatFilter: Identifiable, Codable, ObservableObject {
         guard enabled else {
             return false
         }
-        if self.user.count > 0, user != self.user {
+        if self.user.count > 0, user?.caseInsensitiveCompare(self.user) != .orderedSame {
             return false
         }
         var segmentsIterator = segments.makeIterator()
