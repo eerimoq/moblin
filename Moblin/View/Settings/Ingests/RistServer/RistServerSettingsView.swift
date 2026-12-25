@@ -72,6 +72,13 @@ struct RistServerSettingsView: View {
     @ObservedObject var ristServer: SettingsRistServer
     @State private var presentingCreate = false
 
+    private func changePort(value: String) -> String? {
+        if let error = isValidPort(value: value) {
+            return error
+        }
+        return model.database.udpPortsInUseError(ports: [UInt16(value)!], owner: .rist)
+    }
+
     private func submitPort(value: String) {
         guard let port = UInt16(value) else {
             return
@@ -113,7 +120,7 @@ struct RistServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "Port"),
                         value: String(ristServer.port),
-                        onChange: isValidPort,
+                        onChange: changePort,
                         onSubmit: submitPort,
                         keyboardType: .numbersAndPunctuation
                     )

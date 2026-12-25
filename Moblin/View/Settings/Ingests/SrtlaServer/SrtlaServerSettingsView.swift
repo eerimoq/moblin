@@ -73,6 +73,20 @@ struct SrtlaServerSettingsView: View {
     @ObservedObject var srtlaServer: SettingsSrtlaServer
     @State private var presentingCreate = false
 
+    private func changeSrtPort(value: String) -> String? {
+        if let error = isValidPort(value: value) {
+            return error
+        }
+        return model.database.udpPortsInUseError(ports: [UInt16(value)!], owner: .srt)
+    }
+
+    private func changeSrtlaPort(value: String) -> String? {
+        if let error = isValidSrtlaPort(value: value) {
+            return error
+        }
+        return model.database.udpPortsInUseError(ports: [UInt16(value)!, UInt16(value)! + 1], owner: .srtla)
+    }
+
     private func submitSrtPort(value: String) {
         guard let port = UInt16(value) else {
             return
@@ -119,7 +133,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRT port"),
                         value: String(srtlaServer.srtPort),
-                        onChange: isValidPort,
+                        onChange: changeSrtPort,
                         onSubmit: submitSrtPort,
                         keyboardType: .numbersAndPunctuation
                     )
@@ -131,7 +145,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRTLA port"),
                         value: String(srtlaServer.srtlaPort),
-                        onChange: isValidSrtlaPort,
+                        onChange: changeSrtlaPort,
                         onSubmit: submitSrtlaPort,
                         keyboardType: .numbersAndPunctuation
                     )
