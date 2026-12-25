@@ -60,7 +60,7 @@ class SrtServer: @unchecked Sendable {
             guard let srtlaServer,
                   let stream = srtlaServer.settings.streams
                       .first(where: { $0.streamId == streamId }),
-                  !srtlaServer.connectedStreamIds.value.contains(streamId)
+                  srtlaServer.connectedStreamIds.mutate({ $0.insert(streamId).inserted })
             else {
                 srt_close(clientSocket)
                 logger.info("srt-server: \(port): Client with stream id '\(streamId)' denied.")
@@ -70,7 +70,6 @@ class SrtServer: @unchecked Sendable {
             let cameraId = stream.id
             let name = stream.camera()
             startBlockingThread(name: "com.eerimoq.Moblin.SrtClient") {
-                srtlaServer.connectedStreamIds.mutate { $0.append(streamId) }
                 srtlaServer.clientConnected(cameraId: cameraId, name: name)
                 SrtServerClient(server: self,
                                 cameraId: cameraId,
@@ -78,7 +77,7 @@ class SrtServer: @unchecked Sendable {
                                 softwareDecoding: self.softwareDecoding,
                                 colorRange: self.colorRange)
                     .run(clientSocket: clientSocket)
-                srtlaServer.connectedStreamIds.mutate { $0.removeAll(where: { $0 == streamId }) }
+                srtlaServer.connectedStreamIds.mutate { $0.remove(streamId) }
                 srtlaServer.clientDisconnected(cameraId: cameraId, name: name)
                 logger.info("srt-server: \(self.port): Closed client.")
             }

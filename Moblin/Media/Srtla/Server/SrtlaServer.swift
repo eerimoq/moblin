@@ -27,7 +27,7 @@ class SrtlaServer: @unchecked Sendable {
     private let periodicTimer = SimpleTimer(queue: srtlaServerQueue)
     let bitrateStats: Atomic<BitrateStats> = .init(BitrateStats())
     private var numberOfClients: Atomic<Int> = .init(0)
-    var connectedStreamIds: Atomic<[String]> = .init(.init())
+    var connectedStreamIds: Atomic<Set<String>> = .init([])
 
     init(settings: SettingsSrtlaServer,
          delegate: any SrtlaServerDelegate,
