@@ -37,6 +37,16 @@ func isValidRistVirtualPort(value: String) -> String? {
     return nil
 }
 
+func isValidSrtlaPort(value: String) -> String? {
+    if let error = isValidPort(value: value) {
+        return error
+    }
+    if UInt16(value) == UInt16.max {
+        return String(localized: "Too big")
+    }
+    return nil
+}
+
 func isValidPort(value: String) -> String? {
     guard let port = UInt(value) else {
         return String(localized: "Not a number")

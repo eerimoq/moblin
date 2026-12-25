@@ -9,6 +9,16 @@ struct ValidateSuite {
         #expect(isValidUrl(url: "whip://whip.example.com/live/123") == nil)
     }
 
+    @Test(arguments: ["1", "65534"])
+    func validSrtlaPort(value: String) {
+        #expect(isValidSrtlaPort(value: value) == nil)
+    }
+
+    @Test(arguments: ["", "a", "0", "65535", "65536"])
+    func invalidSrtlaPort(value: String) {
+        #expect(isValidSrtlaPort(value: value) != nil)
+    }
+
     @Test
     func mobcamUrlValidation() {
         #expect(isValidUrl(url: "mobcam://localhost:7790") == nil)

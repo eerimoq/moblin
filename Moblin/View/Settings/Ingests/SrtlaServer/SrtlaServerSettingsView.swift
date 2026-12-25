@@ -131,7 +131,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRTLA port"),
                         value: String(srtlaServer.srtlaPort),
-                        onChange: isValidPort,
+                        onChange: isValidSrtlaPort,
                         onSubmit: submitSrtlaPort,
                         keyboardType: .numbersAndPunctuation
                     )
