@@ -10,19 +10,22 @@ class SrtServer: @unchecked Sendable {
     private let colorRange: SettingsStreamColorRange
     private let port: UInt16
     private let srtlaPatches: Bool
+    private let streamId: String?
 
     init(
         timecodesEnabled: Bool,
         softwareDecoding: Bool,
         colorRange: SettingsStreamColorRange,
         port: UInt16,
-        srtlaPatches: Bool
+        srtlaPatches: Bool,
+        streamId: String? = nil
     ) {
         self.timecodesEnabled = timecodesEnabled
         self.softwareDecoding = softwareDecoding
         self.colorRange = colorRange
         self.port = port
         self.srtlaPatches = srtlaPatches
+        self.streamId = streamId
     }
 
     func start() {
@@ -56,7 +59,7 @@ class SrtServer: @unchecked Sendable {
         while true {
             logger.info("srt-server: \(port): Waiting for client to connect.")
             let clientSocket = try accept()
-            let streamId = getStreamId(clientSocket)
+            let streamId = streamId ?? getStreamId(clientSocket)
             guard let srtlaServer,
                   let stream = srtlaServer.settings.streams
                       .first(where: { $0.streamId == streamId }),

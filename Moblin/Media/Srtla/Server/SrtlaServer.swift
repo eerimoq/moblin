@@ -23,6 +23,7 @@ class SrtlaServer: @unchecked Sendable {
     let settings: SettingsSrtlaServer
     private let srtServer: SrtServer
     private let srtServerNoSrtlaPatches: SrtServer
+    private let streamSrtServers: [SrtServer]
     let delegate: any SrtlaServerDelegate
     private let periodicTimer = SimpleTimer(queue: srtlaServerQueue)
     let bitrateStats: Atomic<BitrateStats> = .init(BitrateStats())
@@ -51,14 +52,31 @@ class SrtlaServer: @unchecked Sendable {
             port: settings.srtPort,
             srtlaPatches: false
         )
+        streamSrtServers = settings.streams.compactMap { stream in
+            guard let port = stream.srtPort else {
+                return nil
+            }
+            return SrtServer(
+                timecodesEnabled: timecodesEnabled,
+                softwareDecoding: softwareDecoding,
+                colorRange: colorRange,
+                port: port,
+                srtlaPatches: false,
+                streamId: stream.streamId
+            )
+        }
         srtServer.srtlaServer = self
         srtServerNoSrtlaPatches.srtlaServer = self
+        for server in streamSrtServers {
+            server.srtlaServer = self
+        }
     }
 
     func start() {
         srtlaServerQueue.async {
             self.srtServer.start()
             self.srtServerNoSrtlaPatches.start()
+            self.streamSrtServers.forEach { $0.start() }
             self.startListener()
             self.startPeriodicTimer()
         }
@@ -70,6 +88,7 @@ class SrtlaServer: @unchecked Sendable {
             self.stopListener()
             self.srtServer.stop()
             self.srtServerNoSrtlaPatches.stop()
+            self.streamSrtServers.forEach { $0.stop() }
         }
     }
 

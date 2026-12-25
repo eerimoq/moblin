@@ -95,11 +95,13 @@ class SettingsSrtlaServerStream: Codable, Identifiable, ObservableObject, Named 
     var id: UUID = .init()
     @Published var name: String = baseName
     @Published var streamId: String = ""
+    @Published var srtPort: UInt16?
 
     enum CodingKeys: CodingKey {
         case id
         case name
         case streamId
+        case srtPort
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -107,6 +109,7 @@ class SettingsSrtlaServerStream: Codable, Identifiable, ObservableObject, Named 
         try container.encode(.id, id)
         try container.encode(.name, name)
         try container.encode(.streamId, streamId)
+        try container.encode(.srtPort, srtPort)
     }
 
     init() {}
@@ -116,6 +119,7 @@ class SettingsSrtlaServerStream: Codable, Identifiable, ObservableObject, Named 
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         streamId = container.decode(.streamId, String.self, "")
+        srtPort = container.decode(.srtPort, UInt16?.self, nil)
     }
 
     func camera() -> String {
@@ -127,6 +131,7 @@ class SettingsSrtlaServerStream: Codable, Identifiable, ObservableObject, Named 
         new.id = id
         new.name = name
         new.streamId = streamId
+        new.srtPort = srtPort
         return new
     }
 }
