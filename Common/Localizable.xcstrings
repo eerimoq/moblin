@@ -4927,7 +4927,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "„Experimentell“ verwirft doppelte SRT-Bestätigungen, die über mehrere Verbindungen empfangen werden."
           }
         },
@@ -5813,7 +5813,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ — %2$@"
           }
         },
@@ -9867,7 +9867,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld Kanäle"
           }
         },
@@ -12083,8 +12083,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "<reaction> ist hearts, fireworks, balloons, confetti, lasers, glasses, sparkle, pope, pizzachef, clown, poop, dragon, megacook oder swarmit."
+            "state" : "translated",
+            "value" : "<reaction> ist Herzen, Feuerwerk, Luftballons, Konfetti, Laser, Brillen, Glitzer, Papst, Pizzabäcker, Clown, Kot, Drache, Megacook oder Swarmit."
           }
         },
         "eo" : {
@@ -13255,7 +13255,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "⚠️ Konfiguriere das Browser-Widget als nur Audio und Video, mit „Nur lokal“ aus."
           }
         },
@@ -15167,7 +15167,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "⚠️ Die Mixer-Ausgabe ist Mono."
           }
         },
@@ -15609,7 +15609,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "⚠️ Der Audio-Vorschau-Stream unterstützt kein 44,1 kHz. Wähle in den Audio-Einstellungen die Mixer-Ausgabe mit 48 kHz."
           }
         },
@@ -21360,7 +21360,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "44,1 kHz"
           }
         },
@@ -21504,7 +21504,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "48 kHz"
           }
         },
@@ -25938,7 +25938,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "ein Ort"
           }
         },
@@ -27256,7 +27256,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ein veröffentlichter Ort braucht ein Datum."
           }
         },
@@ -28140,7 +28140,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "eine Bildschirmaufnahme"
           }
         },
@@ -28282,7 +28282,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Eine einzelne HTML-Datei oder eine ZIP-Datei mit einer index.html im Stammverzeichnis."
           }
         },
@@ -30938,7 +30938,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ein Fenster wird erfasst, bis es geschlossen wird. Wähle erneut ein Fenster aus, um ein anderes zu erfassen."
           }
         },
@@ -33570,7 +33570,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Daten hinzufügen"
           }
         },
@@ -34154,7 +34154,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Füge deinen Orten auf [cloud.moblin.app](https://cloud.moblin.app/#travels) Texte, Bilder, Links und Tags hinzu."
           }
         },
@@ -34296,7 +34296,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Widget zu %@ hinzufügen"
           }
         },
@@ -34440,7 +34440,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Widget zur Szene hinzufügen"
           }
         },
@@ -36050,7 +36050,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Alle Szenen"
           }
         },
@@ -40018,7 +40018,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Beliebig"
           }
         },
@@ -40896,7 +40896,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Apple"
           }
         },
@@ -41924,7 +41924,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Anwendung"
           }
         },
@@ -44420,8 +44420,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Audio-Mixer"
+            "state" : "translated",
+            "value" : "Audio Mixer"
           }
         },
         "eo" : {
@@ -47800,7 +47800,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verfügbare Version"
           }
         },
@@ -60308,7 +60308,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Browser-Widget, das statt seiner eigenen Seite die YouTube-Videos und Twitch-Clips abspielt, die Zuschauer anfordern. Zuschauer können nur anfragen, solange eines ausgewählt ist. Melde dich in Moblins Browser bei YouTube an, um Videos mit deinem Konto abzuspielen. Erstelle eines unter Einstellungen → Szenen und füge es den Szenen hinzu, mit denen du streamst."
           }
         },
@@ -66926,7 +66926,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Kanäle"
           }
         },
@@ -67068,7 +67068,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Kanäle und Abtastrate können nicht geändert werden, während du live bist oder aufnimmst."
           }
         },
@@ -68688,7 +68688,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nach Updates suchen"
           }
         },
@@ -71486,7 +71486,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Klicke hier, um es zu installieren."
           }
         },
@@ -72514,7 +72514,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Clown"
           }
         },
@@ -80316,7 +80316,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Layout kopieren"
           }
         },
@@ -81782,7 +81782,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Alias erstellen"
           }
         },
@@ -82072,7 +82072,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Befehl erstellen"
           }
         },
@@ -82214,7 +82214,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Kühler erstellen"
           }
         },
@@ -82356,7 +82356,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ziel erstellen"
           }
         },
@@ -82498,7 +82498,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Gerät erstellen"
           }
         },
@@ -82784,8 +82784,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "GoPro-Gerät erstellen"
+            "state" : "translated",
+            "value" : "GoPro Gerät erstellen"
           }
         },
         "eo" : {
@@ -82926,7 +82926,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tastaturtaste erstellen"
           }
         },
@@ -83068,8 +83068,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Livestream-Start erstellen"
+            "state" : "translated",
+            "value" : "Livestream Start erstellen"
           }
         },
         "eo" : {
@@ -83358,7 +83358,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Spitznamen erstellen"
           }
         },
@@ -83500,7 +83500,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ort erstellen"
           }
         },
@@ -84088,7 +84088,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Drucker erstellen"
           }
         },
@@ -84230,8 +84230,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "RTMP-URL erstellen"
+            "state" : "translated",
+            "value" : "RTMP URL erstellen"
           }
         },
         "eo" : {
@@ -84658,7 +84658,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stream erstellen"
           }
         },
@@ -85096,7 +85096,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Zeichenfolge erstellen"
           }
         },
@@ -85528,8 +85528,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "WLAN-Zugangsdaten erstellen"
+            "state" : "translated",
+            "value" : "WLAN Zugangsdaten erstellen"
           }
         },
         "eo" : {
@@ -94642,7 +94642,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Deaktiviert die Standortverfolgung."
           }
         },
@@ -95822,7 +95822,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bildschirm %1$lld (%2$lldx%3$lld)"
           }
         },
@@ -98042,7 +98042,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "doink.tv sendet deinen Stream an diese Ziele. Füge %@ hinzu, um dorthin zu streamen."
           }
         },
@@ -99056,7 +99056,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lade erweiterte und Premium-Stimmen unter Systemeinstellungen → Bedienungshilfen → Live-Sprachausgabe → Stimme herunter und klicke auf das Info-Symbol."
           }
         },
@@ -99200,7 +99200,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lade es stattdessen von der Releases-Seite herunter"
           }
         },
@@ -99492,7 +99492,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Update wird heruntergeladen. Das Installationsprogramm öffnet sich, sobald es bereit ist."
           }
         },
@@ -99636,7 +99636,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Drache"
           }
         },
@@ -103164,8 +103164,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aktiviere sie in der Szene oder in einem ihrer Videoquellen-Widgets"
+            "state" : "translated",
+            "value" : "Aktiviere sie in der Szene oder in einem ihrer Videoquellen Widgets"
           }
         },
         "eo" : {
@@ -104344,7 +104344,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aktiviert die Standortverfolgung."
           }
         },
@@ -105222,7 +105222,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stream beenden"
           }
         },
@@ -106536,7 +106536,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ende"
           }
         },
@@ -106964,7 +106964,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Beendet den doink.tv-Fallback."
           }
         },
@@ -111358,7 +111358,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Gesichtseffekte"
           }
         },
@@ -111502,7 +111502,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Gesichtseffekte sind in dieser Szene aus"
           }
         },
@@ -112678,7 +112678,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suche nach Updates fehlgeschlagen"
           }
         },
@@ -114890,8 +114890,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update-Installation fehlgeschlagen"
+            "state" : "translated",
+            "value" : "Update Installation fehlgeschlagen"
           }
         },
         "eo" : {
@@ -115032,7 +115032,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Laden fehlgeschlagen"
           }
         },
@@ -115758,7 +115758,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Website konnte nicht geladen werden"
           }
         },
@@ -117514,7 +117514,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "doink.tv konnte nicht aktualisiert werden"
           }
         },
@@ -120010,7 +120010,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dateien"
           }
         },
@@ -127394,7 +127394,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Gain"
           }
         },
@@ -132414,7 +132414,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Globaler Hotkey"
           }
         },
@@ -132556,7 +132556,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Modifikatortasten für globalen Hotkey"
           }
         },
@@ -136214,7 +136214,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hilfe und Inspiration"
           }
         },
@@ -136796,7 +136796,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Eingänge außerhalb der Szene ausblenden"
           }
         },
@@ -144898,7 +144898,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Installieren"
           }
         },
@@ -146936,8 +146936,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das iPhone unterstützt keine USB-Kameras."
+            "state" : "translated",
+            "value" : "Das iPhone unterstützt keine USB Kameras."
           }
         },
         "eo" : {
@@ -150304,7 +150304,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hält deinen Stream so lange online, wenn deine Verbindung abbricht."
           }
         },
@@ -151330,7 +151330,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tasten mit aktiviertem globalem Hotkey funktionieren in jeder App, wenn sie zusammen mit diesen Modifikatortasten gedrückt werden. Mindestens eine der Tasten Control, Option und Command muss aktiviert sein."
           }
         },
@@ -158516,7 +158516,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Anmeldung fehlgeschlagen"
           }
         },
@@ -165718,7 +165718,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Größe in Szene angleichen"
           }
         },
@@ -166888,7 +166888,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Darf nur Buchstaben und Ziffern enthalten."
           }
         },
@@ -167772,7 +167772,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Medienfreigabe"
           }
         },
@@ -168064,8 +168064,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mega-Koch"
+            "state" : "translated",
+            "value" : "Megakoch"
           }
         },
         "eo" : {
@@ -168356,7 +168356,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Merch"
           }
         },
@@ -170124,7 +170124,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mikro überschreiben"
           }
         },
@@ -170268,7 +170268,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mikro-Priorität, alle Szenen"
           }
         },
@@ -172910,7 +172910,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Frontkamera spiegeln"
           }
         },
@@ -173492,8 +173492,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mobcam-Client"
+            "state" : "translated",
+            "value" : "Mobcam Client"
           }
         },
         "eo" : {
@@ -174068,7 +174068,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Moblin %@ ist verfügbar"
           }
         },
@@ -174646,7 +174646,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Moblin Cloud hat nicht geantwortet"
           }
         },
@@ -175380,7 +175380,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Moblin ist auf dem neuesten Stand"
           }
         },
@@ -175810,8 +175810,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Moblin-Shop"
+            "state" : "translated",
+            "value" : "Moblin Shop"
           }
         },
         "eo" : {
@@ -178162,7 +178162,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mono"
           }
         },
@@ -179486,7 +179486,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verschiebe die Karte, um den Ort woanders zu platzieren."
           }
         },
@@ -179628,7 +179628,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verschiebe die Karte dorthin, wo der Ort ist."
           }
         },
@@ -184358,7 +184358,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Meine Bildschirmaufnahme"
           }
         },
@@ -191576,7 +191576,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keine index.html gefunden"
           }
         },
@@ -192892,7 +192892,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keine Szene ausgewählt"
           }
         },
@@ -193924,7 +193924,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keine Widgets in dieser Szene"
           }
         },
@@ -194066,7 +194066,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keine Widgets zum Hinzufügen."
           }
         },
@@ -194210,7 +194210,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Keine Widgets mit Steuerung in dieser Szene"
           }
         },
@@ -195388,7 +195388,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nicht mit Moblin Cloud verbunden."
           }
         },
@@ -199068,7 +199068,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Es kann immer nur eines dieser Mikros verwendet werden. Das verbundene Mikro mit der höchsten Priorität wird genutzt, sofern keine Szene dies überschreibt."
           }
         },
@@ -199212,7 +199212,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nur RTMP-Streams können zusätzliche Ziele haben. Dieser Stream verwendet %@."
           }
         },
@@ -199938,7 +199938,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Funktioniert nur bei Gesichtern in Videoquellen mit aktivierten Gesichtseffekten."
           }
         },
@@ -200228,7 +200228,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Funktioniert nur mit der Frontkamera."
           }
         },
@@ -201844,7 +201844,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Opus unterstützt keine 44,1 kHz."
           }
         },
@@ -203896,7 +203896,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ausgang, alle Szenen"
           }
         },
@@ -206533,7 +206533,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Layout einfügen"
           }
         },
@@ -209895,7 +209895,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ort"
           }
         },
@@ -210037,7 +210037,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Orte"
           }
         },
@@ -210179,7 +210179,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Geplant"
           }
         },
@@ -210911,7 +210911,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ton abspielen"
           }
         },
@@ -217237,7 +217237,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Audio des Vorschau-Streams unterstützt keine 44,1 kHz"
           }
         },
@@ -220331,7 +220331,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Veröffentlicht"
           }
         },
@@ -220473,7 +220473,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Veröffentlichte Orte sind auf deiner öffentlichen Karte."
           }
         },
@@ -221925,7 +221925,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Beenden"
           }
         },
@@ -224729,7 +224729,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Reaktionen"
           }
         },
@@ -226929,7 +226929,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aktualisieren"
           }
         },
@@ -227219,7 +227219,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Region"
           }
         },
@@ -227807,7 +227807,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Versionshinweise"
           }
         },
@@ -230011,7 +230011,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Daten entfernen"
           }
         },
@@ -232373,7 +232373,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hat ein Video angefordert"
           }
         },
@@ -232517,7 +232517,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Erfordert iOS 17.4 oder neuer."
           }
         },
@@ -237817,7 +237817,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Streamschlüssel erneuern"
           }
         },
@@ -241349,7 +241349,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Abtastrate"
           }
         },
@@ -243839,8 +243839,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Szenen-Widgets"
+            "state" : "translated",
+            "value" : "Szenen Widgets"
           }
         },
         "eo" : {
@@ -243983,7 +243983,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Szene: %@"
           }
         },
@@ -245461,7 +245461,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bildschirmaufnahmen"
           }
         },
@@ -245751,7 +245751,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nur Bildschirm"
           }
         },
@@ -248123,7 +248123,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Wähle in den Audio-Einstellungen die 48-kHz-Mixer-Ausgabe."
           }
         },
@@ -249587,7 +249587,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Website auswählen"
           }
         },
@@ -249731,7 +249731,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Widget auswählen"
           }
         },
@@ -256332,7 +256332,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Umschalt"
           }
         },
@@ -256474,7 +256474,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Shop"
           }
         },
@@ -260454,7 +260454,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cursor anzeigen"
           }
         },
@@ -263104,7 +263104,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Eingänge außerhalb der Szene anzeigen"
           }
         },
@@ -264580,8 +264580,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zeigt Reaktionen, Gesichtseffekte, Beauty und gesichtspositionierte Alerts auf dieser Videoquelle."
+            "state" : "translated",
+            "value" : "Zeigt Reaktionen, Gesichtseffekte, Beauty und Gesicht-positionierte Alerts auf dieser Videoquelle."
           }
         },
         "eo" : {
@@ -275650,7 +275650,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "SRT"
           }
         },
@@ -277724,7 +277724,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "SRTLA-Implementierung"
           }
         },
@@ -281834,8 +281834,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beginn"
+            "state" : "translated",
+            "value" : "Starten"
           }
         },
         "eo" : {
@@ -285210,7 +285210,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Stream und Bildschirm"
           }
         },
@@ -291264,7 +291264,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Unterstütze die Moblin-Entwickler, indem du Merch oder Icons kaufst. ❤️"
           }
         },
@@ -291408,8 +291408,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Swarm it"
+            "state" : "translated",
+            "value" : "Umschwärmen"
           }
         },
         "eo" : {
@@ -292740,7 +292740,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Zu Szene wechseln"
           }
         },
@@ -300698,8 +300698,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das iPhone oder iPad, von dem empfangen wird. „Beliebig“ verbindet mit dem ersten gefundenen."
+            "state" : "translated",
+            "value" : "Das iPhone oder iPad, von dem die Daten empfangen werden sollen. Es wird eine Verbindung zu dem ersten gefundenen Gerät hergestellt."
           }
         },
         "eo" : {
@@ -301726,8 +301726,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mit dem Mobcam-Client kann Moblin Video und Audio von einem iPhone oder iPad mit Moblin empfangen, das per USB-Kabel mit diesem Computer verbunden ist. Stelle in Moblin auf dem iPhone oder iPad die Stream-URL auf mobcam://localhost:7790 ein."
+            "state" : "translated",
+            "value" : "Mit dem Mobcam Client kann Moblin Video und Audio von einem iPhone oder iPad mit Moblin empfangen, das per USB-Kabel mit diesem Computer verbunden ist. Stelle in Moblin auf dem iPhone oder iPad die Stream-URL auf mobcam://localhost:7790 ein."
           }
         },
         "eo" : {
@@ -303040,7 +303040,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Der Ort liegt in einer Privatsphärenzone und kann daher nicht dort platziert werden."
           }
         },
@@ -303328,7 +303328,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Der Port in der Stream-URL in Moblin auf dem iPhone oder iPad. Standardmäßig 7790."
           }
         },
@@ -303614,8 +303614,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Der veröffentlichte Ort, an dem du heute bist, ist laut seinen Daten der aktuelle."
+            "state" : "translated",
+            "value" : "Der veröffentlichte Ort, an dem du heute bist, ist laut den Daten der aktuelle."
           }
         },
         "eo" : {
@@ -321574,7 +321574,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nicht unterstützter Audio-Codec"
           }
         },
@@ -323026,7 +323026,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Bis zu %lld Ziele können gleichzeitig aktiviert sein."
           }
         },
@@ -324204,7 +324204,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verwenden"
           }
         },
@@ -324348,7 +324348,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verwende ein Display, eine App oder ein Fenster als Videoquelle und Mikrofon."
           }
         },
@@ -325234,8 +325234,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verwende Layout kopieren/einfügen, um ein Widget in mehreren Szenen an derselben Stelle zu platzieren. Alternativ kannst du ein Szenen-Widget verwenden, um dieselben Widgets einfach in mehreren Szenen anzuzeigen."
+            "state" : "translated",
+            "value" : "Verwende Layout kopieren/einfügen, um ein Widget in mehreren Szenen an derselben Stelle zu platzieren. Alternativ kannst du ein Szenen Widget verwenden, um dieselben Widgets einfach in mehreren Szenen anzuzeigen."
           }
         },
         "eo" : {
@@ -327428,7 +327428,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Benutzer"
           }
         },
@@ -328158,7 +328158,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nutzer können !<Name> statt !moblin custom <Name> senden."
           }
         },
@@ -328300,7 +328300,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nutzt Bonding. Drittanbieterdienst."
           }
         },
@@ -332402,7 +332402,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Videoquelle in Szene"
           }
         },
@@ -332544,7 +332544,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Videoquelle nicht in Szene"
           }
         },
@@ -332834,7 +332834,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Videos"
           }
         },
@@ -338844,7 +338844,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Wenn „Größe in Szene übernehmen“ aktiviert ist, wird die Webseite in der Breite und Höhe gerendert, die das Widget in der jeweiligen Szene hat, ohne Skalierung."
           }
         },
@@ -340760,7 +340760,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Widget %@ in Szene"
           }
         },
@@ -340904,8 +340904,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Widget-Steuerung"
+            "state" : "translated",
+            "value" : "Widget Steuerung"
           }
         },
         "eo" : {
@@ -342522,7 +342522,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fenster"
           }
         },
@@ -343108,7 +343108,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Funktioniert in jeder App, wenn es zusammen mit den Modifikatortasten des globalen Hotkeys gedrückt wird."
           }
         },
