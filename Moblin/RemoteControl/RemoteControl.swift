@@ -25,6 +25,7 @@ enum RemoteControlRequest: Codable {
     case getStatus
     case getSettings
     case setRecord(on: Bool)
+    case setMediaPlayerPlaying(on: Bool)
     case setLive(on: Bool)
     case setPreviewStream(on: Bool)
     case setZoom(x: Float)
