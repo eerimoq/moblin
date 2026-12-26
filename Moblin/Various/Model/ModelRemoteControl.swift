@@ -1427,6 +1427,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateWidget(widget: widget, secrets: secrets)
     }
 
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchWidget(id: id, patch: patch)
+    }
+
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {
         remoteControlDeleteWidget(id: id)
     }
