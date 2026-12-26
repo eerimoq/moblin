@@ -66,10 +66,13 @@ struct AudioMixerSuite {
         let delays: [Int: Double]
     }
 
-    struct DelayedCase: CustomTestStringConvertible {
-        let testDescription: String
-        let ahead: Int64
-        let lateTicks: Range<Int>
+    struct PullCase: CustomTestStringConvertible {
+        let delay: Double
+        let lookahead: Int64
+
+        var testDescription: String {
+            "\(delay) s"
+        }
     }
 
     struct MonoCase: CustomTestStringConvertible {
@@ -96,6 +99,8 @@ struct AudioMixerSuite {
     ])
     func passesThrough(_ testCase: FormatCase) {
         let mixer = AudioMixer()
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let format = createFormat(testCase.commonFormat, testCase.numberOfChannels, testCase.interleaved)
         mixer.update(settings: createMixerSettings([
             createSettings(cameraId: testCase.buffered ? cameraId : nil),
@@ -103,7 +108,7 @@ struct AudioMixerSuite {
         let output = Output()
         for tick in 0 ..< 60 {
             if testCase.buffered {
-                mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick))
+                bufferedAudios.append(cameraId, createSampleBuffer(format, tick))
             } else {
                 mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
             }
@@ -122,6 +127,8 @@ struct AudioMixerSuite {
     @Test
     func sumsSources() {
         let mixer = AudioMixer()
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let builtinFormat = createFormat(.pcmFormatFloat32, 2, false)
         let bufferedFormat = createFormat(.pcmFormatInt16, 2, true)
         mixer.update(settings: createMixerSettings([
@@ -131,8 +138,8 @@ struct AudioMixerSuite {
         let output = Output()
         for tick in 0 ..< 40 {
             mixer.appendBuiltin(createSampleBuffer(builtinFormat, tick), createTime(tick))
-            mixer.appendBuffered(
-                cameraId: cameraId,
+            bufferedAudios.append(
+                cameraId,
                 createSampleBuffer(bufferedFormat, tick) { createNoise($0 + 2, $1) }
             )
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
@@ -160,11 +167,12 @@ struct AudioMixerSuite {
             createSettings(id: "buffered", cameraId: cameraId),
         ]))
         mixer.setMasterGain(testCase.masterGain)
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         for tick in 0 ..< 40 {
             mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in testCase.value }, createTime(tick))
-            let bufferedSampleBuffer = createSampleBuffer(format, tick) { _, _ in testCase.value }
-            mixer.appendBuffered(cameraId: cameraId, bufferedSampleBuffer)
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in testCase.value })
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
             }
@@ -511,6 +519,8 @@ struct AudioMixerSuite {
             createSettings(id: "builtin"),
             createSettings(id: "buffered", cameraId: cameraId),
         ]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         for tick in 0 ..< 50 {
             if tick == 20 {
@@ -519,7 +529,7 @@ struct AudioMixerSuite {
                 mixer.update(settings: createMixerSettings([]))
             }
             mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0.25 }, createTime(tick))
-            mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
             }
@@ -596,16 +606,18 @@ struct AudioMixerSuite {
             }
         }
         let cut = 20 * 1024 - 2400
+        let end = 21 * 1024 - 3300
         let resync = 21 * 1024
         #expect(output.isContinuous)
         #expect(output.samples(0, 4096 ..< cut).allSatisfy { $0 == 0.5 })
-        #expect(output.samples(0, cut ..< resync).allSatisfy { $0 == 0 })
+        #expect(output.samples(0, cut ..< end) == createFallingFade().suffix(end - cut).map { 0.5 * $0 })
+        #expect(output.samples(0, end ..< resync).allSatisfy { $0 == 0 })
         #expect(output.samples(0, resync ..< resync + 256) == createRisingFade().map { 0.5 * $0 })
         #expect(output.samples(0, resync + 256 ..< output.end).allSatisfy { $0 == 0.5 })
     }
 
-    @Test(arguments: [false, true])
-    func stalledSourceFadesBackIn(_ lateInput: Bool) {
+    @Test
+    func stalledSourceFadesBackIn() {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 1, false)
         mixer.update(settings: createMixerSettings([createSettings()]))
@@ -613,11 +625,6 @@ struct AudioMixerSuite {
         for tick in 0 ..< 50 {
             if tick < 20 || tick >= 30 {
                 mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0.5 }, createTime(tick))
-            } else if lateInput, tick == 29 {
-                for lateTick in 20 ..< 30 {
-                    mixer.appendBuiltin(createSampleBuffer(format, lateTick) { _, _ in 0.5 },
-                                        createTime(lateTick))
-                }
             }
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
@@ -630,23 +637,17 @@ struct AudioMixerSuite {
         #expect(calcMaximumStep(samples) < 0.5 * Float.pi / 512 + 1e-6)
     }
 
-    @Test(arguments: [1200, 4800], [false, true])
-    func lateInputPlays(_ lateFrames: Int64, _ buffered: Bool) {
+    @Test(arguments: [1200, 4800])
+    func lateInputPlays(_ lateFrames: Int64) {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 2, false)
-        let id = buffered ? cameraId : nil
-        mixer.update(settings: createMixerSettings([createSettings(cameraId: id)]))
+        mixer.update(settings: createMixerSettings([createSettings()]))
         let output = Output()
         for tick in 0 ..< 50 {
             let now = CMTime(value: createTime(tick + 1).value + lateFrames, timescale: 48000)
             mixer.renderBlocks(now: now) { output.append($0) }
-            let sampleBuffer = createSampleBuffer(format, tick) { _, _ in 0.5 }
-            if buffered {
-                mixer.appendBuffered(cameraId: cameraId, sampleBuffer)
-            } else {
-                mixer.appendBuiltin(sampleBuffer, createTime(tick))
-            }
-            mixer.measureLatency(cameraId: id, now: now)
+            mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0.5 }, createTime(tick))
+            mixer.measureLatency(now: now)
         }
         #expect(mixer.latency == lateFrames + 1792)
         #expect(output.isContinuous)
@@ -654,7 +655,7 @@ struct AudioMixerSuite {
     }
 
     @Test
-    func inputPlaysAgainWhenItBecomesLate() {
+    func inputPlaysWithoutMoreLatencyWhenItBecomesLate() {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 2, false)
         mixer.update(settings: createMixerSettings([createSettings()]))
@@ -664,16 +665,16 @@ struct AudioMixerSuite {
             let now = CMTime(value: createTime(tick + 1).value + lateFrames, timescale: 48000)
             mixer.renderBlocks(now: now) { output.append($0) }
             mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0.5 }, createTime(tick))
-            mixer.measureLatency(cameraId: nil, now: now)
+            mixer.measureLatency(now: now)
             if tick == 19 {
                 #expect(mixer.latency == 2400)
                 #expect(mixer.builtinInput?.isMeasuringLatency == false)
             }
         }
-        #expect(mixer.latency == 4800 + 1792)
+        #expect(mixer.latency == 2400)
         #expect(mixer.builtinInput?.isMeasuringLatency == false)
         #expect(output.isContinuous)
-        #expect(output.left.suffix(5 * 1024).allSatisfy { $0 == 0.5 })
+        #expect(output.samples(0, 4096 ..< output.end).allSatisfy { $0 == 0.5 })
     }
 
     @Test
@@ -683,7 +684,7 @@ struct AudioMixerSuite {
         mixer.update(settings: createMixerSettings([createSettings()]))
         for tick in 0 ..< 30 {
             mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
-            mixer.measureLatency(cameraId: nil, now: createTime(tick == 5 ? tick + 10 : tick + 1))
+            mixer.measureLatency(now: createTime(tick == 5 ? tick + 10 : tick + 1))
         }
         #expect(mixer.latency == 2400)
     }
@@ -695,7 +696,7 @@ struct AudioMixerSuite {
         mixer.update(settings: createMixerSettings([createSettings()]))
         for tick in 0 ..< 30 {
             mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
-            mixer.measureLatency(cameraId: nil, now: createTime(tick + 40))
+            mixer.measureLatency(now: createTime(tick + 40))
         }
         #expect(mixer.latency == 2400)
     }
@@ -704,11 +705,13 @@ struct AudioMixerSuite {
     func skipsForwardWhenOneSecondBehind() {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 1, false)
-        mixer.update(settings: createMixerSettings([createSettings()]))
+        mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId)]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         var blocksPerTick: [Int] = []
         for tick in 0 ..< 100 {
-            mixer.appendBuiltin(createSampleBuffer(format, tick, createSine), createTime(tick))
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick, createSine))
             guard tick < 20 || tick >= 90 else {
                 continue
             }
@@ -732,35 +735,96 @@ struct AudioMixerSuite {
         #expect(samples.suffix(frames.count) == createSine(frames))
     }
 
-    @Test(arguments: [
-        DelayedCase(testDescription: "across a late tick", ahead: 0, lateTicks: 150 ..< 160),
-        DelayedCase(testDescription: "written 4 s ahead", ahead: 192_000, lateTicks: 0 ..< 0),
-    ])
-    func delayedInputIsKept(_ testCase: DelayedCase) {
+    @Test(arguments: [2, 9, 70, 200])
+    func playsAllBuiltinAfterStall(_ stalledTicks: Int) {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 1, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        let output = Output()
+        let stall = 20 ..< 20 + stalledTicks
+        for tick in 0 ..< stall.upperBound + 20 {
+            if tick == stall.upperBound {
+                mixer.renderBlocks(now: createTime(tick)) { output.append($0) }
+                for stalledTick in stall {
+                    mixer.appendBuiltin(createSampleBuffer(format, stalledTick), createTime(stalledTick))
+                }
+            }
+            guard !stall.contains(tick) else {
+                continue
+            }
+            mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
+            mixer.renderBlocks(now: createTime(tick + 1)) { output.append($0) }
+        }
+        let frames = 256 ..< output.end
+        #expect(output.isContinuous)
+        #expect(output.end > (stall.upperBound + 16) * 1024)
+        #expect(output.samples(0, frames) == createNoise(0, frames))
+    }
+
+    @Test
+    func builtinWrittenLateIsPlayed() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 1, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        let output = Output()
+        for tick in 0 ..< 50 {
+            if tick < 20 || tick >= 30 {
+                mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
+            } else if tick == 29 {
+                for lateTick in 20 ..< 30 {
+                    mixer.appendBuiltin(createSampleBuffer(format, lateTick), createTime(lateTick))
+                }
+            }
+            mixer.renderBlocks(now: createTime(tick + 1)) { output.append($0) }
+        }
+        let frames = 256 ..< output.end
+        #expect(output.isContinuous)
+        #expect(output.samples(0, frames) == createNoise(0, frames))
+    }
+
+    @Test
+    func stopsWaitingForBuiltinAfterTenTicks() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 1, false)
+        mixer.update(settings: createMixerSettings([createSettings()]))
+        var blocksPerTick: [Int] = []
+        for tick in 0 ..< 45 {
+            if tick < 20 {
+                mixer.appendBuiltin(createSampleBuffer(format, tick), createTime(tick))
+            }
+            var blocks = 0
+            mixer.renderBlocks(now: createTime(tick + 1)) { _ in blocks += 1 }
+            blocksPerTick.append(blocks)
+        }
+        #expect(blocksPerTick == [Int](repeating: 1, count: 22) + [Int](repeating: 0, count: 10) + [10]
+            + [Int](repeating: 1, count: 12))
+    }
+
+    @Test
+    func delayedInputIsKeptAcrossLateTick() {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatFloat32, 1, false)
         mixer.update(settings: createMixerSettings([
             createSettings(id: "delayed", cameraId: cameraId, delay: 2),
             createSettings(id: "early", delay: -0.5),
         ]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         for tick in 0 ..< 320 {
-            let presentationTimeStamp = createTime(tick) + CMTime(value: testCase.ahead, timescale: 48000)
-            let sampleBuffer = createSampleBuffer(format, 1024 * tick, presentationTimeStamp) { _, _ in 0.5 }
-            mixer.appendBuffered(cameraId: cameraId, sampleBuffer)
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
             mixer.appendBuiltin(createSampleBuffer(format, tick) { _, _ in 0 }, createTime(tick))
-            guard !testCase.lateTicks.contains(tick) else {
+            guard !(150 ..< 160).contains(tick) else {
                 continue
             }
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
             }
         }
-        let start = 96000 + Int(testCase.ahead)
         #expect(mixer.latency == 26400)
         #expect(output.isContinuous)
-        #expect(output.samples(0, -26400 ..< start).allSatisfy { $0 == 0 })
-        #expect(output.samples(0, start + 256 ..< output.end).allSatisfy { $0 == 0.5 })
+        #expect(output.samples(0, -26400 ..< 96000).allSatisfy { $0 == 0 })
+        #expect(output.samples(0, 96256 ..< output.end).allSatisfy { $0 == 0.5 })
     }
 
     @Test
@@ -855,8 +919,11 @@ struct AudioMixerSuite {
             createSettings(id: "mic", cameraId: cameraId, gain: 0),
             createSettings(id: "builtin"),
         ], isMonitoring: true))
-        for tick in 0 ..< 10 {
-            mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
+        for tick in 0 ..< 30 {
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+            while mixer.renderNextBlock(now: createTime(tick + 1)) != nil {}
         }
         let status = mixer.takeStatus()
         #expect(status.inputs.keys.sorted() == ["mic"])
@@ -905,6 +972,8 @@ struct AudioMixerSuite {
             gain: 0,
             delay: delay
         )]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         for tick in 0 ..< 80 {
             if tick == 60 {
@@ -915,7 +984,7 @@ struct AudioMixerSuite {
                 )]))
                 #expect(mixer.bufferedInputs[cameraId]?.heldSampleBuffers.isEmpty == true)
             }
-            mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
             }
@@ -932,6 +1001,8 @@ struct AudioMixerSuite {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatInt16, 1, true)
         mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId, delay: 0.5)]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         let output = Output()
         for tick in 0 ..< 90 {
             if tick == 30 {
@@ -943,7 +1014,7 @@ struct AudioMixerSuite {
             } else if tick == setAgainTick {
                 mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId, delay: 0.5)]))
             }
-            mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
             while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
                 output.append(block)
             }
@@ -959,12 +1030,14 @@ struct AudioMixerSuite {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatInt16, 1, true)
         mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId)]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
         for tick in 0 ..< 60 {
             if tick == 20 {
                 #expect(mixer.bufferedInputs[cameraId]?.input.numberOfChannels == 1)
                 mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId, gain: 0)]))
             }
-            mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, tick))
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick))
             while mixer.renderNextBlock(now: createTime(tick + 1)) != nil {}
         }
         #expect(mixer.bufferedInputs[cameraId]?.input.numberOfChannels == 0)
@@ -976,13 +1049,102 @@ struct AudioMixerSuite {
         let mixer = AudioMixer()
         let format = createFormat(.pcmFormatInt16, 2, true)
         mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId, gain: 0)]))
-        mixer.appendBuffered(cameraId: cameraId, createSampleBuffer(format, 0))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
+        for tick in 0 ..< 3 {
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick))
+            while mixer.renderNextBlock(now: createTime(tick + 1)) != nil {}
+        }
+        #expect(mixer.bufferedInputs[cameraId]?.heldSampleBuffers.count == 2)
         #expect(mixer.takeStatus().inputs.isEmpty)
         mixer.update(settings: createMixerSettings(
             [createSettings(cameraId: cameraId, gain: 0)],
             isMonitoring: true
         ))
         #expect(mixer.takeStatus().inputs["mic"]?.format == .init(sampleRate: 48000, numberOfChannels: 2))
+    }
+
+    @Test(arguments: [
+        PullCase(delay: 0, lookahead: 1536),
+        PullCase(delay: 0.5, lookahead: 1536),
+        PullCase(delay: -0.2, lookahead: 11136),
+    ])
+    func pullsBufferedInputPastEndOfBlockLookahead(_ testCase: PullCase) {
+        let mixer = AudioMixer()
+        mixer.update(settings: createMixerSettings([
+            createSettings(cameraId: cameraId, delay: testCase.delay),
+        ]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
+        let output = Output()
+        for tick in 0 ..< 20 {
+            while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
+                output.append(block)
+            }
+        }
+        #expect(bufferedAudios.ends.map(\.value) == output.presentationTimeStamps
+            .map { $0 + testCase.lookahead })
+    }
+
+    @Test(arguments: [0, 1])
+    func pullsBufferedInputWithoutGain(_ gain: Float) {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatInt16, 1, true)
+        mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId, gain: gain)]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
+        for tick in 0 ..< 40 {
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick))
+            while mixer.renderNextBlock(now: createTime(tick + 1)) != nil {}
+        }
+        #expect(bufferedAudios.sampleBuffers[cameraId]?.count == 1)
+    }
+
+    @Test
+    func bufferedInputNeedsNoLatency() {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatFloat32, 1, false)
+        mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId)]))
+        let bufferedAudios = BufferedAudios()
+        mixer.delegate = bufferedAudios
+        let output = Output()
+        for tick in 0 ..< 40 {
+            while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
+                output.append(block)
+            }
+            bufferedAudios.append(cameraId, createSampleBuffer(format, tick) { _, _ in 0.5 })
+        }
+        #expect(mixer.latency == 2400)
+        #expect(output.isContinuous)
+        #expect(output.samples(0, 4096 ..< output.end).allSatisfy { $0 == 0.5 })
+    }
+
+    @Test(arguments: [48000.0, 44100])
+    func playsBufferedAudioWithoutGaps(_ sampleRate: Double) {
+        let mixer = AudioMixer()
+        let format = createFormat(.pcmFormatInt16, 1, true, sampleRate: sampleRate)
+        mixer.update(settings: createMixerSettings([createSettings(cameraId: cameraId)]))
+        let bufferedAudio = BufferedAudioDelegate()
+        mixer.delegate = bufferedAudio
+        let output = Output()
+        for tick in 0 ..< 400 {
+            let presentationTimeStamp = createTime(0) + CMTime(value: Int64(1024 * tick),
+                                                               timescale: CMTimeScale(sampleRate))
+            let sampleBuffer = createSampleBuffer(format, 1024 * tick, presentationTimeStamp) { _, frame in
+                Float(0.5 * sin(2 * Double.pi * 1000 * Double(frame) / sampleRate))
+            }
+            bufferedAudio.bufferedAudio.appendSampleBuffer(sampleBuffer)
+            while let block = mixer.renderNextBlock(now: createTime(tick + 1)) {
+                output.append(block)
+            }
+        }
+        let samples = output.samples(0, 8192 ..< output.end)
+        let peaks = stride(from: 0, to: samples.count - 127, by: 128).map {
+            samples[$0 ..< $0 + 128].map { abs($0) }.max() ?? 0
+        }
+        #expect(output.isContinuous)
+        #expect(peaks.allSatisfy { abs($0 - 0.5) < 0.01 })
+        #expect(calcMaximumStep(samples) < 1.01 * maximumSineStep)
     }
 
     @Test
@@ -997,6 +1159,43 @@ struct AudioMixerSuite {
         #expect(mixer.sources.count == 4)
         #expect(mixer.builtinInput != nil)
         #expect(Array(mixer.bufferedInputs.keys) == [cameraId])
+    }
+}
+
+private final class BufferedAudios: AudioMixerDelegate {
+    private(set) var sampleBuffers: [UUID: [CMSampleBuffer]] = [:]
+    private(set) var ends: [CMTime] = []
+
+    func append(_ cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
+        sampleBuffers[cameraId, default: []].append(sampleBuffer)
+    }
+
+    func audioMixerGetBufferedSampleBuffer(cameraId: UUID,
+                                           before presentationTimeStamp: CMTime) -> CMSampleBuffer?
+    {
+        if ends.last != presentationTimeStamp {
+            ends.append(presentationTimeStamp)
+        }
+        guard let sampleBuffer = sampleBuffers[cameraId]?.first,
+              sampleBuffer.presentationTimeStamp < presentationTimeStamp
+        else {
+            return nil
+        }
+        return sampleBuffers[cameraId]?.removeFirst()
+    }
+}
+
+private final class BufferedAudioDelegate: AudioMixerDelegate {
+    let bufferedAudio = BufferedAudio(cameraId: cameraId,
+                                      name: "",
+                                      latency: 0.1,
+                                      manualOutput: true,
+                                      driftTracker: nil)
+
+    func audioMixerGetBufferedSampleBuffer(cameraId _: UUID,
+                                           before presentationTimeStamp: CMTime) -> CMSampleBuffer?
+    {
+        bufferedAudio.getNextSampleBuffer(before: presentationTimeStamp)
     }
 }
 

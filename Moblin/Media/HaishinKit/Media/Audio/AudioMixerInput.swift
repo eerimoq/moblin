@@ -2,7 +2,7 @@ import Accelerate
 import AVFoundation
 
 private let maximumFrames = 16384
-private let ringFrames = 1 << 19
+private let ringFrames = 1 << 18
 private let ringMask = Int64(ringFrames - 1)
 
 struct AudioMixerInputFormat: Equatable {
@@ -80,7 +80,7 @@ final class AudioMixerInput {
     }
 
     func startMeasuringLatency() {
-        guard !isMeasuringLatency else {
+        guard isBuiltin, !isMeasuringLatency else {
             return
         }
         isMeasuringLatency = true

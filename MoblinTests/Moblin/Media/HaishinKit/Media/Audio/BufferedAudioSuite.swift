@@ -156,6 +156,60 @@ struct BufferedAudioSuite {
         expectSequence(bufferedAudio, sampleBuffers, &timestamp, 0 ..< 26)
         #expect(bufferedAudio.numberOfBuffers() == 0)
     }
+
+    @Test
+    func nextSampleBufferBeforeFirstAppend() {
+        let bufferedAudio = createBufferedAudio()
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(48000)) == nil)
+    }
+
+    @Test
+    func nextSampleBuffersAreContiguousFromFirstEnd() {
+        let bufferedAudio = createBufferedAudio()
+        let sampleBuffers = [1.000, 1.021, 1.042].map(createSampleBuffer)
+        appendSampleBuffers(bufferedAudio, sampleBuffers)
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(48000)) == nil)
+        var output: [CMSampleBuffer] = []
+        while let sampleBuffer = bufferedAudio.getNextSampleBuffer(before: createTime(50400)) {
+            output.append(sampleBuffer)
+        }
+        #expect(output.map(\.presentationTimeStamp) == [48000, 49024, 50048].map(createTime))
+        #expect(zip(output, sampleBuffers).allSatisfy { $0.dataBuffer === $1.dataBuffer })
+        #expect(bufferedAudio.numberOfBuffers() == 0)
+    }
+
+    @Test
+    func nextSampleBufferSkipsTimeWithoutSampleBuffers() {
+        let bufferedAudio = createBufferedAudio()
+        appendSampleBuffers(bufferedAudio, [1.000, 1.021].map(createSampleBuffer))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(48000)) == nil)
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(57600))?
+            .presentationTimeStamp == createTime(48000))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(57600))?
+            .presentationTimeStamp == createTime(49024))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(57600)) == nil)
+        bufferedAudio.appendSampleBuffer(createSampleBuffer(presentationTimeStamp: 1.300))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(60000))?
+            .presentationTimeStamp == createTime(58240))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(60000)) == nil)
+    }
+
+    @Test
+    func nextSampleBufferRestartsWhenOverOneSecondBehind() {
+        let bufferedAudio = createBufferedAudio()
+        appendSampleBuffers(bufferedAudio, [1.000, 1.021, 1.042].map(createSampleBuffer))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(48000)) == nil)
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(48001))?
+            .presentationTimeStamp == createTime(48000))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(144_000)) == nil)
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(144_001))?
+            .presentationTimeStamp == createTime(144_000))
+        #expect(bufferedAudio.getNextSampleBuffer(before: createTime(144_001)) == nil)
+    }
+}
+
+private func createTime(_ value: Int64) -> CMTime {
+    CMTime(value: value, timescale: 48000)
 }
 
 private func createBufferedAudio(driftTracker: DriftTracker = DriftTracker(name: "")) -> BufferedAudio {

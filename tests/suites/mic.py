@@ -26,6 +26,7 @@ from ..utils.config import SRT_HIGH_LATENCY
 from ..utils.config import SRT_SERVER_PORT
 from ..utils.config import Capability
 from ..utils.config import srt_listener_url
+from ..utils.generate_device_settings import BACK_SCENE_SETTINGS
 from ..utils.generate_device_settings import FRONT_SCENE_SETTINGS
 from ..utils.generate_device_settings import RECORD_STREAM_SETTINGS
 from ..utils.generate_device_settings import BitrateRateControl
@@ -86,6 +87,9 @@ RECONNECT_BEFORE_DURATION = 5
 RECONNECT_OUTAGE_DURATION = 8
 RECONNECT_AFTER_DURATION = 10
 RECONNECT_MINIMUM_DURATION = 3
+SCENE_SWITCH_INTERVAL = 5
+SCENE_SWITCH_AFTER_DURATION = 10
+SCENE_SWITCH_MINIMUM_DURATION = 3
 
 
 def srt_stream_settings(moblin: Moblin) -> dict:
@@ -768,6 +772,46 @@ class MicMixTestCase(TestCase):
                 levels.other[index], levels.total[index] - MIX_OTHER_MARGIN_DB, "Other audio level."
             )
 
+    def _assert_tone_sequence(
+        self,
+        path: Path,
+        levels: "MixLevels",
+        mic_index: int,
+        expected_states: list[bool],
+        minimum_duration: float,
+    ):
+        expected = self._mics[mic_index].level()
+        states: list[bool | None] = []
+        for index in levels.windows:
+            level = levels.tones[mic_index][index]
+            if abs(level - expected) < MIX_TONE_MARGIN_DB:
+                states.append(True)
+            elif level < expected - MIX_OTHER_MARGIN_DB:
+                states.append(False)
+            else:
+                states.append(None)
+        runs = [(state, len(list(group)) * TONE_WINDOW) for state, group in groupby(states)]
+        for state, duration in runs:
+            LOGGER.debug(
+                "%s: %.2f s of tone %d %s.",
+                path.name,
+                duration,
+                mic_index + 1,
+                {True: "at its level", False: "silent", None: "in transition"}[state],
+            )
+        self.assert_equal(
+            [state for state, _ in runs if state is not None],
+            expected_states,
+            f"Tone {mic_index + 1} sequence.",
+        )
+        for state, duration in runs:
+            if state is None:
+                self.assert_less_equal(
+                    duration, MAXIMUM_TRANSITION_DURATION, f"Tone {mic_index + 1} transition."
+                )
+            else:
+                self.assert_greater_equal(duration, minimum_duration, f"Tone {mic_index + 1} duration.")
+
     def _band_filters(self, frequency: int) -> list[str]:
         return [f"bandpass=f={frequency}:width_type=h:w={TONE_BANDWIDTH}"] * 2
 
@@ -853,36 +897,77 @@ class MicMixReconnect(MicMixTestCase):
             for channel in range(self._channels):
                 levels = self._measure_levels(path, channel)
                 self._assert_tone_level(levels, 0)
-                self._assert_reconnect(path, levels)
+                self._assert_tone_sequence(path, levels, 1, [True, False, True], RECONNECT_MINIMUM_DURATION)
                 self._assert_no_other_audio(levels)
 
-    def _assert_reconnect(self, path: Path, levels: MixLevels):
-        expected = self._mics[1].level()
-        states: list[bool | None] = []
-        for index in levels.windows:
-            level = levels.tones[1][index]
-            if abs(level - expected) < MIX_TONE_MARGIN_DB:
-                states.append(True)
-            elif level < expected - MIX_OTHER_MARGIN_DB:
-                states.append(False)
-            else:
-                states.append(None)
-        runs = [(state, len(list(group)) * TONE_WINDOW) for state, group in groupby(states)]
-        for state, duration in runs:
-            LOGGER.debug(
-                "%s: %.2f s of the second tone %s.",
-                path.name,
-                duration,
-                {True: "at its level", False: "silent", None: "in transition"}[state],
-            )
-        self.assert_equal(
-            [state for state, _ in runs if state is not None], [True, False, True], "Second tone sequence."
+
+class MicMixSceneSwitch(MicMixTestCase):
+    """Stream a tone to each of two SRT server ingests, each the video source of its own scene,
+    with the built-in mic turned off and the audio mixer enabled, and record and stream over SRT
+    to the test runner computer while switching from the first scene to the second and back.
+    Validate that the mic status shows the mic of the selected scene, that both the recording and
+    the stream have no audio samples missing, and that each tone is at its original level while
+    its scene is selected and silent otherwise.
+
+    """
+
+    def __init__(self, moblin: Moblin, first: ToneMic, second: ToneMic):
+        super().__init__(moblin, [first, second], 48000, 2, "MicMixSceneSwitch")
+
+    def setup(self):
+        self.moblin.import_settings(
+            overrides={
+                "streams": [srt_stream_settings(self.moblin)],
+                "scenes": [
+                    self._scene_settings(FRONT_SCENE_SETTINGS, self._mics[0]),
+                    self._scene_settings(BACK_SCENE_SETTINGS, self._mics[1]),
+                ],
+                "mics": {"all": self._ingest_mics_settings()},
+                **self._mixer_settings(),
+            }
         )
-        for state, duration in runs:
-            if state is None:
-                self.assert_less_equal(duration, MAXIMUM_TRANSITION_DURATION, "Second tone transition.")
-            else:
-                self.assert_greater_equal(duration, RECONNECT_MINIMUM_DURATION, "Second tone duration.")
+
+    def run(self):
+        streams = self._create_tone_streams()
+        stream_file = FILES_DIR / f"{self.name}.ts"
+        recorder = Recorder(self.moblin, f"{self.name}.mp4")
+        with streams[0], streams[1], FfmpegServer(url=self._listener_url(), filename=stream_file):
+            self.wait_for_ingest_stream_started(number_of_ingests=len(self._mics))
+            self._select_scene(SceneName.FRONT, self._mics[0])
+            self.moblin.go_live()
+            self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 2_000_000)
+            with recorder:
+                time.sleep(SCENE_SWITCH_INTERVAL)
+                self._select_scene(SceneName.BACK, self._mics[1])
+                time.sleep(SCENE_SWITCH_INTERVAL)
+                self._select_scene(SceneName.FRONT, self._mics[0])
+                time.sleep(SCENE_SWITCH_AFTER_DURATION)
+            self.moblin.end()
+        for path in [recorder.recording, stream_file]:
+            self._assert_format(path)
+            for channel in range(self._channels):
+                levels = self._measure_levels(path, channel)
+                self._assert_tone_sequence(
+                    path, levels, 0, [True, False, True], SCENE_SWITCH_MINIMUM_DURATION
+                )
+                self._assert_tone_sequence(
+                    path, levels, 1, [False, True, False], SCENE_SWITCH_MINIMUM_DURATION
+                )
+                self._assert_no_other_audio(levels)
+
+    def _scene_settings(self, scene_settings: dict, mic: ToneMic) -> dict:
+        return {
+            **scene_settings,
+            "cameraPosition": CameraPosition.SRTLA,
+            "srtlaCameraId": mic.stream_id,
+            "micModes": {"builtIn": "Off"},
+        }
+
+    def _select_scene(self, name: SceneName, mic: ToneMic):
+        self.moblin.set_scene(name)
+        mic_name = self._mic_name(mic)
+        self.wait_until(lambda: self.moblin.get_mic() == mic_name)
+        LOGGER.debug("Switched to scene '%s' with mic '%s'.", name, mic_name)
 
 
 class MicMixBuiltIn(MicMixTestCase):
@@ -1018,6 +1103,11 @@ def tests(moblin: Moblin):
             channels=1,
         ),
         MicMixReconnect(
+            moblin,
+            ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
+            ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),
+        ),
+        MicMixSceneSwitch(
             moblin,
             ToneMic(TONE_STREAM_1_ID, "1", 1000, 48000, 1),
             ToneMic(TONE_STREAM_2_ID, "2", 2500, 44100, 2),

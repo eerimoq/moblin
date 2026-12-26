@@ -210,9 +210,9 @@ struct AudioMixerInputSuite {
         input.read(channel: 0, at: (1 << 20) - 4, count: 8, into: &wrapped)
         input.read(channel: 0, at: input.oldestIndex - 4, count: 8, into: &oldest)
         #expect(input.writeIndex == startIndex + 600 * 1024)
-        #expect(input.oldestIndex == startIndex + 600 * 1024 - (1 << 19))
+        #expect(input.oldestIndex == startIndex + 600 * 1024 - (1 << 18))
         #expect(wrapped == createNoise(0, 568_572 ..< 568_580))
-        #expect(oldest == [0, 0, 0, 0] + createNoise(0, 90112 ..< 90116))
+        #expect(oldest == [0, 0, 0, 0] + createNoise(0, 352_256 ..< 352_260))
     }
 
     @Test

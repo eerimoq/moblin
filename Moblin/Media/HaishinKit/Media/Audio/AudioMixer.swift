@@ -229,6 +229,11 @@ final class AudioMixerSource {
     }
 }
 
+protocol AudioMixerDelegate: AnyObject {
+    func audioMixerGetBufferedSampleBuffer(cameraId: UUID,
+                                           before presentationTimeStamp: CMTime) -> CMSampleBuffer?
+}
+
 struct AudioMixerBlock {
     let presentationTimeStamp: CMTime
     let buffer: AVAudioPCMBuffer
@@ -240,6 +245,9 @@ final class AudioMixer {
     private(set) var builtinInput: AudioMixerInput?
     private(set) var bufferedInputs: [UUID: AudioMixerBufferedInput] = [:]
     private(set) var latency = minimumLatency
+    private var earliestDelay: Int64 = 0
+    private var earliestBuiltinDelay: Int64 = 0
+    private var numberOfBuiltinWaits = 0
     private var buffer: AVAudioPCMBuffer
     private var outputs: [UnsafeMutablePointer<Float>]
     private var masterGain: Float = 1
@@ -248,6 +256,7 @@ final class AudioMixer {
     private var nextBlockStart: Int64?
     private var outputPeak: Float = 0
     private(set) var isMonitoring = false
+    weak var delegate: (any AudioMixerDelegate)?
 
     init(format: AudioMixerOutputFormat = .init()) {
         sampleRate = format.sampleRate
@@ -275,6 +284,7 @@ final class AudioMixer {
     }
 
     func appendBuiltin(_ sampleBuffer: CMSampleBuffer, _ presentationTimeStamp: CMTime, delay: Double = 0) {
+        numberOfBuiltinWaits = 0
         builtinInput?.append(
             sampleBuffer,
             presentationTimeStamp + CMTime(seconds: delay),
@@ -282,25 +292,11 @@ final class AudioMixer {
         )
     }
 
-    func appendBuffered(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
-        guard let input = bufferedInputs[cameraId] else {
+    func measureLatency(now: @autoclosure () -> CMTime) {
+        guard let builtinInput, builtinInput.isMeasuringLatency else {
             return
         }
-        if isBufferedInputUsed(cameraId) {
-            input.append(sampleBuffer, measurePeak: isMonitoring)
-        } else {
-            input.hold(sampleBuffer, duration: calcHoldDuration(cameraId))
-        }
-    }
-
-    func measureLatency(cameraId: UUID?, now: @autoclosure () -> CMTime) {
-        guard let input = input(cameraId), input.isMeasuringLatency else {
-            return
-        }
-        if let cameraId, !isBufferedInputUsed(cameraId) {
-            return
-        }
-        if input.measureLatency(now: now()) {
+        if builtinInput.measureLatency(now: now()) {
             updateLatency()
         }
     }
@@ -370,7 +366,11 @@ final class AudioMixer {
         guard due - blockStart >= minimumLag else {
             return false
         }
-        if due - blockStart > Int64(sampleRate) {
+        let isBuiltinWritten = isBuiltinWritten(blockStart)
+        if !isBuiltinWritten, shouldWaitForBuiltin() {
+            return false
+        }
+        if due - blockStart > Int64(sampleRate), !isBuiltinWritten {
             logger.info("audio-mixer: Skipping \(due - blockStart) frames")
             blockStart = due
             for source in sources {
@@ -387,6 +387,7 @@ final class AudioMixer {
     }
 
     private func render(_ blockStart: Int64) {
+        appendBufferedSampleBuffers(blockStart)
         let frames = vDSP_Length(audioMixerFramesPerBlock)
         for output in outputs {
             vDSP_vclr(output, 1, frames)
@@ -416,6 +417,44 @@ final class AudioMixer {
         if sources.contains(where: \.isRemoved) {
             sources.removeAll { $0.isRemoved }
             updateInputs()
+        }
+    }
+
+    private func isBuiltinWritten(_ blockStart: Int64) -> Bool {
+        guard let builtinInput else {
+            return false
+        }
+        let lookahead = Int64(audioMixerFramesPerBlock + audioMixerFadeFrames)
+        return builtinInput.writeIndex >= blockStart + lookahead - earliestBuiltinDelay
+    }
+
+    private func shouldWaitForBuiltin() -> Bool {
+        guard builtinInput != nil, numberOfBuiltinWaits < 10 else {
+            return false
+        }
+        numberOfBuiltinWaits += 1
+        return true
+    }
+
+    private func appendBufferedSampleBuffers(_ blockStart: Int64) {
+        guard let delegate else {
+            return
+        }
+        let lookahead = Int64(audioMixerFramesPerBlock + audioMixerFadeFrames)
+        let converterDelay = Int64(audioMixerFadeFrames)
+        let end = CMTime(value: blockStart + lookahead + converterDelay - earliestDelay,
+                         timescale: CMTimeScale(sampleRate))
+        for (cameraId, input) in bufferedInputs {
+            let isUsed = isBufferedInputUsed(cameraId)
+            while let sampleBuffer = delegate.audioMixerGetBufferedSampleBuffer(cameraId: cameraId,
+                                                                                before: end)
+            {
+                if isUsed {
+                    input.append(sampleBuffer, measurePeak: isMonitoring)
+                } else {
+                    input.hold(sampleBuffer, duration: calcHoldDuration(cameraId))
+                }
+            }
         }
     }
 
@@ -468,8 +507,9 @@ final class AudioMixer {
     }
 
     private func updateLatency() {
-        let requiredLatency = sources.compactMap { input($0.cameraId)?.requiredLatency }.max() ?? 0
-        latency = max(requiredLatency, minimumLatency) - min(sources.map(\.delay).min() ?? 0, 0)
+        earliestDelay = min(sources.map(\.delay).min() ?? 0, 0)
+        earliestBuiltinDelay = sources.filter { $0.cameraId == nil }.map(\.delay).min() ?? 0
+        latency = max(builtinInput?.requiredLatency ?? 0, minimumLatency) - earliestDelay
     }
 }
 

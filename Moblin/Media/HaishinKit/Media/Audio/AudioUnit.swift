@@ -444,6 +444,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         guard let settings else {
             mixer = nil
             updateMixerTimer()
+            setBufferedAudiosManualOutput()
             return
         }
         let mixer: AudioMixer
@@ -454,10 +455,18 @@ final class AudioUnit: NSObject, @unchecked Sendable {
             mixer = AudioMixer(format: settings.outputFormat)
             mixer.setMasterGain(gain)
             mixer.setMasterMuted(muted)
+            mixer.delegate = self
             self.mixer = mixer
             updateMixerTimer()
+            setBufferedAudiosManualOutput()
         }
         mixer.update(settings: settings)
+    }
+
+    private func setBufferedAudiosManualOutput() {
+        for bufferedAudio in bufferedAudios.values {
+            bufferedAudio.setManualOutput(mixer != nil)
+        }
     }
 
     private func updateMixerTimer() {
@@ -475,11 +484,15 @@ final class AudioUnit: NSObject, @unchecked Sendable {
         guard let mixer, let processor else {
             return
         }
-        mixer.renderBlocks(now: currentPresentationTimeStamp()) { block in
+        let now = currentPresentationTimeStamp()
+        mixer.renderBlocks(now: now) { block in
             let presentationTimeStamp = block.presentationTimeStamp
             if let sampleBuffer = block.buffer.makeSampleBuffer(presentationTimeStamp) {
                 appendOutputSampleBuffer(processor, sampleBuffer, presentationTimeStamp)
             }
+        }
+        for cameraId in bufferedAudios.keys where mixer.bufferedInputs[cameraId] == nil {
+            while audioMixerGetBufferedSampleBuffer(cameraId: cameraId, before: now) != nil {}
         }
         mixerRenderCount += 1
         if mixer.isMonitoring, mixerRenderCount.isMultiple(of: 3) {
@@ -501,7 +514,7 @@ final class AudioUnit: NSObject, @unchecked Sendable {
             cameraId: cameraId,
             name: name,
             latency: latency,
-            manualOutput: false,
+            manualOutput: mixer != nil,
             driftTracker: processor?.driftTracker(cameraId: cameraId, name: name)
         )
         bufferedAudio.delegate = self
@@ -625,7 +638,7 @@ extension AudioUnit: AVCaptureAudioDataOutputSampleBufferDelegate {
         let presentationTimeStamp = syncTimeToHost(processor: processor, sampleBuffer: sampleBuffer)
         if let mixer {
             mixer.appendBuiltin(sampleBuffer, presentationTimeStamp, delay: builtinDelay)
-            mixer.measureLatency(cameraId: nil, now: currentPresentationTimeStamp())
+            mixer.measureLatency(now: currentPresentationTimeStamp())
             return
         }
         updateBuiltinAudio(sampleBuffer, presentationTimeStamp)
@@ -652,15 +665,25 @@ extension AudioUnit: BufferedAudioSampleBufferDelegate {
         if cameraId == talkbackCameraId {
             appendTalkback(sampleBuffer: sampleBuffer)
         }
-        if let mixer {
-            mixer.appendBuffered(cameraId: cameraId, sampleBuffer)
-            mixer.measureLatency(cameraId: cameraId, now: currentPresentationTimeStamp())
-            return
-        }
         guard selectedBufferedAudioId == cameraId, let processor else {
             return
         }
         appendNewSampleBuffer(processor, sampleBuffer, sampleBuffer.presentationTimeStamp)
+    }
+}
+
+extension AudioUnit: AudioMixerDelegate {
+    func audioMixerGetBufferedSampleBuffer(cameraId: UUID,
+                                           before presentationTimeStamp: CMTime) -> CMSampleBuffer?
+    {
+        guard let sampleBuffer = bufferedAudios[cameraId]?.getNextSampleBuffer(before: presentationTimeStamp)
+        else {
+            return nil
+        }
+        if cameraId == talkbackCameraId {
+            appendTalkback(sampleBuffer: sampleBuffer)
+        }
+        return sampleBuffer
     }
 }
 
