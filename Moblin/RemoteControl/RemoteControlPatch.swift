@@ -52,7 +52,7 @@ func remoteControlMergePatch(_ value: RemoteControlJsonValue,
         mergeObject(members, patchMembers)
     case let (.array(elements), .array(patchElements)):
         mergeArray(elements, patchElements)
-    case (.null, _), (.bool, .bool), (.number, .number), (.string, .string):
+    case (.null, _), (_, .null), (.bool, .bool), (.number, .number), (.string, .string):
         patch
     default:
         nil

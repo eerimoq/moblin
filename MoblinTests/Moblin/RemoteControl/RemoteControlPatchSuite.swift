@@ -63,6 +63,14 @@ struct RemoteControlPatchSuite {
         MergeCase("member the value does not have", #"{"a":1}"#, #"{"b":{"c":2}}"#, #"{"a":1,"b":{"c":2}}"#),
         MergeCase("null member gets a value", #"{"a":null}"#, #"{"a":{"b":1}}"#, #"{"a":{"b":1}}"#),
         MergeCase("null member stays null", #"{"a":null}"#, #"{"a":null}"#, #"{"a":null}"#),
+        MergeCase("number is cleared", #"{"a":1,"b":2}"#, #"{"a":null}"#, #"{"a":null,"b":2}"#),
+        MergeCase("object is cleared", #"{"a":{"b":1}}"#, #"{"a":null}"#, #"{"a":null}"#),
+        MergeCase(
+            "array element member is cleared",
+            #"{"a":[{"id":"1","b":1,"c":2}]}"#,
+            #"{"a":[{"id":"1","b":null}]}"#,
+            #"{"a":[{"id":"1","b":null,"c":2}]}"#
+        ),
         MergeCase("array of numbers is replaced", #"{"a":[1,2,3]}"#, #"{"a":[4]}"#, #"{"a":[4]}"#),
         MergeCase(
             "array of objects without id is replaced",
@@ -119,8 +127,6 @@ struct RemoteControlPatchSuite {
         RejectedMergeCase("number for an object", #"{"a":{"b":1}}"#, #"{"a":1}"#),
         RejectedMergeCase("object for an array", #"{"a":[1]}"#, #"{"a":{"b":1}}"#),
         RejectedMergeCase("nested string for a number", #"{"a":{"b":1}}"#, #"{"a":{"b":"big"}}"#),
-        RejectedMergeCase("null for a number", #"{"a":1}"#, #"{"a":null}"#),
-        RejectedMergeCase("null for an object", #"{"a":{"b":1}}"#, #"{"a":null}"#),
         RejectedMergeCase("array instead of an object", #"{"a":1}"#, "[1]"),
         RejectedMergeCase(
             "array element without id",
@@ -195,7 +201,10 @@ struct RemoteControlPatchSuite {
         WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
         WidgetCase("unknown type", #"{"type":"Hologram"}"#),
         WidgetCase("member of another widget type", #"{"browser":{"url":"https://example.com"}}"#),
-        WidgetCase("null", #"{"name":null}"#),
+        WidgetCase("null for a string", #"{"name":null}"#),
+        WidgetCase("null for a number", #"{"text":{"fontSize":null}}"#),
+        WidgetCase("null for an object", #"{"text":null}"#),
+        WidgetCase("null for an array", #"{"effects":null}"#),
         WidgetCase("not an object", #""Other""#),
     ])
     func widgetPatchIsRejected(widgetCase: WidgetCase) {
@@ -341,6 +350,30 @@ struct RemoteControlPatchSuite {
         #expect(patched.actions.map(\.id) == [first.id, second.id])
         #expect(patched.actions[1].delay == 10)
         #expect(patched.actions[1].chatMessage == "Hi")
+    }
+
+    @Test
+    func macroActionOptionalMemberIsCleared() throws {
+        let macro = SettingsMacrosMacro()
+        let action = SettingsMacrosAction()
+        action.function = .delay
+        action.sceneId = UUID()
+        action.chatMessage = "Hi"
+        macro.actions = [action]
+        let patch = #"{"actions":[{"id":"\#(action.id)","sceneId":null}]}"#
+        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        #expect(patched.actions[0].sceneId == nil)
+        #expect(patched.actions[0].function == .delay)
+        #expect(patched.actions[0].chatMessage == "Hi")
+    }
+
+    @Test
+    func chatOptionalMemberIsCleared() throws {
+        let chat = SettingsChat()
+        chat.textToSpeechDefaultLanguage = "en"
+        let patch = #"{"textToSpeechDefaultLanguage":null}"#
+        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        #expect(patched.textToSpeechDefaultLanguage == nil)
     }
 
     @Test
