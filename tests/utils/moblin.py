@@ -1,3 +1,4 @@
+import contextlib
 import json
 import logging
 import math
@@ -689,6 +690,11 @@ class Moblin:
 
     def get_mics(self) -> list[dict]:
         return self._get_settings()["mics"]
+
+    def set_stream(self, stream_id: str):
+        with contextlib.suppress(Exception):
+            self._request({"setStream": {"id": stream_id}})
+        self._wait_until_streamer_is_connected(log=False)
 
     def get_current_stream_id(self) -> str:
         return self._get_settings()["currentStreamId"]

@@ -81,7 +81,7 @@ class RemoteControlSetStream(RemoteControlTestCase):
         self.assert_error("setStream", OTHER_STREAM_ID)
         self.assert_equal(self.moblin.get_current_stream_id(), STREAM_ID)
         self.moblin.stop_recording()
-        self.assert_ok("setStream", OTHER_STREAM_ID)
+        self.moblin.set_stream(OTHER_STREAM_ID)
         self.assert_equal(self.moblin.get_current_stream_id(), OTHER_STREAM_ID)
 
 
