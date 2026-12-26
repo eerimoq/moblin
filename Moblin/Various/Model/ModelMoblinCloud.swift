@@ -1118,6 +1118,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateStream(stream: stream, secrets: secrets) ?? false
     }
 
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchStream(id: id, patch: patch) ?? false
+    }
+
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
         model?.remoteControlDeleteStream(id: id) ?? false
     }

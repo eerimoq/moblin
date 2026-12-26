@@ -252,4 +252,36 @@ struct RemoteControlPatchSuite {
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"name":"Other"}"#))
     }
+
+    @Test
+    func emptyPatchKeepsStream() throws {
+        let stream = SettingsStream(name: "Stream")
+        let patched = try #require(remoteControlPatched(stream, json("{}")))
+        #expect(encoded(patched) == encoded(stream))
+    }
+
+    @Test
+    func nestedStreamMemberIsPatched() throws {
+        let stream = SettingsStream(name: "Stream")
+        stream.url = "srt://example.com:5000"
+        stream.srt.overheadBandwidth = 30
+        let patched = try #require(remoteControlPatched(stream, json(#"{"srt":{"latency":2500}}"#)))
+        #expect(patched.srt.latency == 2500)
+        #expect(patched.srt.overheadBandwidth == 30)
+        #expect(patched.url == "srt://example.com:5000")
+    }
+
+    @Test
+    func patchStreamRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchStream":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchStream(id: id, patch: patch) = request else {
+            Issue.record("Not patchStream")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
 }

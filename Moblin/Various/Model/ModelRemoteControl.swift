@@ -1403,6 +1403,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateStream(stream: stream, secrets: secrets)
     }
 
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchStream(id: id, patch: patch)
+    }
+
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
         remoteControlDeleteStream(id: id)
     }

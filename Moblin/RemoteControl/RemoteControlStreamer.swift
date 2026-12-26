@@ -67,6 +67,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetStream(id: UUID, secrets: Bool) -> SettingsStream?
     func remoteControlStreamerCreateStream(stream: SettingsStream, secrets: Bool) -> Bool
     func remoteControlStreamerUpdateStream(stream: SettingsStream, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool
     func remoteControlStreamerGetChat(secrets: Bool) -> SettingsChat?
     func remoteControlStreamerUpdateChat(chat: SettingsChat, secrets: Bool) -> Bool
@@ -621,6 +622,9 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: ok)
         case let .updateStream(stream: stream, secrets: secrets):
             let ok = delegate.remoteControlStreamerUpdateStream(stream: stream, secrets: secrets)
+            sendResultResponse(id: id, ok: ok)
+        case let .patchStream(id: streamId, patch: patch):
+            let ok = delegate.remoteControlStreamerPatchStream(id: streamId, patch: patch)
             sendResultResponse(id: id, ok: ok)
         case let .deleteStream(id: streamId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteStream(id: streamId))

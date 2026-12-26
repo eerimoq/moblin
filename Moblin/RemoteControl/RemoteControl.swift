@@ -89,6 +89,7 @@ enum RemoteControlRequest: Codable {
     case getStream(id: UUID, secrets: Bool)
     case createStream(stream: SettingsStream, secrets: Bool)
     case updateStream(stream: SettingsStream, secrets: Bool)
+    case patchStream(id: UUID, patch: RemoteControlJsonValue)
     case deleteStream(id: UUID)
     case getChat(secrets: Bool)
     case updateChat(chat: SettingsChat, secrets: Bool)
