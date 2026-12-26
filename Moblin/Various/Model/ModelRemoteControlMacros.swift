@@ -43,16 +43,6 @@ func updateMacro(_ macro: SettingsMacrosMacro, _ new: SettingsMacrosMacro) {
     }
 }
 
-func updateMacros(_ macros: SettingsMacros, _ new: [SettingsMacrosMacro]) {
-    macros.macros = new.map { newMacro in
-        guard let macro = macros.macros.first(where: { $0.id == newMacro.id }) else {
-            return newMacro
-        }
-        updateMacro(macro, newMacro)
-        return macro
-    }
-}
-
 extension Model {
     func remoteControlGetMacros() -> [SettingsMacrosMacro] {
         database.macros.macros
@@ -120,19 +110,5 @@ extension Model {
             return false
         }
         return remoteControlUpdateMacro(macro: patched)
-    }
-
-    func remoteControlUpdateMacros(macros new: [SettingsMacrosMacro]) -> Bool {
-        guard isValidRemoteControlMacrosUpdate(database: database, new: new) else {
-            return false
-        }
-        let ids = Set(new.map(\.id))
-        for macro in database.macros.macros where !ids.contains(macro.id) {
-            stopMacro(macro: macro)
-        }
-        updateMacros(database.macros, new)
-        macrosTextFormatChanged()
-        remoteControlMacrosStateChanged()
-        return true
     }
 }

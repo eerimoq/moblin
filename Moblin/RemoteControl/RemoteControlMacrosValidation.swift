@@ -57,11 +57,6 @@ func isValidRemoteControlMacroUpdate(database: Database,
         }
 }
 
-func isValidRemoteControlMacrosUpdate(database: Database, new: [SettingsMacrosMacro]) -> Bool {
-    hasUniqueRemoteControlIds(new)
-        && new.allSatisfy { isValidRemoteControlMacroUpdate(database: database, new: $0, macros: new) }
-}
-
 func isValidRemoteControlMacrosOrder(macros: [SettingsMacrosMacro], ids: [UUID]) -> Bool {
     ids.count == macros.count && Set(ids) == Set(macros.map(\.id))
 }

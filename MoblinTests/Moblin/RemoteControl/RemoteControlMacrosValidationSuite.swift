@@ -62,10 +62,12 @@ struct RemoteControlMacrosValidationSuite {
 
     struct MacrosCase: CustomTestStringConvertible {
         let testDescription: String
+        let index: Int
         let edit: @Sendable (SettingsMacros) -> Void
 
-        init(_ description: String, edit: @escaping @Sendable (SettingsMacros) -> Void) {
+        init(_ description: String, index: Int = 0, edit: @escaping @Sendable (SettingsMacros) -> Void) {
             testDescription = description
+            self.index = index
             self.edit = edit
         }
     }
@@ -73,15 +75,14 @@ struct RemoteControlMacrosValidationSuite {
     @Test
     func echoIsAccepted() {
         let fixture = Fixture()
-        #expect(isValidRemoteControlMacrosUpdate(database: fixture.database,
-                                                 new: modified(fixture.database.macros)))
+        let macros = modified(fixture.database.macros)
+        #expect(isValidRemoteControlMacroUpdate(database: fixture.database, new: macros[0], macros: macros))
     }
 
     @Test(arguments: [
         MacrosCase("Empty name") { $0.macros[0].name = "" },
-        MacrosCase("Name of another macro") { $0.macros[1].name = "Intro" },
-        MacrosCase("New macro with the name of another") { $0.macros.append(macro("Loop")) },
-        MacrosCase("Two macros with the same id") { $0.macros[1].id = $0.macros[0].id },
+        MacrosCase("Name of another macro", index: 1) { $0.macros[1].name = "Intro" },
+        MacrosCase("New macro with the name of another", index: 2) { $0.macros.append(macro("Loop")) },
         MacrosCase("Repeat count zero") { $0.macros[0].repeatCount = 0 },
         MacrosCase("Repeat count too big") { $0.macros[0].repeatCount = 1_000_001 },
         MacrosCase("Two actions with the same id") { $0.macros[0].actions[1].id = $0.macros[0].actions[0].id
@@ -90,7 +91,7 @@ struct RemoteControlMacrosValidationSuite {
         MacrosCase("Zoom not finite") { $0.macros[0].actions[1].zoomX = .infinity },
         MacrosCase("Delay too short") { $0.macros[0].actions[1].delay = 0.5 },
         MacrosCase("Delay too long") { $0.macros[0].actions[1].delay = 61 },
-        MacrosCase("New action with delay too long") {
+        MacrosCase("New action with delay too long", index: 1) {
             let delay = action(.delay)
             delay.delay = 61
             $0.macros[1].actions.append(delay)
@@ -109,20 +110,15 @@ struct RemoteControlMacrosValidationSuite {
     ])
     func invalidChangeIsRefused(testCase: MacrosCase) {
         let fixture = Fixture()
-        #expect(!isValidRemoteControlMacrosUpdate(database: fixture.database,
-                                                  new: modified(fixture.database.macros,
-                                                                testCase.edit)))
+        let macros = modified(fixture.database.macros, testCase.edit)
+        #expect(!isValidRemoteControlMacroUpdate(database: fixture.database,
+                                                 new: macros[testCase.index],
+                                                 macros: macros))
     }
 
     @Test(arguments: [
         MacrosCase("Renamed") { $0.macros[0].name = "Outro" },
-        MacrosCase("Names swapped") {
-            $0.macros[0].name = "Loop"
-            $0.macros[1].name = "Intro"
-        },
-        MacrosCase("New macro") { $0.macros.append(macro("My macro")) },
-        MacrosCase("Macro deleted") { $0.macros.removeFirst() },
-        MacrosCase("Macros reordered") { $0.macros.reverse() },
+        MacrosCase("New macro", index: 2) { $0.macros.append(macro("My macro")) },
         MacrosCase("Repeat count at the limits") { $0.macros[0].repeatCount = 1_000_000 },
         MacrosCase("Zoom at the lower limit") { $0.macros[0].actions[1].zoomX = 0.5 },
         MacrosCase("Delay at the limits") { $0.macros[0].actions[1].delay = 60 },
@@ -138,23 +134,20 @@ struct RemoteControlMacrosValidationSuite {
         MacrosCase("DJI device") { $0.macros[0].actions[1].djiDevices = [djiDeviceId] },
         MacrosCase("Filters") { $0.macros[0].actions[1].filters = [.movie, .poll] },
         MacrosCase("Itself") { $0.macros[0].actions[1].macroId = $0.macros[0].id },
-        MacrosCase("New macro run by another") {
-            let new = macro("New")
-            $0.macros.append(new)
-            $0.macros[0].actions[1].macroId = new.id
-        },
+        MacrosCase("Another macro") { $0.macros[0].actions[1].macroId = $0.macros[1].id },
         MacrosCase("Negative minimum amount") { $0.macros[0].actions[1].eventMinimumAmount = -1 },
         MacrosCase("Action moved") { $0.macros[0].actions.reverse() },
     ])
     func validChangeIsAccepted(testCase: MacrosCase) {
         let fixture = Fixture()
-        #expect(isValidRemoteControlMacrosUpdate(database: fixture.database,
-                                                 new: modified(fixture.database.macros,
-                                                               testCase.edit)))
+        let macros = modified(fixture.database.macros, testCase.edit)
+        #expect(isValidRemoteControlMacroUpdate(database: fixture.database,
+                                                new: macros[testCase.index],
+                                                macros: macros))
     }
 
     @Test
-    func existingMacrosAndActionsAreUpdatedInPlace() {
+    func existingActionsAreUpdatedInPlace() {
         let fixture = Fixture()
         let intro = fixture.database.macros.macros[0]
         let delay = intro.actions[1]
@@ -164,12 +157,10 @@ struct RemoteControlMacrosValidationSuite {
             $0.macros[0].runAtAppStart = true
             $0.macros[0].actions[1].delay = 10
             $0.macros[0].actions.append(action(.snapshot))
-            $0.macros.reverse()
         }
-        updateMacros(fixture.database.macros, new)
-        #expect(fixture.database.macros.macros[1] === intro)
+        updateMacro(intro, new[0])
         #expect(intro.actions[1] === delay)
-        #expect(encoded(fixture.database.macros.macros) == encoded(new))
+        #expect(encoded(intro) == encoded(new[0]))
     }
 
     @Test

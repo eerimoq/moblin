@@ -1447,10 +1447,6 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlPatchMacro(id: id, patch: patch)
     }
 
-    func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool {
-        remoteControlUpdateMacros(macros: macros)
-    }
-
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets)
     }
