@@ -1154,6 +1154,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlDeleteMacro(id: id) ?? false
     }
 
+    func remoteControlStreamerSetMacrosOrder(ids: [UUID]) -> Bool {
+        model?.remoteControlSetMacrosOrder(ids: ids) ?? false
+    }
+
     func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool {
         model?.remoteControlUpdateMacros(macros: macros) ?? false
     }

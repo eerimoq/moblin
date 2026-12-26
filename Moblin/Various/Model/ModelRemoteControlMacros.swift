@@ -102,6 +102,16 @@ extension Model {
         return true
     }
 
+    func remoteControlSetMacrosOrder(ids: [UUID]) -> Bool {
+        let macros = database.macros.macros
+        guard isValidRemoteControlMacrosOrder(macros: macros, ids: ids) else {
+            return false
+        }
+        database.macros.macros = ids.compactMap { id in macros.first { $0.id == id } }
+        remoteControlMacrosStateChanged()
+        return true
+    }
+
     func remoteControlUpdateMacros(macros new: [SettingsMacrosMacro]) -> Bool {
         guard isValidRemoteControlMacrosUpdate(database: database, new: new) else {
             return false

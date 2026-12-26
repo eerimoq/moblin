@@ -205,4 +205,35 @@ struct RemoteControlMacrosValidationSuite {
         updateMacroAction(action, new)
         #expect(encoded(action) == encoded(new))
     }
+
+    struct OrderCase: CustomTestStringConvertible {
+        let testDescription: String
+        let ids: @Sendable ([UUID]) -> [UUID]
+
+        init(_ description: String, ids: @escaping @Sendable ([UUID]) -> [UUID]) {
+            testDescription = description
+            self.ids = ids
+        }
+    }
+
+    @Test(arguments: [
+        OrderCase("Same order") { $0 },
+        OrderCase("Reversed") { $0.reversed() },
+    ])
+    func orderIsAccepted(testCase: OrderCase) {
+        let macros = Fixture().database.macros.macros
+        #expect(isValidRemoteControlMacrosOrder(macros: macros, ids: testCase.ids(macros.map(\.id))))
+    }
+
+    @Test(arguments: [
+        OrderCase("Macro left out") { [$0[0]] },
+        OrderCase("Unknown macro") { $0 + [UUID()] },
+        OrderCase("Unknown macro instead of another") { [$0[0], UUID()] },
+        OrderCase("Same macro twice") { [$0[0], $0[0]] },
+        OrderCase("No macros") { _ in [] },
+    ])
+    func orderIsRefused(testCase: OrderCase) {
+        let macros = Fixture().database.macros.macros
+        #expect(!isValidRemoteControlMacrosOrder(macros: macros, ids: testCase.ids(macros.map(\.id))))
+    }
 }

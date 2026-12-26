@@ -98,6 +98,7 @@ enum RemoteControlRequest: Codable {
     case createMacro(macro: SettingsMacrosMacro)
     case updateMacro(macro: SettingsMacrosMacro)
     case deleteMacro(id: UUID)
+    case setMacrosOrder(ids: [UUID])
     case updateMacros(macros: [SettingsMacrosMacro])
     case getAlertsMediaGallery
     case getVideoSources

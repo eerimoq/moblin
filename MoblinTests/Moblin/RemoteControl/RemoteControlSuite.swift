@@ -775,4 +775,14 @@ struct RemoteControlSuite {
         }
         #expect(id.uuidString == streamId)
     }
+
+    @Test
+    func setMacrosOrderRequestDecodes() throws {
+        guard case let .setMacrosOrder(ids: ids) = try decode(#"{"setMacrosOrder":{"ids":["\#(streamId)"]}}"#)
+        else {
+            Issue.record("Not setMacrosOrder")
+            return
+        }
+        #expect(ids.map(\.uuidString) == [streamId])
+    }
 }

@@ -76,6 +76,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerCreateMacro(macro: SettingsMacrosMacro) -> Bool
     func remoteControlStreamerUpdateMacro(macro: SettingsMacrosMacro) -> Bool
     func remoteControlStreamerDeleteMacro(id: UUID) -> Bool
+    func remoteControlStreamerSetMacrosOrder(ids: [UUID]) -> Bool
     func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
@@ -655,6 +656,8 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateMacro(macro: macro))
         case let .deleteMacro(id: macroId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteMacro(id: macroId))
+        case let .setMacrosOrder(ids: ids):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSetMacrosOrder(ids: ids))
         case let .updateMacros(macros: macros):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateMacros(macros: macros))
         case .getAlertsMediaGallery:
