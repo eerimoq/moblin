@@ -277,6 +277,15 @@ class Moblin:
     def delete_widget(self, widget_id: str) -> dict:
         return self._request_result({"deleteWidget": {"id": widget_id}})
 
+    def get_stream(self, stream_id: str) -> dict:
+        return self._request({"getStream": {"id": stream_id, "secrets": True}})["data"]["getStream"]["stream"]
+
+    def get_chat(self) -> dict:
+        return self._request({"getChat": {"secrets": True}})["data"]["getChat"]["chat"]
+
+    def get_macros(self) -> list[dict]:
+        return self._request({"getMacros": {}})["data"]["getMacros"]["macros"]
+
     def get_video_sources(self) -> list[dict]:
         return self._request({"getVideoSources": {}})["data"]["getVideoSources"]["videoSources"]
 
