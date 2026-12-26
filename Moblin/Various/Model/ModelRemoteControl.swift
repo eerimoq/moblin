@@ -1419,6 +1419,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateChat(chat: chat, secrets: secrets)
     }
 
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchChat(patch: patch)
+    }
+
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
         remoteControlGetMacros()
     }

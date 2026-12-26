@@ -93,6 +93,7 @@ enum RemoteControlRequest: Codable {
     case deleteStream(id: UUID)
     case getChat(secrets: Bool)
     case updateChat(chat: SettingsChat, secrets: Bool)
+    case patchChat(patch: RemoteControlJsonValue)
     case getMacros
     case updateMacros(macros: [SettingsMacrosMacro])
     case getAlertsMediaGallery

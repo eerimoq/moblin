@@ -284,4 +284,38 @@ struct RemoteControlPatchSuite {
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"name":"Other"}"#))
     }
+
+    @Test
+    func emptyPatchKeepsChat() throws {
+        let chat = SettingsChat()
+        let patched = try #require(remoteControlPatched(chat, json("{}")))
+        #expect(encoded(patched) == encoded(chat))
+    }
+
+    @Test
+    func chatNicknameIsPatchedById() throws {
+        let chat = SettingsChat()
+        let nickname = SettingsChatNickname()
+        nickname.user = "user"
+        nickname.nickname = "Old"
+        chat.nicknames.nicknames = [nickname]
+        let patch = #"{"fontSize":25.5,"nicknames":{"nicknames":[{"id":"\#(nickname.id)","nickname":"New"}]}}"#
+        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        #expect(patched.fontSize == 25.5)
+        #expect(patched.nicknames.nicknames.map(\.user) == ["user"])
+        #expect(patched.nicknames.nicknames.map(\.nickname) == ["New"])
+    }
+
+    @Test
+    func patchChatRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchChat":{"patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchChat(patch: patch) = request else {
+            Issue.record("Not patchChat")
+            return
+        }
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
 }

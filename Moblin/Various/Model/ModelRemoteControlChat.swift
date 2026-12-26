@@ -47,6 +47,13 @@ extension Model {
         return copy
     }
 
+    func remoteControlPatchChat(patch: RemoteControlJsonValue) -> Bool {
+        guard let patched = remoteControlPatched(database.chat, patch) else {
+            return false
+        }
+        return remoteControlUpdateChat(chat: patched, secrets: true)
+    }
+
     func remoteControlUpdateChat(chat new: SettingsChat, secrets: Bool) -> Bool {
         let chat = database.chat
         if !secrets {

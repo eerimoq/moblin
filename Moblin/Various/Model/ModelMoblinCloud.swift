@@ -1134,6 +1134,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateChat(chat: chat, secrets: secrets) ?? false
     }
 
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchChat(patch: patch) ?? false
+    }
+
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
         model?.remoteControlGetMacros()
     }
