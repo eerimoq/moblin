@@ -752,4 +752,27 @@ struct RemoteControlSuite {
                                                from: data)
         #expect(!decoded.toSettings().matchSceneSize)
     }
+
+    @Test
+    func macroRequestsDecode() throws {
+        guard case let .createMacro(macro: macro) = try decode(
+            #"{"createMacro":{"macro":{"id":"\#(streamId)","name":"Intro"}}}"#
+        ) else {
+            Issue.record("Not createMacro")
+            return
+        }
+        #expect(macro.id.uuidString == streamId && macro.name == "Intro")
+        guard case let .updateMacro(macro: macro) = try decode(
+            #"{"updateMacro":{"macro":{"id":"\#(streamId)","name":"Outro"}}}"#
+        ) else {
+            Issue.record("Not updateMacro")
+            return
+        }
+        #expect(macro.id.uuidString == streamId && macro.name == "Outro")
+        guard case let .deleteMacro(id: id) = try decode(#"{"deleteMacro":{"id":"\#(streamId)"}}"#) else {
+            Issue.record("Not deleteMacro")
+            return
+        }
+        #expect(id.uuidString == streamId)
+    }
 }

@@ -58,6 +58,50 @@ extension Model {
         database.macros.macros
     }
 
+    func remoteControlCreateMacro(macro: SettingsMacrosMacro) -> Bool {
+        let macros = database.macros
+        guard !macros.macros.contains(where: { $0.id == macro.id }) else {
+            return false
+        }
+        if macro.name.isEmpty {
+            macro.name = makeUniqueName(name: SettingsMacrosMacro.baseName, existingNames: macros.macros)
+        }
+        guard isValidRemoteControlMacroUpdate(database: database, new: macro, macros: macros.macros + [macro])
+        else {
+            return false
+        }
+        macros.macros.append(macro)
+        macrosTextFormatChanged()
+        remoteControlMacrosStateChanged()
+        return true
+    }
+
+    func remoteControlUpdateMacro(macro new: SettingsMacrosMacro) -> Bool {
+        var macros = database.macros.macros
+        guard let index = macros.firstIndex(where: { $0.id == new.id }) else {
+            return false
+        }
+        let macro = macros[index]
+        macros[index] = new
+        guard isValidRemoteControlMacroUpdate(database: database, new: new, macros: macros) else {
+            return false
+        }
+        updateMacro(macro, new)
+        macrosTextFormatChanged()
+        remoteControlMacrosStateChanged()
+        return true
+    }
+
+    func remoteControlDeleteMacro(id: UUID) -> Bool {
+        guard let macro = database.macros.macros.first(where: { $0.id == id }) else {
+            return false
+        }
+        stopMacro(macro: macro)
+        database.macros.macros.removeAll { $0 === macro }
+        remoteControlMacrosStateChanged()
+        return true
+    }
+
     func remoteControlUpdateMacros(macros new: [SettingsMacrosMacro]) -> Bool {
         guard isValidRemoteControlMacrosUpdate(database: database, new: new) else {
             return false

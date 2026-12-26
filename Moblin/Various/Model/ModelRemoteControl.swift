@@ -1427,6 +1427,18 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlGetMacros()
     }
 
+    func remoteControlStreamerCreateMacro(macro: SettingsMacrosMacro) -> Bool {
+        remoteControlCreateMacro(macro: macro)
+    }
+
+    func remoteControlStreamerUpdateMacro(macro: SettingsMacrosMacro) -> Bool {
+        remoteControlUpdateMacro(macro: macro)
+    }
+
+    func remoteControlStreamerDeleteMacro(id: UUID) -> Bool {
+        remoteControlDeleteMacro(id: id)
+    }
+
     func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool {
         remoteControlUpdateMacros(macros: macros)
     }
