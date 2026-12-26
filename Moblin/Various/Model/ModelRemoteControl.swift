@@ -1403,8 +1403,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateStream(stream: stream, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchStream(id: id, patch: patch)
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchStream(id: id, patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
@@ -1419,8 +1419,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateChat(chat: chat, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchChat(patch: patch)
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchChat(patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
@@ -1455,8 +1455,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateWidget(widget: widget, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchWidget(id: id, patch: patch)
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchWidget(id: id, patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {

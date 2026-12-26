@@ -135,14 +135,14 @@ extension Model {
         return true
     }
 
-    func remoteControlPatchWidget(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+    func remoteControlPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
         guard let widget = database.findWidget(id: id),
               let patched = remoteControlPatched(widget, patch),
               patched.id == id
         else {
             return false
         }
-        return remoteControlUpdateWidget(widget: patched, secrets: true)
+        return remoteControlUpdateWidget(widget: patched, secrets: secrets)
     }
 
     func remoteControlDeleteWidget(id: UUID) -> Bool {

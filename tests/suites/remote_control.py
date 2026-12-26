@@ -126,18 +126,25 @@ class RemoteControlPatch(RemoteControlTestCase):
         self.assert_request_error("patchScene", {"id": uuid(), "patch": {"name": "Patched"}})
         widget = self.get_widget()
         self.assert_request_ok(
-            "patchWidget", {"id": WIDGET_ID, "patch": {"text": {"formatString": "Patched"}}}
+            "patchWidget",
+            {"id": WIDGET_ID, "patch": {"text": {"formatString": "Patched"}}, "secrets": True},
         )
         self.assert_equal(
             self.get_widget(), {**widget, "text": {**widget["text"], "formatString": "Patched"}}
         )
-        self.assert_request_error("patchWidget", {"id": uuid(), "patch": {"name": "Patched"}})
+        self.assert_request_error(
+            "patchWidget", {"id": uuid(), "patch": {"name": "Patched"}, "secrets": True}
+        )
         stream = self.moblin.get_stream(OTHER_STREAM_ID)
-        self.assert_request_ok("patchStream", {"id": OTHER_STREAM_ID, "patch": {"name": "Patched"}})
+        self.assert_request_ok(
+            "patchStream", {"id": OTHER_STREAM_ID, "patch": {"name": "Patched"}, "secrets": True}
+        )
         self.assert_equal(self.moblin.get_stream(OTHER_STREAM_ID), {**stream, "name": "Patched"})
-        self.assert_request_error("patchStream", {"id": uuid(), "patch": {"name": "Patched"}})
+        self.assert_request_error(
+            "patchStream", {"id": uuid(), "patch": {"name": "Patched"}, "secrets": True}
+        )
         chat = self.moblin.get_chat()
-        self.assert_request_ok("patchChat", {"patch": {"fontSize": 30}})
+        self.assert_request_ok("patchChat", {"patch": {"fontSize": 30}, "secrets": True})
         self.assert_equal(self.moblin.get_chat(), {**chat, "fontSize": 30})
 
 

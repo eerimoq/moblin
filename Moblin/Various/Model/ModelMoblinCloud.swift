@@ -1118,8 +1118,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateStream(stream: stream, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchStream(id: id, patch: patch) ?? false
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        model?.remoteControlPatchStream(id: id, patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
@@ -1134,8 +1134,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateChat(chat: chat, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchChat(patch: patch) ?? false
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        model?.remoteControlPatchChat(patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
@@ -1170,8 +1170,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateWidget(widget: widget, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchWidget(id: id, patch: patch) ?? false
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        model?.remoteControlPatchWidget(id: id, patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {

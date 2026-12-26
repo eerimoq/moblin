@@ -215,14 +215,18 @@ struct RemoteControlPatchSuite {
     func patchWidgetRequestDecodes() throws {
         let request = try JSONDecoder().decode(
             RemoteControlRequest.self,
-            from: Data(#"{"patchWidget":{"id":"\#(widgetId)","patch":{"text":{"fontSize":40}}}}"#.utf8)
+            from: Data(
+                #"{"patchWidget":{"id":"\#(widgetId)","patch":{"text":{"fontSize":40}},"secrets":false}}"#
+                    .utf8
+            )
         )
-        guard case let .patchWidget(id: id, patch: patch) = request else {
+        guard case let .patchWidget(id: id, patch: patch, secrets: secrets) = request else {
             Issue.record("Not patchWidget")
             return
         }
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"text":{"fontSize":40}}"#))
+        #expect(!secrets)
     }
 
     @Test
@@ -284,14 +288,17 @@ struct RemoteControlPatchSuite {
     func patchStreamRequestDecodes() throws {
         let request = try JSONDecoder().decode(
             RemoteControlRequest.self,
-            from: Data(#"{"patchStream":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+            from: Data(
+                #"{"patchStream":{"id":"\#(widgetId)","patch":{"name":"Other"},"secrets":true}}"#.utf8
+            )
         )
-        guard case let .patchStream(id: id, patch: patch) = request else {
+        guard case let .patchStream(id: id, patch: patch, secrets: secrets) = request else {
             Issue.record("Not patchStream")
             return
         }
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"name":"Other"}"#))
+        #expect(secrets)
     }
 
     @Test
@@ -319,13 +326,14 @@ struct RemoteControlPatchSuite {
     func patchChatRequestDecodes() throws {
         let request = try JSONDecoder().decode(
             RemoteControlRequest.self,
-            from: Data(#"{"patchChat":{"patch":{"name":"Other"}}}"#.utf8)
+            from: Data(#"{"patchChat":{"patch":{"name":"Other"},"secrets":false}}"#.utf8)
         )
-        guard case let .patchChat(patch: patch) = request else {
+        guard case let .patchChat(patch: patch, secrets: secrets) = request else {
             Issue.record("Not patchChat")
             return
         }
         #expect(patch == json(#"{"name":"Other"}"#))
+        #expect(!secrets)
     }
 
     @Test
