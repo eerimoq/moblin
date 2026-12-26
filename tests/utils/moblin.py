@@ -690,6 +690,9 @@ class Moblin:
     def get_mics(self) -> list[dict]:
         return self._get_settings()["mics"]
 
+    def get_current_stream_id(self) -> str:
+        return self._get_settings()["currentStreamId"]
+
     def is_muted(self) -> bool:
         return self.get_status()["general"]["isMuted"]
 
@@ -721,6 +724,9 @@ class Moblin:
 
     def _request(self, data):
         return make_client_request(self._remote_control_port, data)
+
+    def request_result(self, data) -> dict:
+        return self._request_result(data)
 
     def _request_result(self, data) -> dict:
         return self._request_with_timeout(data, 30)["result"]

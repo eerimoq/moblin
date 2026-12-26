@@ -774,21 +774,61 @@ extension Model {
         return (general!, topLeft!, topRight!)
     }
 
-    func remoteControlSetStream(id: UUID) {
-        guard let stream = findStream(id: id), !stream.enabled, !isLive, !isRecording else {
-            return
+    func remoteControlSetStream(id: UUID) -> Bool {
+        guard let stream = findStream(id: id) else {
+            return false
+        }
+        guard !stream.enabled else {
+            return true
+        }
+        guard !isLive, !isRecording else {
+            return false
         }
         setCurrentStream(stream: stream)
         reloadStreamIfEnabled(stream: stream)
+        return true
     }
 
-    func remoteControlSetBitratePreset(id: UUID) {
+    func remoteControlSetScene(id: UUID) -> Bool {
+        guard enabledScenes.contains(where: { $0.id == id }) else {
+            return false
+        }
+        selectScene(id: id)
+        return true
+    }
+
+    func remoteControlSetMic(id: String) -> Bool {
+        guard getMicById(id: id) != nil else {
+            return false
+        }
+        manualSelectMicById(id: id)
+        return true
+    }
+
+    func remoteControlSetBitratePreset(id: UUID) -> Bool {
         guard let preset = database.bitratePresets.first(where: { preset in
             preset.id == id
         }) else {
-            return
+            return false
         }
         setBitrate(bitrate: preset.bitrate)
+        return true
+    }
+
+    func remoteControlStartMacro(id: UUID) -> Bool {
+        guard database.macros.macros.contains(where: { $0.id == id }) else {
+            return false
+        }
+        startMacro(id: id)
+        return true
+    }
+
+    func remoteControlStopMacro(id: UUID) -> Bool {
+        guard database.macros.macros.contains(where: { $0.id == id }) else {
+            return false
+        }
+        stopMacro(id: id)
+        return true
     }
 
     func remoteControlSetRecord(on: Bool) {
@@ -950,27 +990,27 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlGetSettings()
     }
 
-    func remoteControlStreamerSetStream(id: UUID) {
+    func remoteControlStreamerSetStream(id: UUID) -> Bool {
         remoteControlSetStream(id: id)
     }
 
-    func remoteControlStreamerSetScene(id: UUID) {
-        selectScene(id: id)
+    func remoteControlStreamerSetScene(id: UUID) -> Bool {
+        remoteControlSetScene(id: id)
     }
 
     func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) {
         setAutoSceneSwitcher(id: id)
     }
 
-    func remoteControlStreamerSetMic(id: String) {
-        manualSelectMicById(id: id)
+    func remoteControlStreamerSetMic(id: String) -> Bool {
+        remoteControlSetMic(id: id)
     }
 
     func remoteControlStreamerSetTalkbackMic(id: String) {
         setTalkbackMic(id: id)
     }
 
-    func remoteControlStreamerSetBitratePreset(id: UUID) {
+    func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool {
         remoteControlSetBitratePreset(id: id)
     }
 
@@ -1201,12 +1241,12 @@ extension Model: RemoteControlStreamerDelegate {
         startTextVariableManagers()
     }
 
-    func remoteControlStreamerStartMacro(id: UUID) {
-        startMacro(id: id)
+    func remoteControlStreamerStartMacro(id: UUID) -> Bool {
+        remoteControlStartMacro(id: id)
     }
 
-    func remoteControlStreamerStopMacro(id: UUID) {
-        stopMacro(id: id)
+    func remoteControlStreamerStopMacro(id: UUID) -> Bool {
+        remoteControlStopMacro(id: id)
     }
 
     func isRemoteControlRequestAlreadyHandled(requestId: String?) -> Bool {
@@ -1603,11 +1643,11 @@ extension Model: RemoteControlWebDelegate {
     }
 
     func remoteControlWebSetMic(id: String) {
-        remoteControlStreamerSetMic(id: id)
+        _ = remoteControlSetMic(id: id)
     }
 
     func remoteControlWebSetBitratePreset(id: UUID) {
-        remoteControlStreamerSetBitratePreset(id: id)
+        _ = remoteControlSetBitratePreset(id: id)
     }
 
     func remoteControlWebSetRecord(on: Bool) {

@@ -871,26 +871,26 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         )
     }
 
-    func remoteControlStreamerSetStream(id: UUID) {
-        model?.remoteControlSetStream(id: id)
+    func remoteControlStreamerSetStream(id: UUID) -> Bool {
+        model?.remoteControlSetStream(id: id) ?? false
     }
 
-    func remoteControlStreamerSetScene(id: UUID) {
-        model?.selectScene(id: id)
+    func remoteControlStreamerSetScene(id: UUID) -> Bool {
+        model?.remoteControlSetScene(id: id) ?? false
     }
 
     func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) {
         model?.setAutoSceneSwitcher(id: id)
     }
 
-    func remoteControlStreamerSetMic(id: String) {
-        model?.manualSelectMicById(id: id)
+    func remoteControlStreamerSetMic(id: String) -> Bool {
+        model?.remoteControlSetMic(id: id) ?? false
     }
 
     func remoteControlStreamerSetTalkbackMic(id _: String) {}
 
-    func remoteControlStreamerSetBitratePreset(id: UUID) {
-        model?.remoteControlSetBitratePreset(id: id)
+    func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool {
+        model?.remoteControlSetBitratePreset(id: id) ?? false
     }
 
     func remoteControlStreamerSetRecord(on: Bool) {
@@ -1050,12 +1050,12 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerStopStats() {}
 
-    func remoteControlStreamerStartMacro(id: UUID) {
-        model?.startMacro(id: id)
+    func remoteControlStreamerStartMacro(id: UUID) -> Bool {
+        model?.remoteControlStartMacro(id: id) ?? false
     }
 
-    func remoteControlStreamerStopMacro(id: UUID) {
-        model?.stopMacro(id: id)
+    func remoteControlStreamerStopMacro(id: UUID) -> Bool {
+        model?.remoteControlStopMacro(id: id) ?? false
     }
 
     func remoteControlStreamerSendMessage(name: String?, text: String) {

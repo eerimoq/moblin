@@ -9,12 +9,12 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetStatus()
         -> (RemoteControlStatusGeneral, RemoteControlStatusTopLeft, RemoteControlStatusTopRight)
     func remoteControlStreamerGetSettings() -> RemoteControlSettings
-    func remoteControlStreamerSetStream(id: UUID)
-    func remoteControlStreamerSetScene(id: UUID)
+    func remoteControlStreamerSetStream(id: UUID) -> Bool
+    func remoteControlStreamerSetScene(id: UUID) -> Bool
     func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?)
-    func remoteControlStreamerSetMic(id: String)
+    func remoteControlStreamerSetMic(id: String) -> Bool
     func remoteControlStreamerSetTalkbackMic(id: String)
-    func remoteControlStreamerSetBitratePreset(id: UUID)
+    func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool
     func remoteControlStreamerSetRecord(on: Bool)
     func remoteControlStreamerSetLive(on: Bool)
     func remoteControlStreamerShowTally(message: String, background: RgbColor, foreground: RgbColor)
@@ -85,8 +85,8 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSkipMoblinCloudMediaShare()
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?)
     func remoteControlStreamerStopStats()
-    func remoteControlStreamerStartMacro(id: UUID)
-    func remoteControlStreamerStopMacro(id: UUID)
+    func remoteControlStreamerStartMacro(id: UUID) -> Bool
+    func remoteControlStreamerStopMacro(id: UUID) -> Bool
     func remoteControlStreamerSendMessage(name: String?, text: String)
     func remoteControlStreamerMusic(command: RemoteControlMusicCommand,
                                     onCompleted: @escaping (RemoteControlResult, RemoteControlResponse?)
@@ -393,23 +393,23 @@ class RemoteControlStreamer {
             let data = delegate.remoteControlStreamerGetSettings()
             send(message: .response(id: id, result: .ok, data: .getSettings(data: data)))
         case let .setStream(id: streamId):
-            delegate.remoteControlStreamerSetStream(id: streamId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetStream(id: streamId)
+            sendResultResponse(id: id, ok: ok)
         case let .setScene(id: sceneId):
-            delegate.remoteControlStreamerSetScene(id: sceneId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetScene(id: sceneId)
+            sendResultResponse(id: id, ok: ok)
         case let .setAutoSceneSwitcher(id: autoSceneSwitcherId):
             delegate.remoteControlStreamerSetAutoSceneSwitcher(id: autoSceneSwitcherId)
             sendEmptyOkResponse(id: id)
         case let .setMic(id: micId):
-            delegate.remoteControlStreamerSetMic(id: micId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetMic(id: micId)
+            sendResultResponse(id: id, ok: ok)
         case let .setTalkbackMic(id: micId):
             delegate.remoteControlStreamerSetTalkbackMic(id: micId)
             sendEmptyOkResponse(id: id)
         case let .setBitratePreset(id: bitratePresetId):
-            delegate.remoteControlStreamerSetBitratePreset(id: bitratePresetId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetBitratePreset(id: bitratePresetId)
+            sendResultResponse(id: id, ok: ok)
         case let .setRecord(on: on):
             delegate.remoteControlStreamerSetRecord(on: on)
             sendEmptyOkResponse(id: id)
@@ -565,11 +565,11 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerStopStats()
             sendEmptyOkResponse(id: id)
         case let .startMacro(id: macroId):
-            delegate.remoteControlStreamerStartMacro(id: macroId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerStartMacro(id: macroId)
+            sendResultResponse(id: id, ok: ok)
         case let .stopMacro(id: macroId):
-            delegate.remoteControlStreamerStopMacro(id: macroId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerStopMacro(id: macroId)
+            sendResultResponse(id: id, ok: ok)
         case let .sendMessage(name: name, text: text):
             delegate.remoteControlStreamerSendMessage(name: name, text: text)
             sendEmptyOkResponse(id: id)

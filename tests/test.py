@@ -9,6 +9,7 @@ from .suites import macros
 from .suites import mic
 from .suites import music
 from .suites import record
+from .suites import remote_control
 from .suites import remote_control_scene_config
 from .suites import scenes
 from .suites import settings
@@ -26,6 +27,7 @@ def create_suites(moblin, _):
         talkback.tests(moblin),
         ingests.tests(moblin),
         record.tests(moblin),
+        remote_control.tests(moblin),
         mic.tests(moblin),
         scenes.tests(moblin),
         remote_control_scene_config.tests(moblin),
