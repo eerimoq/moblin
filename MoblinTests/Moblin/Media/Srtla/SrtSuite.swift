@@ -47,4 +47,13 @@ struct SrtSuite {
         }
         #expect(sns == [1])
     }
+
+    @Test
+    func processNakWrappingRange() {
+        var sns: [UInt32] = []
+        processSrtNak(packet: makeNakPacket([0x8000_0000 | 0x7FFF_FFFE, 1, 5])) { sn in
+            sns.append(sn)
+        }
+        #expect(sns == [0x7FFF_FFFE, 0x7FFF_FFFF, 0, 1, 5])
+    }
 }

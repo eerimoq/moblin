@@ -18,6 +18,8 @@ from ..utils.audio_video_sync import alerts_widget_settings
 from ..utils.audio_video_sync import measure_alert_synchronization
 from ..utils.config import SRT_SERVER_PORT
 from ..utils.config import SRTLA_SERVER_PORT
+from ..utils.config import TESTER_SRT_PORT
+from ..utils.config import TESTER_SRT_RELAYED_PORT
 from ..utils.config import TESTER_SRTLA_PORT
 from ..utils.config import WEB_REMOTE_CONTROL_PORT
 from ..utils.config import Capability
@@ -37,6 +39,7 @@ from ..utils.generate_device_settings import uuid
 from ..utils.mediamtx import MediaMtx
 from ..utils.moblin import Moblin
 from ..utils.moblin import Recorder
+from ..utils.srt_handshake_relay import SrtHandshakeLossRelay
 from ..utils.test_case import TestCase
 from ..utils.udp_relay import UdpRelay
 from ..utils.utils import FILES_DIR
@@ -159,6 +162,35 @@ class StreamSrtToFfmpeg(StreamTestCase):
         filename = self.stream_to_ffmpeg(srt_listener_url(), 4_000_000, 6_000_000, 10_000_000)
         width, height = self._resolution.size()
         self.assert_live_stream(filename, width=width, height=height, fps=self._fps)
+
+
+class StreamSrtHandshakeLossToFfmpeg(StreamTestCase):
+    """SRT stream from Moblin to ffmpeg with lost handshake packets and a late induction reply."""
+
+    def setup(self):
+        self.import_stream_settings(
+            url=self.moblin.tester_srt_publish_url("test"),
+            srt={"adaptiveBitrateEnabled": False},
+            bitrate=5_000_000,
+        )
+
+    def run(self):
+        with SrtHandshakeLossRelay(
+            ("127.0.0.1", TESTER_SRT_RELAYED_PORT),
+            ("0.0.0.0", TESTER_SRT_PORT),
+        ) as relay:
+            filename = self.stream_to_ffmpeg(
+                srt_listener_url(port=TESTER_SRT_RELAYED_PORT),
+                4_000_000,
+                6_000_000,
+                10_000_000,
+            )
+        self.assert_live_stream(filename)
+        self.assert_equal(relay.dropped_inductions, 1)
+        self.assert_equal(relay.dropped_conclusions, 1)
+        self.assert_equal(relay.replayed_inductions, 1)
+        self.assert_equal(relay.handshakes_after_data, 0)
+        self.assert_equal(len(relay.client_addresses), 1)
 
 
 class StreamSrtToFfmpegHighBitrate(StreamTestCase):
@@ -654,6 +686,7 @@ def tests(moblin: Moblin):
         StreamSrtToFfmpeg(moblin, resolution=Resolution.FULL_HD, fps=30),
         StreamSrtToFfmpeg(moblin, resolution=Resolution.FULL_HD, fps=60),
         StreamSrtToFfmpeg(moblin, resolution=Resolution.QUAD_HD_4_3, fps=30),
+        StreamSrtHandshakeLossToFfmpeg(moblin),
         StreamSrtToFfmpegHighBitrate(moblin),
         StreamSrtToFfmpegEncrypted(moblin),
         StreamSrtToFfmpegTimecodes(moblin),
