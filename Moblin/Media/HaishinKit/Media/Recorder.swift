@@ -336,6 +336,16 @@ final class Recorder: NSObject, @unchecked Sendable {
                     outputSettings[key] = value
                 }
             }
+            if let bitrate = outputSettings[AVEncoderBitRateKey] as? Int,
+               let outputFormat = AVAudioFormat(settings: outputSettings),
+               let converter = AVAudioConverter(
+                   from: AVAudioFormat(cmAudioFormatDescription: sourceFormatHint),
+                   to: outputFormat
+               )
+            {
+                converter.setBitrate(to: bitrate)
+                outputSettings[AVEncoderBitRateKey] = converter.bitRate
+            }
         }
         return makeWriterInput(.audio, outputSettings, sampleBuffer)
     }
