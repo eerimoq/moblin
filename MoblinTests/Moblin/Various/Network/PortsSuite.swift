@@ -1,3 +1,4 @@
+import Foundation
 @testable import Moblin
 import Testing
 
@@ -24,5 +25,34 @@ struct PortsSuite {
     ])
     func udpPortsInUse(ports: [UInt16], owner: UdpPortOwner) {
         #expect(Database().udpPortsInUseError(ports: ports, owner: owner) != nil)
+    }
+
+    @Test(arguments: [UdpPortOwner.srt, .srtla, .rist, .srtStream(id: UUID())])
+    func streamSrtPortIsInUse(owner: UdpPortOwner) {
+        let database = Database()
+        let stream = SettingsSrtlaServerStream()
+        stream.srtPort = 4002
+        database.srtlaServer.streams = [stream]
+        #expect(database.udpPortsInUseError(ports: [4002], owner: owner) != nil)
+    }
+
+    @Test
+    func streamCanKeepItsSrtPort() {
+        let database = Database()
+        let stream = SettingsSrtlaServerStream()
+        stream.srtPort = 4002
+        database.srtlaServer.streams = [stream]
+        #expect(database.udpPortsInUseError(ports: [4002], owner: .srtStream(id: stream.id)) == nil)
+    }
+
+    @Test
+    func uniqueSrtStreamPortSkipsUsedPorts() {
+        let database = Database()
+        #expect(database.makeUniqueSrtStreamPort() == 4001)
+        let stream = SettingsSrtlaServerStream()
+        stream.srtPort = 4001
+        database.srtlaServer.streams = [stream]
+        database.ristServer.port = 4002
+        #expect(database.makeUniqueSrtStreamPort() == 4003)
     }
 }

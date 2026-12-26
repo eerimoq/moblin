@@ -1,6 +1,46 @@
 import Network
 import SwiftUI
 
+enum SrtlaStreamIdentifier: CaseIterable {
+    case streamId
+    case port
+
+    func toString() -> String {
+        switch self {
+        case .streamId:
+            String(localized: "Stream id")
+        case .port:
+            String(localized: "Port")
+        }
+    }
+}
+
+struct SrtlaStreamIdentifierPickerView: View {
+    @Binding var identifier: SrtlaStreamIdentifier
+
+    var body: some View {
+        Picker("Identify by", selection: $identifier) {
+            ForEach(SrtlaStreamIdentifier.allCases, id: \.self) {
+                Text($0.toString())
+            }
+        }
+    }
+}
+
+func srtlaStreamPortHelp() -> String {
+    String(localized: """
+    Only needed for cameras that cannot send a stream id. Any stream id is accepted \
+    on this port.
+    """)
+}
+
+func srtlaStreamPortError(database: Database, id: UUID, value: String) -> String? {
+    if let error = isValidPort(value: value) {
+        return error
+    }
+    return database.udpPortsInUseError(ports: [UInt16(value)!], owner: .srtStream(id: id))
+}
+
 func srtlaStreamIdHelp() -> String {
     String(localized: "May only contain letters and digits.")
 }
@@ -20,6 +60,7 @@ struct SrtlaServerStreamSettingsView: View {
     @ObservedObject var status: StatusOther
     @ObservedObject var srtlaServer: SettingsSrtlaServer
     @ObservedObject var stream: SettingsSrtlaServerStream
+    @State private var identifier: SrtlaStreamIdentifier = .streamId
 
     private func changeStreamId(value: String) -> String? {
         srtlaStreamIdError(streamId: value.trim(), existingStreamIds: srtlaServer.streams.map(\.streamId))
@@ -36,6 +77,28 @@ struct SrtlaServerStreamSettingsView: View {
             return
         }
         stream.streamId = streamId
+    }
+
+    private func changeSrtPort(value: String) -> String? {
+        srtlaStreamPortError(database: model.database, id: stream.id, value: value)
+    }
+
+    private func updateIdentifier() {
+        switch identifier {
+        case .streamId:
+            stream.srtPort = nil
+        case .port:
+            if stream.srtPort == nil {
+                stream.srtPort = model.database.makeUniqueSrtStreamPort()
+            }
+        }
+    }
+
+    private func formatSrtUrl(ip: String) -> String {
+        if let port = stream.srtPort {
+            return "srt://\(ip):\(port)"
+        }
+        return formatUrl(proto: "srt", ip: ip, port: srtlaServer.srtPort)
     }
 
     private func formatUrl(proto: String, ip: String, port: UInt16) -> String {
@@ -55,28 +118,52 @@ struct SrtlaServerStreamSettingsView: View {
                             model.updateSrtlaVideoSourcesAndMics()
                         }
                         .disabled(srtlaServer.enabled)
-                    TextEditNavigationView(
-                        title: String(localized: "Stream id"),
-                        value: stream.streamId,
-                        onChange: changeStreamId,
-                        onSubmit: submitStreamId,
-                        footers: [srtlaStreamIdHelp()]
-                    )
-                    .disabled(srtlaServer.enabled)
                 } footer: {
                     Text("The stream name is shown in the list of cameras in scene settings.")
+                }
+                Section {
+                    SrtlaStreamIdentifierPickerView(identifier: $identifier)
+                        .onChange(of: identifier) { _ in
+                            updateIdentifier()
+                        }
+                        .disabled(srtlaServer.enabled)
+                    if let srtPort = stream.srtPort {
+                        TextEditNavigationView(
+                            title: String(localized: "SRT port"),
+                            value: String(srtPort),
+                            onChange: changeSrtPort,
+                            onSubmit: { stream.srtPort = UInt16($0) },
+                            keyboardType: .numbersAndPunctuation
+                        )
+                        .disabled(srtlaServer.enabled)
+                    } else {
+                        TextEditNavigationView(
+                            title: String(localized: "Stream id"),
+                            value: stream.streamId,
+                            onChange: changeStreamId,
+                            onSubmit: submitStreamId,
+                            footers: [srtlaStreamIdHelp()]
+                        )
+                        .disabled(srtlaServer.enabled)
+                    }
+                } footer: {
+                    if stream.srtPort != nil {
+                        Text(srtlaStreamPortHelp())
+                    }
                 }
                 Section {
                     UrlsView(
                         status: status,
                         title: String(localized: "SRT URLs"),
-                        formatUrl: { formatUrl(proto: "srt", ip: $0, port: srtlaServer.srtPort) }
+                        formatUrl: formatSrtUrl
                     )
-                    UrlsView(
-                        status: status,
-                        title: String(localized: "SRTLA URLs"),
-                        formatUrl: { formatUrl(proto: "srtla", ip: $0, port: srtlaServer.srtlaPort) }
-                    )
+                    if stream.srtPort == nil {
+                        UrlsView(
+                            status: status,
+                            title: String(localized: "SRTLA URLs"),
+                            formatUrl: { formatUrl(proto: "srtla", ip: $0, port: srtlaServer.srtlaPort) }
+                        )
+                    }
                 } header: {
                     Text("Publish URLs")
                 } footer: {
@@ -87,6 +174,9 @@ struct SrtlaServerStreamSettingsView: View {
                         """)
                     }
                 }
+            }
+            .onAppear {
+                identifier = stream.srtPort == nil ? .streamId : .port
             }
             .navigationTitle("Stream")
         } label: {

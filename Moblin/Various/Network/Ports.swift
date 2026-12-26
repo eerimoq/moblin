@@ -16,8 +16,9 @@ enum DefaultUdpPorts {
     static let ristServer: UInt16 = 6500
 }
 
-enum UdpPortOwner {
+enum UdpPortOwner: Equatable {
     case srt
+    case srtStream(id: UUID)
     case srtla
     case rist
 }
@@ -27,6 +28,11 @@ extension Database {
         var usedPorts: [UInt16] = []
         if owner != .srt {
             usedPorts += [srtlaServer.srtPort]
+        }
+        for stream in srtlaServer.streams where owner != .srtStream(id: stream.id) {
+            if let port = stream.srtPort {
+                usedPorts.append(port)
+            }
         }
         if owner != .srtla {
             usedPorts += [srtlaServer.srtlaPort, srtlaServer.srtlaSrtPort()]
@@ -38,5 +44,13 @@ extension Database {
             return String(localized: "Already in use")
         }
         return nil
+    }
+
+    func makeUniqueSrtStreamPort() -> UInt16 {
+        var port = DefaultUdpPorts.srtServer + 1
+        while udpPortsInUseError(ports: [port], owner: .srtStream(id: UUID())) != nil {
+            port += 1
+        }
+        return port
     }
 }

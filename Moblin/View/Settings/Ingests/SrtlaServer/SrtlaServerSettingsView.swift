@@ -8,9 +8,32 @@ private struct CreateSrtlaServerStreamView: View {
     @State private var name = ""
     @State private var streamId = ""
     @State private var existingStreamIds: [String] = []
+    @State private var identifier: SrtlaStreamIdentifier = .streamId
+    @State private var srtPort = ""
 
     private func idError() -> String? {
         srtlaStreamIdError(streamId: streamId.trim(), existingStreamIds: existingStreamIds)
+    }
+
+    private func portError() -> String? {
+        srtlaStreamPortError(database: model.database, id: UUID(), value: srtPort.trim())
+    }
+
+    private func identifierError() -> String? {
+        switch identifier {
+        case .streamId:
+            idError()
+        case .port:
+            portError()
+        }
+    }
+
+    private func makeUniqueStreamId() -> String {
+        var streamId: String
+        repeat {
+            streamId = randomHumanString()
+        } while existingStreamIds.contains(streamId)
+        return streamId
     }
 
     private func create() {
@@ -20,7 +43,13 @@ private struct CreateSrtlaServerStreamView: View {
             baseName: SettingsSrtlaServerStream.baseName,
             existingNames: srtlaServer.streams
         )
-        stream.streamId = streamId.trim()
+        switch identifier {
+        case .streamId:
+            stream.streamId = streamId.trim()
+        case .port:
+            stream.streamId = makeUniqueStreamId()
+            stream.srtPort = UInt16(srtPort.trim())
+        }
         srtlaServer.streams.append(stream)
         model.updateSrtlaVideoSourcesAndMics()
         presenting = false
@@ -33,15 +62,34 @@ private struct CreateSrtlaServerStreamView: View {
                                       baseName: SettingsSrtlaServerStream.baseName,
                                       existingNames: existingNames)
                 Section {
-                    TextField("", text: $streamId)
-                        .textInputAutocapitalization(.never)
-                        .disableAutocorrection(true)
-                } header: {
-                    Text("Stream id")
-                } footer: {
-                    VStack(alignment: .leading) {
-                        FormFieldError(error: idError() ?? "")
-                        Text(srtlaStreamIdHelp())
+                    SrtlaStreamIdentifierPickerView(identifier: $identifier)
+                }
+                switch identifier {
+                case .streamId:
+                    Section {
+                        TextField("", text: $streamId)
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                    } header: {
+                        Text("Stream id")
+                    } footer: {
+                        VStack(alignment: .leading) {
+                            FormFieldError(error: idError() ?? "")
+                            Text(srtlaStreamIdHelp())
+                        }
+                    }
+                case .port:
+                    Section {
+                        TextField("", text: $srtPort)
+                            .keyboardType(.numbersAndPunctuation)
+                            .disableAutocorrection(true)
+                    } header: {
+                        Text("SRT port")
+                    } footer: {
+                        VStack(alignment: .leading) {
+                            FormFieldError(error: portError() ?? "")
+                            Text(srtlaStreamPortHelp())
+                        }
                     }
                 }
                 Section {
@@ -49,15 +97,14 @@ private struct CreateSrtlaServerStreamView: View {
                         create()
                     }
                     .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
-                        || idError() != nil)
+                        || identifierError() != nil)
                 }
             }
             .onAppear {
                 existingNames = srtlaServer.streams.map(\.name)
                 existingStreamIds = srtlaServer.streams.map(\.streamId)
-                repeat {
-                    streamId = randomHumanString()
-                } while existingStreamIds.contains(streamId)
+                streamId = makeUniqueStreamId()
+                srtPort = String(model.database.makeUniqueSrtStreamPort())
             }
             .navigationTitle("Create stream")
             .navigationBarTitleDisplayMode(.inline)
