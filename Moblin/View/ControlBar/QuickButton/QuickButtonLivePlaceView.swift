@@ -337,6 +337,151 @@ private struct PlaceRowView: View {
     }
 }
 
+struct MoblinCloudPlaceLocationView: View {
+    let model: Model
+    @ObservedObject var location: SettingsLocation
+    let text: LocalizedStringKey
+    var ownSection = false
+
+    @ViewBuilder
+    private func rows() -> some View {
+        Text(text)
+        Toggle("Location", isOn: $location.enabled)
+    }
+
+    var body: some View {
+        Group {
+            if !location.enabled {
+                if ownSection {
+                    Section {
+                        rows()
+                    }
+                } else {
+                    rows()
+                }
+            }
+        }
+        .onChange(of: location.enabled) { _ in
+            model.reloadLocation()
+        }
+    }
+}
+
+private struct PlaceCheckInSituation: Equatable {
+    let locationEnabled: Bool
+    let current: RemoteControlPlace?
+}
+
+private struct PlaceCheckInView: View {
+    let model: Model
+    @ObservedObject var places: MoblinCloudPlaces
+    @ObservedObject var location: SettingsLocation
+    @Binding var presentingCreate: Bool
+    @State private var here: CLLocation?
+    @State private var plan: MoblinCloudCheckIn?
+    @State private var plannedCurrent: RemoteControlPlace?
+    @State private var sending = false
+
+    private func help() -> String {
+        guard here != nil else {
+            return String(localized: "Opens the form to pick the spot.")
+        }
+        switch plan {
+        case let .create(place: place, countryCode: _):
+            return String(localized: "Adds \(place.name), dated today.")
+        case let .extend(place: place):
+            return String(localized: "Extends \(place.name) to today.")
+        case let .stay(place: place):
+            return String(localized: "Still in \(place.name).")
+        case nil:
+            return String(localized: "Looking up where you are…")
+        }
+    }
+
+    private func isAvailable() -> Bool {
+        guard !sending else {
+            return false
+        }
+        return switch plan {
+        case .create, .extend:
+            plannedCurrent == places.current
+        case .stay:
+            false
+        case nil:
+            here == nil
+        }
+    }
+
+    private func checkIn() {
+        if let plan {
+            sending = true
+            model.moblinCloudPerformCheckIn(plan: plan) { ok in
+                if !ok || !places.loading {
+                    sending = false
+                }
+            }
+        } else {
+            presentingCreate = true
+        }
+    }
+
+    private func isMoved(location: CLLocation?) -> Bool {
+        location?.coordinate.latitude != here?.coordinate.latitude
+            || location?.coordinate.longitude != here?.coordinate.longitude
+    }
+
+    private func follow() async {
+        here = nil
+        plan = nil
+        sending = false
+        while !Task.isCancelled {
+            let location = model.moblinCloudCheckInLocation()
+            if isMoved(location: location) {
+                here = location
+                plan = nil
+                if let location {
+                    let current = places.current
+                    let planned = await model.moblinCloudPlanCheckIn(location: location, current: current)
+                    guard !Task.isCancelled else {
+                        return
+                    }
+                    plannedCurrent = current
+                    plan = planned
+                }
+            }
+            try? await sleep(seconds: 5)
+        }
+    }
+
+    var body: some View {
+        Button {
+            checkIn()
+        } label: {
+            HStack {
+                Text("")
+                Spacer()
+                VStack {
+                    Text("I'm here")
+                    Text(help())
+                        .font(.footnote)
+                        .foregroundStyle(Color.gray)
+                }
+                Spacer()
+            }
+        }
+        .buttonStyle(.borderless)
+        .disabled(!isAvailable())
+        .task(id: PlaceCheckInSituation(locationEnabled: location.enabled, current: places.current)) {
+            await follow()
+        }
+        .onChange(of: places.loading) { loading in
+            if !loading {
+                sending = false
+            }
+        }
+    }
+}
+
 private struct PlacesView: View {
     let model: Model
     @ObservedObject var places: MoblinCloudPlaces
@@ -345,7 +490,19 @@ private struct PlacesView: View {
     var body: some View {
         Form {
             if places.loaded {
+                MoblinCloudPlaceLocationView(
+                    model: model,
+                    location: model.database.location,
+                    text: "⚠️ Enable Location to add the place you are at.",
+                    ownSection: true
+                )
                 Section {
+                    PlaceCheckInView(
+                        model: model,
+                        places: places,
+                        location: model.database.location,
+                        presentingCreate: $presentingCreate
+                    )
                     CreateButtonView {
                         presentingCreate = true
                     }
@@ -379,6 +536,11 @@ private struct PlacesView: View {
                 } footer: {
                     VStack(alignment: .leading) {
                         Text("The published place you are at today is current, by its dates.")
+                        Text("")
+                        Text("""
+                        I'm here publishes the place you are at, dated today, or keeps your \
+                        current place when it is within 25 km.
+                        """)
                         Text("")
                         SwipeLeftToDeleteHelpView(kind: String(localized: "a place"))
                         Text("")

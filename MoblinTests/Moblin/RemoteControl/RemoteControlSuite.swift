@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 @testable import Moblin
 import Testing
@@ -279,6 +280,193 @@ struct RemoteControlSuite {
             date: Date(timeIntervalSince1970: 1_749_078_000),
             timeZone: #require(TimeZone(identifier: testCase.timeZone))
         ) == testCase.day)
+    }
+
+    struct PlaceWithDayCase: CustomTestStringConvertible {
+        let date: String?
+        var endDate: String?
+        let day: String
+        let newDate: String?
+        var newEndDate: String?
+
+        var testDescription: String {
+            "\(date ?? "-") to \(endDate ?? "-") with \(day)"
+        }
+    }
+
+    @Test(arguments: [
+        PlaceWithDayCase(date: "2025-06-04", day: "2025-06-04", newDate: "2025-06-04"),
+        PlaceWithDayCase(
+            date: "2025-06-04",
+            day: "2025-06-05",
+            newDate: "2025-06-04",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-02",
+            endDate: "2025-06-04",
+            day: "2025-06-03",
+            newDate: "2025-06-02",
+            newEndDate: "2025-06-04"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-02",
+            endDate: "2025-06-04",
+            day: "2025-06-05",
+            newDate: "2025-06-02",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-05",
+            day: "2025-06-04",
+            newDate: "2025-06-04",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(date: "2025-06-04", endDate: "2025-06-04", day: "2025-06-04", newDate: "2025-06-04"),
+        PlaceWithDayCase(date: nil, day: "2025-06-04", newDate: nil),
+    ])
+    func placeWithDayHoldsTheDay(testCase: PlaceWithDayCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: testCase.endDate,
+            public: true
+        )
+        let changed = moblinCloudPlaceWithDay(place: place, day: testCase.day)
+        #expect(changed.date == testCase.newDate && changed.endDate == testCase.newEndDate)
+    }
+
+    struct PlaceHoldsDayCase: CustomTestStringConvertible {
+        let date: String?
+        var endDate: String?
+        let holds: Bool
+
+        var testDescription: String {
+            "\(date ?? "-") to \(endDate ?? "-")"
+        }
+    }
+
+    @Test(arguments: [
+        PlaceHoldsDayCase(date: "2025-06-04", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-04", endDate: "2025-06-04", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-02", endDate: "2025-06-05", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-02", endDate: "2025-06-03", holds: false),
+        PlaceHoldsDayCase(date: "2025-06-03", holds: false),
+        PlaceHoldsDayCase(date: "2025-06-05", holds: false),
+        PlaceHoldsDayCase(date: nil, holds: false),
+    ])
+    func placeHoldsTheDaysFromItsFirstToItsLast(testCase: PlaceHoldsDayCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: testCase.endDate,
+            public: true
+        )
+        #expect(moblinCloudPlaceHoldsDay(place: place, day: "2025-06-04") == testCase.holds)
+    }
+
+    struct CheckInCase: CustomTestStringConvertible {
+        let name: String
+        var date: String? = "2025-06-04"
+        var latitude = 59.33
+        var kind = "stay"
+        var newEndDate: String?
+
+        var testDescription: String {
+            name
+        }
+    }
+
+    @Test(arguments: [
+        CheckInCase(name: "at the current place today"),
+        CheckInCase(
+            name: "at the current place that ended",
+            date: "2025-06-03",
+            kind: "extend",
+            newEndDate: "2025-06-04"
+        ),
+        CheckInCase(name: "far from the current place", latitude: 60.33, kind: "none"),
+    ])
+    func checkInAtTheCurrentPlaceStaysOrExtendsIt(testCase: CheckInCase) {
+        let current = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: nil,
+            public: true
+        )
+        let plan = moblinCloudCheckInAtCurrentPlace(
+            current: current,
+            location: CLLocation(latitude: testCase.latitude, longitude: 18.07),
+            day: "2025-06-04"
+        )
+        var extended = current
+        extended.endDate = testCase.newEndDate
+        let expected: MoblinCloudCheckIn? = switch testCase.kind {
+        case "stay":
+            .stay(place: current)
+        case "extend":
+            .extend(place: extended)
+        default:
+            nil
+        }
+        #expect(plan == expected)
+    }
+
+    @Test
+    func checkInWithoutACurrentPlaceIsNotAtIt() {
+        #expect(moblinCloudCheckInAtCurrentPlace(
+            current: nil,
+            location: CLLocation(latitude: 59.33, longitude: 18.07),
+            day: "2025-06-04"
+        ) == nil)
+    }
+
+    struct SamePlaceCase: CustomTestStringConvertible {
+        let latitude: Double
+        let same: Bool
+
+        var testDescription: String {
+            "\(latitude)"
+        }
+    }
+
+    @Test(arguments: [
+        SamePlaceCase(latitude: 59.33, same: true),
+        SamePlaceCase(latitude: 59.53, same: true),
+        SamePlaceCase(latitude: 59.57, same: false),
+    ])
+    func placeIsTheSameWithin25Kilometers(testCase: SamePlaceCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: nil,
+            endDate: nil,
+            public: true
+        )
+        #expect(moblinCloudIsSamePlace(
+            place: place,
+            location: CLLocation(latitude: testCase.latitude, longitude: 18.07)
+        ) == testCase.same)
+    }
+
+    @Test
+    func placeLocationIsRoundedToAboutAKilometer() {
+        let rounded = moblinCloudRoundPlaceLocation(location: CLLocation(
+            latitude: 59.32764,
+            longitude: -18.07251
+        ))
+        #expect(rounded.coordinate.latitude == 59.33 && rounded.coordinate.longitude == -18.07)
     }
 
     @Test

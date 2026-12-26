@@ -89,6 +89,60 @@ func moblinCloudPlaceDay(date: Date, timeZone: TimeZone) -> String {
     Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().format(date)
 }
 
+func moblinCloudPlaceWithDay(place: RemoteControlPlace, day: String) -> RemoteControlPlace {
+    guard let date = place.date else {
+        return place
+    }
+    let firstDay = min(date, day)
+    let lastDay = max(place.endDate ?? date, day)
+    var place = place
+    place.date = firstDay
+    place.endDate = lastDay > firstDay ? lastDay : nil
+    return place
+}
+
+func moblinCloudPlaceHoldsDay(place: RemoteControlPlace, day: String) -> Bool {
+    guard let date = place.date else {
+        return false
+    }
+    return date <= day && (place.endDate ?? date) >= day
+}
+
+enum MoblinCloudCheckIn: Equatable {
+    case create(place: RemoteControlPlace, countryCode: String?)
+    case extend(place: RemoteControlPlace)
+    case stay(place: RemoteControlPlace)
+}
+
+func moblinCloudCheckInAtCurrentPlace(current: RemoteControlPlace?,
+                                      location: CLLocation,
+                                      day: String) -> MoblinCloudCheckIn?
+{
+    guard let current, moblinCloudIsSamePlace(place: current, location: location) else {
+        return nil
+    }
+    if moblinCloudPlaceHoldsDay(place: current, day: day) {
+        return .stay(place: current)
+    } else {
+        return .extend(place: moblinCloudPlaceWithDay(place: current, day: day))
+    }
+}
+
+func moblinCloudPlaceName(placemark: CLPlacemark?) -> String? {
+    placemark?.locality ?? placemark?.administrativeArea ?? placemark?.country
+}
+
+func moblinCloudIsSamePlace(place: RemoteControlPlace, location: CLLocation) -> Bool {
+    CLLocation(latitude: place.latitude, longitude: place.longitude).distance(from: location) < 25000
+}
+
+func moblinCloudRoundPlaceLocation(location: CLLocation) -> CLLocation {
+    CLLocation(
+        latitude: (location.coordinate.latitude * 100).rounded() / 100,
+        longitude: (location.coordinate.longitude * 100).rounded() / 100
+    )
+}
+
 struct MoblinCloudMediaShareMedia {
     let requestId: String
     let source: RemoteControlMediaShareSource
@@ -449,15 +503,23 @@ extension Model {
         moblinCloudPlaces.loaded = false
     }
 
-    private func moblinCloudChangePlaces(request: RemoteControlStreamerRequest) {
-        moblinCloud?.performRequest(data: request) { [weak self] _ in
+    private func moblinCloudChangePlaces(request: RemoteControlStreamerRequest,
+                                         onCompleted: ((Bool) -> Void)? = nil)
+    {
+        guard let moblinCloud else {
+            onCompleted?(false)
+            return
+        }
+        moblinCloud.performRequest(data: request) { [weak self] _ in
             self?.moblinCloudReloadPlaces()
+            onCompleted?(true)
         } onError: { [weak self] message in
             self?.makeErrorToast(title: message ?? String(localized: "Moblin Cloud did not answer"))
+            onCompleted?(false)
         }
     }
 
-    func moblinCloudUpdatePlace(place: RemoteControlPlace) {
+    func moblinCloudUpdatePlace(place: RemoteControlPlace, onCompleted: ((Bool) -> Void)? = nil) {
         moblinCloudChangePlaces(request: .updatePlace(
             id: place.id,
             name: place.name,
@@ -466,7 +528,7 @@ extension Model {
             date: place.date,
             endDate: place.endDate,
             public: place.public
-        ))
+        ), onCompleted: onCompleted)
     }
 
     func moblinCloudDeletePlace(id: String) {
@@ -482,9 +544,96 @@ extension Model {
         return location
     }
 
-    func moblinCloudCreatePlace(place: RemoteControlPlace, countryCode: String?) {
+    func moblinCloudCheckInLocation() -> CLLocation? {
+        guard let location = moblinCloudNewPlaceLocation() else {
+            return nil
+        }
+        let rounded = moblinCloudRoundPlaceLocation(location: location)
+        guard !isLocationInPrivacyRegion(location: rounded) else {
+            return nil
+        }
+        return rounded
+    }
+
+    func moblinCloudPlanCheckIn(location: CLLocation,
+                                current: RemoteControlPlace?) async -> MoblinCloudCheckIn
+    {
+        let today = moblinCloudPlaceToday()
+        if let plan = moblinCloudCheckInAtCurrentPlace(current: current, location: location, day: today) {
+            return plan
+        }
+        let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first
+        return .create(
+            place: RemoteControlPlace(
+                id: "",
+                name: moblinCloudPlaceName(placemark: placemark) ?? String(localized: "My place"),
+                latitude: location.coordinate.latitude,
+                longitude: location.coordinate.longitude,
+                date: today,
+                endDate: nil,
+                public: true
+            ),
+            countryCode: placemark?.isoCountryCode
+        )
+    }
+
+    func moblinCloudPerformCheckIn(plan: MoblinCloudCheckIn, onCompleted: ((Bool) -> Void)? = nil) {
+        switch plan {
+        case let .create(place: place, countryCode: countryCode):
+            moblinCloudCreatePlace(place: place, countryCode: countryCode) { [weak self] ok in
+                if ok {
+                    self?.makeToast(title: String(localized: "Added \(place.name) to your map"))
+                }
+                onCompleted?(ok)
+            }
+        case let .extend(place: place):
+            moblinCloudUpdatePlace(place: place) { [weak self] ok in
+                if ok {
+                    self?.makeToast(title: String(localized: "Still in \(place.name)"))
+                }
+                onCompleted?(ok)
+            }
+        case let .stay(place: place):
+            makeToast(title: String(localized: "Still in \(place.name)"))
+            onCompleted?(true)
+        }
+    }
+
+    func moblinCloudCheckIn() {
+        guard let moblinCloud, moblinCloud.isConnected() else {
+            makeErrorToast(title: String(localized: "Not connected to Moblin Cloud."))
+            return
+        }
+        guard let location = moblinCloudCheckInLocation() else {
+            makeErrorToast(
+                title: String(localized: "Can't add a place where you are"),
+                subTitle: String(localized: "Create it in the Place quick button instead.")
+            )
+            return
+        }
+        moblinCloud.performRequest(data: .getPlaces(offset: 0)) { [weak self] data in
+            guard case let .getPlaces(places: _, more: _, current: current) = data else {
+                return
+            }
+            Task { @MainActor in
+                guard let self else {
+                    return
+                }
+                let plan = await self.moblinCloudPlanCheckIn(location: location, current: current)
+                self.moblinCloudPerformCheckIn(plan: plan)
+            }
+        } onError: { [weak self] message in
+            self?.makeErrorToast(title: message ?? String(localized: "Moblin Cloud did not answer"))
+        }
+    }
+
+    func moblinCloudCreatePlace(place: RemoteControlPlace,
+                                countryCode: String?,
+                                onCompleted: ((Bool) -> Void)? = nil)
+    {
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         guard !isLocationInPrivacyRegion(location: location) else {
+            onCompleted?(false)
             return
         }
         moblinCloudChangePlaces(request: .createPlace(
@@ -495,7 +644,7 @@ extension Model {
             endDate: place.endDate,
             public: place.public,
             countryCode: countryCode
-        ))
+        ), onCompleted: onCompleted)
     }
 
     private func getMoblinCloudMediaShareEffect() -> BrowserEffect? {

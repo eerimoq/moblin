@@ -93,6 +93,9 @@ extension Model {
         }
         macrosEventOccurred(MacroEvent(event: .goLive))
         setIsLive(value: true)
+        if database.moblinCloud.enabled, database.moblinCloud.addPlaceWhenGoingLive {
+            moblinCloudCheckIn()
+        }
         streaming = true
         streamTotalBytes = 0
         updateScreenAutoOff()

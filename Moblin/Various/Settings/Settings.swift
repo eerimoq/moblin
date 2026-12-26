@@ -1266,6 +1266,7 @@ class SettingsMoblinCloud: Codable, ObservableObject {
     @Published var alertsWidgetId: UUID?
     @Published var mediaWidgetId: UUID?
     @Published var url: String = moblinCloudApiUrl
+    @Published var addPlaceWhenGoingLive: Bool = false
 
     init() {}
 
@@ -1276,6 +1277,7 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         case alertsWidgetId
         case mediaWidgetId
         case url
+        case addPlaceWhenGoingLive
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -1286,6 +1288,7 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         try container.encode(.alertsWidgetId, alertsWidgetId)
         try container.encode(.mediaWidgetId, mediaWidgetId)
         try container.encode(.url, url)
+        try container.encode(.addPlaceWhenGoingLive, addPlaceWhenGoingLive)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -1296,6 +1299,7 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         alertsWidgetId = container.decode(.alertsWidgetId, UUID?.self, nil)
         mediaWidgetId = container.decode(.mediaWidgetId, UUID?.self, nil)
         url = container.decode(.url, String.self, moblinCloudApiUrl)
+        addPlaceWhenGoingLive = container.decode(.addPlaceWhenGoingLive, Bool.self, false)
     }
 }
 

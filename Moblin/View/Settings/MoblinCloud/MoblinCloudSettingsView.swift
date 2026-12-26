@@ -82,6 +82,20 @@ struct MoblinCloudSettingsView: View {
             if moblinCloud.enabled {
                 Section {
                     QuickButtonLivePlaceView(model: model, places: model.moblinCloudPlaces)
+                    Toggle("Add a place when going live", isOn: $moblinCloud.addPlaceWhenGoingLive)
+                    if moblinCloud.addPlaceWhenGoingLive {
+                        MoblinCloudPlaceLocationView(
+                            model: model,
+                            location: database.location,
+                            text: "⚠️ Enable Location to add a place when going live."
+                        )
+                    }
+                } footer: {
+                    Text("""
+                    Puts the place you are at on your public map when you go live, unless your \
+                    current place is within 25 km. Needs location, and never adds a place in a \
+                    privacy region.
+                    """)
                 }
             }
             Section {
