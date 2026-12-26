@@ -1098,6 +1098,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateScene(scene: scene) ?? false
     }
 
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchScene(id: id, patch: patch) ?? false
+    }
+
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool {
         model?.remoteControlDeleteScene(id: id) ?? false
     }

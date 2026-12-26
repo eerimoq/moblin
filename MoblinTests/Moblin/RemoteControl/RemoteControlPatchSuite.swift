@@ -215,4 +215,41 @@ struct RemoteControlPatchSuite {
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"text":{"fontSize":40}}"#))
     }
+
+    @Test
+    func emptyPatchKeepsScene() throws {
+        let scene = SettingsScene(name: "Scene")
+        scene.widgets = [SettingsSceneWidget(widgetId: UUID())]
+        let patched = try #require(remoteControlPatched(scene, json("{}")))
+        #expect(encoded(patched) == encoded(scene))
+    }
+
+    @Test
+    func sceneWidgetIsPatchedById() throws {
+        let scene = SettingsScene(name: "Scene")
+        let first = SettingsSceneWidget(widgetId: UUID())
+        let second = SettingsSceneWidget(widgetId: UUID())
+        second.layout.y = 20
+        scene.widgets = [first, second]
+        let patch = #"{"widgets":[{"id":"\#(first.id)"},{"id":"\#(second.id)","x":10}]}"#
+        let patched = try #require(remoteControlPatched(scene, json(patch)))
+        #expect(patched.widgets.map(\.id) == [first.id, second.id])
+        #expect(patched.widgets[1].widgetId == second.widgetId)
+        #expect(patched.widgets[1].layout.x == 10)
+        #expect(patched.widgets[1].layout.y == 20)
+    }
+
+    @Test
+    func patchSceneRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchScene":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchScene(id: id, patch: patch) = request else {
+            Issue.record("Not patchScene")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
 }

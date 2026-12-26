@@ -1383,6 +1383,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateScene(scene: scene)
     }
 
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchScene(id: id, patch: patch)
+    }
+
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool {
         remoteControlDeleteScene(id: id)
     }

@@ -80,6 +80,7 @@ enum RemoteControlRequest: Codable {
     case getWidgets(secrets: Bool)
     case createScene(scene: SettingsScene)
     case updateScene(scene: SettingsScene)
+    case patchScene(id: UUID, patch: RemoteControlJsonValue)
     case deleteScene(id: UUID)
     case createWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool)
     case updateWidget(widget: SettingsWidget, secrets: Bool)

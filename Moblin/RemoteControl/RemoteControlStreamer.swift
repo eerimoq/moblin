@@ -62,6 +62,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetWidgets(secrets: Bool) -> [SettingsWidget]
     func remoteControlStreamerCreateScene(scene: SettingsScene) -> Bool
     func remoteControlStreamerUpdateScene(scene: SettingsScene) -> Bool
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool
     func remoteControlStreamerGetStream(id: UUID, secrets: Bool) -> SettingsStream?
     func remoteControlStreamerCreateStream(stream: SettingsStream, secrets: Bool) -> Bool
@@ -591,6 +592,9 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerCreateScene(scene: scene))
         case let .updateScene(scene: scene):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateScene(scene: scene))
+        case let .patchScene(id: sceneId, patch: patch):
+            let ok = delegate.remoteControlStreamerPatchScene(id: sceneId, patch: patch)
+            sendResultResponse(id: id, ok: ok)
         case let .deleteScene(id: sceneId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteScene(id: sceneId))
         case let .createWidget(widget: widget, sceneIds: sceneIds, secrets: secrets):

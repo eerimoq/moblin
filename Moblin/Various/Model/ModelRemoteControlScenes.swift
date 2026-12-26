@@ -84,6 +84,16 @@ extension Model {
         return true
     }
 
+    func remoteControlPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        guard let scene = database.findScene(id: id),
+              let patched = remoteControlPatched(scene, patch),
+              patched.id == id
+        else {
+            return false
+        }
+        return remoteControlUpdateScene(scene: patched)
+    }
+
     func remoteControlDeleteScene(id: UUID) -> Bool {
         guard let scene = database.findScene(id: id) else {
             return false
