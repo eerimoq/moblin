@@ -1443,6 +1443,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetMacrosOrder(ids: ids)
     }
 
+    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchMacro(id: id, patch: patch)
+    }
+
     func remoteControlStreamerUpdateMacros(macros: [SettingsMacrosMacro]) -> Bool {
         remoteControlUpdateMacros(macros: macros)
     }

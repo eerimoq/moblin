@@ -318,4 +318,42 @@ struct RemoteControlPatchSuite {
         }
         #expect(patch == json(#"{"name":"Other"}"#))
     }
+
+    @Test
+    func emptyPatchKeepsMacro() throws {
+        let macro = SettingsMacrosMacro()
+        macro.actions = [SettingsMacrosAction()]
+        let patched = try #require(remoteControlPatched(macro, json("{}")))
+        #expect(encoded(patched) == encoded(macro))
+    }
+
+    @Test
+    func macroActionIsPatchedById() throws {
+        let macro = SettingsMacrosMacro()
+        let first = SettingsMacrosAction()
+        first.function = .delay
+        let second = SettingsMacrosAction()
+        second.function = .delay
+        second.chatMessage = "Hi"
+        macro.actions = [first, second]
+        let patch = #"{"actions":[{"id":"\#(first.id)"},{"id":"\#(second.id)","delay":10}]}"#
+        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        #expect(patched.actions.map(\.id) == [first.id, second.id])
+        #expect(patched.actions[1].delay == 10)
+        #expect(patched.actions[1].chatMessage == "Hi")
+    }
+
+    @Test
+    func patchMacroRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchMacro":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchMacro(id: id, patch: patch) = request else {
+            Issue.record("Not patchMacro")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
 }

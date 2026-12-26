@@ -112,6 +112,16 @@ extension Model {
         return true
     }
 
+    func remoteControlPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        guard let macro = database.macros.macros.first(where: { $0.id == id }),
+              let patched = remoteControlPatched(macro, patch),
+              patched.id == id
+        else {
+            return false
+        }
+        return remoteControlUpdateMacro(macro: patched)
+    }
+
     func remoteControlUpdateMacros(macros new: [SettingsMacrosMacro]) -> Bool {
         guard isValidRemoteControlMacrosUpdate(database: database, new: new) else {
             return false
