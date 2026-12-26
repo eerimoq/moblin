@@ -40,13 +40,14 @@ private func isValidActionUpdate(_ action: SettingsMacrosAction,
         && isValidReferences(action.filters, new.filters, Set(SettingsQuickButtonType.filters()))
 }
 
-private func isValidMacroUpdate(_ macro: SettingsMacrosMacro?,
-                                _ new: SettingsMacrosMacro,
-                                _ database: Database,
-                                _ macroIds: Set<UUID>) -> Bool
+func isValidRemoteControlMacroUpdate(database: Database,
+                                     new: SettingsMacrosMacro,
+                                     macros: [SettingsMacrosMacro]) -> Bool
 {
-    let macro = macro ?? SettingsMacrosMacro()
-    return isValidChange(macro.repeatCount, new.repeatCount) { (1 ... 1_000_000).contains($0) }
+    let macro = database.macros.macros.first { $0.id == new.id } ?? SettingsMacrosMacro()
+    let macroIds = Set(macros.map(\.id))
+    return isValidRemoteControlName(new, macros, database.macros.macros)
+        && isValidChange(macro.repeatCount, new.repeatCount) { (1 ... 1_000_000).contains($0) }
         && hasUniqueRemoteControlIds(new.actions)
         && new.actions.allSatisfy { newAction in
             isValidActionUpdate(macro.actions.first { $0.id == newAction.id } ?? SettingsMacrosAction(),
@@ -57,11 +58,6 @@ private func isValidMacroUpdate(_ macro: SettingsMacrosMacro?,
 }
 
 func isValidRemoteControlMacrosUpdate(database: Database, new: [SettingsMacrosMacro]) -> Bool {
-    let macros = database.macros.macros
-    let macroIds = Set(new.map(\.id))
-    return hasUniqueRemoteControlIds(new)
-        && new.allSatisfy { newMacro in
-            isValidRemoteControlName(newMacro, new, macros)
-                && isValidMacroUpdate(macros.first { $0.id == newMacro.id }, newMacro, database, macroIds)
-        }
+    hasUniqueRemoteControlIds(new)
+        && new.allSatisfy { isValidRemoteControlMacroUpdate(database: database, new: $0, macros: new) }
 }

@@ -28,23 +28,27 @@ func updateMacroAction(_ action: SettingsMacrosAction, _ new: SettingsMacrosActi
     action.eventSceneId = new.eventSceneId
 }
 
+func updateMacro(_ macro: SettingsMacrosMacro, _ new: SettingsMacrosMacro) {
+    macro.name = new.name
+    macro.repeatMode = new.repeatMode
+    macro.repeatCount = new.repeatCount
+    macro.closePanelOnRun = new.closePanelOnRun
+    macro.runAtAppStart = new.runAtAppStart
+    macro.actions = new.actions.map { newAction in
+        guard let action = macro.actions.first(where: { $0.id == newAction.id }) else {
+            return newAction
+        }
+        updateMacroAction(action, newAction)
+        return action
+    }
+}
+
 func updateMacros(_ macros: SettingsMacros, _ new: [SettingsMacrosMacro]) {
     macros.macros = new.map { newMacro in
         guard let macro = macros.macros.first(where: { $0.id == newMacro.id }) else {
             return newMacro
         }
-        macro.name = newMacro.name
-        macro.repeatMode = newMacro.repeatMode
-        macro.repeatCount = newMacro.repeatCount
-        macro.closePanelOnRun = newMacro.closePanelOnRun
-        macro.runAtAppStart = newMacro.runAtAppStart
-        macro.actions = newMacro.actions.map { newAction in
-            guard let action = macro.actions.first(where: { $0.id == newAction.id }) else {
-                return newAction
-            }
-            updateMacroAction(action, newAction)
-            return action
-        }
+        updateMacro(macro, newMacro)
         return macro
     }
 }
