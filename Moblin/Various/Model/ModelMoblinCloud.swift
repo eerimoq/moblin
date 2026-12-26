@@ -386,6 +386,10 @@ extension Model {
         moblinCloud?.sendIcon(id: database.iconImage)
     }
 
+    func moblinCloudSendLive() {
+        moblinCloud?.sendLive(on: isLive)
+    }
+
     func moblinCloudPlaceToday() -> String {
         moblinCloudPlaceDay(date: .now, timeZone: .current)
     }
@@ -785,6 +789,10 @@ class MoblinCloud {
         streamer?.sendMediaShare(state: state)
     }
 
+    func sendLive(on: Bool) {
+        streamer?.sendLive(on: on)
+    }
+
     func performRequest(
         data: RemoteControlStreamerRequest,
         onSuccess: @escaping (RemoteControlStreamerResponse?) -> Void,
@@ -842,6 +850,7 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.moblinCloudSendWheelOfLuck()
         model?.moblinCloudSendIcon()
         model?.moblinCloudSendMediaShare()
+        model?.moblinCloudSendLive()
     }
 
     func remoteControlStreamerDisconnected() {

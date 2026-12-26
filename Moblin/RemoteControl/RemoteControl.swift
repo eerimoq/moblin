@@ -162,6 +162,7 @@ enum RemoteControlEvent: Codable {
     case wheelOfLuck(wheel: RemoteControlWheelOfLuck?)
     case icon(id: String)
     case mediaShare(state: RemoteControlMediaShareState)
+    case live(on: Bool)
 }
 
 enum RemoteControlStreamerRequest: Codable {

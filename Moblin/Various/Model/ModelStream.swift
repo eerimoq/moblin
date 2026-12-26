@@ -815,6 +815,7 @@ extension Model {
 
     func setIsLive(value: Bool) {
         isLive = value
+        moblinCloudSendLive()
         updateLiveActivity()
         updateMacStatusItem()
         updatePictureInPicture()

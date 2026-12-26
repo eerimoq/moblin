@@ -229,6 +229,13 @@ class RemoteControlStreamer {
         send(message: .event(data: .mediaShare(state: state)))
     }
 
+    func sendLive(on: Bool) {
+        guard connected else {
+            return
+        }
+        send(message: .event(data: .live(on: on)))
+    }
+
     func performRequest(
         data: RemoteControlStreamerRequest,
         onSuccess: @escaping (RemoteControlStreamerResponse?) -> Void,

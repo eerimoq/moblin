@@ -653,6 +653,8 @@ class RemoteControlAssistant: NSObject {
             break
         case .mediaShare:
             break
+        case .live:
+            break
         case let .stats(data: data):
             delegate?.remoteControlAssistantStats(data: data)
         }
