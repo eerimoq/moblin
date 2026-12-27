@@ -991,7 +991,7 @@ struct RemoteControlRemoteSceneDataLocation: Codable {
     }
 }
 
-struct RemoteControlStatusItem: Codable {
+struct RemoteControlStatusItem: Codable, Equatable {
     var message: String
     var ok: Bool = true
 }
@@ -1035,7 +1035,7 @@ struct RemoteControlStatusTopRightAudioInfo: Codable {
     var numberOfAudioChannels: Int
 }
 
-struct RemoteControlStatusGeneral: Codable {
+struct RemoteControlStatusGeneral: Codable, Equatable {
     var batteryCharging: Bool?
     var batteryLevel: Int?
     var flame: RemoteControlStatusGeneralFlame?
@@ -1045,7 +1045,7 @@ struct RemoteControlStatusGeneral: Codable {
     var isMuted: Bool?
 }
 
-struct RemoteControlStatusTopLeft: Codable {
+struct RemoteControlStatusTopLeft: Codable, Equatable {
     var stream: RemoteControlStatusItem?
     var camera: RemoteControlStatusItem?
     var mic: RemoteControlStatusItem?

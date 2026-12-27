@@ -37,7 +37,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetRemoteSceneData(data: RemoteControlRemoteSceneData)
     func remoteControlStreamerInstantReplay()
     func remoteControlStreamerSaveReplay()
-    func remoteControlStreamerStartStatus(interval: Int, filter: RemoteControlStartStatusFilter)
+    func remoteControlStreamerStartStatus(interval: Int)
     func remoteControlStreamerStopStatus()
     func remoteControlStreamerGetScoreboardSports() -> [String]
     func remoteControlStreamerSetScoreboardSport(sportId: String)
@@ -127,6 +127,8 @@ class RemoteControlStreamer {
     private let streamerId: String
     private var nextId: Int = 0
     private var requests: [Int: RemoteControlStreamerRequestResponse] = [:]
+    private var lastSentGeneral: RemoteControlStatusGeneral?
+    private var lastSentTopLeft: RemoteControlStatusTopLeft?
 
     init(clientUrl: URL,
          password: String,
@@ -284,11 +286,25 @@ class RemoteControlStreamer {
     }
 
     func sendStatus(
-        general: RemoteControlStatusGeneral?,
-        topLeft: RemoteControlStatusTopLeft?,
-        topRight: RemoteControlStatusTopRight?
+        general: RemoteControlStatusGeneral,
+        topLeft: RemoteControlStatusTopLeft,
+        topRight: RemoteControlStatusTopRight
     ) {
-        send(message: .event(data: .status(general: general, topLeft: topLeft, topRight: topRight)))
+        var changedGeneral: RemoteControlStatusGeneral?
+        var changedTopLeft: RemoteControlStatusTopLeft?
+        if general != lastSentGeneral {
+            lastSentGeneral = general
+            changedGeneral = general
+        }
+        if topLeft != lastSentTopLeft {
+            lastSentTopLeft = topLeft
+            changedTopLeft = topLeft
+        }
+        send(message: .event(data: .status(
+            general: changedGeneral,
+            topLeft: changedTopLeft,
+            topRight: topRight
+        )))
     }
 
     func twitchStart(channelName: String?, channelId: String, accessToken: String) {
@@ -509,8 +525,10 @@ class RemoteControlStreamer {
         case .saveReplay:
             delegate.remoteControlStreamerSaveReplay()
             sendEmptyOkResponse(id: id)
-        case let .startStatus(interval: interval, filter: filter):
-            delegate.remoteControlStreamerStartStatus(interval: interval, filter: filter)
+        case let .startStatus(interval: interval, filter: _):
+            lastSentGeneral = nil
+            lastSentTopLeft = nil
+            delegate.remoteControlStreamerStartStatus(interval: interval)
             sendEmptyOkResponse(id: id)
         case .stopStatus:
             delegate.remoteControlStreamerStopStatus()

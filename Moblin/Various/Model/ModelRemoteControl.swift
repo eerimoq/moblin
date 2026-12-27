@@ -403,24 +403,6 @@ extension Model {
         return relay.enabled && !relay.baseUrl.isEmpty
     }
 
-    func createRemoteControlStatus(filter: RemoteControlStartStatusFilter?)
-        -> (RemoteControlStatusGeneral?, RemoteControlStatusTopLeft?, RemoteControlStatusTopRight?)
-    {
-        var general: RemoteControlStatusGeneral?
-        var topLeft: RemoteControlStatusTopLeft?
-        var topRight: RemoteControlStatusTopRight?
-        if let filter {
-            if filter.topRight {
-                topRight = createRemoteControlStatusTopRight()
-            }
-        } else {
-            general = createRemoteControlStatusGeneral()
-            topLeft = createRemoteControlStatusTopLeft()
-            topRight = createRemoteControlStatusTopRight()
-        }
-        return (general, topLeft, topRight)
-    }
-
     func isRemoteControlStreamerGeographyStatsFilterEnabled() -> Bool {
         isRemoteControlAssistantRequestingStats && remoteControlAssistantRequestingStatsFilter
             .geography == true
@@ -548,10 +530,7 @@ extension Model {
         guard isRemoteControlStreamerConnected(), isRemoteControlAssistantRequestingStatus else {
             return
         }
-        let (general,
-             topLeft,
-             topRight) =
-            createRemoteControlStatus(filter: remoteControlAssistantRequestingStatusFilter)
+        let (general, topLeft, topRight) = remoteControlGetStatus()
         remoteControlStreamer?.sendStatus(general: general, topLeft: topLeft, topRight: topRight)
     }
 
@@ -770,8 +749,11 @@ extension Model {
     func remoteControlGetStatus()
         -> (RemoteControlStatusGeneral, RemoteControlStatusTopLeft, RemoteControlStatusTopRight)
     {
-        let (general, topLeft, topRight) = createRemoteControlStatus(filter: nil)
-        return (general!, topLeft!, topRight!)
+        (
+            createRemoteControlStatusGeneral(),
+            createRemoteControlStatusTopLeft(),
+            createRemoteControlStatusTopRight()
+        )
     }
 
     func remoteControlSetStream(id: UUID) -> Bool {
@@ -1219,14 +1201,12 @@ extension Model: RemoteControlStreamerDelegate {
         remoteSceneData.location = nil
     }
 
-    func remoteControlStreamerStartStatus(interval _: Int, filter: RemoteControlStartStatusFilter) {
+    func remoteControlStreamerStartStatus(interval _: Int) {
         isRemoteControlAssistantRequestingStatus = true
-        remoteControlAssistantRequestingStatusFilter = filter
     }
 
     func remoteControlStreamerStopStatus() {
         isRemoteControlAssistantRequestingStatus = false
-        remoteControlAssistantRequestingStatusFilter = nil
     }
 
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?) {

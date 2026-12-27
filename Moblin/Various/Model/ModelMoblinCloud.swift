@@ -901,7 +901,6 @@ class MoblinCloud {
     private weak var model: Model?
     private var streamer: RemoteControlStreamer?
     private var requestingStatus = false
-    private var statusFilter: RemoteControlStartStatusFilter?
     private var requestingPreview = false
 
     init(model: Model, url: URL, streamerId: String) {
@@ -976,13 +975,12 @@ class MoblinCloud {
         guard requestingStatus, let streamer, streamer.isConnected(), let model else {
             return
         }
-        let (general, topLeft, topRight) = model.createRemoteControlStatus(filter: statusFilter)
+        let (general, topLeft, topRight) = model.remoteControlGetStatus()
         streamer.sendStatus(general: general, topLeft: topLeft, topRight: topRight)
     }
 
-    private func setRequestingStatus(_ on: Bool, filter: RemoteControlStartStatusFilter? = nil) {
+    private func setRequestingStatus(_ on: Bool) {
         requestingStatus = on
-        statusFilter = filter
     }
 
     private func setRequestingPreview(_ on: Bool) {
@@ -1145,8 +1143,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         _ = model?.saveReplay()
     }
 
-    func remoteControlStreamerStartStatus(interval _: Int, filter: RemoteControlStartStatusFilter) {
-        setRequestingStatus(true, filter: filter)
+    func remoteControlStreamerStartStatus(interval _: Int) {
+        setRequestingStatus(true)
         if let model {
             streamer?.stateChanged(state: model.createRemoteControlStateChanged())
         }
