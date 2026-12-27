@@ -201,8 +201,6 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         WidgetCase("Empty text", .text) { $1.text.formatString = "" },
-        WidgetCase("Empty browser URL", .browser) { $1.browser.url = "" },
-        WidgetCase("Blank browser URL", .browser) { $1.browser.url = " " },
         WidgetCase("Invalid browser URL", .browser) { $1.browser.url = "no url" },
         WidgetCase("No slides", .slideshow) { $1.slideshow.slides = [] },
         WidgetCase("No wheel of luck options", .wheelOfLuck) { $1.wheelOfLuck.options = [] },
@@ -227,6 +225,8 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         WidgetCase("Default padel players", .scoreboard),
+        WidgetCase("Empty browser URL", .browser) { $1.browser.url = "" },
+        WidgetCase("Blank browser URL", .browser) { $1.browser.url = " " },
         WidgetCase("Browser files without URL", .browser) {
             $1.browser.source = .files
             $1.browser.url = ""

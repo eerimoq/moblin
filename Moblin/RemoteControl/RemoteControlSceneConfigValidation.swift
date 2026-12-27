@@ -81,7 +81,7 @@ func isValidRemoteControlWidgetUpdate(widget: SettingsWidget,
     case .text:
         return isValidTextUpdate(widget.text, new.text, creating, editableTextTimers)
     case .browser:
-        return isValidBrowserUpdate(widget.browser, new.browser, creating)
+        return isValidBrowserUpdate(widget.browser, new.browser)
             && isValidEffectsUpdate(widget, new, database)
     case .map:
         return isValidChange(widget.map.size, new.map.size) { (500 ... 10000).contains($0) }
@@ -237,12 +237,9 @@ private func isValidTextUpdate(_ text: SettingsWidgetText, _ newText: SettingsWi
 }
 
 private func isValidBrowserUpdate(_ browser: SettingsWidgetBrowser,
-                                  _ newBrowser: SettingsWidgetBrowser,
-                                  _ creating: Bool) -> Bool
+                                  _ newBrowser: SettingsWidgetBrowser) -> Bool
 {
-    let url = newBrowser.url.trim()
-    return (!creating || newBrowser.source == .files || !url.isEmpty && isValidHttpUrl(url: url) == nil)
-        && isValidChange(browser.url, newBrowser.url) { isValidHttpUrl(url: $0.trim()) == nil }
+    isValidChange(browser.url, newBrowser.url) { isValidHttpUrl(url: $0.trim()) == nil }
         && isValidChange(browser.width, newBrowser.width) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.height, newBrowser.height) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.baseFps, newBrowser.baseFps) { (1 ... 15).contains($0) }
