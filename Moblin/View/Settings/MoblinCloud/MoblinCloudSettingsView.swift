@@ -18,48 +18,43 @@ struct MoblinCloudSettingsView: View {
     var body: some View {
         Form {
             Section {
-                VStack(spacing: 10) {
+                HStack(spacing: 12) {
                     Image("MoblinCloudLogo")
                         .resizable()
                         .scaledToFit()
-                        .frame(height: 110)
-                    Text("Moblin Cloud")
-                        .font(.title2)
-                        .bold()
-                    Text("Let viewers interact with your stream from your own page.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                        .frame(height: 60)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Moblin Cloud")
+                            .font(.headline)
+                        Text("Let viewers interact with your stream from your own page.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
             }
-            Section {
-                Label {
-                    Text("Sign in at [cloud.moblin.app](https://cloud.moblin.app) and set up your page.")
-                } icon: {
-                    Image(systemName: "1.circle.fill")
-                }
-                Label {
-                    Text(
-                        "Scan the QR code in the dashboard's Moblin section, or paste your Moblin Cloud key below."
-                    )
-                } icon: {
-                    Image(systemName: "2.circle.fill")
-                }
-                Label {
-                    Text(
-                        "Pick the alerts widget that shows messages and the wheel of luck widget that viewers spin."
-                    )
-                } icon: {
-                    Image(systemName: "3.circle.fill")
-                }
-            } header: {
-                Text("Get started")
-            }
-            Section {
-                Link(destination: URL(string: "https://moblin.app/docs/#guides/moblin-cloud")!) {
-                    Label("Read the guide", systemImage: "book")
+            if moblinCloud.key.isEmpty {
+                Section {
+                    Label {
+                        Text("Sign in at [cloud.moblin.app](https://cloud.moblin.app) and set up your page.")
+                    } icon: {
+                        Image(systemName: "1.circle.fill")
+                    }
+                    Label {
+                        Text(
+                            "Scan the QR code in the dashboard's Moblin section, or paste your Moblin Cloud key below."
+                        )
+                    } icon: {
+                        Image(systemName: "2.circle.fill")
+                    }
+                    Label {
+                        Text(
+                            "Pick the alerts widget that shows messages and the wheel of luck widget that viewers spin."
+                        )
+                    } icon: {
+                        Image(systemName: "3.circle.fill")
+                    }
+                } header: {
+                    Text("Get started")
                 }
             }
             Section {
@@ -107,13 +102,6 @@ struct MoblinCloudSettingsView: View {
                             .tag($0.id as UUID?)
                     }
                 }
-            } footer: {
-                Text("""
-                Alerts widget that shows messages on stream. Messages always show in chat. \
-                Create one in Settings → Scenes and add it to the scenes you stream with.
-                """)
-            }
-            Section {
                 Picker("Wheel of luck", selection: $moblinCloud.wheelOfLuckWidgetId) {
                     Text("-- None --")
                         .tag(nil as UUID?)
@@ -125,13 +113,6 @@ struct MoblinCloudSettingsView: View {
                 .onChange(of: moblinCloud.wheelOfLuckWidgetId) { _ in
                     model.moblinCloudSendWheelOfLuck()
                 }
-            } footer: {
-                Text("""
-                Wheel of luck widget that viewers spin. Viewers can only spin while one is picked. \
-                Create one in Settings → Scenes and add it to the scenes you stream with.
-                """)
-            }
-            Section {
                 Picker("Media share", selection: $moblinCloud.mediaWidgetId) {
                     Text("-- None --")
                         .tag(nil as UUID?)
@@ -146,12 +127,12 @@ struct MoblinCloudSettingsView: View {
                 if let id = moblinCloud.mediaWidgetId, let widget = database.findWidget(id: id) {
                     MediaShareModeWarningView(browser: widget.browser)
                 }
+            } header: {
+                Text("Widgets")
             } footer: {
                 Text("""
-                Browser widget that plays the YouTube videos and Twitch clips viewers \
-                request, instead of its own page. Viewers can only request them while one is picked. \
-                Sign in to YouTube in Moblin's browser to play videos with your account. Create one \
-                in Settings → Scenes and add it to the scenes you stream with.
+                Viewers can only spin the wheel or request videos while a widget is picked. \
+                Create widgets in Settings → Scenes and add them to your scenes.
                 """)
             }
             Section {
@@ -166,6 +147,11 @@ struct MoblinCloudSettingsView: View {
                 )
             } footer: {
                 Text("Moblin Cloud API server. Default is \(moblinCloudApiUrl).")
+            }
+            Section {
+                Link(destination: URL(string: "https://moblin.app/docs/#guides/moblin-cloud")!) {
+                    Label("Read the guide", systemImage: "book")
+                }
             }
         }
         .navigationTitle("Moblin Cloud")
