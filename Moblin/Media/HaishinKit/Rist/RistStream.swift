@@ -289,7 +289,8 @@ class RistStream: @unchecked Sendable {
         guard bonding else {
             return
         }
-        let interfaces = path.uniqueAvailableInterfaces()
+        let interfaceTypes: [NWInterface.InterfaceType] = [.cellular, .wifi, .wiredEthernet]
+        let interfaces = path.uniqueAvailableInterfaces().filter { interfaceTypes.contains($0.type) }
         var removedInterfaceNames: [String] = []
         for peer in peers where peer.relayEndpoint == nil {
             if interfaces.map(\.name).contains(peer.interfaceName) {
