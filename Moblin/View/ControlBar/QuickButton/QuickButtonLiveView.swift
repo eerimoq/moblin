@@ -98,6 +98,7 @@ private struct GoLiveNotificationView: View {
 
 private struct ShortcutView: View {
     let model: Model
+    let database: Database
     @ObservedObject var stream: SettingsStream
 
     var body: some View {
@@ -107,6 +108,15 @@ private struct ShortcutView: View {
                 GoLiveNotificationSettingsView(stream: stream)
             } label: {
                 Label("Go live notification", systemImage: "dot.radiowaves.left.and.right")
+            }
+            NavigationLink {
+                MoblinCloudSettingsView(
+                    model: model,
+                    database: database,
+                    moblinCloud: database.moblinCloud
+                )
+            } label: {
+                Label("Moblin Cloud", systemImage: "cloud")
             }
         }
     }
@@ -178,7 +188,7 @@ struct QuickButtonLiveView: View {
                     GoLiveNotificationView(model: model, stream: stream)
                 }
                 MoblinCloudView(model: model, moblinCloud: database.moblinCloud)
-                ShortcutView(model: model, stream: stream)
+                ShortcutView(model: model, database: database, stream: stream)
             }
         }
         .navigationTitle("Stream")
