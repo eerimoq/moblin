@@ -1128,7 +1128,8 @@ extension Model: RemoteControlStreamerDelegate {
                               isOwner: message.isOwner,
                               bits: message.bits,
                               highlight: message.highlight.map { ChatHighlight(remoteControl: $0) },
-                              live: live)
+                              live: live,
+                              isFromOtherChannel: message.isFromOtherChannel ?? false)
             remoteControlStreamerLatestReceivedChatMessageId = message.id
         }
     }

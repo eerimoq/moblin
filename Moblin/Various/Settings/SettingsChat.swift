@@ -802,6 +802,7 @@ class SettingsChat: Codable, ObservableObject {
     @Published var textToSpeechSayVolume: Float = 0.6
     @Published var textToSpeechLanguageVoices: [String: SettingsVoice] = .init()
     @Published var textToSpeechSubscribersOnly: Bool = false
+    @Published var textToSpeechSharedChat: Bool = true
     @Published var textToSpeechFilter: Bool = true
     @Published var textToSpeechFilterMentions: Bool = true
     @Published var textToSpeechBluetoothSpeakerOnly: Bool = false
@@ -865,6 +866,7 @@ class SettingsChat: Codable, ObservableObject {
         case textToSpeechSayVolume
         case textToSpeechLanguageVoices
         case textToSpeechSubscribersOnly
+        case textToSpeechSharedChat
         case textToSpeechFilter
         case textToSpeechFilterMentions
         case textToSpeechBluetoothSpeakerOnly
@@ -931,6 +933,7 @@ class SettingsChat: Codable, ObservableObject {
         try container.encode(.textToSpeechSayVolume, textToSpeechSayVolume)
         try container.encode(.textToSpeechLanguageVoices, textToSpeechLanguageVoices)
         try container.encode(.textToSpeechSubscribersOnly, textToSpeechSubscribersOnly)
+        try container.encode(.textToSpeechSharedChat, textToSpeechSharedChat)
         try container.encode(.textToSpeechFilter, textToSpeechFilter)
         try container.encode(.textToSpeechFilterMentions, textToSpeechFilterMentions)
         try container.encode(.textToSpeechBluetoothSpeakerOnly, textToSpeechBluetoothSpeakerOnly)
@@ -1026,6 +1029,7 @@ class SettingsChat: Codable, ObservableObject {
             textToSpeechLanguageVoices[languageCode] = settingsVoice
         }
         textToSpeechSubscribersOnly = container.decode(.textToSpeechSubscribersOnly, Bool.self, false)
+        textToSpeechSharedChat = container.decode(.textToSpeechSharedChat, Bool.self, true)
         textToSpeechFilter = container.decode(.textToSpeechFilter, Bool.self, true)
         textToSpeechFilterMentions = container.decode(.textToSpeechFilterMentions, Bool.self, true)
         textToSpeechBluetoothSpeakerOnly = container.decode(

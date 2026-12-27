@@ -191,6 +191,11 @@ struct ChatTextToSpeechSettingsView: View {
                 Text("Subscribers only is not available for all platforms.")
             }
             Section {
+                Toggle("Shared chat", isOn: $chat.textToSpeechSharedChat)
+            } footer: {
+                Text("Also say messages from other channels in a shared chat session.")
+            }
+            Section {
                 Toggle("Filter", isOn: $chat.textToSpeechFilter)
                     .onChange(of: chat.textToSpeechFilter) { value in
                         model.chatTextToSpeech.setFilter(value: value)

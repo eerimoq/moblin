@@ -169,6 +169,7 @@ extension Model {
         chat.textToSpeechSayUsername = new.textToSpeechSayUsername
         chat.textToSpeechSayEmotes = new.textToSpeechSayEmotes
         chat.textToSpeechSubscribersOnly = new.textToSpeechSubscribersOnly
+        chat.textToSpeechSharedChat = new.textToSpeechSharedChat
         chat.textToSpeechFilter = new.textToSpeechFilter
         chat.textToSpeechFilterMentions = new.textToSpeechFilterMentions
         effects.bluetoothSpeakerOnly.apply(&chat.textToSpeechBluetoothSpeakerOnly,

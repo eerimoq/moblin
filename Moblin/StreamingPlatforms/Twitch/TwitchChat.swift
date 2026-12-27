@@ -214,6 +214,13 @@ func createTwitchSegments(fragments: [TwitchEventSubMessageFragment],
     return segments
 }
 
+func isTwitchChatFromOtherChannel(roomId: String?, sourceRoomId: String?) -> Bool {
+    guard let roomId, !roomId.isEmpty, let sourceRoomId, !sourceRoomId.isEmpty else {
+        return false
+    }
+    return roomId != sourceRoomId
+}
+
 struct TwitchChatMessage {
     let command: TwitchChatCommand
     let parameters: [String]
@@ -233,6 +240,7 @@ struct TwitchChatMessage {
     var replyText: String?
     var targetMessageId: String?
     var targetUserId: String?
+    var roomId: String?
     var sourceRoomId: String?
 
     init(string: String) throws {
@@ -280,6 +288,8 @@ struct TwitchChatMessage {
                     targetMessageId = value
                 case "target-user-id":
                     targetUserId = value
+                case "room-id":
+                    roomId = value
                 case "source-room-id":
                     sourceRoomId = value
                 default:
@@ -459,7 +469,8 @@ protocol TwitchChatDelegate: AnyObject {
         isModerator: Bool,
         bits: String?,
         highlight: ChatHighlight?,
-        sourceChannelIcon: URL?
+        sourceChannelIcon: URL?,
+        isFromOtherChannel: Bool
     )
     func twitchChatDeleteMessage(messageId: String)
     func twitchChatDeleteUser(userId: String)
@@ -662,7 +673,9 @@ final class TwitchChat {
             isModerator: moderator,
             bits: message.bits,
             highlight: highlight,
-            sourceChannelIcon: sourceChannelIcon
+            sourceChannelIcon: sourceChannelIcon,
+            isFromOtherChannel: isTwitchChatFromOtherChannel(roomId: message.roomId,
+                                                             sourceRoomId: message.sourceRoomId)
         )
     }
 

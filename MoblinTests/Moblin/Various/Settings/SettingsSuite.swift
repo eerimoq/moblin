@@ -4,6 +4,20 @@ import Testing
 
 struct SettingsSuite {
     @Test
+    func chatTextToSpeechSharedChatDefaultsOnForExistingSettings() throws {
+        let chat = try JSONDecoder().decode(SettingsChat.self, from: Data("{}".utf8))
+        #expect(chat.textToSpeechSharedChat)
+    }
+
+    @Test
+    func chatTextToSpeechSharedChatPersistsWhenDisabled() throws {
+        let chat = SettingsChat()
+        chat.textToSpeechSharedChat = false
+        let decoded = try JSONDecoder().decode(SettingsChat.self, from: JSONEncoder().encode(chat))
+        #expect(!decoded.textToSpeechSharedChat)
+    }
+
+    @Test
     func streamUrlSchemeSelectsProtocol() {
         let stream = SettingsStream(name: "Test")
         stream.url = "mobcam://localhost:7777"

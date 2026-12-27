@@ -210,7 +210,8 @@ extension Model {
         bits: String?,
         highlight: ChatHighlight?,
         live: Bool,
-        sourceChannelIcon: URL? = nil
+        sourceChannelIcon: URL? = nil,
+        isFromOtherChannel: Bool = false
     ) {
         let filter = evaluateFilters(user: user, segments: segments)
         if let platform, database.chat.botEnabled, live, filter?.chatBot != false,
@@ -251,7 +252,7 @@ extension Model {
             state: ChatPostState()
         )
         chatPostId += 1
-        if isTextToSpeechEnabledForMessage(post: post) {
+        if isTextToSpeechEnabledForMessage(post: post, isFromOtherChannel: isFromOtherChannel) {
             let message = post.text(emoteNames: database.chat.textToSpeechSayEmotes)
             if !message.trimmingCharacters(in: .whitespaces).isEmpty {
                 chatTextToSpeech.say(
