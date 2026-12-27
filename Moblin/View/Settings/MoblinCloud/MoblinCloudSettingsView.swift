@@ -145,8 +145,15 @@ struct MoblinCloudSettingsView: View {
                         model.reloadMoblinCloud()
                     }
                 )
+                .id(moblinCloud.url)
+                if moblinCloud.url != moblinCloudApiUrl {
+                    TextButtonView("Reset") {
+                        moblinCloud.url = moblinCloudApiUrl
+                        model.reloadMoblinCloud()
+                    }
+                }
             } footer: {
-                Text("Moblin Cloud API server. Default is \(moblinCloudApiUrl).")
+                Text("Moblin Cloud API server.")
             }
             Section {
                 Link(destination: URL(string: "https://moblin.app/docs/#guides/moblin-cloud")!) {
