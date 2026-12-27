@@ -6,7 +6,7 @@ struct WidgetBrowserSettingsView: View {
     @ObservedObject var browser: SettingsWidgetBrowser
 
     private func submitUrl(value: String) {
-        guard URL(string: value.trim()) != nil else {
+        guard value.trim().isEmpty || URL(string: value.trim()) != nil else {
             return
         }
         browser.url = value.trim()

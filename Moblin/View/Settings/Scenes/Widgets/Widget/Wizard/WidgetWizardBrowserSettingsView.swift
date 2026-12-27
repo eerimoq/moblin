@@ -10,7 +10,7 @@ struct WidgetWizardBrowserSettingsView: View {
     private func isValid() -> Bool {
         switch browser.source {
         case .url:
-            isValidHttpUrl(url: browser.url) == nil && !browser.url.isEmpty
+            isValidHttpUrl(url: browser.url) == nil
         case .files:
             !browser.fileName.isEmpty
         }
