@@ -2,7 +2,7 @@ import CoreMedia
 
 struct AdaptiveResolution {
     private var videoSize = CMVideoDimensions(width: 0, height: 0)
-    private var latestChangeTime: Double?
+    private var holdOffStartTime: Double?
 
     mutating func update(settings: VideoEncoderSettings,
                          presentationTimeStamp: CMTime) -> CMVideoDimensions
@@ -11,15 +11,12 @@ struct AdaptiveResolution {
             return settings.videoSize
         }
         let newVideoSize = getVideoSize(settings: settings)
-        guard newVideoSize != videoSize else {
-            return videoSize
-        }
         let time = presentationTimeStamp.seconds
-        if newVideoSize.height > videoSize.height, let latestChangeTime, time - latestChangeTime < 3 {
+        if newVideoSize.height > videoSize.height, let holdOffStartTime, time - holdOffStartTime < 3 {
             return videoSize
         }
         videoSize = newVideoSize
-        latestChangeTime = time
+        holdOffStartTime = time
         return videoSize
     }
 
