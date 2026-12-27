@@ -1146,11 +1146,8 @@ extension Model {
         }
         browserEffects.removeAll()
         for widget in widgets where widget.type == .browser {
-            guard let request = widget.browser.getRequest() else {
-                continue
-            }
             let effect = BrowserEffect(
-                request: request,
+                request: widget.browser.getRequest(),
                 styleSheet: widget.browser.styleSheet,
                 widget: widget.browser,
                 filesDirectory: browserStorage.makePath(id: widget.browser.id),

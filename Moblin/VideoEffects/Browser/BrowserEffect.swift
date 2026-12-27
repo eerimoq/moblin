@@ -112,7 +112,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
 
     @MainActor
     init(
-        request: URLRequest,
+        request: URLRequest?,
         styleSheet: String,
         widget: SettingsWidgetBrowser,
         filesDirectory: URL,
