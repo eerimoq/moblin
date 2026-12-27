@@ -1,9 +1,30 @@
 import CoreMedia
 
 struct AdaptiveResolution {
-    func update(settings: VideoEncoderSettings) -> CMVideoDimensions {
-        guard settings.adaptiveResolution,
-              let videoSize = getVideoSize(settings: settings),
+    private var videoSize = CMVideoDimensions(width: 0, height: 0)
+    private var latestChangeTime: Double?
+
+    mutating func update(settings: VideoEncoderSettings,
+                         presentationTimeStamp: CMTime) -> CMVideoDimensions
+    {
+        guard settings.adaptiveResolution else {
+            return settings.videoSize
+        }
+        let newVideoSize = getVideoSize(settings: settings)
+        guard newVideoSize != videoSize else {
+            return videoSize
+        }
+        let time = presentationTimeStamp.seconds
+        if newVideoSize.height > videoSize.height, let latestChangeTime, time - latestChangeTime < 3 {
+            return videoSize
+        }
+        videoSize = newVideoSize
+        latestChangeTime = time
+        return videoSize
+    }
+
+    private func getVideoSize(settings: VideoEncoderSettings) -> CMVideoDimensions {
+        guard let videoSize = getBitrateVideoSize(settings: settings),
               videoSize.height <= settings.videoSize.height
         else {
             return settings.videoSize
@@ -11,7 +32,7 @@ struct AdaptiveResolution {
         return videoSize
     }
 
-    private func getVideoSize(settings: VideoEncoderSettings) -> CMVideoDimensions? {
+    private func getBitrateVideoSize(settings: VideoEncoderSettings) -> CMVideoDimensions? {
         if settings.bitrate < settings.adaptiveResolution160Threshold {
             settings.videoSize.convertTo(dimension: 160)
         } else if settings.bitrate < settings.adaptiveResolution360Threshold {

@@ -15,6 +15,23 @@ private func makeSettings(bitrate: UInt32,
     return settings
 }
 
+private struct Step {
+    let bitrate: UInt32
+    let time: Double
+}
+
+private func makeAdaptiveResolution(steps: [Step]) -> AdaptiveResolution {
+    var adaptiveResolution = AdaptiveResolution()
+    for step in steps {
+        _ = adaptiveResolution.update(settings: makeSettings(bitrate: step.bitrate,
+                                                             videoSize: .init(width: 1920, height: 1080),
+                                                             adaptiveResolution: true,
+                                                             thresholdsFactor: 1),
+                                      presentationTimeStamp: CMTime(seconds: step.time))
+    }
+    return adaptiveResolution
+}
+
 struct AdaptiveResolutionSuite {
     struct SizeCase: CustomTestStringConvertible {
         let name: String
@@ -95,6 +112,83 @@ struct AdaptiveResolutionSuite {
                  expected: .init(width: 1920, height: 1080)),
     ])
     func size(testCase: SizeCase) {
-        #expect(AdaptiveResolution().update(settings: testCase.settings()) == testCase.expected)
+        var adaptiveResolution = AdaptiveResolution()
+        #expect(adaptiveResolution.update(settings: testCase.settings(),
+                                          presentationTimeStamp: .zero) == testCase.expected)
+    }
+
+    struct ChangeCase: CustomTestStringConvertible {
+        let name: String
+        fileprivate let steps: [Step]
+        let bitrate: UInt32
+        let time: Double
+        var adaptiveResolution = true
+        let expected: CMVideoDimensions
+
+        var testDescription: String {
+            name
+        }
+
+        func settings() -> VideoEncoderSettings {
+            makeSettings(bitrate: bitrate,
+                         videoSize: .init(width: 1920, height: 1080),
+                         adaptiveResolution: adaptiveResolution,
+                         thresholdsFactor: 1)
+        }
+    }
+
+    @Test(arguments: [
+        ChangeCase(name: "Down during hold-off is immediate",
+                   steps: [.init(bitrate: 1_000_000, time: 100)],
+                   bitrate: 300_000,
+                   time: 100.1,
+                   expected: .init(width: 854, height: 480)),
+        ChangeCase(name: "Down again during hold-off is immediate",
+                   steps: [.init(bitrate: 1_000_000, time: 100), .init(bitrate: 300_000, time: 105)],
+                   bitrate: 200_000,
+                   time: 105.1,
+                   expected: .init(width: 640, height: 360)),
+        ChangeCase(name: "Up just before hold-off end is held",
+                   steps: [.init(bitrate: 300_000, time: 100)],
+                   bitrate: 1_000_000,
+                   time: 102.9,
+                   expected: .init(width: 854, height: 480)),
+        ChangeCase(name: "Up at hold-off end",
+                   steps: [.init(bitrate: 300_000, time: 100)],
+                   bitrate: 1_000_000,
+                   time: 103,
+                   expected: .init(width: 1920, height: 1080)),
+        ChangeCase(name: "Up just before hold-off end after down is held",
+                   steps: [.init(bitrate: 1_000_000, time: 100), .init(bitrate: 300_000, time: 105)],
+                   bitrate: 1_000_000,
+                   time: 107.9,
+                   expected: .init(width: 854, height: 480)),
+        ChangeCase(name: "Up at hold-off end after down",
+                   steps: [.init(bitrate: 1_000_000, time: 100), .init(bitrate: 300_000, time: 105)],
+                   bitrate: 1_000_000,
+                   time: 108,
+                   expected: .init(width: 1920, height: 1080)),
+        ChangeCase(name: "Up just below threshold is held",
+                   steps: [.init(bitrate: 300_000, time: 100)],
+                   bitrate: 499_999,
+                   time: 110,
+                   expected: .init(width: 854, height: 480)),
+        ChangeCase(name: "Up at threshold",
+                   steps: [.init(bitrate: 300_000, time: 100)],
+                   bitrate: 500_000,
+                   time: 110,
+                   expected: .init(width: 1280, height: 720)),
+        ChangeCase(name: "Disabled during hold-off",
+                   steps: [.init(bitrate: 300_000, time: 100)],
+                   bitrate: 300_000,
+                   time: 100.1,
+                   adaptiveResolution: false,
+                   expected: .init(width: 1920, height: 1080)),
+    ])
+    func change(testCase: ChangeCase) {
+        var adaptiveResolution = makeAdaptiveResolution(steps: testCase.steps)
+        #expect(adaptiveResolution.update(settings: testCase.settings(),
+                                          presentationTimeStamp: CMTime(seconds: testCase.time)) == testCase
+                .expected)
     }
 }
