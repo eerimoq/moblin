@@ -1654,8 +1654,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/tattn/VRMKit";
 			requirement = {
-				kind = revision;
-				revision = ec1ffe15d7da956c18cc699d34cb293ccc3e5703;
+				kind = exactVersion;
+				version = 0.12.1;
 			};
 		};
 		03A08B7A2AC295620018BA95 /* XCRemoteSwiftPackageReference "AlertToast" */ = {
