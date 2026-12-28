@@ -64,6 +64,7 @@ final class Recorder: NSObject, @unchecked Sendable {
     private var audioOutputSettings: [String: Any] = [:]
     private var videoOutputSettings: [String: Any] = [:]
     private var fileHandle: FileHandle?
+    private var closeFileAfterNextSegment = false
     private var initSegment: Data?
     private var outputChannelsMap: [Int: Int] = [0: 0, 1: 1]
     private var writer: AVAssetWriter?
@@ -120,11 +121,12 @@ final class Recorder: NSObject, @unchecked Sendable {
             if let url {
                 try? Data().write(to: url)
                 self.fileHandle = FileHandle(forWritingAtPath: url.path)
+                self.closeFileAfterNextSegment = false
                 if let initSegment = self.initSegment {
                     self.writeToFile(initSegment)
                 }
             } else {
-                self.fileHandle = nil
+                self.closeFileAfterNextSegment = true
             }
         }
     }
@@ -510,9 +512,12 @@ final class Recorder: NSObject, @unchecked Sendable {
         // mediaplaybackd iOS process leaks threads and uses a lot of CPU when calling
         // finishWriting when audio and video has not been appended.
         if hasAudioAndVideoBeenAppended() {
+            let finished = DispatchSemaphore(value: 0)
             writer.finishWriting {
                 self.delegate?.recorderFinished()
+                finished.signal()
             }
+            finished.wait()
         } else {
             writer.cancelWriting()
         }
@@ -534,6 +539,7 @@ final class Recorder: NSObject, @unchecked Sendable {
         nextAudioPresentationTimeStamp = .invalid
         fileWriterQueue.async {
             self.fileHandle = nil
+            self.closeFileAfterNextSegment = false
             self.initSegment = nil
         }
     }
@@ -566,6 +572,10 @@ extension Recorder: AVAssetWriterDelegate {
             self.writeToFile(segmentData)
             if segmentType == .initialization {
                 self.initSegment = segmentData
+            }
+            if self.closeFileAfterNextSegment, segmentType == .separable {
+                self.fileHandle = nil
+                self.closeFileAfterNextSegment = false
             }
             if self.replay {
                 switch segmentType {
