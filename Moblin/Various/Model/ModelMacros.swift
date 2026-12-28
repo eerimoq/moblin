@@ -283,10 +283,13 @@ extension Model {
     }
 
     private func executeEnableDisableScenes(action: SettingsMacrosAction) -> Bool {
+        guard database.scenes.contains(where: { action.sceneIds.contains($0.id) }) else {
+            return true
+        }
         for scene in database.scenes {
             scene.enabled = action.sceneIds.contains(scene.id)
         }
-        sceneSelector.trigger += 1
+        scenesChanged()
         return true
     }
 

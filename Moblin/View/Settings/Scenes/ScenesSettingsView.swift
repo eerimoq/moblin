@@ -4,6 +4,7 @@ private struct SceneItemView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var database: Database
     @ObservedObject var scene: SettingsScene
+    @ObservedObject var sceneSelector: SceneSelector
 
     private func duplicate() {
         let clone = scene.clone()
@@ -23,15 +24,18 @@ private struct SceneItemView: View {
                 HStack {
                     DraggableItemPrefixView()
                         .onChange(of: scene.enabled) { _ in
-                            model.sceneEnabledChanged(scene: scene)
+                            model.scenesChanged()
                         }
                     Text(scene.name)
                 }
             }
+            .disabled(model.isLastEnabledScene(scene: scene))
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            SwipeLeftToDeleteButtonView {
-                delete()
+            if !model.isLastEnabledScene(scene: scene) {
+                SwipeLeftToDeleteButtonView {
+                    delete()
+                }
             }
             SwipeLeftToDuplicateButtonView {
                 duplicate()
@@ -42,8 +46,10 @@ private struct SceneItemView: View {
                 ContextMenuDuplicateButtonView {
                     duplicate()
                 }
-                ContextMenuDeleteButtonView {
-                    delete()
+                if !model.isLastEnabledScene(scene: scene) {
+                    ContextMenuDeleteButtonView {
+                        delete()
+                    }
                 }
             }
         }
@@ -59,10 +65,11 @@ private struct ScenesListView: View {
         Section {
             List {
                 ForEach(database.scenes) { scene in
-                    SceneItemView(database: database, scene: scene)
+                    SceneItemView(database: database, scene: scene, sceneSelector: model.sceneSelector)
                 }
                 .onMove { froms, to in
                     database.scenes.move(fromOffsets: froms, toOffset: to)
+                    model.scenesChanged()
                 }
             }
             CreateButtonView {

@@ -570,7 +570,7 @@ extension Model {
     private func applySceneEnabledUpdate(_ scene: SettingsScene, _ new: SettingsScene, _ creating: Bool) {
         var changes = ChangeTracker()
         if changes.apply(&scene.enabled, new.enabled), !creating {
-            sceneEnabledChanged(scene: scene)
+            scenesChanged()
         }
     }
 

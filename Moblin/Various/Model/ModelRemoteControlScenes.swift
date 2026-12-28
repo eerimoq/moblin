@@ -67,6 +67,9 @@ extension Model {
             return false
         }
         let oldScene = database.scenes[index]
+        guard scene.enabled || !isLastEnabledScene(scene: oldScene) else {
+            return false
+        }
         var scenes = database.scenes
         scenes[index] = scene
         let cameras = remoteControlCameras()
@@ -95,7 +98,7 @@ extension Model {
     }
 
     func remoteControlDeleteScene(id: UUID) -> Bool {
-        guard let scene = database.findScene(id: id) else {
+        guard let scene = database.findScene(id: id), !isLastEnabledScene(scene: scene) else {
             return false
         }
         deleteScene(scene: scene)

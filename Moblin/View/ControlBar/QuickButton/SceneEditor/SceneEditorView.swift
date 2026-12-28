@@ -935,6 +935,7 @@ private struct SceneEditorScenesButtonView: View {
                     }
                     .onMove { froms, to in
                         database.scenes.move(fromOffsets: froms, toOffset: to)
+                        model.scenesChanged()
                     }
                 }
                 .listStyle(.plain)
@@ -978,9 +979,12 @@ private struct SceneEditorUndoButtonView: View {
 private struct SceneEditorEnableSceneButtonView: View {
     let model: Model
     @ObservedObject var scene: SettingsScene
+    @ObservedObject var sceneSelector: SceneSelector
 
     var body: some View {
-        SceneEditorButtonView(image: scene.enabled ? "eye" : "eye.slash") {
+        SceneEditorButtonView(image: scene.enabled ? "eye" : "eye.slash",
+                              disabled: model.isLastEnabledScene(scene: scene))
+        {
             model.sceneEditorToggleSceneEnabled(scene: scene)
         }
     }
@@ -989,11 +993,15 @@ private struct SceneEditorEnableSceneButtonView: View {
 private struct SceneEditorDeleteSceneButtonView: View {
     let model: Model
     let scene: SettingsScene
+    @ObservedObject var sceneSelector: SceneSelector
     let selection: SceneEditorSelection
     @State private var presentingDeleteSceneConfirmation = false
 
     var body: some View {
-        SceneEditorButtonView(image: "trash", role: .destructive) {
+        SceneEditorButtonView(image: "trash",
+                              role: .destructive,
+                              disabled: model.isLastEnabledScene(scene: scene))
+        {
             presentingDeleteSceneConfirmation = true
         }
         .foregroundStyle(.red)
@@ -1233,7 +1241,9 @@ private struct SceneEditorToolbarView: View {
             }
         } else if let scene {
             group {
-                SceneEditorEnableSceneButtonView(model: model, scene: scene)
+                SceneEditorEnableSceneButtonView(model: model,
+                                                 scene: scene,
+                                                 sceneSelector: model.sceneSelector)
                 SceneEditorAddWidgetButtonView(model: model,
                                                database: database,
                                                scene: scene,
@@ -1245,7 +1255,10 @@ private struct SceneEditorToolbarView: View {
                 SceneEditorButtonView(image: "slider.horizontal.3") {
                     selection.showingSettings.toggle()
                 }
-                SceneEditorDeleteSceneButtonView(model: model, scene: scene, selection: selection)
+                SceneEditorDeleteSceneButtonView(model: model,
+                                                 scene: scene,
+                                                 sceneSelector: model.sceneSelector,
+                                                 selection: selection)
             }
         }
     }

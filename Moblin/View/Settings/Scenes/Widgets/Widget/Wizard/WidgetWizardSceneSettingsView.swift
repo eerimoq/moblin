@@ -10,7 +10,7 @@ struct WidgetWizardSceneSettingsView: View {
 
     private func sceneCreated(newScene: SettingsScene) {
         newScene.enabled = false
-        model.sceneEnabledChanged(scene: newScene)
+        model.scenesChanged()
         scene.sceneId = newScene.id
     }
 

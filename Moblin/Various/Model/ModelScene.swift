@@ -382,16 +382,13 @@ extension Model {
     }
 
     func deleteScene(scene: SettingsScene) {
-        let deletedSelectedScene = getSelectedScene() === scene
         database.scenes.removeAll { $0 === scene }
         for widget in database.widgets where widget.scene.sceneId == scene.id {
             widget.scene.sceneId = nil
         }
+        scenesChanged()
         if sceneEditor.sceneId == scene.id {
-            sceneEditor.sceneId = nil
-        }
-        if deletedSelectedScene {
-            resetSelectedScene()
+            sceneEditorResetScene()
         }
         updateWidgetOutlines()
     }
@@ -562,11 +559,15 @@ extension Model {
         sceneUpdated(attachCamera: attachCamera)
     }
 
-    func sceneEnabledChanged(scene: SettingsScene) {
-        if getSelectedScene() === scene {
-            resetSelectedScene()
+    func isLastEnabledScene(scene: SettingsScene) -> Bool {
+        scene.enabled && enabledScenes.count == 1
+    }
+
+    func scenesChanged() {
+        if let index = findEnabledSceneIndex(id: sceneSelector.selectedSceneId) {
+            sceneSelector.sceneIndex = index
         } else {
-            sceneSelector.sceneIndex += 0
+            resetSelectedScene()
         }
     }
 
