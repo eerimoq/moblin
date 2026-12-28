@@ -121,7 +121,7 @@ final class Recorder: NSObject, @unchecked Sendable {
                 try? Data().write(to: url)
                 self.fileHandle = FileHandle(forWritingAtPath: url.path)
                 if let initSegment = self.initSegment {
-                    self.fileHandle?.write(initSegment)
+                    self.writeToFile(initSegment)
                 }
             } else {
                 self.fileHandle = nil
@@ -541,6 +541,19 @@ final class Recorder: NSObject, @unchecked Sendable {
     private func isReadyForStartWriting(writer: AVAssetWriter) -> Bool {
         writer.inputs.count == 2
     }
+
+    private func writeToFile(_ data: Data) {
+        do {
+            try fileHandle?.write(contentsOf: data)
+        } catch {
+            logger.info("recorder: File write failed with \(error.localizedDescription)")
+            fileHandle = nil
+            queue.async {
+                self.stopRunningInternal()
+                self.delegate?.recorderFailed()
+            }
+        }
+    }
 }
 
 extension Recorder: AVAssetWriterDelegate {
@@ -550,7 +563,7 @@ extension Recorder: AVAssetWriterDelegate {
                      segmentReport: AVAssetSegmentReport?)
     {
         fileWriterQueue.async {
-            self.fileHandle?.write(segmentData)
+            self.writeToFile(segmentData)
             if segmentType == .initialization {
                 self.initSegment = segmentData
             }
