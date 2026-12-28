@@ -1227,7 +1227,7 @@ struct SceneEditorView: View {
         guard database.mirrorFrontCamera == .screenOnly else {
             return false
         }
-        if let scene, !scene.enabled {
+        if let scene, !model.sceneEditorIsSceneLive(scene: scene) {
             return scene.videoSource.cameraPosition == .front
         }
         return streamOverlay.isFrontCameraSelected
@@ -1251,7 +1251,7 @@ struct SceneEditorView: View {
             let size = fitSize(CGSize(width: metrics.size.width - 16, height: metrics.size.height - 16))
             ZStack {
                 StreamPreviewView(model: model, sceneEditor: true)
-                if let scene, !scene.enabled {
+                if let scene, !model.sceneEditorIsSceneLive(scene: scene) {
                     Color.black
                     Text("Disabled scene")
                         .font(.footnote)

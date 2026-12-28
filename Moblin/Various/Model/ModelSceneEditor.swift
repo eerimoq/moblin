@@ -51,6 +51,10 @@ extension Model {
         return getSelectedScene()
     }
 
+    func sceneEditorIsSceneLive(scene: SettingsScene) -> Bool {
+        scene === getSelectedScene()
+    }
+
     func sceneEditorSelectScene(id: UUID) {
         guard let scene = database.findScene(id: id) else {
             return
