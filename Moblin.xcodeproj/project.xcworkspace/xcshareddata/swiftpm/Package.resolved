@@ -168,7 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tattn/VRMKit",
       "state" : {
-        "revision" : "ec1ffe15d7da956c18cc699d34cb293ccc3e5703"
+        "revision" : "334c80491d7857c0a053458d0b42eb7add0bef00",
+        "version" : "0.12.1"
       }
     },
     {

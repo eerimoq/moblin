@@ -19,6 +19,7 @@ private struct VTuberVrmBoneRest {
 @MainActor
 private final class VTuberVrmRenderer {
     private let entity: VRMEntity
+    private let instance: VRMInstance
     private let renderer: RealityRenderer
     private let camera: PerspectiveCamera
     private let boneRests: [HumanoidBone: VTuberVrmBoneRest]
@@ -29,8 +30,9 @@ private final class VTuberVrmRenderer {
     private var pool: CVPixelBufferPool?
     private var poolSize = 0
 
-    private init(entity: VRMEntity, renderer: RealityRenderer, device: MTLDevice) {
+    private init(entity: VRMEntity, instance: VRMInstance, renderer: RealityRenderer, device: MTLDevice) {
         self.entity = entity
+        self.instance = instance
         self.renderer = renderer
         camera = PerspectiveCamera()
         camera.camera.fieldOfViewOrientation = .vertical
@@ -39,7 +41,7 @@ private final class VTuberVrmRenderer {
         }
         var boneRests: [HumanoidBone: VTuberVrmBoneRest] = [:]
         for bone in [HumanoidBone.neck, .spine, .leftUpperArm, .rightUpperArm] {
-            if let node = entity.humanoid.node(for: bone) {
+            if let node = entity.entity(for: bone) {
                 boneRests[bone] = VTuberVrmBoneRest(
                     orientation: node.orientation,
                     parentOrientation: node.parent?.orientation(relativeTo: nil) ?? simd_quatf(
@@ -52,9 +54,9 @@ private final class VTuberVrmRenderer {
             }
         }
         self.boneRests = boneRests
-        mouthOpen = entity.expressionHandle(for: .preset(.aa))
-        blink = entity.expressionHandle(for: .preset(.blink))
-        weights = entity.makeExpressionWeights()
+        mouthOpen = instance.expressionHandle(for: .preset(.aa))
+        blink = instance.expressionHandle(for: .preset(.blink))
+        weights = instance.makeExpressionWeights()
         entity.isAutomaticUpdateEnabled = false
         camera.orientation = simd_quatf(angle: .pi, axis: [0, 1, 0])
         let light = DirectionalLight()
@@ -79,7 +81,15 @@ private final class VTuberVrmRenderer {
                                              outputColorSpace: .sRGB,
                                              compensatesToneMapping: false)
             let entity = try await loader.loadEntity()
-            return try VTuberVrmRenderer(entity: entity, renderer: RealityRenderer(), device: device)
+            guard let instance = entity.instance else {
+                return nil
+            }
+            return try VTuberVrmRenderer(
+                entity: entity,
+                instance: instance,
+                renderer: RealityRenderer(),
+                device: device
+            )
         } catch {
             logger.info("v-tuber: Failed to load VRM file with error: \(error)")
             return nil
@@ -120,7 +130,7 @@ private final class VTuberVrmRenderer {
         if let blink {
             weights[blink] = Float(1 - face.leftEyeOpen)
         }
-        entity.setExpressions(weights)
+        instance.setExpressions(weights)
         let neckYAngle = face.sideAngle * 0.8
         let neckZAngle = face.rotationAngle * 0.8
         setBone(.neck, yAngle: -neckYAngle, zAngle: -neckZAngle)
@@ -138,7 +148,7 @@ private final class VTuberVrmRenderer {
     }
 
     private func setBone(_ bone: HumanoidBone, yAngle: Double, zAngle: Double) {
-        guard let node = entity.humanoid.node(for: bone), let rest = boneRests[bone] else {
+        guard let node = entity.entity(for: bone), let rest = boneRests[bone] else {
             return
         }
         let rotation = simd_quatf(angle: Float(yAngle), axis: [0, 1, 0])
