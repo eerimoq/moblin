@@ -186,7 +186,7 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
 
     func setStreamerMentions(streamerMentions: [String]) {
         textToSpeechDispatchQueue.async {
-            self.streamerMentions = streamerMentions
+            self.streamerMentions = streamerMentions.map { $0.lowercased() }
         }
     }
 
@@ -303,44 +303,25 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
     }
 
     private func isFilteredOutFilterMentions(message: String) -> Bool {
+        guard hasMentionToFilter(message: message) else {
+            return false
+        }
+        return !isStreamerMentioned(message: message)
+    }
+
+    private func hasMentionToFilter(message: String) -> Bool {
         if !filterMentionsEnabled {
             return false
         }
-        if message.starts(with: "@") || message.contains(" @") {
-            for streamerMention in streamerMentions {
-                if let range = message.range(of: streamerMention) {
-                    if isStreamerMention(
-                        message: message,
-                        mentionLowerBound: range.lowerBound,
-                        mentionUpperBound: range.upperBound
-                    ) {
-                        return false
-                    }
-                }
-            }
+        return message.starts(with: "@") || message.contains(" @")
+    }
+
+    private func isStreamerMentioned(message: String) -> Bool {
+        let words = message.lowercased().split(separator: " ")
+        for streamerMention in streamerMentions where words.contains(where: { $0 == streamerMention }) {
             return true
         }
         return false
-    }
-
-    private func isStreamerMention(
-        message: String,
-        mentionLowerBound: String.Index,
-        mentionUpperBound: String.Index
-    ) -> Bool {
-        // There is always a space at the end of the message, so this should never happen.
-        guard mentionUpperBound < message.endIndex else {
-            return false
-        }
-        if mentionLowerBound > message.startIndex {
-            if message[message.index(before: mentionLowerBound)] != " " {
-                return false
-            }
-        }
-        if message[mentionUpperBound] != " " {
-            return false
-        }
-        return true
     }
 
     private func getSays(_ language: String) -> String {
