@@ -27,6 +27,7 @@ extension Model {
             return
         }
         setIsRecording(value: true)
+        recorderRestartBackoff = RecorderRestartBackoff()
         if !resumeRecording() {
             if stream.recording.isDefaultRecordingPath() {
                 makeErrorToast(title: String(localized: "Failed to start recording"))
@@ -101,13 +102,16 @@ extension Model {
     }
 
     func handleRecorderFailed() {
+        let delay = Int(recorderRestartBackoff.nextDelay(now: .now))
         if isRecording {
-            makeErrorToast(title: String(localized: "Recording failed"),
-                           subTitle: String(localized: "Restarting in a new file"))
+            makeErrorToast(
+                title: String(localized: "Recording failed"),
+                subTitle: String(localized: "Restarting in \(formatShortDuration(seconds: delay))")
+            )
             suspendRecording()
         }
         stopRecorderIfNeeded(forceStop: true)
-        recorderRestartTimer.startSingleShot(timeout: recorderRestartBackoff.nextDelay(now: .now)) {
+        recorderRestartTimer.startSingleShot(timeout: Double(delay)) {
             self.restartRecorderAfterFailure()
         }
     }
