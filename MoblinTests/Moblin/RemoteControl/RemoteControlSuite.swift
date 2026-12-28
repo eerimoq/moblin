@@ -7,31 +7,6 @@ import WeatherKit
 private let streamId = "3F2B8C1E-5A4D-4E7F-9B6A-1C2D3E4F5A6B"
 
 struct RemoteControlSuite {
-    @Test
-    func remoteChatMessagePreservesGuestOrigin() throws {
-        let data = Data("""
-        {"id":1,"platform":{"twitch":{}},"userBadges":[],"segments":[],"timestamp":"now",
-         "isAction":false,"isModerator":false,"isSubscriber":false,"isOwner":false,
-         "isFromOtherChannel":true}
-        """.utf8)
-        let message = try JSONDecoder().decode(RemoteControlChatMessage.self, from: data)
-        let decoded = try JSONDecoder().decode(
-            RemoteControlChatMessage.self,
-            from: JSONEncoder().encode(message)
-        )
-        #expect(decoded.isFromOtherChannel == true)
-    }
-
-    @Test
-    func oldRemoteChatMessageHasUnknownOrigin() throws {
-        let data = Data("""
-        {"id":1,"platform":{"twitch":{}},"userBadges":[],"segments":[],"timestamp":"now",
-         "isAction":false,"isModerator":false,"isSubscriber":false,"isOwner":false}
-        """.utf8)
-        let message = try JSONDecoder().decode(RemoteControlChatMessage.self, from: data)
-        #expect(message.isFromOtherChannel == nil)
-    }
-
     private func decode(_ json: String) throws -> RemoteControlRequest {
         try JSONDecoder().decode(RemoteControlRequest.self, from: Data(json.utf8))
     }

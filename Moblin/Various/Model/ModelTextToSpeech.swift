@@ -8,9 +8,9 @@ extension Model {
         toggleQuickButton(type: .pauseTts)
     }
 
-    func isTextToSpeechEnabledForMessage(post: ChatPost, isFromOtherChannel: Bool) -> Bool {
+    func isTextToSpeechEnabledForMessage(post: ChatPost) -> Bool {
         guard database.chat.textToSpeechEnabled, post.live, post.filter?.textToSpeech != false,
-              database.chat.textToSpeechSharedChat || !isFromOtherChannel,
+              database.chat.textToSpeechSharedChat || !post.isFromOtherChannel,
               isTextToSpeechOutputAllowed()
         else {
             return false

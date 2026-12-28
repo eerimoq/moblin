@@ -249,10 +249,11 @@ extension Model {
             filter: filter,
             platform: platform,
             sourceChannelIcon: sourceChannelIcon,
+            isFromOtherChannel: isFromOtherChannel,
             state: ChatPostState()
         )
         chatPostId += 1
-        if isTextToSpeechEnabledForMessage(post: post, isFromOtherChannel: isFromOtherChannel) {
+        if isTextToSpeechEnabledForMessage(post: post) {
             let message = post.text(emoteNames: database.chat.textToSpeechSayEmotes)
             if !message.trimmingCharacters(in: .whitespaces).isEmpty {
                 chatTextToSpeech.say(

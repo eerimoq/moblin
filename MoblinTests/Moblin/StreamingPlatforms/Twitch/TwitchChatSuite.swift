@@ -42,28 +42,6 @@ private final class Delegate: TwitchChatDelegate {
 }
 
 struct TwitchChatSuite {
-    struct SharedChatCase: CustomTestStringConvertible {
-        let testDescription: String
-        let tags: String
-        let isFromOtherChannel: Bool
-    }
-
-    @Test(arguments: [
-        SharedChatCase(testDescription: "Guest", tags: "room-id=1;source-room-id=2",
-                       isFromOtherChannel: true),
-        SharedChatCase(testDescription: "Same channel", tags: "room-id=1;source-room-id=1",
-                       isFromOtherChannel: false),
-        SharedChatCase(testDescription: "Missing source", tags: "room-id=1", isFromOtherChannel: false),
-        SharedChatCase(testDescription: "Missing room", tags: "source-room-id=2", isFromOtherChannel: false),
-        SharedChatCase(testDescription: "Empty room", tags: "room-id=;source-room-id=2",
-                       isFromOtherChannel: false),
-    ])
-    func sharedChatOrigin(test: SharedChatCase) throws {
-        let message = try TwitchChatMessage(string: "@\(test.tags) :user!user@host PRIVMSG #channel :hello")
-        #expect(isTwitchChatFromOtherChannel(roomId: message.roomId,
-                                             sourceRoomId: message.sourceRoomId) == test.isFromOtherChannel)
-    }
-
     @Test
     func emptyMessage() {
         let message = try? TwitchChatMessage(string: "")

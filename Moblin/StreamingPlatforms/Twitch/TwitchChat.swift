@@ -214,13 +214,6 @@ func createTwitchSegments(fragments: [TwitchEventSubMessageFragment],
     return segments
 }
 
-func isTwitchChatFromOtherChannel(roomId: String?, sourceRoomId: String?) -> Bool {
-    guard let roomId, !roomId.isEmpty, let sourceRoomId, !sourceRoomId.isEmpty else {
-        return false
-    }
-    return roomId != sourceRoomId
-}
-
 struct TwitchChatMessage {
     let command: TwitchChatCommand
     let parameters: [String]
@@ -319,6 +312,13 @@ struct TwitchChatMessage {
 
     var isGigantifiedEmote: Bool {
         messageId == "gigantified-emote-message"
+    }
+
+    func isFromOtherChannel() -> Bool {
+        guard let roomId, !roomId.isEmpty, let sourceRoomId, !sourceRoomId.isEmpty else {
+            return false
+        }
+        return roomId != sourceRoomId
     }
 }
 
@@ -674,8 +674,7 @@ final class TwitchChat {
             bits: message.bits,
             highlight: highlight,
             sourceChannelIcon: sourceChannelIcon,
-            isFromOtherChannel: isTwitchChatFromOtherChannel(roomId: message.roomId,
-                                                             sourceRoomId: message.sourceRoomId)
+            isFromOtherChannel: message.isFromOtherChannel()
         )
     }
 

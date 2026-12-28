@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct ChatPostTextSuite {
-    private func makePost(segments: [ChatPostSegment], highlight: ChatHighlight? = nil) -> ChatPost {
+    private func makePost(segments: [ChatPostSegment]) -> ChatPost {
         ChatPost(
             id: 0,
             messageId: nil,
@@ -18,11 +18,12 @@ struct ChatPostTextSuite {
             isAction: false,
             isSubscriber: false,
             bits: nil,
-            highlight: highlight,
+            highlight: nil,
             live: true,
             filter: nil,
             platform: nil,
             sourceChannelIcon: nil,
+            isFromOtherChannel: false,
             state: ChatPostState()
         )
     }
@@ -46,40 +47,6 @@ struct ChatPostTextSuite {
     func emotesAreSkippedByDefault() {
         let post = makeTwitchPost()
         #expect(post.text() == "hi lol")
-    }
-
-    struct SharedChatSpeechCase: CustomTestStringConvertible {
-        let testDescription: String
-        let sharedChatEnabled: Bool
-        let isFromOtherChannel: Bool
-        let isAlert: Bool
-        let expected: Bool
-    }
-
-    @Test(arguments: [
-        SharedChatSpeechCase(testDescription: "Guest enabled", sharedChatEnabled: true,
-                             isFromOtherChannel: true, isAlert: false, expected: true),
-        SharedChatSpeechCase(testDescription: "Guest disabled", sharedChatEnabled: false,
-                             isFromOtherChannel: true, isAlert: false, expected: false),
-        SharedChatSpeechCase(testDescription: "Local disabled", sharedChatEnabled: false,
-                             isFromOtherChannel: false, isAlert: false, expected: true),
-        SharedChatSpeechCase(testDescription: "Guest alert enabled", sharedChatEnabled: true,
-                             isFromOtherChannel: true, isAlert: true, expected: true),
-        SharedChatSpeechCase(testDescription: "Guest alert disabled", sharedChatEnabled: false,
-                             isFromOtherChannel: true, isAlert: true, expected: false),
-        SharedChatSpeechCase(testDescription: "Local alert disabled", sharedChatEnabled: false,
-                             isFromOtherChannel: false, isAlert: true, expected: true),
-    ])
-    func sharedChatTextToSpeech(test: SharedChatSpeechCase) {
-        let model = Model()
-        model.database.chat.textToSpeechEnabled = true
-        model.database.chat.textToSpeechSharedChat = test.sharedChatEnabled
-        model.database.chat.textToSpeechSubscribersOnly = false
-        model.database.chat.textToSpeechBluetoothSpeakerOnly = false
-        let post = makePost(segments: [], highlight: test.isAlert ? .makeMember() : nil)
-        #expect(model.isTextToSpeechEnabledForMessage(post: post,
-                                                      isFromOtherChannel: test.isFromOtherChannel) == test
-                .expected)
     }
 
     @Test

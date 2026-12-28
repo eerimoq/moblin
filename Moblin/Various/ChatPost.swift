@@ -266,6 +266,7 @@ struct ChatPost: Identifiable, Equatable, @unchecked Sendable {
     let filter: SettingsChatFilter?
     let platform: Platform?
     let sourceChannelIcon: URL?
+    let isFromOtherChannel: Bool
     let state: ChatPostState
 
     func isRedemption() -> Bool {

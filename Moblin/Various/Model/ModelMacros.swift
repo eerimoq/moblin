@@ -335,6 +335,7 @@ extension Model {
                             filter: nil,
                             platform: nil,
                             sourceChannelIcon: nil,
+                            isFromOtherChannel: false,
                             state: ChatPostState())
         chatPostId += 1
         chatActivityFeed.appendMessage(post: post)
