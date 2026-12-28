@@ -1,5 +1,16 @@
 import Foundation
 
+func makeVkVideoLivePlatformStatus(data: VkVideoLiveChannelData?) -> PlatformStatus {
+    switch data?.channel?.status {
+    case "online", "wait":
+        .live(viewerCount: data?.stream?.counters?.viewers ?? 0)
+    case "offline":
+        .offline
+    default:
+        .unknown
+    }
+}
+
 @MainActor
 class VkVideoLivePlatformStatus {
     private var api: VkVideoLiveApi?
@@ -23,18 +34,7 @@ class VkVideoLivePlatformStatus {
 
     private func update() {
         api?.getChannel(channelUrl: channelUrl) { [weak self] data in
-            guard let self else {
-                return
-            }
-            guard let data else {
-                platformStatus = .unknown
-                return
-            }
-            if let stream = data.stream, stream.ended_at == nil || stream.ended_at == 0 {
-                platformStatus = .live(viewerCount: stream.counters?.viewers ?? 0)
-            } else {
-                platformStatus = .offline
-            }
+            self?.platformStatus = makeVkVideoLivePlatformStatus(data: data)
         }
     }
 }
