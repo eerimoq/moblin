@@ -737,7 +737,7 @@ extension Model {
             twitchChat?.getBadgeUrl(badgeId: "\($0.set_id)/\($0.id)")
         }
         let isFromOtherChannel = sharedChat != nil
-        if let sharedChat, let twitchChat: TwitchChat {
+        if let sharedChat, let twitchChat {
             twitchChat.getSourceChannelIcon(sourceRoomId: sharedChat.broadcasterUserId) { sourceChannelIcon in
                 self.appendTwitchChatAlertMessage(user: user,
                                                   userColor: userColor,
