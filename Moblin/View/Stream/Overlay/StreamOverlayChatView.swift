@@ -241,6 +241,18 @@ private struct ChatLabelView: View {
     }
 }
 
+private struct OutlineView: View {
+    @ObservedObject var chat: ChatProvider
+
+    var body: some View {
+        if chat.showOutline {
+            Rectangle()
+                .strokeBorder(.white, lineWidth: 2)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 private struct Triangle: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -347,7 +359,6 @@ struct StreamOverlayChatView: View {
     let chat: ChatProvider
     let chatActivityFeed: ChatProvider
     let fullSize: Bool
-
     @State private var draggedAlertsHeight: Double?
     @State private var selectedPost: ChatPost?
     @State private var linkUrl: URL?
@@ -441,6 +452,10 @@ struct StreamOverlayChatView: View {
                         }
                         .frame(height: height)
                 }
+            }
+            .overlay(alignment: .bottom) {
+                OutlineView(chat: chat)
+                    .frame(width: width, height: height)
             }
             .overlay {
                 if isInteractive() {

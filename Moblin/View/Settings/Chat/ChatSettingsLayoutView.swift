@@ -66,6 +66,12 @@ struct ChatSettingsLayoutView: View {
                 }
             }
             .navigationTitle("Layout")
+            .onAppear {
+                model.chat.showOutline = true
+            }
+            .onDisappear {
+                model.chat.showOutline = false
+            }
         } label: {
             Text("Layout")
         }

@@ -12,6 +12,7 @@ class ChatProvider: ObservableObject {
     @Published var interactiveChat = false
     @Published var triggerScrollToBottom = false
     @Published var showLabel = false
+    @Published var showOutline = false
     private let hideLabelTimer = MainTimer()
 
     func showLabelForAWhile() {
