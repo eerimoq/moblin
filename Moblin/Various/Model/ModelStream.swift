@@ -1093,6 +1093,12 @@ extension Model: MediaDelegate {
         }
     }
 
+    nonisolated func mediaOnRecorderFailed() {
+        DispatchQueue.main.async {
+            self.handleRecorderFailed()
+        }
+    }
+
     nonisolated func mediaOnNoTorch() {
         DispatchQueue.main.async {
             self.handleNoTorch()

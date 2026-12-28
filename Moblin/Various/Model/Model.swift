@@ -609,6 +609,8 @@ final class Model: NSObject, ObservableObject {
     var streamStartTime: ContinuousClock.Instant?
     var isRecorderRecording = false
     var currentRecording: Recording?
+    var recorderRestartBackoff = RecorderRestartBackoff()
+    let recorderRestartTimer = MainTimer()
     let recording = RecordingProvider()
     var streamUptime = StreamUptimeProvider()
     let audio = AudioProvider()

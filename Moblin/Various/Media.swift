@@ -30,6 +30,7 @@ protocol MediaDelegate: AnyObject {
     func mediaOnEncoderResolutionChanged(resolution: CGSize)
     func mediaOnRecorderInitSegment(data: Data)
     func mediaOnRecorderDataSegment(segment: RecorderDataSegment)
+    func mediaOnRecorderFailed()
     func mediaOnNoTorch()
     func mediaOnPhotoTaken()
     func mediaOnFps(fps: Int)
@@ -1163,6 +1164,10 @@ extension Media: ProcessorDelegate {
 
     func streamRecorderDataSegment(segment: RecorderDataSegment) {
         delegate.mediaOnRecorderDataSegment(segment: segment)
+    }
+
+    func streamRecorderFailed() {
+        delegate.mediaOnRecorderFailed()
     }
 
     func streamNoTorch() {

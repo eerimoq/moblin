@@ -6,6 +6,21 @@ class RecordingProvider: ObservableObject {
     @Published var length = noValue
 }
 
+struct RecorderRestartBackoff {
+    private var delay = 1.0
+    private var restartTime: ContinuousClock.Instant?
+
+    mutating func nextDelay(now: ContinuousClock.Instant) -> Double {
+        if let restartTime, restartTime.duration(to: now) < .seconds(60) {
+            delay = min(2 * delay, 60)
+        } else {
+            delay = 1
+        }
+        restartTime = now + .seconds(delay)
+        return delay
+    }
+}
+
 extension Model {
     func startRecording() {
         guard !isChatPhone() else {
@@ -82,6 +97,26 @@ extension Model {
         if forceStop || (!isRecording && !stream.replay.enabled) {
             media.stopRecording()
             isRecorderRecording = false
+        }
+    }
+
+    func handleRecorderFailed() {
+        if isRecording {
+            makeErrorToast(title: String(localized: "Recording failed"),
+                           subTitle: String(localized: "Restarting in a new file"))
+            suspendRecording()
+        }
+        stopRecorderIfNeeded(forceStop: true)
+        recorderRestartTimer.startSingleShot(timeout: recorderRestartBackoff.nextDelay(now: .now)) {
+            self.restartRecorderAfterFailure()
+        }
+    }
+
+    private func restartRecorderAfterFailure() {
+        if isRecording, currentRecording == nil, !resumeRecording() {
+            handleRecorderFailed()
+        } else {
+            startRecorderIfNeeded()
         }
     }
 

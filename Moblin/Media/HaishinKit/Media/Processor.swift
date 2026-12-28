@@ -14,6 +14,7 @@ protocol ProcessorDelegate: AnyObject {
     func streamVideoEncoderResolution(resolution: CGSize)
     func streamRecorderInitSegment(data: Data)
     func streamRecorderDataSegment(segment: RecorderDataSegment)
+    func streamRecorderFailed()
     func streamAudio(sampleBuffer: CMSampleBuffer)
     func streamNoTorch()
     func streamPhotoTaken()
@@ -466,6 +467,10 @@ extension Processor: RecorderDelegate {
     }
 
     func recorderFinished() {}
+
+    func recorderFailed() {
+        delegate.streamRecorderFailed()
+    }
 }
 
 #if targetEnvironment(macCatalyst)

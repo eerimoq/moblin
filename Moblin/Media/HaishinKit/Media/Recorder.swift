@@ -11,6 +11,7 @@ protocol RecorderDelegate: AnyObject {
     func recorderInitSegment(data: Data)
     func recorderDataSegment(segment: RecorderDataSegment)
     func recorderFinished()
+    func recorderFailed()
 }
 
 private let maximumAudioPresentationTimeStampOffset = 0.01
@@ -245,6 +246,7 @@ final class Recorder: NSObject, @unchecked Sendable {
             (status: \(writer.status))
             """)
             stopRunningInternal()
+            delegate?.recorderFailed()
             return false
         }
     }
@@ -272,6 +274,7 @@ final class Recorder: NSObject, @unchecked Sendable {
             (status: \(writer.status))
             """)
             stopRunningInternal()
+            delegate?.recorderFailed()
         }
     }
 

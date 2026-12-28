@@ -58,6 +58,8 @@ private final class RecorderTester: RecorderDelegate, @unchecked Sendable {
         finished.signal()
     }
 
+    func recorderFailed() {}
+
     private func appendSampleBuffers(_ recorder: Recorder, _ audioDelay: (Double) -> Double) {
         var audioTime = 0.0
         var videoTime = 0.0
