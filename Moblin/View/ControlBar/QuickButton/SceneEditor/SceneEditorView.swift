@@ -766,20 +766,32 @@ private struct SceneEditorPopoverRowView: View {
     let text: String
     var checked = false
     let action: () -> Void
+    var onDelete: (() -> Void)?
 
     var body: some View {
-        Button {
-            action()
-        } label: {
-            HStack {
-                IconAndTextView(image: image, text: text)
-                Spacer()
-                if checked {
-                    Image(systemName: "checkmark")
+        HStack(spacing: 0) {
+            Button {
+                action()
+            } label: {
+                HStack {
+                    IconAndTextView(image: image, text: text)
+                    Spacer()
+                    if checked {
+                        Image(systemName: "checkmark")
+                    }
                 }
             }
+            .padding(11)
+            if let onDelete {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 44, height: 44)
+                }
+                .foregroundStyle(.red)
+            }
         }
-        .padding(11)
     }
 }
 
@@ -1041,6 +1053,8 @@ private struct SceneEditorAddWidgetButtonView: View {
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
     @State private var createWidgetWhenAddWidgetDismissed = false
+    @State private var presentingDeleteWidgetConfirmation = false
+    @State private var widgetToDelete: SettingsWidget?
 
     private func selectCreatedWidget() {
         let widgetId = model.createWidgetWizard.widget.id
@@ -1068,6 +1082,9 @@ private struct SceneEditorAddWidgetButtonView: View {
                         model.sceneSettingsPanelSceneId += 1
                         selection.sceneWidgetId = scene.widgets.last?.id
                         presentingAddWidget = false
+                    } onDelete: {
+                        widgetToDelete = widget
+                        presentingDeleteWidgetConfirmation = true
                     }
                     .foregroundStyle(.primary)
                 }
@@ -1075,6 +1092,16 @@ private struct SceneEditorAddWidgetButtonView: View {
                 SceneEditorPopoverCreateRowView(text: String(localized: "Create widget")) {
                     createWidgetWhenAddWidgetDismissed = true
                     presentingAddWidget = false
+                }
+            }
+            .confirmationDialog(
+                widgetToDelete?.name ?? "",
+                isPresented: $presentingDeleteWidgetConfirmation,
+                titleVisibility: .visible,
+                presenting: widgetToDelete
+            ) { widget in
+                Button("Delete widget", role: .destructive) {
+                    model.deleteWidget(widget: widget)
                 }
             }
             .onDisappear {
