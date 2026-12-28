@@ -765,6 +765,7 @@ private struct SceneEditorPopoverRowView: View {
     let image: String
     let text: String
     var checked = false
+    var draggable = false
     let action: () -> Void
     var onDelete: (() -> Void)?
 
@@ -774,6 +775,9 @@ private struct SceneEditorPopoverRowView: View {
                 action()
             } label: {
                 HStack {
+                    if draggable {
+                        DraggableItemPrefixView()
+                    }
                     IconAndTextView(image: image, text: text)
                     Spacer()
                     if checked {
@@ -894,35 +898,59 @@ private struct SceneEditorScenesButtonView: View {
     let selection: SceneEditorSelection
     @State private var presentingScenes = false
     @State private var presentingCreateWizard = false
+    @State private var rowHeight = 43.0
 
     var body: some View {
         SceneEditorButtonView(image: "photo.on.rectangle") {
             presentingScenes = true
         }
         .popover(isPresented: $presentingScenes) {
-            SceneEditorPopoverListView(title: String(localized: "Scene")) {
+            VStack(spacing: 0) {
+                SceneEditorPopoverTitleView(text: String(localized: "Scene"))
                 SceneEditorSwitchToSceneToggleView(model: model, database: database)
-                ForEach(database.scenes) { scene in
-                    SceneEditorPopoverRowView(image: scene.enabled ? "photo.on.rectangle" : "eye.slash",
-                                              text: scene.name,
-                                              checked: scene === self.scene)
-                    {
-                        let widgetId = model.sceneEditor.outlines
-                            .first(where: { $0.id == selection.sceneWidgetId })?.widget.id
-                        model.sceneEditorSelectScene(id: scene.id)
-                        selection.sceneWidgetId = model.sceneEditor.outlines
-                            .first(where: { $0.widget.id == widgetId && $0.front })?.id
-                        presentingScenes = false
+                    .padding(.horizontal, 5)
+                List {
+                    ForEach(database.scenes) { scene in
+                        SceneEditorPopoverRowView(image: scene.enabled ? "photo.on.rectangle" : "eye.slash",
+                                                  text: scene.name,
+                                                  checked: scene === self.scene,
+                                                  draggable: true)
+                        {
+                            let widgetId = model.sceneEditor.outlines
+                                .first(where: { $0.id == selection.sceneWidgetId })?.widget.id
+                            model.sceneEditorSelectScene(id: scene.id)
+                            selection.sceneWidgetId = model.sceneEditor.outlines
+                                .first(where: { $0.widget.id == widgetId && $0.front })?.id
+                            presentingScenes = false
+                        }
+                        .foregroundStyle(.primary)
+                        .onGeometryChange(for: Double.self) { proxy in
+                            proxy.size.height
+                        } action: { height in
+                            rowHeight = height
+                        }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
-                    .foregroundStyle(.primary)
+                    .onMove { froms, to in
+                        database.scenes.move(fromOffsets: froms, toOffset: to)
+                    }
                 }
-            } footer: {
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .environment(\.defaultMinListRowHeight, 0)
+                .frame(height: rowHeight * Double(min(database.scenes.count, 10)))
                 SceneEditorPopoverCreateRowView(text: String(localized: "Create scene")) {
                     presentingScenes = false
                     model.createSceneWizard.reset()
                     presentingCreateWizard = true
                 }
             }
+            .padding(.bottom, 5)
+            .frame(minWidth: 220)
+            .presentationCompactAdaptation(.none)
         }
         .sheet(isPresented: $presentingCreateWizard) {
             SceneWizardSheetView(model: model,
