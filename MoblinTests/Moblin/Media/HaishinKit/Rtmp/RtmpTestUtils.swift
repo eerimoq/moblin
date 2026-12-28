@@ -59,8 +59,6 @@ extension RtmpModelMock: ProcessorDelegate {
 
     func streamRecorderDataSegment(segment _: Moblin.RecorderDataSegment) {}
 
-    func streamRecorderFinished() {}
-
     func streamAudio(sampleBuffer _: CMSampleBuffer) {}
 
     func streamNoTorch() {}
