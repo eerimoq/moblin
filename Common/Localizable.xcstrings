@@ -37358,6 +37358,9 @@
         }
       }
     },
+    "Also say messages from other channels in a shared chat session." : {
+
+    },
     "Also show events from other channels in a shared chat session." : {
       "localizations" : {
         "de" : {

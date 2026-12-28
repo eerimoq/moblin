@@ -290,6 +290,7 @@ struct RemoteControlChatMessage: Codable {
     let isOwner: Bool
     let bits: String?
     var highlight: RemoteControlChatHighlight?
+    var isFromOtherChannel: Bool?
 }
 
 enum RemoteControlMusicCommand: Codable {

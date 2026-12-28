@@ -736,14 +736,16 @@ extension Model {
         let userBadges = (chatter?.badges ?? []).compactMap {
             twitchChat?.getBadgeUrl(badgeId: "\($0.set_id)/\($0.id)")
         }
-        if let sharedChat, let twitchChat {
+        let isFromOtherChannel = sharedChat != nil
+        if let sharedChat, let twitchChat: TwitchChat {
             twitchChat.getSourceChannelIcon(sourceRoomId: sharedChat.broadcasterUserId) { sourceChannelIcon in
                 self.appendTwitchChatAlertMessage(user: user,
                                                   userColor: userColor,
                                                   userBadges: userBadges,
                                                   segments: segments,
                                                   highlight: highlight,
-                                                  sourceChannelIcon: sourceChannelIcon)
+                                                  sourceChannelIcon: sourceChannelIcon,
+                                                  isFromOtherChannel: isFromOtherChannel)
             }
         } else {
             appendTwitchChatAlertMessage(
@@ -752,7 +754,8 @@ extension Model {
                 userBadges: userBadges,
                 segments: segments,
                 highlight: highlight,
-                sourceChannelIcon: nil
+                sourceChannelIcon: nil,
+                isFromOtherChannel: isFromOtherChannel
             )
         }
     }
@@ -763,7 +766,8 @@ extension Model {
         userBadges: [URL],
         segments: [ChatPostSegment],
         highlight: ChatHighlight,
-        sourceChannelIcon: URL?
+        sourceChannelIcon: URL?,
+        isFromOtherChannel: Bool
     ) {
         appendChatMessage(platform: .twitch,
                           messageId: nil,
@@ -782,7 +786,8 @@ extension Model {
                           bits: nil,
                           highlight: highlight,
                           live: true,
-                          sourceChannelIcon: sourceChannelIcon)
+                          sourceChannelIcon: sourceChannelIcon,
+                          isFromOtherChannel: isFromOtherChannel)
     }
 
     private func joinTwitchAlertText(_ text: String, _ message: TwitchEventSubMessage?) -> String {
@@ -1318,7 +1323,8 @@ extension Model: TwitchChatDelegate {
         isModerator: Bool,
         bits: String?,
         highlight: ChatHighlight?,
-        sourceChannelIcon: URL?
+        sourceChannelIcon: URL?,
+        isFromOtherChannel: Bool
     ) {
         appendChatMessage(platform: .twitch,
                           messageId: messageId,
@@ -1337,7 +1343,8 @@ extension Model: TwitchChatDelegate {
                           bits: bits,
                           highlight: highlight,
                           live: true,
-                          sourceChannelIcon: sourceChannelIcon)
+                          sourceChannelIcon: sourceChannelIcon,
+                          isFromOtherChannel: isFromOtherChannel)
     }
 
     func twitchChatDeleteMessage(messageId: String) {

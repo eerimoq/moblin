@@ -30,7 +30,8 @@ private final class Delegate: TwitchChatDelegate {
         isModerator _: Bool,
         bits _: String?,
         highlight _: ChatHighlight?,
-        sourceChannelIcon _: URL?
+        sourceChannelIcon _: URL?,
+        isFromOtherChannel _: Bool
     ) {
         messages.append((displayName, segments, isAction))
     }

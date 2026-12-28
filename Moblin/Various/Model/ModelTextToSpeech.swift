@@ -10,6 +10,7 @@ extension Model {
 
     func isTextToSpeechEnabledForMessage(post: ChatPost) -> Bool {
         guard database.chat.textToSpeechEnabled, post.live, post.filter?.textToSpeech != false,
+              database.chat.textToSpeechSharedChat || !post.isFromOtherChannel,
               isTextToSpeechOutputAllowed()
         else {
             return false

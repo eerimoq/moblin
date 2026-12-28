@@ -897,7 +897,8 @@ extension RemoteControlAssistant: TwitchChatDelegate {
         isModerator: Bool,
         bits: String?,
         highlight: ChatHighlight?,
-        sourceChannelIcon _: URL?
+        sourceChannelIcon _: URL?,
+        isFromOtherChannel: Bool
     ) {
         let timestamp = digitalClockFormatter.string(from: Date())
         let message = RemoteControlChatMessage(id: getNextChatMessageId(),
@@ -915,7 +916,8 @@ extension RemoteControlAssistant: TwitchChatDelegate {
                                                isSubscriber: isSubscriber,
                                                isOwner: false,
                                                bits: bits,
-                                               highlight: highlight?.toRemoteControl())
+                                               highlight: highlight?.toRemoteControl(),
+                                               isFromOtherChannel: isFromOtherChannel)
         chatMessageHistory.append(message)
         if chatMessageHistory.count > 100 {
             chatMessageHistory.removeFirst()

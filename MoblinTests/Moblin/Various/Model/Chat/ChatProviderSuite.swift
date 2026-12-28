@@ -39,6 +39,7 @@ struct ChatProviderSuite {
             filter: nil,
             platform: nil,
             sourceChannelIcon: nil,
+            isFromOtherChannel: false,
             state: ChatPostState()
         )
     }
@@ -117,6 +118,7 @@ struct ChatProviderSuite {
             filter: nil,
             platform: nil,
             sourceChannelIcon: nil,
+            isFromOtherChannel: false,
             state: ChatPostState()
         )
         post.state.deleted = senderPost.deleted

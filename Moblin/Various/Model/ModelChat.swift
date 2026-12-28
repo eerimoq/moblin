@@ -210,7 +210,8 @@ extension Model {
         bits: String?,
         highlight: ChatHighlight?,
         live: Bool,
-        sourceChannelIcon: URL? = nil
+        sourceChannelIcon: URL? = nil,
+        isFromOtherChannel: Bool = false
     ) {
         let filter = evaluateFilters(user: user, segments: segments)
         if let platform, database.chat.botEnabled, live, filter?.chatBot != false,
@@ -248,6 +249,7 @@ extension Model {
             filter: filter,
             platform: platform,
             sourceChannelIcon: sourceChannelIcon,
+            isFromOtherChannel: isFromOtherChannel,
             state: ChatPostState()
         )
         chatPostId += 1
