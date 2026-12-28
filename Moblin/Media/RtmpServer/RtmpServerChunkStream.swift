@@ -594,7 +594,13 @@ class RtmpServerChunkStream: @unchecked Sendable {
             presentationTimeStamp: CMTimeMake(value: presentationTimeStamp, timescale: 1000),
             decodeTimeStamp: CMTimeMake(value: decodeTimeStamp, timescale: 1000)
         )
-        let blockBuffer = messageBody.makeBlockBuffer(advancedBy: dataOffset)
+        let blockBuffer = if let payload = removeLengthPrefixedNalUnitStartCodes(data: messageBody,
+                                                                                 offset: dataOffset)
+        {
+            payload.makeBlockBuffer()
+        } else {
+            messageBody.makeBlockBuffer(advancedBy: dataOffset)
+        }
         var sampleBuffer: CMSampleBuffer?
         var sampleSize = blockBuffer?.dataLength ?? 0
         guard CMSampleBufferCreate(

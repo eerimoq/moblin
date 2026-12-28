@@ -59,6 +59,24 @@ func removeNalUnitStartCodes(_ data: inout Data, _ nalUnits: [NalUnitInfo]) {
     }
 }
 
+// Some RTMP cameras, for example Canon PowerShot V1, send each frame as one length followed by
+// NAL units separated by start codes, instead of one length per NAL unit. Only frames that begin
+// with a start code right after the length are detected, which costs nothing for other cameras.
+// A possible improvement is to do as FFmpeg and split on start codes anywhere within each length,
+// at the cost of scanning every frame from every camera.
+func removeLengthPrefixedNalUnitStartCodes(data: Data, offset: Int) -> Data? {
+    guard data.count > offset + 8,
+          data[offset + 4] == 0,
+          data[offset + 5] == 0,
+          data[offset + 6] == 1 || (data[offset + 6] == 0 && data[offset + 7] == 1)
+    else {
+        return nil
+    }
+    var payload = data.subdata(in: offset + 4 ..< data.count)
+    removeNalUnitStartCodes(&payload, getNalUnits(data: payload))
+    return payload
+}
+
 protocol NalUnit {
     init?(data: Data, offset: Int)
 }
