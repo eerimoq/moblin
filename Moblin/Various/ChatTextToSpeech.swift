@@ -68,6 +68,7 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
     private var sayLatestUserThatSaidSomethingAgain = ContinuousClock.now
     private var filterEnabled: Bool = true
     private var filterMentionsEnabled: Bool = true
+    private var filterMentionsOnlyAtStart: Bool = false
     private var streamerMentions: [String] = []
     private var running = true
     private var paused = false
@@ -181,6 +182,12 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
     func setFilterMentions(value: Bool) {
         textToSpeechDispatchQueue.async {
             self.filterMentionsEnabled = value
+        }
+    }
+
+    func setFilterMentionsOnlyAtStart(value: Bool) {
+        textToSpeechDispatchQueue.async {
+            self.filterMentionsOnlyAtStart = value
         }
     }
 
@@ -313,7 +320,13 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
         if !filterMentionsEnabled {
             return false
         }
-        return message.starts(with: "@") || message.contains(" @")
+        if message.starts(with: "@") {
+            return true
+        }
+        if filterMentionsOnlyAtStart {
+            return false
+        }
+        return message.contains(" @")
     }
 
     private func isStreamerMentioned(message: String) -> Bool {

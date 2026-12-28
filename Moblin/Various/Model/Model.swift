@@ -1303,6 +1303,7 @@ final class Model: NSObject, ObservableObject {
         chatTextToSpeech.setDetectLanguagePerMessage(value: chat.textToSpeechDetectLanguagePerMessage)
         chatTextToSpeech.setFilter(value: chat.textToSpeechFilter)
         chatTextToSpeech.setFilterMentions(value: chat.textToSpeechFilterMentions)
+        chatTextToSpeech.setFilterMentionsOnlyAtStart(value: chat.textToSpeechFilterMentionsOnlyAtStart)
         chatTextToSpeech.setPauseBetweenMessages(value: chat.textToSpeechPauseBetweenMessages)
         chatTextToSpeech.setTtsMonsterApiToken(apiToken: chat.ttsMonster.apiToken)
         chatTextToSpeech.setElevenLabsApiKey(apiKey: chat.elevenLabs.apiKey)

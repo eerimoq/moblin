@@ -805,6 +805,7 @@ class SettingsChat: Codable, ObservableObject {
     @Published var textToSpeechSharedChat: Bool = true
     @Published var textToSpeechFilter: Bool = true
     @Published var textToSpeechFilterMentions: Bool = true
+    @Published var textToSpeechFilterMentionsOnlyAtStart: Bool = false
     @Published var textToSpeechBluetoothSpeakerOnly: Bool = false
     @Published var ttsMonster: SettingsTtsMonster = .init()
     @Published var elevenLabs: SettingsElevenLabs = .init()
@@ -869,6 +870,7 @@ class SettingsChat: Codable, ObservableObject {
         case textToSpeechSharedChat
         case textToSpeechFilter
         case textToSpeechFilterMentions
+        case textToSpeechFilterMentionsOnlyAtStart
         case textToSpeechBluetoothSpeakerOnly
         case ttsMonster
         case elevenLabs
@@ -936,6 +938,7 @@ class SettingsChat: Codable, ObservableObject {
         try container.encode(.textToSpeechSharedChat, textToSpeechSharedChat)
         try container.encode(.textToSpeechFilter, textToSpeechFilter)
         try container.encode(.textToSpeechFilterMentions, textToSpeechFilterMentions)
+        try container.encode(.textToSpeechFilterMentionsOnlyAtStart, textToSpeechFilterMentionsOnlyAtStart)
         try container.encode(.textToSpeechBluetoothSpeakerOnly, textToSpeechBluetoothSpeakerOnly)
         try container.encode(.ttsMonster, ttsMonster)
         try container.encode(.elevenLabs, elevenLabs)
@@ -1032,6 +1035,11 @@ class SettingsChat: Codable, ObservableObject {
         textToSpeechSharedChat = container.decode(.textToSpeechSharedChat, Bool.self, true)
         textToSpeechFilter = container.decode(.textToSpeechFilter, Bool.self, true)
         textToSpeechFilterMentions = container.decode(.textToSpeechFilterMentions, Bool.self, true)
+        textToSpeechFilterMentionsOnlyAtStart = container.decode(
+            .textToSpeechFilterMentionsOnlyAtStart,
+            Bool.self,
+            false
+        )
         textToSpeechBluetoothSpeakerOnly = container.decode(
             .textToSpeechBluetoothSpeakerOnly,
             Bool.self,

@@ -208,6 +208,15 @@ struct ChatTextToSpeechSettingsView: View {
                     .onChange(of: chat.textToSpeechFilterMentions) { value in
                         model.chatTextToSpeech.setFilterMentions(value: value)
                     }
+                if chat.textToSpeechFilterMentions {
+                    Toggle(
+                        "Only at the start of the message",
+                        isOn: $chat.textToSpeechFilterMentionsOnlyAtStart
+                    )
+                    .onChange(of: chat.textToSpeechFilterMentionsOnlyAtStart) { value in
+                        model.chatTextToSpeech.setFilterMentionsOnlyAtStart(value: value)
+                    }
+                }
             } footer: {
                 Text("Do not say messages that contains mentions, except when you are mentioned.")
             }

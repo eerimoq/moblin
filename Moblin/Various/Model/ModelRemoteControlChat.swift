@@ -100,6 +100,7 @@ extension Model {
         chatTextToSpeech.setDetectLanguagePerMessage(value: chat.textToSpeechDetectLanguagePerMessage)
         chatTextToSpeech.setFilter(value: chat.textToSpeechFilter)
         chatTextToSpeech.setFilterMentions(value: chat.textToSpeechFilterMentions)
+        chatTextToSpeech.setFilterMentionsOnlyAtStart(value: chat.textToSpeechFilterMentionsOnlyAtStart)
         chatTextToSpeech.setPauseBetweenMessages(value: chat.textToSpeechPauseBetweenMessages)
         if effects.bluetoothSpeakerOnly.changed {
             stopTextToSpeechIfOutputNotAllowed()
@@ -172,6 +173,7 @@ extension Model {
         chat.textToSpeechSharedChat = new.textToSpeechSharedChat
         chat.textToSpeechFilter = new.textToSpeechFilter
         chat.textToSpeechFilterMentions = new.textToSpeechFilterMentions
+        chat.textToSpeechFilterMentionsOnlyAtStart = new.textToSpeechFilterMentionsOnlyAtStart
         effects.bluetoothSpeakerOnly.apply(&chat.textToSpeechBluetoothSpeakerOnly,
                                            new.textToSpeechBluetoothSpeakerOnly)
         if chat.ttsMonster.apiToken != new.ttsMonster.apiToken {
