@@ -24,9 +24,54 @@ private struct DjiDeviceSettingsWrapperView: View {
     }
 }
 
+private struct CreateDjiDeviceView: View {
+    let djiDevices: SettingsDjiDevices
+    @Binding var presenting: Bool
+    @StateObject private var device = SettingsDjiDevice()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func create() {
+        device.name = makeCreateName(
+            name: name,
+            baseName: SettingsDjiDevice.baseName,
+            existingNames: djiDevices.devices
+        )
+        djiDevices.devices.append(device)
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsDjiDevice.baseName,
+                                      existingNames: existingNames)
+                DjiDeviceSelectDeviceSettingsView(device: device)
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || device.bluetoothPeripheralId == nil)
+                }
+            }
+            .onAppear {
+                existingNames = djiDevices.devices.map(\.name)
+            }
+            .navigationTitle("Create device")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct DjiDevicesSettingsView: View {
     let model: Model
     @ObservedObject var djiDevices: SettingsDjiDevices
+    @State private var presentingCreate = false
 
     private func deleteDevice(at offsets: IndexSet) {
         model.removeDjiDevices(offsets: offsets)
@@ -53,12 +98,10 @@ struct DjiDevicesSettingsView: View {
                     .onDelete(perform: deleteDevice)
                 }
                 CreateButtonView {
-                    let device = SettingsDjiDevice()
-                    device.name = makeUniqueName(
-                        name: SettingsDjiDevice.baseName,
-                        existingNames: djiDevices.devices
-                    )
-                    djiDevices.devices.append(device)
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateDjiDeviceView(djiDevices: djiDevices, presenting: $presentingCreate)
                 }
             } footer: {
                 SwipeLeftToDeleteHelpView(kind: String(localized: "a device"))

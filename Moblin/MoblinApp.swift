@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct MoblinApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject var model: Model
     static var globalModel: Model?
 
@@ -26,6 +26,7 @@ struct MoblinApp: App {
                 quickButtons: model.database.quickButtonsGeneral
             )
             .background(.black)
+            .scrollIndicators(.never)
             .environmentObject(model)
         }
     }
@@ -41,6 +42,7 @@ struct ExternalScreenContentView: View {
     var body: some View {
         ExternalDisplayView(externalDisplay: model.externalDisplay)
             .ignoresSafeArea()
+            .scrollIndicators(.never)
             .environmentObject(model)
     }
 }

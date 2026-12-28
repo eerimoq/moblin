@@ -119,6 +119,20 @@ private struct ResultView: View {
     }
 }
 
+private struct RecentResultsView: View {
+    @ObservedObject var wheelOfLuck: SettingsWidgetWheelOfLuck
+
+    var body: some View {
+        ForEach(wheelOfLuck.results.prefix(3)) { result in
+            HStack {
+                Text("")
+                Text("").frame(width: iconWidth)
+                ResultView(result: result)
+            }
+        }
+    }
+}
+
 struct WidgetWheelOfLuckQuickButtonControlsView: View {
     let model: Model
     @ObservedObject var widget: SettingsWidget
@@ -127,6 +141,7 @@ struct WidgetWheelOfLuckQuickButtonControlsView: View {
         if let effect = model.getWheelOfLuckEffect(id: widget.id) {
             WheelOfLuckWidgetView(model: model, widget: widget, effect: effect, indented: true)
         }
+        RecentResultsView(wheelOfLuck: widget.wheelOfLuck)
     }
 }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SettingsSaveView: View {
     let model: Model
-    @State var showSaved: Bool = false
+    @State private var showSaved: Bool = false
 
     var body: some View {
         HCenter {

@@ -16,6 +16,8 @@ Website: https://moblin.app
 
 Discord: https://discord.moblin.app
 
+Merch shop: https://shop.moblin.app
+
 Github: https://github.com/eerimoq/moblin
 
 TestFlight: https://testflight.apple.com/join/PDpxEaGh
@@ -31,7 +33,8 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
 - Mobcam. Use the phone as a low latency webcam over USB.
   - Streams to a computer, for example as a camera source in OBS
     Studio using the
-    [Mobcam OBS Plugin](https://github.com/eerimoq/mobcam/tree/main/crates/obs-plugin#mobcam-obs-plugin).
+    [Mobcam OBS Plugin](https://github.com/eerimoq/mobcam/tree/main/crates/obs-plugin#mobcam-obs-plugin),
+    or as a Mobcam client ingest in Moblin on a Mac.
 - H.264/AVC and H.265/HEVC video codecs.
 - Up to 4K resolution and 60 FPS. Use 120 FPS at your own risk.
 - SRTLA and RIST.
@@ -122,7 +125,6 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
   - VTuber and PNGTuber widgets.
   - Wheel of luck widget.
   - Bingo card widget.
-  - Crop widget.
   - Pomodoro timer widget.
   - Scoreboard widget.
     - Padel.
@@ -169,7 +171,8 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
 - Make phone screen black by pressing a button.
 - Stealth mode. Show a custom image instead of the app.
 - Supports UVC (USB-C) cameras on iPad.
-- Basic support for Mac.
+- Basic support for Mac. Download the installer from the
+  [releases page](https://github.com/eerimoq/moblin/releases).
   - Menu bar icon showing when live and when recording, with a menu to
     start and stop the stream and the recording.
 - Video effects.
@@ -277,7 +280,7 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
   - UI in portrait, but video in landscape. To be improved.
 - Background streaming.
   - With audio.
-  - Video will be a freezed frame as video cannot be captured in background.
+  - Video may freeze unless picture in picture is enabled and supported.
 - Simple poll.
   - Chat types 1, 2 or 3.
 - Chat bot.
@@ -368,7 +371,7 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
 An example creating a new stream is
 
 ```
-moblin://?{"streams":[{"name":"BELABOX%20UK","url":"srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid","video":{"codec":"H.265/HEVC"},"obs":{"webSocketUrl":"ws://123.22.32.112:5465","webSocketPassword":"foobar"}}]}
+moblin://?{"streams":[{"name":"BELABOX%20UK","url":"srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid","video":{"codec":"H.265/HEVC"},"audio":{"codec":"OPUS","bitrate":128000},"obs":{"webSocketUrl":"ws://123.22.32.112:5465","webSocketPassword":"foobar"}}]}
 ```
 
 where the URL decoded pretty printed JSON blob is
@@ -381,6 +384,10 @@ where the URL decoded pretty printed JSON blob is
       "url": "srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid",
       "video": {
         "codec": "H.265/HEVC"
+      },
+      "audio": {
+        "codec": "OPUS",
+        "bitrate": 128000
       },
       "obs": {
         "webSocketUrl": "ws://123.22.32.112:5465",
@@ -484,12 +491,6 @@ Topics to subscribe to are defined by `SubscribeTopic` in
 
 Messages passed to `onmessage` are defined by `Message` in
 [BrowserEffectServer.swift](https://github.com/eerimoq/moblin/blob/main/Moblin/VideoEffects/Browser/BrowserEffectServer.swift).
-
-# Similar software
-
-- https://irlpro.app/
-- Twitch app.
-- https://softvelum.com/larix/ios/
 
 # Development environment setup
 

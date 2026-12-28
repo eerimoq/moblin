@@ -1,7 +1,7 @@
 import SwiftUI
 
 @MainActor
-private let rtmpExamples: [(LocalizedStringKey, String)] = [
+let rtmpExamples: [(LocalizedStringKey, String)] = [
     ("Twitch", "rtmp://arn03.contribute.live-video.net/app/live_123321_sdfopjfwjfpawjefpjawef"),
     ("YouTube", "rtmp://a.rtmp.youtube.com/live2/1bk2-0d03-9683-7k65-e4d3"),
     ("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp/FB-11152522122511115-0-BctNCp9jzzz-AAA"),
@@ -10,7 +10,7 @@ private let rtmpExamples: [(LocalizedStringKey, String)] = [
 ]
 
 @MainActor
-private let srtExamples: [(LocalizedStringKey, String)] = [
+let srtExamples: [(LocalizedStringKey, String)] = [
     ("OBS Media Source (SRT)", "srt://134.20.342.12:5000"),
     ("BELABOX cloud SRTLA", "srtla://uk.srt.belabox.net:5000?streamid=NtlPUqXGFV4Bcm448wgc4fUuLdvDB3"),
     ("BELABOX cloud SRT", "srt://uk.srt.belabox.net:4000?streamid=NtlPUqXGFV4Bcm448wgc4fUuLdvDB3"),

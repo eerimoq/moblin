@@ -1,11 +1,14 @@
 import logging
+import socket
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC
 from datetime import datetime
 from pathlib import Path
+from statistics import mean
 
+from systest import wait_until
 from systest_moblin.ffmpeg import FfmpegServer
 
 from ..utils.audio_video_sync import alert_chat_message
@@ -16,7 +19,6 @@ from ..utils.audio_video_sync import measure_alert_synchronization
 from ..utils.config import SRT_SERVER_PORT
 from ..utils.config import SRTLA_SERVER_PORT
 from ..utils.config import TESTER_SRTLA_PORT
-from ..utils.config import TESTER_SRTLA_SRT_PORT
 from ..utils.config import WEB_REMOTE_CONTROL_PORT
 from ..utils.config import Capability
 from ..utils.config import rist_listener_url
@@ -25,19 +27,18 @@ from ..utils.generate_device_settings import BACK_SCENE_SETTINGS
 from ..utils.generate_device_settings import RECORD_STREAM_SETTINGS
 from ..utils.generate_device_settings import AudioCodec
 from ..utils.generate_device_settings import BitrateRateControl
-from ..utils.generate_device_settings import CameraPosition
 from ..utils.generate_device_settings import Resolution
 from ..utils.generate_device_settings import SceneName
+from ..utils.generate_device_settings import SrtlaImplementation
 from ..utils.generate_device_settings import VideoCodec
 from ..utils.generate_device_settings import VideoStabilizationMode
-from ..utils.generate_device_settings import mic_id
 from ..utils.generate_device_settings import scene_widget_settings
 from ..utils.generate_device_settings import uuid
 from ..utils.mediamtx import MediaMtx
 from ..utils.moblin import Moblin
 from ..utils.moblin import Recorder
-from ..utils.moblin import create_receiver
 from ..utils.test_case import TestCase
+from ..utils.udp_relay import UdpRelay
 from ..utils.utils import FILES_DIR
 from ..utils.utils import Range
 from ..utils.utils import format_generic_stream_url_stream_name
@@ -320,58 +321,149 @@ class StreamSrtlaToSelf(StreamTestCase):
         self.moblin.end()
 
 
-class StreamSrtlaBondingToMoblin(StreamTestCase):
-    """SRTLA stream from Moblin over two network interfaces to Moblin on the tester machine."""
-
-    def setup(self):
+class StreamSrtlaBondingTestCase(StreamTestCase):
+    def import_bonding_settings(self, implementation: SrtlaImplementation, adaptive_bitrate: bool):
         self.skip_if_no_secondary_ip_address()
-        self.skip_if_no_receiver()
         self.moblin.wait_for_tcp_ports(
             WEB_REMOTE_CONTROL_PORT,
             ip_address=self.moblin.secondary_ip_address,
         )
-        self.import_stream_settings(
-            url=self.moblin.tester_srtla_url(SRTLA_STREAM_ID),
-            srt={"adaptiveBitrateEnabled": False},
-            bitrate=5_000_000,
-        )
-
-    def run(self):
-        with create_receiver(self.moblin.config) as receiver:
-            receiver.import_settings(
-                overrides={
-                    "scenes": [
+        self.moblin.import_settings(
+            overrides={
+                "streams": [
+                    {
+                        "enabled": True,
+                        "bitrateRateControl": BitrateRateControl.CBR,
+                        "url": self.moblin.tester_srtla_url(SRTLA_STREAM_ID),
+                        "srt": {
+                            "adaptiveBitrateEnabled": adaptive_bitrate,
+                            "srtlaImplementation": implementation,
+                        },
+                        "bitrate": 5_000_000,
+                    }
+                ],
+                "srtlaServer": {
+                    "enabled": True,
+                    "srtPort": SRT_SERVER_PORT,
+                    "srtlaPort": SRTLA_SERVER_PORT,
+                    "streams": [
                         {
-                            "cameraPosition": CameraPosition.SRTLA,
-                            "srtlaCameraId": SRTLA_INGEST_ID,
-                            "micId": mic_id(SRTLA_INGEST_ID),
-                            "overrideMic": True,
-                            "enabled": True,
+                            "id": SRTLA_INGEST_ID,
+                            "name": "Test",
+                            "streamId": SRTLA_STREAM_ID,
                         }
                     ],
-                    "srtlaServer": {
-                        "enabled": True,
-                        "srtPort": TESTER_SRTLA_SRT_PORT,
-                        "srtlaPort": TESTER_SRTLA_PORT,
-                        "streams": [
-                            {
-                                "id": SRTLA_INGEST_ID,
-                                "name": "Test",
-                                "streamId": SRTLA_STREAM_ID,
-                            }
-                        ],
-                    },
-                }
-            )
+                },
+            }
+        )
+
+    def resolve_ip_addresses(self) -> tuple[str, str]:
+        assert self.moblin.secondary_ip_address is not None
+        return (
+            socket.gethostbyname(self.moblin.ip_address),
+            socket.gethostbyname(self.moblin.secondary_ip_address),
+        )
+
+    @contextmanager
+    def stream_via_relay(self, destination_ip_address: str):
+        self.moblin.set_scene(SceneName.FRONT)
+        with UdpRelay((destination_ip_address, SRTLA_SERVER_PORT), ("0.0.0.0", TESTER_SRTLA_PORT)) as relay:
             self.moblin.go_live()
             self.moblin.wait_for_bonding_connections(2)
             self.moblin.wait_for_bitrate(4_000_000, 6_000_000, None, 10_000_000)
-            receiver.wait_for_ingests(
+            self.moblin.wait_for_ingests(
                 bitrate=Range(4_000_000, 6_000_000),
                 total_bytes=10_000_000,
                 number_of_ingests=1,
             )
+            yield relay
             self.moblin.end()
+
+
+class StreamSrtlaBondingToSelf(StreamSrtlaBondingTestCase):
+    """SRTLA stream from Moblin over two network interfaces, via a relay on the tester, to its own ingest."""
+
+    def setup(self):
+        self.import_bonding_settings(SrtlaImplementation.CLASSIC, adaptive_bitrate=False)
+
+    def run(self):
+        primary_ip_address, secondary_ip_address = self.resolve_ip_addresses()
+        with self.stream_via_relay(secondary_ip_address) as relay:
+            pass
+        self.assert_equal(set(relay.forwarded_bytes), {primary_ip_address, secondary_ip_address})
+
+
+class StreamSrtlaBondingLossyConnectionToSelf(StreamSrtlaBondingTestCase):
+    """SRTLA stream with adaptive bitrate over two connections, where one suddenly loses most packets."""
+
+    def __init__(self, moblin: Moblin, implementation: SrtlaImplementation):
+        super().__init__(moblin, f"StreamSrtlaBondingLossyConnectionToSelf{implementation}")
+        self._implementation = implementation
+
+    def setup(self):
+        self.import_bonding_settings(self._implementation, adaptive_bitrate=True)
+
+    def run(self):
+        good, lossy = self.resolve_ip_addresses()
+        with self.stream_via_relay(lossy) as relay:
+            self._wait_for_both_connections_used(relay, good, lossy)
+            bitrates, shares = self._measure(relay, 10)
+            baseline = mean(bitrates)
+            LOGGER.info("Before loss: Average %d, lowest %d", baseline, min(bitrates))
+            self.assert_greater(shares.get(good, 0), 0.1)
+            self.assert_greater(shares.get(lossy, 0), 0.1)
+            relay.set_loss_percent(lossy, 95)
+            bitrates, _ = self._measure(relay, 20)
+            self._log_dip(baseline, bitrates)
+            bitrates, shares = self._measure(relay, 10)
+            LOGGER.info("Settled: Average %d, lowest %d", mean(bitrates), min(bitrates))
+            self.assert_greater(mean(bitrates), 0.8 * baseline)
+            self.assert_greater(shares.get(good, 0), 0.9)
+            self.assert_less(shares.get(lossy, 0), 0.1)
+            relay.set_loss_percent(lossy, 0)
+            loss_end_time = time.monotonic()
+            self._wait_for_both_connections_used(relay, good, lossy)
+            LOGGER.info("Both connections used %.0f s after loss ended", time.monotonic() - loss_end_time)
+
+    def _wait_for_both_connections_used(self, relay: UdpRelay, good: str, lossy: str):
+        def check() -> bool:
+            _, shares = self._measure(relay, 5)
+            return shares.get(good, 0) > 0.25 and shares.get(lossy, 0) > 0.25
+
+        wait_until(check, "both connections to have over 25 % of the traffic", timeout=120)
+
+    def _measure(self, relay: UdpRelay, seconds: int) -> tuple[list[float], dict[str, float]]:
+        bitrates = []
+        start_received = dict(relay.received_bytes)
+        forwarded = sum(relay.forwarded_bytes.copy().values())
+        sample_time = time.monotonic()
+        for _ in range(seconds):
+            time.sleep(1)
+            previous_forwarded, previous_sample_time = forwarded, sample_time
+            forwarded = sum(relay.forwarded_bytes.copy().values())
+            sample_time = time.monotonic()
+            bitrates.append(8 * (forwarded - previous_forwarded) / (sample_time - previous_sample_time))
+            LOGGER.info("Delivered bitrate: %d", bitrates[-1])
+            self.assert_equal(self.moblin.get_ingests_status().number_of_ingests, 1)
+        received = {
+            address: total - start_received.get(address, 0)
+            for address, total in relay.received_bytes.copy().items()
+        }
+        total_received = max(sum(received.values()), 1)
+        shares = {address: count / total_received for address, count in received.items()}
+        for address, share in shares.items():
+            LOGGER.info("Share of traffic sent over %s: %.1f %%", address, 100 * share)
+        return bitrates, shares
+
+    def _log_dip(self, baseline: float, bitrates: list[float]):
+        lowest = min(bitrates)
+        LOGGER.info(
+            "Bitrate dip: %.0f %% (from %d to %d), below 80 %% of the bitrate before loss for %d s",
+            100 * max(1 - lowest / baseline, 0),
+            baseline,
+            lowest,
+            sum(bitrate < 0.8 * baseline for bitrate in bitrates),
+        )
 
 
 class StreamWhipToMediaMtx(StreamTestCase):
@@ -571,7 +663,9 @@ def tests(moblin: Moblin):
         StreamRistToFfmpeg(moblin),
         StreamRistBondingToFfmpeg(moblin),
         StreamSrtlaToSelf(moblin),
-        StreamSrtlaBondingToMoblin(moblin),
+        StreamSrtlaBondingToSelf(moblin),
+        StreamSrtlaBondingLossyConnectionToSelf(moblin, SrtlaImplementation.CLASSIC),
+        StreamSrtlaBondingLossyConnectionToSelf(moblin, SrtlaImplementation.EXPERIMENTAL),
         StreamWhipToMediaMtx(moblin),
         StreamMultiRtmpToMediaMtx(moblin),
         StreamSrtToFfmpegVideoStabilizationSync(moblin),

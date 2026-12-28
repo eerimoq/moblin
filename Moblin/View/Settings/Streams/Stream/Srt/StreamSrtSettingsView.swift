@@ -142,6 +142,24 @@ struct StreamSrtSettingsView: View {
                 more energy efficient custom implementation.
                 """)
             }
+            if stream.getDetailedProtocol() == .srtla {
+                Section {
+                    Picker("SRTLA implementation", selection: $srt.srtlaImplementation) {
+                        ForEach(SettingsStreamSrtlaImplementation.allCases, id: \.self) {
+                            Text($0.toString())
+                        }
+                    }
+                    .disabled(stream.enabled && model.isLive)
+                    .onChange(of: srt.srtlaImplementation) { _ in
+                        model.reloadStreamIfEnabled(stream: stream)
+                    }
+                } footer: {
+                    Text("""
+                    \"Experimental\" drops duplicate SRT acknowledgements received on multiple \
+                    connections.
+                    """)
+                }
+            }
         }
         .navigationTitle("SRT(LA)")
     }

@@ -4,6 +4,7 @@ struct WhepClientSettingsView: View {
     let model: Model
     @ObservedObject var whepClient: SettingsWhepClient
     @State var numberOfEnabledStreams: Int = 0
+    @State private var presentingCreate = false
 
     private func status() -> String {
         String(numberOfEnabledStreams)
@@ -34,11 +35,24 @@ struct WhepClientSettingsView: View {
                         .onDelete(perform: deleteStream)
                     }
                     CreateButtonView {
-                        let stream = SettingsWhepClientStream()
-                        stream.name = makeUniqueName(name: SettingsWhepClientStream.baseName,
-                                                     existingNames: whepClient.streams)
-                        whepClient.streams.append(stream)
-                        model.updateWhepVideoSourcesAndMics()
+                        presentingCreate = true
+                    }
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNameUrlSheetView(
+                            title: "Create stream",
+                            existingItems: whepClient.streams,
+                            baseName: SettingsWhepClientStream.baseName,
+                            placeholder: "http://foo.com/whep",
+                            allowedSchemes: ["http", "https"],
+                            examples: [],
+                            presenting: $presentingCreate
+                        ) { name, url in
+                            let stream = SettingsWhepClientStream()
+                            stream.name = name
+                            stream.url = url
+                            whepClient.streams.append(stream)
+                            model.updateWhepVideoSourcesAndMics()
+                        }
                     }
                 } header: {
                     Text("Streams")

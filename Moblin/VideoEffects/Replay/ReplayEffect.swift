@@ -149,8 +149,7 @@ final class ReplayEffect: VideoEffect, @unchecked Sendable {
 
     private func applyLayoutToReplay(_ replayImage: EffectImageCiImage, _ image: CIImage) -> CIImage {
         replayImage.getCiImage()
-            .resizeMirror(layout, image.extent.size, false)
-            .move(layout, image.extent.size)
+            .resizeMirrorMove(layout, image.extent.size, false)
             .cropped(to: image.extent)
             .composited(over: image)
     }

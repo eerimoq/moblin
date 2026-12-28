@@ -7,27 +7,47 @@ struct WidgetWizardBrowserSettingsView: View {
     @ObservedObject var browser: SettingsWidgetBrowser
     @Binding var presentingCreateWizard: Bool
 
+    private func isValid() -> Bool {
+        switch browser.source {
+        case .url:
+            isValidHttpUrl(url: browser.url) == nil
+        case .files:
+            !browser.fileName.isEmpty
+        }
+    }
+
     var body: some View {
         Form {
             Section {
-                TextField(String("https://example.com"), text: $browser.url)
-                    .disableAutocorrection(true)
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.done)
-            } header: {
-                Text("URL")
-            } footer: {
-                if let message = isValidHttpUrl(url: browser.url) {
-                    Text(message)
-                        .foregroundStyle(.red)
-                        .bold()
+                Picker("Source", selection: $browser.source) {
+                    ForEach(SettingsWidgetBrowserSource.allCases, id: \.self) { source in
+                        Text(source.toString())
+                    }
                 }
             }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
-                .disabled(isValidHttpUrl(url: browser.url) != nil || browser.url.isEmpty)
+            switch browser.source {
+            case .url:
+                Section {
+                    TextField(String("https://example.com"), text: $browser.url)
+                        .disableAutocorrection(true)
+                        .textInputAutocapitalization(.never)
+                        .submitLabel(.done)
+                } header: {
+                    Text("URL")
+                } footer: {
+                    if let message = isValidHttpUrl(url: browser.url) {
+                        Text(message)
+                            .foregroundStyle(.red)
+                            .bold()
+                    }
+                }
+            case .files:
+                WidgetBrowserFilesPickerView(model: model, browser: browser)
+            }
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
+                .disabled(!isValid())
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))
         .toolbar {

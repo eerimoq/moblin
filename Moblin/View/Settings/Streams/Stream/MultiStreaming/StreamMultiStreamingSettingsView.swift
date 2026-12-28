@@ -5,6 +5,10 @@ private struct DestinationView: View {
     @ObservedObject var stream: SettingsStream
     @ObservedObject var destination: SettingsStreamMultiStreamingDestination
 
+    private func toggleDisabled() -> Bool {
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
+    }
+
     var body: some View {
         NavigationLink {
             Form {
@@ -28,7 +32,7 @@ private struct DestinationView: View {
             .onChange(of: destination.enabled) { _ in
                 model.reloadStreamIfEnabled(stream: stream)
             }
-            .disabled(stream.enabled && (model.isLive || model.isRecording))
+            .disabled(toggleDisabled())
         }
     }
 }
@@ -37,10 +41,15 @@ struct StreamMultiStreamingSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var stream: SettingsStream
     @ObservedObject var multiStreaming: SettingsStreamMultiStreaming
+    @State private var presentingCreate = false
 
     private func numberOfEnabledDestinations() -> String {
         let count = multiStreaming.destinations.count(where: \.enabled)
         return String(count)
+    }
+
+    private func createDisabled() -> Bool {
+        !stream.supportsMultiStreaming() || (stream.enabled && (model.isLive || model.isRecording))
     }
 
     var body: some View {
@@ -51,6 +60,14 @@ struct StreamMultiStreamingSettingsView: View {
                         Text("Stream to additional destinations directly from this device.")
                         Text("")
                         Text("⚠️ This will increase network bandwidth usage, system load and device heat.")
+                    }
+                }
+                if !stream.supportsMultiStreaming() {
+                    Section {
+                        Text("""
+                        Only RTMP streams can have additional destinations. \
+                        This stream uses \(stream.protocolString()).
+                        """)
                     }
                 }
                 Section {
@@ -74,14 +91,25 @@ struct StreamMultiStreamingSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let destination = SettingsStreamMultiStreamingDestination()
-                        destination.name = makeUniqueName(
-                            name: SettingsStreamMultiStreamingDestination.baseName,
-                            existingNames: multiStreaming.destinations
-                        )
-                        multiStreaming.destinations.append(destination)
+                        presentingCreate = true
                     }
-                    .disabled(stream.enabled && (model.isLive || model.isRecording))
+                    .disabled(createDisabled())
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNameUrlSheetView(
+                            title: "Create destination",
+                            existingItems: multiStreaming.destinations,
+                            baseName: SettingsStreamMultiStreamingDestination.baseName,
+                            placeholder: "rtmp://foobar.org:3321/app/5678",
+                            allowedSchemes: ["rtmp", "rtmps"],
+                            examples: rtmpExamples,
+                            presenting: $presentingCreate
+                        ) { name, url in
+                            let destination = SettingsStreamMultiStreamingDestination()
+                            destination.name = name
+                            destination.url = url
+                            multiStreaming.destinations.append(destination)
+                        }
+                    }
                 } footer: {
                     SwipeLeftToDeleteHelpView(kind: String(localized: "a destination"))
                 }
@@ -91,7 +119,9 @@ struct StreamMultiStreamingSettingsView: View {
             HStack {
                 Text("Multi streaming")
                 Spacer()
-                GrayTextView(text: numberOfEnabledDestinations())
+                if stream.supportsMultiStreaming() {
+                    GrayTextView(text: numberOfEnabledDestinations())
+                }
             }
         }
     }

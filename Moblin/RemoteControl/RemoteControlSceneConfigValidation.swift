@@ -1,6 +1,6 @@
 import Foundation
 
-let remoteControlVideoSourceRotations: [Double] = [0, 90, 180, 270]
+private let remoteControlVideoSourceRotations: [Double] = [0, 90, 180, 270]
 
 struct RemoteControlCameras {
     var ids: Set<CameraId> = []
@@ -11,10 +11,29 @@ private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> B
     old == new || isValid(new)
 }
 
-private func isValidLayoutChange(_ old: SettingsWidgetLayout, _ new: SettingsWidgetLayout) -> Bool {
-    isValidChange(old.x, new.x) { (0 ... 100).contains($0) }
-        && isValidChange(old.y, new.y) { (0 ... 100).contains($0) }
+private func isValidLayoutCrop(_ crop: SettingsWidgetLayoutCrop, _ widget: SettingsWidget?) -> Bool {
+    if crop.isFull() {
+        return true
+    }
+    return widget?.hasCrop() == true
+        && crop.x >= 0
+        && crop.y >= 0
+        && crop.width > 0
+        && crop.height > 0
+        && crop.x + crop.width <= 1
+        && crop.y + crop.height <= 1
+}
+
+private func isValidLayoutChange(_ old: SettingsWidgetLayout,
+                                 _ new: SettingsWidgetLayout,
+                                 _ widget: SettingsWidget?) -> Bool
+{
+    isValidChange(old.x, new.x) { (-100 ... 100).contains($0) }
+        && isValidChange(old.y, new.y) { (-100 ... 100).contains($0) }
         && isValidChange(old.size, new.size) { (1 ... 100).contains($0) }
+        && isValidChange(old.width, new.width) { widgetLayoutWidthAndHeightRange.contains($0) }
+        && isValidChange(old.height, new.height) { widgetLayoutWidthAndHeightRange.contains($0) }
+        && isValidChange(old.crop, new.crop) { isValidLayoutCrop($0, widget) }
 }
 
 func remoteControlAllAlerts(_ alerts: SettingsWidgetAlerts) -> [SettingsWidgetAlertsAlert] {
@@ -62,16 +81,14 @@ func isValidRemoteControlWidgetUpdate(widget: SettingsWidget,
     case .text:
         return isValidTextUpdate(widget.text, new.text, creating, editableTextTimers)
     case .browser:
-        return isValidBrowserUpdate(widget.browser, new.browser, creating)
+        return isValidBrowserUpdate(widget.browser, new.browser)
             && isValidEffectsUpdate(widget, new, database)
-    case .crop:
-        return isValidCropUpdate(widget.crop, new.crop, creating, database)
     case .map:
         return isValidChange(widget.map.size, new.map.size) { (500 ... 10000).contains($0) }
             && isValidChange(widget.map.delay, new.map.delay) { (0 ... 10).contains($0) }
             && isValidEffectsUpdate(widget, new, database)
     case .scene:
-        return isValidSceneWidgetUpdate(widget, new, creating, database)
+        return isValidSceneWidgetUpdate(widget.scene, new.scene, creating, database)
     case .qrCode, .image:
         return isValidEffectsUpdate(widget, new, database)
     case .snapshot:
@@ -117,15 +134,16 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
                                      cameras: RemoteControlCameras) -> Bool
 {
     for sceneWidget in new.widgets {
+        let widget = database.findWidget(id: sceneWidget.widgetId)
         if let oldSceneWidget = scene.widgets.first(where: { $0.id == sceneWidget.id }) {
             guard oldSceneWidget.widgetId == sceneWidget.widgetId,
-                  isValidLayoutChange(oldSceneWidget.layout, sceneWidget.layout)
+                  isValidLayoutChange(oldSceneWidget.layout, sceneWidget.layout, widget)
             else {
                 return false
             }
         } else {
-            guard database.findWidget(id: sceneWidget.widgetId) != nil,
-                  isValidLayoutChange(SettingsWidgetLayout(), sceneWidget.layout)
+            guard widget != nil,
+                  isValidLayoutChange(SettingsWidgetLayout(), sceneWidget.layout, widget)
             else {
                 return false
             }
@@ -142,70 +160,63 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
             group.map { (1 ... 4).contains($0) } ?? true
         }
         && isValidChange(scene.micId, new.micId) { micId in database.mics.mics.contains { $0.id == micId } }
+        && isValidChange(scene.builtInMicId, new.builtInMicId) { micId in
+            micId.isEmpty || makeAudioMixerBuiltInMics(mics: database.mics.mics).contains { $0.id == micId }
+        }
+        && new.micModes.allSatisfy { micId, mode in
+            scene.micModes[micId] == mode
+                || micId == builtInSceneMicId
+                || database.mics.mics.contains { $0.sceneMicId() == micId }
+        }
 }
 
 func isValidRemoteControlScene(scene: SettingsScene, scenes: [SettingsScene], database: Database) -> Bool {
     isValidRemoteControlName(scene, scenes, database.scenes)
         && hasUniqueRemoteControlIds(scene.widgets)
-        && !introducesDuplicatedWidgets(scenes: scenes, widgets: database.widgets, database: database)
+        && !addsSameWidgetTwice(scene, database)
+        && !addsSceneWidgetShowingItsScene(scene, database)
 }
 
-func isValidRemoteControlWidgetScenes(widget: SettingsWidget, sceneIds: [UUID], database: Database) -> Bool {
-    guard Set(sceneIds).count == sceneIds.count,
-          sceneIds.allSatisfy({ database.findScene(id: $0) != nil })
-    else {
-        return false
+private func widgetCounts(_ sceneWidgets: [SettingsSceneWidget]) -> [UUID: Int] {
+    sceneWidgets.reduce(into: [:]) { counts, sceneWidget in
+        counts[sceneWidget.widgetId, default: 0] += 1
     }
-    let scenes = database.scenes.map { scene in
-        guard sceneIds.contains(scene.id) else {
-            return scene
+}
+
+private func addsSameWidgetTwice(_ scene: SettingsScene, _ database: Database) -> Bool {
+    let oldCounts = widgetCounts(database.findScene(id: scene.id)?.widgets ?? [])
+    return widgetCounts(scene.widgets).contains { widgetId, count in
+        count > max(oldCounts[widgetId, default: 0], 1)
+    }
+}
+
+private func addsSceneWidgetShowingItsScene(_ scene: SettingsScene, _ database: Database) -> Bool {
+    let oldWidgetIds = Set(database.findScene(id: scene.id)?.widgets.map(\.widgetId) ?? [])
+    return scene.widgets.contains { sceneWidget in
+        guard !oldWidgetIds.contains(sceneWidget.widgetId),
+              let widget = database.findWidget(id: sceneWidget.widgetId)
+        else {
+            return false
         }
-        let newScene = SettingsScene(name: scene.name)
-        newScene.id = scene.id
-        newScene.widgets = scene.widgets + [SettingsSceneWidget(widgetId: widget.id)]
-        return newScene
+        return isSceneWidgetShowing(widget: widget, scene: scene)
     }
-    return !introducesDuplicatedWidgets(
-        scenes: scenes,
-        widgets: database.widgets + [widget],
-        database: database
-    )
+}
+
+func isValidRemoteControlWidgetScenes(widget _: SettingsWidget, sceneIds: [UUID],
+                                      database: Database) -> Bool
+{
+    Set(sceneIds).count == sceneIds.count && sceneIds.allSatisfy { database.findScene(id: $0) != nil }
 }
 
 func remoteControlMergeSceneWidgets(_ sceneWidgets: [SettingsSceneWidget],
                                     _ newSceneWidgets: [SettingsSceneWidget]) -> [SettingsSceneWidget]
 {
     newSceneWidgets.map { sceneWidget in
-        let oldSceneWidget = sceneWidgets.first { $0.id == sceneWidget.id }
-        var layout = sceneWidget.layout
-        if layout.alignment != (oldSceneWidget?.layout.alignment ?? SettingsWidgetLayout().alignment),
-           layout.alignment.isHorizontalOrVerticalCenter()
-        {
-            layout.positioningLock = false
-        }
-        guard let oldSceneWidget else {
-            sceneWidget.layout = layout
+        guard let oldSceneWidget = sceneWidgets.first(where: { $0.id == sceneWidget.id }) else {
             return sceneWidget
         }
-        oldSceneWidget.layout = layout
+        oldSceneWidget.layout = sceneWidget.layout
         return oldSceneWidget
-    }
-}
-
-private func introducesDuplicatedWidgets(scenes: [SettingsScene],
-                                         widgets: [SettingsWidget],
-                                         database: Database) -> Bool
-{
-    let before = SceneResolver(scenes: database.scenes, widgets: widgets)
-    let after = SceneResolver(scenes: scenes, widgets: widgets)
-    return scenes.contains { scene in
-        let beforeCounts = database.findScene(id: scene.id).map {
-            before.resolve($0, includeDisabledSceneWidgets: true).duplicatedWidgetCounts()
-        } ?? [:]
-        return after.resolve(scene, includeDisabledSceneWidgets: true).duplicatedWidgetCounts()
-            .contains { widgetId, count in
-                count > beforeCounts[widgetId, default: 0]
-            }
     }
 }
 
@@ -226,58 +237,33 @@ private func isValidTextUpdate(_ text: SettingsWidgetText, _ newText: SettingsWi
 }
 
 private func isValidBrowserUpdate(_ browser: SettingsWidgetBrowser,
-                                  _ newBrowser: SettingsWidgetBrowser,
-                                  _ creating: Bool) -> Bool
+                                  _ newBrowser: SettingsWidgetBrowser) -> Bool
 {
-    let url = newBrowser.url.trim()
-    return (!creating || !url.isEmpty && isValidHttpUrl(url: url) == nil)
-        && isValidChange(browser.url, newBrowser.url) { isValidHttpUrl(url: $0.trim()) == nil }
+    isValidChange(browser.url, newBrowser.url) { isValidHttpUrl(url: $0.trim()) == nil }
         && isValidChange(browser.width, newBrowser.width) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.height, newBrowser.height) { $0 > 0 && $0 < 4000 }
         && isValidChange(browser.baseFps, newBrowser.baseFps) { (1 ... 15).contains($0) }
 }
 
-private func isValidCropUpdate(_ crop: SettingsWidgetCrop,
-                               _ newCrop: SettingsWidgetCrop,
-                               _ creating: Bool,
-                               _ database: Database) -> Bool
-{
-    isValidChange(crop.sourceWidgetId, newCrop.sourceWidgetId) { sourceWidgetId in
-        guard let sourceWidget = database.findWidget(id: sourceWidgetId) else {
-            return creating
-        }
-        return sourceWidget.type == .browser
-    }
-        && isValidChange(crop.x, newCrop.x) { $0 >= 0 }
-        && isValidChange(crop.y, newCrop.y) { $0 >= 0 }
-        && isValidChange(crop.width, newCrop.width) { $0 > 0 }
-        && isValidChange(crop.height, newCrop.height) { $0 > 0 }
-}
-
-private func isValidSceneWidgetUpdate(_ widget: SettingsWidget,
-                                      _ new: SettingsWidget,
+private func isValidSceneWidgetUpdate(_ scene: SettingsWidgetScene,
+                                      _ newScene: SettingsWidgetScene,
                                       _ creating: Bool,
                                       _ database: Database) -> Bool
 {
-    isValidChange(widget.scene.sceneId, new.scene.sceneId) { sceneId in
+    isValidChange(scene.sceneId, newScene.sceneId) { sceneId in
         guard let sceneId else {
             return true
         }
-        guard database.scenes.contains(where: { $0.id == sceneId }) else {
-            return creating
-        }
-        return SceneResolver(scenes: database.scenes, widgets: database.widgets)
-            .selectableScenes(widget: widget)
-            .contains { $0.id == sceneId }
+        return creating || database.scenes.contains(where: { $0.id == sceneId })
     }
 }
 
 private func isValidChatUpdate(_ chat: SettingsWidgetChat, _ newChat: SettingsWidgetChat) -> Bool {
     isValidChange(chat.fontSize, newChat.fontSize) { (10 ... 50).contains($0) }
         && isValidChange(chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages) {
-            (1 ... 5).contains($0)
+            (1 ... 10).contains($0)
         }
-        && isValidChange(chat.height, newChat.height) { (0.1 ... 1).contains($0) }
+        && isValidChange(chat.maximumAge, newChat.maximumAge) { $0 > 0 }
 }
 
 private func isValidSlideshowUpdate(_ slideshow: SettingsWidgetSlideshow,
@@ -351,7 +337,6 @@ private func isValidPomodoroTimerUpdate(_ pomodoroTimer: SettingsWidgetPomodoroT
         && isValidChange(pomodoroTimer.breakDuration, newPomodoroTimer.breakDuration) {
             [1, 2, 3, 5, 7, 10, 15, 20, 25, 30].contains($0)
         }
-        && isValidChange(pomodoroTimer.width, newPomodoroTimer.width) { (1 ... 5).contains($0) }
         && isValidChange(
             pomodoroTimer.focusToBreakSoundId,
             newPomodoroTimer.focusToBreakSoundId,
@@ -421,7 +406,11 @@ private func isValidAlertUpdate(_ old: SettingsWidgetAlertsAlert,
               isValidChange(
                   old.soundId,
                   new.soundId,
-                  { soundId in mediaDatabase.alertsMediaGallery.allSounds().contains { $0.id == soundId } }
+                  { soundId in
+                      soundId.map { soundId in
+                          mediaDatabase.alertsMediaGallery.allSounds().contains { $0.id == soundId }
+                      } ?? true
+                  }
               )
         else {
             return false
@@ -471,10 +460,6 @@ private func isValidEffectUpdate(_ old: SettingsVideoEffect,
         let newShape = new.shape
         return isValidChange(oldShape.cornerRadius, newShape.cornerRadius) { (0 ... 1).contains($0) }
             && isValidChange(oldShape.borderWidth, newShape.borderWidth) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropX, newShape.cropX) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropY, newShape.cropY) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropWidth, newShape.cropWidth) { (0 ... 1).contains($0) }
-            && isValidChange(oldShape.cropHeight, newShape.cropHeight) { (0 ... 1).contains($0) }
     case .dewarp360:
         let oldDewarp = old.dewarp360
         let newDewarp = new.dewarp360

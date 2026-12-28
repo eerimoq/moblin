@@ -10,7 +10,7 @@ struct ElevenLabsVerifiedLanguage: Codable {
 struct ElevenLabsVoice: Codable {
     let voice_id: String
     let name: String
-    let verified_languages: [ElevenLabsVerifiedLanguage]?
+    private let verified_languages: [ElevenLabsVerifiedLanguage]?
 
     func countryCode(languageCode: String) -> String? {
         guard let locale = verified_languages?.first(where: { $0.language == languageCode })?.locale else {

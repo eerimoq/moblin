@@ -59,7 +59,6 @@ private class Relay {
     }
 
     func handleStringMessage(message: String) {
-        // logger.debug("moblink-streamer: Received \(message)")
         do {
             let message = try MoblinkMessageToStreamer.fromJson(data: message)
             switch message {
@@ -226,7 +225,6 @@ private class Relay {
         guard let text = message.toJson() else {
             return
         }
-        // logger.info("moblink-streamer: Sending \(text)")
         webSocket.sendWebSocket(data: text.data(using: .utf8), opcode: .text)
     }
 }

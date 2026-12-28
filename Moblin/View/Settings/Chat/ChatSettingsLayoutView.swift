@@ -1,6 +1,6 @@
 import SwiftUI
 
-let sliderValuePercentageWidth = 60.0
+private let sliderValuePercentageWidth = 60.0
 
 struct ChatSettingsLayoutView: View {
     let model: Model
@@ -61,10 +61,8 @@ struct ChatSettingsLayoutView: View {
                                 .frame(width: sliderValuePercentageWidth)
                         }
                     }
-                    if database.showAllSettings {
-                        Toggle("New messages at top", isOn: $chat.newMessagesAtTop)
-                        Toggle("Mirrored", isOn: $chat.mirrored)
-                    }
+                    Toggle("New messages at top", isOn: $chat.newMessagesAtTop)
+                    Toggle("Mirrored", isOn: $chat.mirrored)
                 }
             }
             .navigationTitle("Layout")

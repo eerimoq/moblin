@@ -1,31 +1,36 @@
 import Network
 import SwiftUI
 
+func ristVirtualPortError(value: String, usedPorts: [UInt16]) -> String? {
+    if let error = isValidRistVirtualPort(value: value) {
+        return error
+    }
+    if usedPorts.contains(UInt16(value)!) {
+        return String(localized: "Already in use")
+    }
+    return nil
+}
+
 struct RistServerStreamSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var status: StatusOther
     @ObservedObject var ristServer: SettingsRistServer
     @ObservedObject var stream: SettingsRistServerStream
 
-    private func isPortInUse(port: UInt16) -> Bool {
-        ristServer.streams.contains { $0.id != stream.id && $0.virtualDestinationPort == port }
+    private func otherStreamsPorts() -> [UInt16] {
+        ristServer.streams.filter { $0.id != stream.id }.map(\.virtualDestinationPort)
     }
 
     private func changePort(value: String) -> String? {
-        if let error = isValidRistVirtualPort(value: value) {
-            return error
-        }
-        if isPortInUse(port: UInt16(value)!) {
-            return String(localized: "Already in use")
-        }
-        return nil
+        ristVirtualPortError(value: value, usedPorts: otherStreamsPorts())
     }
 
     private func submitPort(value: String) {
-        guard let port = UInt16(value.trim()), port % 2 == 0, !isPortInUse(port: port) else {
+        let value = value.trim()
+        guard ristVirtualPortError(value: value, usedPorts: otherStreamsPorts()) == nil else {
             return
         }
-        stream.virtualDestinationPort = port
+        stream.virtualDestinationPort = UInt16(value)!
         model.reloadRistServer()
     }
 

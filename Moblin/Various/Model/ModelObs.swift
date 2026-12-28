@@ -89,7 +89,7 @@ extension Model {
         obsWebSocket?.isConnected() ?? false
     }
 
-    func obsConnectionErrorMessage() -> String {
+    private func obsConnectionErrorMessage() -> String {
         obsWebSocket?.connectionErrorMessage ?? ""
     }
 
@@ -107,7 +107,7 @@ extension Model {
         })
     }
 
-    func updateObsMediaInputs(sceneName: String) {
+    private func updateObsMediaInputs(sceneName: String) {
         obsWebSocket?.getSceneItemList(sceneName: sceneName) { sceneItems in
             let names = sceneItems
                 .filter { $0.inputKind == "ffmpeg_source" }
@@ -140,7 +140,7 @@ extension Model {
         obsWebSocket?.setMediaSourceSettings(name: name, input: input)
     }
 
-    func updateObsAudioInputs(sceneName: String) {
+    private func updateObsAudioInputs(sceneName: String) {
         obsWebSocket?.getInputList { inputs in
             self.obsWebSocket?.getSpecialInputs { specialInputs in
                 self.obsWebSocket?.getSceneItemList(sceneName: sceneName, onSuccess: { sceneItems in
@@ -468,7 +468,7 @@ extension Model {
         }
     }
 
-    func updateStatusObsText() {
+    private func updateStatusObsText() {
         statusTopLeft.statusObsText = statusObsText()
     }
 

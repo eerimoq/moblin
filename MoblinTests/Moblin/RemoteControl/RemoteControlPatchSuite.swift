@@ -1,0 +1,400 @@
+import Foundation
+@testable import Moblin
+import Testing
+
+private let widgetId = "3F2B8C1E-5A4D-4E7F-9B6A-1C2D3E4F5A6B"
+
+private func json(_ text: String) -> RemoteControlJsonValue {
+    try! JSONDecoder().decode(RemoteControlJsonValue.self, from: Data(text.utf8))
+}
+
+private func encoded(_ value: some Encodable) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    return try! String(bytes: encoder.encode(value), encoding: .utf8)!
+}
+
+struct RemoteControlPatchSuite {
+    struct MergeCase: CustomTestStringConvertible {
+        let testDescription: String
+        let value: String
+        let patch: String
+        let merged: String
+
+        init(_ description: String, _ value: String, _ patch: String, _ merged: String) {
+            testDescription = description
+            self.value = value
+            self.patch = patch
+            self.merged = merged
+        }
+    }
+
+    struct RejectedMergeCase: CustomTestStringConvertible {
+        let testDescription: String
+        let value: String
+        let patch: String
+
+        init(_ description: String, _ value: String, _ patch: String) {
+            testDescription = description
+            self.value = value
+            self.patch = patch
+        }
+    }
+
+    struct WidgetCase: CustomTestStringConvertible {
+        let testDescription: String
+        let patch: String
+
+        init(_ description: String, _ patch: String) {
+            testDescription = description
+            self.patch = patch
+        }
+    }
+
+    @Test(arguments: [
+        MergeCase("empty patch", #"{"a":1,"b":"x"}"#, "{}", #"{"a":1,"b":"x"}"#),
+        MergeCase("top level member", #"{"a":1,"b":"x"}"#, #"{"b":"y"}"#, #"{"a":1,"b":"y"}"#),
+        MergeCase(
+            "nested member",
+            #"{"text":{"fontSize":30,"width":300},"enabled":true}"#,
+            #"{"text":{"fontSize":40}}"#,
+            #"{"text":{"fontSize":40,"width":300},"enabled":true}"#
+        ),
+        MergeCase("member the value does not have", #"{"a":1}"#, #"{"b":{"c":2}}"#, #"{"a":1,"b":{"c":2}}"#),
+        MergeCase("null member gets a value", #"{"a":null}"#, #"{"a":{"b":1}}"#, #"{"a":{"b":1}}"#),
+        MergeCase("null member stays null", #"{"a":null}"#, #"{"a":null}"#, #"{"a":null}"#),
+        MergeCase("number is cleared", #"{"a":1,"b":2}"#, #"{"a":null}"#, #"{"a":null,"b":2}"#),
+        MergeCase("object is cleared", #"{"a":{"b":1}}"#, #"{"a":null}"#, #"{"a":null}"#),
+        MergeCase(
+            "array element member is cleared",
+            #"{"a":[{"id":"1","b":1,"c":2}]}"#,
+            #"{"a":[{"id":"1","b":null}]}"#,
+            #"{"a":[{"id":"1","b":null,"c":2}]}"#
+        ),
+        MergeCase("array of numbers is replaced", #"{"a":[1,2,3]}"#, #"{"a":[4]}"#, #"{"a":[4]}"#),
+        MergeCase(
+            "array of objects without id is replaced",
+            #"{"a":[{"b":1,"c":2}]}"#,
+            #"{"a":[{"b":3}]}"#,
+            #"{"a":[{"b":3}]}"#
+        ),
+        MergeCase(
+            "array element is merged by id",
+            #"{"a":[{"id":"1","b":1,"c":2},{"id":"2","b":3,"c":4}]}"#,
+            #"{"a":[{"id":"1"},{"id":"2","c":5}]}"#,
+            #"{"a":[{"id":"1","b":1,"c":2},{"id":"2","b":3,"c":5}]}"#
+        ),
+        MergeCase(
+            "array elements are reordered",
+            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#,
+            #"{"a":[{"id":"2"},{"id":"1"}]}"#,
+            #"{"a":[{"id":"2","b":3},{"id":"1","b":1}]}"#
+        ),
+        MergeCase(
+            "array element with unknown id is created",
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"1"},{"id":"2","b":3}]}"#,
+            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#
+        ),
+        MergeCase(
+            "array element left out is deleted",
+            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#,
+            #"{"a":[{"id":"2"}]}"#,
+            #"{"a":[{"id":"2","b":3}]}"#
+        ),
+        MergeCase("all array elements are deleted", #"{"a":[{"id":"1","b":1}]}"#, #"{"a":[]}"#, #"{"a":[]}"#),
+        MergeCase(
+            "empty array gets elements",
+            #"{"a":[]}"#,
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"1","b":1}]}"#
+        ),
+        MergeCase(
+            "nested array element is merged by id",
+            #"{"a":[{"id":"1","b":[{"id":"2","c":1,"d":2}]}]}"#,
+            #"{"a":[{"id":"1","b":[{"id":"2","d":3}]}]}"#,
+            #"{"a":[{"id":"1","b":[{"id":"2","c":1,"d":3}]}]}"#
+        ),
+    ])
+    func patchIsMerged(mergeCase: MergeCase) {
+        #expect(remoteControlMergePatch(json(mergeCase.value), json(mergeCase.patch)) ==
+            json(mergeCase.merged))
+    }
+
+    @Test(arguments: [
+        RejectedMergeCase("string for a number", #"{"a":1}"#, #"{"a":"big"}"#),
+        RejectedMergeCase("number for a bool", #"{"a":true}"#, #"{"a":1}"#),
+        RejectedMergeCase("number for an object", #"{"a":{"b":1}}"#, #"{"a":1}"#),
+        RejectedMergeCase("object for an array", #"{"a":[1]}"#, #"{"a":{"b":1}}"#),
+        RejectedMergeCase("nested string for a number", #"{"a":{"b":1}}"#, #"{"a":{"b":"big"}}"#),
+        RejectedMergeCase("array instead of an object", #"{"a":1}"#, "[1]"),
+        RejectedMergeCase(
+            "array element without id",
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"b":2}]}"#
+        ),
+        RejectedMergeCase(
+            "array element that is not an object",
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[1]}"#
+        ),
+        RejectedMergeCase(
+            "same array element twice",
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"1"},{"id":"1"}]}"#
+        ),
+        RejectedMergeCase(
+            "string for a number in an array element",
+            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"1","b":"big"}]}"#
+        ),
+    ])
+    func patchIsRejected(mergeCase: RejectedMergeCase) {
+        #expect(remoteControlMergePatch(json(mergeCase.value), json(mergeCase.patch)) == nil)
+    }
+
+    @Test(arguments: SettingsWidgetType.allCases)
+    func emptyPatchKeepsWidget(type: SettingsWidgetType) throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.type = type
+        let patched = try #require(remoteControlPatched(widget, json("{}")))
+        #expect(encoded(patched) == encoded(widget))
+    }
+
+    @Test
+    func nestedWidgetMemberIsPatched() throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.text.formatString = "Hello"
+        let patched = try #require(remoteControlPatched(widget, json(#"{"text":{"fontSize":40}}"#)))
+        #expect(patched.text.fontSize == 40)
+        #expect(patched.text.formatString == "Hello")
+        #expect(patched.id == widget.id)
+    }
+
+    @Test
+    func widgetSecretIsKept() throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.type = .alerts
+        widget.alerts.ai.apiKey = "secret"
+        let patched = try #require(remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
+        #expect(patched.name == "Other")
+        #expect(patched.alerts.ai.apiKey == "secret")
+    }
+
+    @Test
+    func widgetEffectIsPatchedById() throws {
+        let widget = SettingsWidget(name: "Widget")
+        let first = SettingsVideoEffect()
+        let second = SettingsVideoEffect()
+        second.enabled = true
+        widget.effects = [first, second]
+        let patch = #"{"effects":[{"id":"\#(second.id)","enabled":false},{"id":"\#(first.id)"}]}"#
+        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        #expect(patched.effects.map(\.id) == [second.id, first.id])
+        #expect(!patched.effects[0].enabled)
+    }
+
+    @Test(arguments: [
+        WidgetCase("unknown member", #"{"title":"Other"}"#),
+        WidgetCase("unknown nested member", #"{"text":{"size":40}}"#),
+        WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
+        WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
+        WidgetCase("unknown type", #"{"type":"Hologram"}"#),
+        WidgetCase("member of another widget type", #"{"browser":{"url":"https://example.com"}}"#),
+        WidgetCase("null for a string", #"{"name":null}"#),
+        WidgetCase("null for a number", #"{"text":{"fontSize":null}}"#),
+        WidgetCase("null for an object", #"{"text":null}"#),
+        WidgetCase("null for an array", #"{"effects":null}"#),
+        WidgetCase("not an object", #""Other""#),
+    ])
+    func widgetPatchIsRejected(widgetCase: WidgetCase) {
+        #expect(remoteControlPatched(SettingsWidget(name: "Widget"), json(widgetCase.patch)) == nil)
+    }
+
+    @Test
+    func patchWidgetRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(
+                #"{"patchWidget":{"id":"\#(widgetId)","patch":{"text":{"fontSize":40}},"secrets":false}}"#
+                    .utf8
+            )
+        )
+        guard case let .patchWidget(id: id, patch: patch, secrets: secrets) = request else {
+            Issue.record("Not patchWidget")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"text":{"fontSize":40}}"#))
+        #expect(!secrets)
+    }
+
+    @Test
+    func emptyPatchKeepsScene() throws {
+        let scene = SettingsScene(name: "Scene")
+        scene.widgets = [SettingsSceneWidget(widgetId: UUID())]
+        let patched = try #require(remoteControlPatched(scene, json("{}")))
+        #expect(encoded(patched) == encoded(scene))
+    }
+
+    @Test
+    func sceneWidgetIsPatchedById() throws {
+        let scene = SettingsScene(name: "Scene")
+        let first = SettingsSceneWidget(widgetId: UUID())
+        let second = SettingsSceneWidget(widgetId: UUID())
+        second.layout.y = 20
+        scene.widgets = [first, second]
+        let patch = #"{"widgets":[{"id":"\#(first.id)"},{"id":"\#(second.id)","x":10}]}"#
+        let patched = try #require(remoteControlPatched(scene, json(patch)))
+        #expect(patched.widgets.map(\.id) == [first.id, second.id])
+        #expect(patched.widgets[1].widgetId == second.widgetId)
+        #expect(patched.widgets[1].layout.x == 10)
+        #expect(patched.widgets[1].layout.y == 20)
+    }
+
+    @Test
+    func patchSceneRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchScene":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchScene(id: id, patch: patch) = request else {
+            Issue.record("Not patchScene")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
+
+    @Test
+    func emptyPatchKeepsStream() throws {
+        let stream = SettingsStream(name: "Stream")
+        let patched = try #require(remoteControlPatched(stream, json("{}")))
+        #expect(encoded(patched) == encoded(stream))
+    }
+
+    @Test
+    func nestedStreamMemberIsPatched() throws {
+        let stream = SettingsStream(name: "Stream")
+        stream.url = "srt://example.com:5000"
+        stream.srt.overheadBandwidth = 30
+        let patched = try #require(remoteControlPatched(stream, json(#"{"srt":{"latency":2500}}"#)))
+        #expect(patched.srt.latency == 2500)
+        #expect(patched.srt.overheadBandwidth == 30)
+        #expect(patched.url == "srt://example.com:5000")
+    }
+
+    @Test
+    func patchStreamRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(
+                #"{"patchStream":{"id":"\#(widgetId)","patch":{"name":"Other"},"secrets":true}}"#.utf8
+            )
+        )
+        guard case let .patchStream(id: id, patch: patch, secrets: secrets) = request else {
+            Issue.record("Not patchStream")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+        #expect(secrets)
+    }
+
+    @Test
+    func emptyPatchKeepsChat() throws {
+        let chat = SettingsChat()
+        let patched = try #require(remoteControlPatched(chat, json("{}")))
+        #expect(encoded(patched) == encoded(chat))
+    }
+
+    @Test
+    func chatNicknameIsPatchedById() throws {
+        let chat = SettingsChat()
+        let nickname = SettingsChatNickname()
+        nickname.user = "user"
+        nickname.nickname = "Old"
+        chat.nicknames.nicknames = [nickname]
+        let patch = #"{"fontSize":25.5,"nicknames":{"nicknames":[{"id":"\#(nickname.id)","nickname":"New"}]}}"#
+        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        #expect(patched.fontSize == 25.5)
+        #expect(patched.nicknames.nicknames.map(\.user) == ["user"])
+        #expect(patched.nicknames.nicknames.map(\.nickname) == ["New"])
+    }
+
+    @Test
+    func patchChatRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchChat":{"patch":{"name":"Other"},"secrets":false}}"#.utf8)
+        )
+        guard case let .patchChat(patch: patch, secrets: secrets) = request else {
+            Issue.record("Not patchChat")
+            return
+        }
+        #expect(patch == json(#"{"name":"Other"}"#))
+        #expect(!secrets)
+    }
+
+    @Test
+    func emptyPatchKeepsMacro() throws {
+        let macro = SettingsMacrosMacro()
+        macro.actions = [SettingsMacrosAction()]
+        let patched = try #require(remoteControlPatched(macro, json("{}")))
+        #expect(encoded(patched) == encoded(macro))
+    }
+
+    @Test
+    func macroActionIsPatchedById() throws {
+        let macro = SettingsMacrosMacro()
+        let first = SettingsMacrosAction()
+        first.function = .delay
+        let second = SettingsMacrosAction()
+        second.function = .delay
+        second.chatMessage = "Hi"
+        macro.actions = [first, second]
+        let patch = #"{"actions":[{"id":"\#(first.id)"},{"id":"\#(second.id)","delay":10}]}"#
+        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        #expect(patched.actions.map(\.id) == [first.id, second.id])
+        #expect(patched.actions[1].delay == 10)
+        #expect(patched.actions[1].chatMessage == "Hi")
+    }
+
+    @Test
+    func macroActionOptionalMemberIsCleared() throws {
+        let macro = SettingsMacrosMacro()
+        let action = SettingsMacrosAction()
+        action.function = .delay
+        action.sceneId = UUID()
+        action.chatMessage = "Hi"
+        macro.actions = [action]
+        let patch = #"{"actions":[{"id":"\#(action.id)","sceneId":null}]}"#
+        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        #expect(patched.actions[0].sceneId == nil)
+        #expect(patched.actions[0].function == .delay)
+        #expect(patched.actions[0].chatMessage == "Hi")
+    }
+
+    @Test
+    func chatOptionalMemberIsCleared() throws {
+        let chat = SettingsChat()
+        chat.textToSpeechDefaultLanguage = "en"
+        let patch = #"{"textToSpeechDefaultLanguage":null}"#
+        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        #expect(patched.textToSpeechDefaultLanguage == nil)
+    }
+
+    @Test
+    func patchMacroRequestDecodes() throws {
+        let request = try JSONDecoder().decode(
+            RemoteControlRequest.self,
+            from: Data(#"{"patchMacro":{"id":"\#(widgetId)","patch":{"name":"Other"}}}"#.utf8)
+        )
+        guard case let .patchMacro(id: id, patch: patch) = request else {
+            Issue.record("Not patchMacro")
+            return
+        }
+        #expect(id.uuidString == widgetId)
+        #expect(patch == json(#"{"name":"Other"}"#))
+    }
+}

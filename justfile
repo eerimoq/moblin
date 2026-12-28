@@ -50,6 +50,9 @@ test *args:
 test-stability *args:
     python -m tests.stability {{args}}
 
+test-gpu-profile *args:
+    python -m tests.gpu_profile {{args}}
+
 test-stability-watch:
     python -m tests.watch
 

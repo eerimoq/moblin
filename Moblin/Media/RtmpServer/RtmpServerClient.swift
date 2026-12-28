@@ -72,7 +72,6 @@ class RtmpServerClient: @unchecked Sendable {
         chunkStreams = [:]
         connectionState = .idle
         basePresentationTimeStamp = -1
-        connection.stateUpdateHandler = handleStateUpdate(to:)
         connection.start(queue: rtmpServerDispatchQueue)
     }
 
@@ -98,10 +97,6 @@ class RtmpServerClient: @unchecked Sendable {
             return
         }
         server?.handleClientDisconnected(client: self, reason: reason)
-    }
-
-    private func handleStateUpdate(to _: NWConnection.State) {
-        // logger.info("rtmp-server: client: Socket state change to \(state)")
     }
 
     func handleFrame(sampleBuffer: CMSampleBuffer) {
@@ -207,7 +202,6 @@ class RtmpServerClient: @unchecked Sendable {
                                                                 colorRange: colorRange)
         }
         chunkStream = chunkStreams[chunkStreamId]
-        // logger.info("rtmp-server: \(chunkStreamId): Chunk message header format: \(format)")
         switch format {
         case 0:
             receiveMessageHeaderType0()
@@ -346,7 +340,6 @@ class RtmpServerClient: @unchecked Sendable {
     }
 
     private func processReceivedData(data: Data) {
-        // logger.info("rtmp-server: client: Got data \(data)")
         totalBytesReceived += UInt64(data.count)
         server?.bitrateStats.mutate { $0.add(bytesTransferred: data.count) }
         latestReceiveTime = .now

@@ -274,7 +274,7 @@ class TwitchApi {
         }
     }
 
-    func getUsers(onComplete: @escaping (TwitchApiUsers?) -> Void) {
+    private func getUsers(onComplete: @escaping (TwitchApiUsers?) -> Void) {
         doGet(subPath: "users") {
             switch $0 {
             case let .success(data):

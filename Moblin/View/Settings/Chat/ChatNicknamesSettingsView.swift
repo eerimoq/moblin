@@ -10,12 +10,14 @@ private struct NicknameView: View {
                 Section {
                     TextEditNavigationView(title: "User",
                                            value: nickname.user,
+                                           onChange: isValidNonEmpty,
                                            onSubmit: { value in
                                                nickname.user = value
                                                model.reloadChatMessages()
                                            })
                     TextEditNavigationView(title: "Nickname",
                                            value: nickname.nickname,
+                                           onChange: isValidNonEmpty,
                                            onSubmit: { value in
                                                nickname.nickname = value
                                                model.reloadChatMessages()
@@ -43,9 +45,59 @@ private struct NicknameView: View {
     }
 }
 
+private struct CreateNicknameView: View {
+    let model: Model
+    let nicknames: SettingsChatNicknames
+    @Binding var presenting: Bool
+    @State private var user = ""
+    @State private var nickname = ""
+
+    private func create() {
+        let item = SettingsChatNickname()
+        item.user = user.trim()
+        item.nickname = nickname.trim()
+        nicknames.nicknames.append(item)
+        model.reloadChatMessages()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("", text: $user)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("User")
+                }
+                Section {
+                    TextField("", text: $nickname)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Nickname")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(isValidNonEmpty(value: user.trim()) != nil
+                        || isValidNonEmpty(value: nickname.trim()) != nil)
+                }
+            }
+            .navigationTitle("Create nickname")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct ChatNicknamesSettingsView: View {
     let model: Model
     @ObservedObject var nicknames: SettingsChatNicknames
+    @State private var presentingCreate = false
 
     private func deleteNickname(at offsets: IndexSet) {
         nicknames.nicknames.remove(atOffsets: offsets)
@@ -71,7 +123,10 @@ struct ChatNicknamesSettingsView: View {
                         .onDelete(perform: deleteNickname)
                     }
                     CreateButtonView {
-                        nicknames.nicknames.append(SettingsChatNickname())
+                        presentingCreate = true
+                    }
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNicknameView(model: model, nicknames: nicknames, presenting: $presentingCreate)
                     }
                 } footer: {
                     SwipeLeftToDeleteHelpView(kind: String(localized: "a nickname"))

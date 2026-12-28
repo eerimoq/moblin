@@ -14,12 +14,37 @@ private func formatWorkoutDeviceState(state: WorkoutDeviceState?) -> String {
     }
 }
 
+struct WorkoutDeviceSelectDeviceView: View {
+    @ObservedObject var device: SettingsWorkoutDevice
+
+    private func onDeviceChange(value: String) {
+        guard let deviceId = UUID(uuidString: value),
+              let peripheral = workoutDeviceScanner.discoveredPeripherals
+                  .first(where: { $0.identifier == deviceId })
+        else {
+            return
+        }
+        device.bluetoothPeripheralName = peripheral.name
+        device.bluetoothPeripheralId = deviceId
+    }
+
+    var body: some View {
+        NavigationLink {
+            WorkoutDeviceScannerSettingsView(
+                onChange: onDeviceChange,
+                selectedId: device.bluetoothPeripheralId?.uuidString ?? String(localized: "Select device")
+            )
+        } label: {
+            GrayTextView(text: device.bluetoothPeripheralName ?? String(localized: "Select device"))
+        }
+    }
+}
+
 struct WorkoutDeviceSettingsView: View {
     let model: Model
     @ObservedObject var workoutDevices: SettingsWorkoutDevices
     @ObservedObject var device: SettingsWorkoutDevice
     @ObservedObject var status: StatusTopRight
-    @ObservedObject private var scanner = workoutDeviceScanner
 
     private func state() -> String {
         formatWorkoutDeviceState(state: status.workoutDeviceState)
@@ -50,16 +75,6 @@ struct WorkoutDeviceSettingsView: View {
         model.setWorkoutDeviceWheelCircumference(device: device)
     }
 
-    private func onDeviceChange(value: String) {
-        guard let deviceId = UUID(uuidString: value),
-              let peripheral = scanner.discoveredPeripherals.first(where: { $0.identifier == deviceId })
-        else {
-            return
-        }
-        device.bluetoothPeripheralName = peripheral.name
-        device.bluetoothPeripheralId = deviceId
-    }
-
     var body: some View {
         NavigationLink {
             Form {
@@ -69,18 +84,8 @@ struct WorkoutDeviceSettingsView: View {
                     Text("Add {heartRate:\(device.name)} to a text widget to show heart rate on stream.")
                 }
                 Section {
-                    NavigationLink {
-                        WorkoutDeviceScannerSettingsView(
-                            onChange: onDeviceChange,
-                            selectedId: device.bluetoothPeripheralId?
-                                .uuidString ?? String(localized: "Select device")
-                        )
-                    } label: {
-                        GrayTextView(
-                            text: device.bluetoothPeripheralName ?? String(localized: "Select device")
-                        )
-                    }
-                    .disabled(model.isWorkoutDeviceEnabled(device: device))
+                    WorkoutDeviceSelectDeviceView(device: device)
+                        .disabled(model.isWorkoutDeviceEnabled(device: device))
                 } header: {
                     Text("Device")
                 }

@@ -4,6 +4,7 @@ struct RtspClientSettingsView: View {
     let model: Model
     @ObservedObject var rtspClient: SettingsRtspClient
     @State var numberOfEnabledStreams: Int = 0
+    @State private var presentingCreate = false
 
     private func status() -> String {
         String(numberOfEnabledStreams)
@@ -31,11 +32,24 @@ struct RtspClientSettingsView: View {
                         .onDelete(perform: deleteStream)
                     }
                     CreateButtonView {
-                        let stream = SettingsRtspClientStream()
-                        stream.name = makeUniqueName(name: SettingsRtspClientStream.baseName,
-                                                     existingNames: rtspClient.streams)
-                        rtspClient.streams.append(stream)
-                        model.updateRtspVideoSources()
+                        presentingCreate = true
+                    }
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateNameUrlSheetView(
+                            title: "Create stream",
+                            existingItems: rtspClient.streams,
+                            baseName: SettingsRtspClientStream.baseName,
+                            placeholder: "rtsp://192.168.1.83/stream1",
+                            allowedSchemes: ["rtsp"],
+                            examples: rtspExamples,
+                            presenting: $presentingCreate
+                        ) { name, url in
+                            let stream = SettingsRtspClientStream()
+                            stream.name = name
+                            stream.url = url
+                            rtspClient.streams.append(stream)
+                            model.updateRtspVideoSources()
+                        }
                     }
                 } header: {
                     Text("Streams")

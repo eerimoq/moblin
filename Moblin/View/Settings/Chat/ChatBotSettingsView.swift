@@ -177,7 +177,10 @@ private struct ReactionPermissionsSettingsView: View {
             VStack(alignment: .leading) {
                 Text("Perform reaction.")
                 Text("")
-                Text("<reaction> is hearts, fireworks, balloons, confetti, lasers, glasses or sparkle.")
+                Text("""
+                <reaction> is hearts, fireworks, balloons, confetti, lasers, glasses, sparkle, pope, \
+                pizzachef, clown, poop, dragon, megacook or swarmit.
+                """)
             }
         }
     }
@@ -302,6 +305,12 @@ private struct LocationPermissionsSettingsView: View {
             )
         } footer: {
             VStack(alignment: .leading) {
+                Text(String("!moblin location on"))
+                Text("Enables location tracking.")
+                Text("")
+                Text(String("!moblin location off"))
+                Text("Disables location tracking.")
+                Text("")
                 Text(String("!moblin location data reset"))
                 Text("Resets distances, average speed and slope.")
                 Text("")
@@ -601,39 +610,47 @@ private struct ChatBotCommandsSettingsView: View {
     }
 }
 
+private func chatBotAliasError(value: String) -> String? {
+    guard !value.isEmpty else {
+        return String(localized: "The alias must not be empty.")
+    }
+    guard value.starts(with: "!") else {
+        return String(localized: "The alias must start with !.")
+    }
+    guard value.count > 1 else {
+        return String(localized: "The alias is too short.")
+    }
+    guard !value.starts(with: "!moblin") else {
+        return String(localized: "The alias must not start with !moblin.")
+    }
+    guard value.split(separator: " ").count == 1 else {
+        return String(localized: "The alias must be exactly one word.")
+    }
+    return nil
+}
+
+private func chatBotAliasReplacementError(value: String) -> String? {
+    guard !value.isEmpty else {
+        return String(localized: "The replacement must not be empty.")
+    }
+    guard value.starts(with: "!moblin") else {
+        return String(localized: "The replacement must start with !moblin.")
+    }
+    guard value.split(separator: " ").count > 1 else {
+        return String(localized: "The replacement must be more than one word.")
+    }
+    return nil
+}
+
 private struct ChatBotAliasSettingsView: View {
     @ObservedObject var alias: SettingsChatBotAlias
 
     private func onAliasChange(value: String) -> String? {
-        guard !value.isEmpty else {
-            return String(localized: "The alias must not be empty.")
-        }
-        guard value.starts(with: "!") else {
-            return String(localized: "The alias must start with !.")
-        }
-        guard value.count > 1 else {
-            return String(localized: "The alias is too short.")
-        }
-        guard !value.starts(with: "!moblin") else {
-            return String(localized: "The alias must not start with !moblin.")
-        }
-        guard value.split(separator: " ").count == 1 else {
-            return String(localized: "The alias must be exactly one word.")
-        }
-        return nil
+        chatBotAliasError(value: value)
     }
 
     private func onReplacementChange(value: String) -> String? {
-        guard !value.isEmpty else {
-            return String(localized: "The replacement must not be empty.")
-        }
-        guard value.starts(with: "!moblin") else {
-            return String(localized: "The replacement must start with !moblin.")
-        }
-        guard value.split(separator: " ").count > 1 else {
-            return String(localized: "The replacement must be more than one word.")
-        }
-        return nil
+        chatBotAliasReplacementError(value: value)
     }
 
     var body: some View {
@@ -697,6 +714,21 @@ private struct ChatBotCustomCommandTextSettingsView: View {
     }
 }
 
+private struct ChatBotCustomCommandTextLinkView: View {
+    @ObservedObject var customCommand: SettingsChatBotCustomCommand
+
+    var body: some View {
+        NavigationLink {
+            ChatBotCustomCommandTextSettingsView(
+                customCommand: customCommand,
+                value: customCommand.formatString
+            )
+        } label: {
+            TextItemLocalizedView(name: "Text", value: customCommand.formatString)
+        }
+    }
+}
+
 private struct ChatBotCustomCommandSettingsView: View {
     @ObservedObject var customCommand: SettingsChatBotCustomCommand
 
@@ -722,14 +754,7 @@ private struct ChatBotCustomCommandSettingsView: View {
                     } label: {
                         TextItemLocalizedView(name: "Name", value: customCommand.name)
                     }
-                    NavigationLink {
-                        ChatBotCustomCommandTextSettingsView(
-                            customCommand: customCommand,
-                            value: customCommand.formatString
-                        )
-                    } label: {
-                        TextItemLocalizedView(name: "Text", value: customCommand.formatString)
-                    }
+                    ChatBotCustomCommandTextLinkView(customCommand: customCommand)
                 } footer: {
                     Text("Send the text to chat when a user sends !moblin custom <name>.")
                 }
@@ -746,9 +771,82 @@ private struct ChatBotCustomCommandSettingsView: View {
     }
 }
 
+private struct CreateChatBotCustomCommandView: View {
+    let model: Model
+    let chat: SettingsChat
+    @Binding var presenting: Bool
+    @StateObject private var customCommand = SettingsChatBotCustomCommand()
+    @State private var name = ""
+    @State private var createAlias = false
+
+    private func alias() -> String {
+        "!\(name.trim().lowercased())"
+    }
+
+    private func aliasError() -> String? {
+        if !createAlias || name.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasError(value: alias())
+    }
+
+    private func create() {
+        customCommand.name = name.trim()
+        chat.customCommands.append(customCommand)
+        if createAlias {
+            let item = SettingsChatBotAlias()
+            item.alias = alias()
+            item.replacement = "!moblin custom \(customCommand.name)"
+            chat.aliases.append(item)
+        }
+        model.chatBotCustomCommandsTextChanged()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String("myCommand"), text: $name)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Name")
+                } footer: {
+                    Text("Send the text to chat when a user sends !moblin custom <name>.")
+                }
+                Section {
+                    ChatBotCustomCommandTextLinkView(customCommand: customCommand)
+                }
+                Section {
+                    Toggle("Create alias", isOn: $createAlias)
+                } footer: {
+                    if let aliasError = aliasError() {
+                        FormFieldError(error: aliasError)
+                    } else {
+                        Text("Users can send !<name> instead of !moblin custom <name>.")
+                    }
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(name.trim().isEmpty || aliasError() != nil)
+                }
+            }
+            .navigationTitle("Create command")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct ChatBotCustomCommandsSettingsView: View {
     let model: Model
     @ObservedObject var chat: SettingsChat
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -770,7 +868,10 @@ private struct ChatBotCustomCommandsSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    chat.customCommands.append(SettingsChatBotCustomCommand())
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateChatBotCustomCommandView(model: model, chat: chat, presenting: $presentingCreate)
                 }
             } footer: {
                 VStack(alignment: .leading) {
@@ -783,8 +884,75 @@ private struct ChatBotCustomCommandsSettingsView: View {
     }
 }
 
+private struct CreateChatBotAliasView: View {
+    let chat: SettingsChat
+    @Binding var presenting: Bool
+    @State private var alias = ""
+    @State private var replacement = ""
+
+    private func aliasError() -> String? {
+        if alias.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasError(value: alias.trim())
+    }
+
+    private func replacementError() -> String? {
+        if replacement.trim().isEmpty {
+            return nil
+        }
+        return chatBotAliasReplacementError(value: replacement.trim())
+    }
+
+    private func create() {
+        let item = SettingsChatBotAlias()
+        item.alias = alias.trim()
+        item.replacement = replacement.trim()
+        chat.aliases.append(item)
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String("!myalias"), text: $alias)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Alias")
+                } footer: {
+                    FormFieldError(error: aliasError() ?? "")
+                }
+                Section {
+                    TextField(String("!moblin"), text: $replacement)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Replacement")
+                } footer: {
+                    FormFieldError(error: replacementError() ?? "")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(chatBotAliasError(value: alias.trim()) != nil
+                        || chatBotAliasReplacementError(value: replacement.trim()) != nil)
+                }
+            }
+            .navigationTitle("Create alias")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 private struct ChatBotAliasesSettingsView: View {
     @ObservedObject var chat: SettingsChat
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -804,7 +972,10 @@ private struct ChatBotAliasesSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    chat.aliases.append(SettingsChatBotAlias())
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateChatBotAliasView(chat: chat, presenting: $presentingCreate)
                 }
             }
         }

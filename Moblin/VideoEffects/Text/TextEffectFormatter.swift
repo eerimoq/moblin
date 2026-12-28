@@ -78,23 +78,23 @@ class TextEffectFormatter {
     var formatParts: [TextFormatPart]
     var timersEndTime: [ContinuousClock.Instant]
     var stopwatches: [SettingsWidgetTextStopwatch]
-    var temperatureFormatter = MeasurementFormatter()
-    let speedFormatter = MeasurementFormatter()
-    let altitudeFormatter = MeasurementFormatter()
-    let lengthFormatter = MeasurementFormatter()
+    private var temperatureFormatter = MeasurementFormatter()
+    private let speedFormatter = MeasurementFormatter()
+    private let altitudeFormatter = MeasurementFormatter()
+    private let lengthFormatter = MeasurementFormatter()
     var checkboxes: [Bool]
     var ratings: [Int]
     var subtitles: [String?: Subtitles] = [:]
     var lapTimes: [[Double]]
-    var timerIndex = 0
-    var stopwatchIndex = 0
-    var checkboxIndex = 0
-    var ratingIndex = 0
-    var lapTimesIndex = 0
+    private var timerIndex = 0
+    private var stopwatchIndex = 0
+    private var checkboxIndex = 0
+    private var ratingIndex = 0
+    private var lapTimesIndex = 0
     var lines: [TextEffectLine] = []
     var parts: [TextEffectPart] = []
-    var lineId = 0
-    var partId = 0
+    private var lineId = 0
+    private var partId = 0
 
     init(formatParts: [TextFormatPart],
          timersEndTime: [ContinuousClock.Instant],

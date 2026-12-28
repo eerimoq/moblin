@@ -102,7 +102,7 @@ class WatchModel: NSObject, ObservableObject {
     private var numberOfNormalPostsInChat = 0
     private var nextExpectedWatchChatPostId = 1
     private var nextNonNormalChatLineId = -1
-    var numberOfMessagesReceived = 0
+    private var numberOfMessagesReceived = 0
     private var latestThermalStateTime = ContinuousClock.now
     private var healthStore = HKHealthStore()
     private var workoutSession: HKWorkoutSession?

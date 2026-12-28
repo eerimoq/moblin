@@ -8,7 +8,7 @@ import Foundation
 
 @MainActor
 @objc(MacStatusItem) protocol MacStatusItem: NSObjectProtocol {
-    func start(iconData: Data, delegate: MacStatusItemDelegate)
+    func start(iconData: Data, quitTitle: String, delegate: MacStatusItemDelegate)
     func update(isLive: Bool,
                 isRecording: Bool,
                 statusTitle: String,

@@ -11,8 +11,14 @@ enum SettingsReaction: Codable, CaseIterable {
     case rain
     case glasses
     case sparkle
+    case pope
+    case pizzaChef
+    case clown
+    case poop
+    case dragon
+    case megaCook
+    case swarmIt
 
-    @available(iOS 17, *)
     init?(value: String?) {
         switch value {
         case "fireworks":
@@ -31,6 +37,20 @@ enum SettingsReaction: Codable, CaseIterable {
             self = .glasses
         case "sparkle":
             self = .sparkle
+        case "pope":
+            self = .pope
+        case "pizzachef":
+            self = .pizzaChef
+        case "clown":
+            self = .clown
+        case "poop":
+            self = .poop
+        case "dragon":
+            self = .dragon
+        case "megacook":
+            self = .megaCook
+        case "swarmit":
+            self = .swarmIt
         default:
             return nil
         }
@@ -56,6 +76,15 @@ enum SettingsReaction: Codable, CaseIterable {
         }
     }
 
+    func isApple() -> Bool {
+        switch self {
+        case .fireworks, .balloons, .hearts, .confetti, .lasers, .rain:
+            true
+        default:
+            false
+        }
+    }
+
     func toString() -> String {
         switch self {
         case .fireworks:
@@ -74,6 +103,55 @@ enum SettingsReaction: Codable, CaseIterable {
             String(localized: "Glasses")
         case .sparkle:
             String(localized: "Sparkle")
+        case .pope:
+            String(localized: "Pope")
+        case .pizzaChef:
+            String(localized: "Pizza chef")
+        case .clown:
+            String(localized: "Clown")
+        case .poop:
+            String(localized: "Poop")
+        case .dragon:
+            String(localized: "Dragon")
+        case .megaCook:
+            String(localized: "Mega cook")
+        case .swarmIt:
+            String(localized: "Swarm it")
+        }
+    }
+
+    func image() -> String {
+        switch self {
+        case .fireworks:
+            "ReactionFireworks"
+        case .balloons:
+            "ReactionBalloons"
+        case .hearts:
+            "ReactionHearts"
+        case .confetti:
+            "ReactionConfetti"
+        case .lasers:
+            "ReactionLasers"
+        case .rain:
+            "ReactionRain"
+        case .glasses:
+            "ReactionGlasses"
+        case .sparkle:
+            "ReactionSparkle"
+        case .pope:
+            "ReactionPope"
+        case .pizzaChef:
+            "ReactionPizzaChef"
+        case .clown:
+            "ReactionClown"
+        case .poop:
+            "ReactionPoop"
+        case .dragon:
+            "ReactionDragon"
+        case .megaCook:
+            "ReactionMegaCook"
+        case .swarmIt:
+            "ReactionSwarmIt"
         }
     }
 }
@@ -93,6 +171,7 @@ enum SettingsMacrosActionFunction: String, CaseIterable, Codable {
     case gimbalPreset = "Move to gimbal preset"
     case sendChatMessage = "Send chat message"
     case notification = "Notification"
+    case playSound = "Play sound"
     case sendTwitchShoutout = "Send Twitch shoutout"
     case delay = "Delay"
     case waitForEvent = "Wait for event"
@@ -129,6 +208,8 @@ enum SettingsMacrosActionFunction: String, CaseIterable, Codable {
             String(localized: "Send chat message")
         case .notification:
             String(localized: "Notification")
+        case .playSound:
+            String(localized: "Play sound")
         case .sendTwitchShoutout:
             String(localized: "Send Twitch shoutout")
         case .delay:
@@ -391,6 +472,7 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
     @Published var gimbalPresetId: UUID?
     @Published var chatMessage: String = ""
     @Published var notificationMessage: String = ""
+    @Published var soundId: UUID?
     @Published var delay: Double = 3
     @Published var macroId: UUID?
     @Published var djiDevices: Set<UUID> = []
@@ -423,6 +505,7 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
         case gimbalPresetId
         case chatMessage
         case notificationMessage
+        case soundId
         case delay
         case macroId
         case djiDevices
@@ -452,6 +535,7 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
         try container.encode(.gimbalPresetId, gimbalPresetId)
         try container.encode(.chatMessage, chatMessage)
         try container.encode(.notificationMessage, notificationMessage)
+        try container.encode(.soundId, soundId)
         try container.encode(.delay, delay)
         try container.encode(.macroId, macroId)
         try container.encode(.djiDevices, djiDevices)
@@ -481,6 +565,7 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
         gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
         chatMessage = container.decode(.chatMessage, String.self, "")
         notificationMessage = container.decode(.notificationMessage, String.self, "")
+        soundId = container.decode(.soundId, UUID?.self, nil)
         delay = container.decode(.delay, Double.self, 3)
         macroId = container.decode(.macroId, UUID?.self, nil)
         djiDevices = container.decode(.djiDevices, Set<UUID>.self, [])

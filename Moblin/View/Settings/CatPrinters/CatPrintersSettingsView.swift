@@ -37,9 +37,58 @@ private struct CatPrinterSettingsWrapperView: View {
     }
 }
 
+private struct CreateCatPrinterView: View {
+    let catPrinters: SettingsCatPrinters
+    @Binding var presenting: Bool
+    @StateObject private var device = SettingsCatPrinter()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func create() {
+        device.name = makeCreateName(
+            name: name,
+            baseName: SettingsCatPrinter.baseName,
+            existingNames: catPrinters.devices
+        )
+        catPrinters.devices.append(device)
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsCatPrinter.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    CatPrinterSelectDeviceView(device: device)
+                } header: {
+                    Text("Device")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || device.bluetoothPeripheralId == nil)
+                }
+            }
+            .onAppear {
+                existingNames = catPrinters.devices.map(\.name)
+            }
+            .navigationTitle("Create printer")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct CatPrintersSettingsView: View {
     let model: Model
     @ObservedObject var catPrinters: SettingsCatPrinters
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -71,12 +120,10 @@ struct CatPrintersSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    let device = SettingsCatPrinter()
-                    device.name = makeUniqueName(
-                        name: SettingsCatPrinter.baseName,
-                        existingNames: catPrinters.devices
-                    )
-                    catPrinters.devices.append(device)
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateCatPrinterView(catPrinters: catPrinters, presenting: $presentingCreate)
                 }
             } footer: {
                 SwipeLeftToDeleteHelpView(kind: String(localized: "a printer"))

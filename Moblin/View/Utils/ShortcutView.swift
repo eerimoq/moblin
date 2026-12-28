@@ -89,3 +89,17 @@ struct IngestsShortcutView: View {
         }
     }
 }
+
+struct ScreenCapturesShortcutView: View {
+    let model: Model
+
+    var body: some View {
+        if isMac() {
+            NavigationLink {
+                ScreenCapturesSettingsView(model: model, screenCaptures: model.database.screenCaptures)
+            } label: {
+                Label("Screen captures", systemImage: "rectangle.dashed.badge.record")
+            }
+        }
+    }
+}

@@ -142,7 +142,7 @@ extension Model {
         }
     }
 
-    func isRemoteControlStreamerConfigured() -> Bool {
+    private func isRemoteControlStreamerConfigured() -> Bool {
         let streamer = database.remoteControl.streamer
         return streamer.enabled && !streamer.url.isEmpty && !database.remoteControl.password.isEmpty
     }
@@ -374,11 +374,11 @@ extension Model {
         remoteControlAssistant?.stopStatus()
     }
 
-    func remoteControlAssistantStartStats(filter: RemoteControlStartStatsFilter? = nil) {
+    private func remoteControlAssistantStartStats(filter: RemoteControlStartStatsFilter? = nil) {
         remoteControlAssistant?.startStats(filter: filter)
     }
 
-    func remoteControlAssistantStopStats() {
+    private func remoteControlAssistantStopStats() {
         remoteControlAssistant?.stopStats()
     }
 
@@ -398,27 +398,9 @@ extension Model {
         remoteControlRelay?.start()
     }
 
-    func isRemoteControlRelayConfigured() -> Bool {
+    private func isRemoteControlRelayConfigured() -> Bool {
         let relay = database.remoteControl.assistant.relay
         return relay.enabled && !relay.baseUrl.isEmpty
-    }
-
-    func createRemoteControlStatus(filter: RemoteControlStartStatusFilter?)
-        -> (RemoteControlStatusGeneral?, RemoteControlStatusTopLeft?, RemoteControlStatusTopRight?)
-    {
-        var general: RemoteControlStatusGeneral?
-        var topLeft: RemoteControlStatusTopLeft?
-        var topRight: RemoteControlStatusTopRight?
-        if let filter {
-            if filter.topRight {
-                topRight = createRemoteControlStatusTopRight()
-            }
-        } else {
-            general = createRemoteControlStatusGeneral()
-            topLeft = createRemoteControlStatusTopLeft()
-            topRight = createRemoteControlStatusTopRight()
-        }
-        return (general, topLeft, topRight)
     }
 
     func isRemoteControlStreamerGeographyStatsFilterEnabled() -> Bool {
@@ -463,7 +445,7 @@ extension Model {
             topLeft.stream = RemoteControlStatusItem(message: statusTopLeft.streamText)
         }
         topLeft.camera = RemoteControlStatusItem(message: statusTopLeft.statusCameraText)
-        topLeft.mic = RemoteControlStatusItem(message: mic.current.name)
+        topLeft.mic = RemoteControlStatusItem(message: mic.statusText(isMixing: database.debug.audioMixer))
         if zoom.hasZoom {
             topLeft.zoom = RemoteControlStatusItem(message: zoom.level.statusText())
         }
@@ -476,7 +458,7 @@ extension Model {
         if isChatConfigured() {
             topLeft.chat = RemoteControlStatusItem(message: statusTopLeft.statusChatText)
         }
-        if isViewersConfigured(), isLive {
+        if isViewersConfigured() {
             topLeft.viewers = RemoteControlStatusItem(message: statusViewersText())
         }
         return topLeft
@@ -532,9 +514,6 @@ extension Model {
         if stream.replay.enabled {
             topRight.replay = RemoteControlStatusItem(message: String(localized: "Enabled"))
         }
-        if isStatusBrowserWidgetsActive() {
-            topRight.browserWidgets = RemoteControlStatusItem(message: statusTopRight.browserWidgetsStatus)
-        }
         if isAnyMoblinkConfigured() {
             topRight.moblink = RemoteControlStatusItem(message: moblink.status)
         }
@@ -551,10 +530,7 @@ extension Model {
         guard isRemoteControlStreamerConnected(), isRemoteControlAssistantRequestingStatus else {
             return
         }
-        let (general,
-             topLeft,
-             topRight) =
-            createRemoteControlStatus(filter: remoteControlAssistantRequestingStatusFilter)
+        let (general, topLeft, topRight) = remoteControlGetStatus()
         remoteControlStreamer?.sendStatus(general: general, topLeft: topLeft, topRight: topRight)
     }
 
@@ -710,7 +686,7 @@ extension Model {
         }
     }
 
-    private func handleRemoteControlTriggerReaction(reaction: RemoteControlReaction) {
+    func handleRemoteControlTriggerReaction(reaction: RemoteControlReaction) {
         guard #available(iOS 17, *) else {
             return
         }
@@ -743,9 +719,10 @@ extension Model {
                 )
             }
         let connectionPrioritiesEnabled = stream.srt.connectionPriorities.enabled
-        let moblinCloud = RemoteControlSettingsMoblinCloud(
+        let tips = RemoteControlSettingsTips(
             alertsWidgetId: database.moblinCloud.alertsWidgetId,
-            wheelOfLuckWidgetId: database.moblinCloud.wheelOfLuckWidgetId
+            wheelOfLuckWidgetId: database.moblinCloud.wheelOfLuckWidgetId,
+            mediaShareWidgetId: database.moblinCloud.mediaWidgetId
         )
         return RemoteControlSettings(
             streams: streams,
@@ -758,7 +735,8 @@ extension Model {
                 connectionPrioritiesEnabled: connectionPrioritiesEnabled,
                 connectionPriorities: connectionPriorities
             ),
-            moblinCloud: moblinCloud,
+            moblinCloud: tips,
+            tips: tips,
             zoomPresets: RemoteControlSettingsZoomPresets(
                 front: makeRemoteControlZoomPresets(presets: database.zoom.front),
                 back: makeRemoteControlZoomPresets(presets: database.zoom.back)
@@ -771,25 +749,68 @@ extension Model {
     func remoteControlGetStatus()
         -> (RemoteControlStatusGeneral, RemoteControlStatusTopLeft, RemoteControlStatusTopRight)
     {
-        let (general, topLeft, topRight) = createRemoteControlStatus(filter: nil)
-        return (general!, topLeft!, topRight!)
+        (
+            createRemoteControlStatusGeneral(),
+            createRemoteControlStatusTopLeft(),
+            createRemoteControlStatusTopRight()
+        )
     }
 
-    func remoteControlSetStream(id: UUID) {
-        guard let stream = findStream(id: id), !stream.enabled, !isLive, !isRecording else {
-            return
+    func remoteControlSetStream(id: UUID) -> Bool {
+        guard let stream = findStream(id: id) else {
+            return false
+        }
+        guard !stream.enabled else {
+            return true
+        }
+        guard !isLive, !isRecording else {
+            return false
         }
         setCurrentStream(stream: stream)
         reloadStreamIfEnabled(stream: stream)
+        return true
     }
 
-    func remoteControlSetBitratePreset(id: UUID) {
+    func remoteControlSetScene(id: UUID) -> Bool {
+        guard enabledScenes.contains(where: { $0.id == id }) else {
+            return false
+        }
+        selectScene(id: id)
+        return true
+    }
+
+    func remoteControlSetMic(id: String) -> Bool {
+        guard getMicById(id: id) != nil else {
+            return false
+        }
+        manualSelectMicById(id: id)
+        return true
+    }
+
+    func remoteControlSetBitratePreset(id: UUID) -> Bool {
         guard let preset = database.bitratePresets.first(where: { preset in
             preset.id == id
         }) else {
-            return
+            return false
         }
         setBitrate(bitrate: preset.bitrate)
+        return true
+    }
+
+    func remoteControlStartMacro(id: UUID) -> Bool {
+        guard database.macros.macros.contains(where: { $0.id == id }) else {
+            return false
+        }
+        startMacro(id: id)
+        return true
+    }
+
+    func remoteControlStopMacro(id: UUID) -> Bool {
+        guard database.macros.macros.contains(where: { $0.id == id }) else {
+            return false
+        }
+        stopMacro(id: id)
+        return true
     }
 
     func remoteControlSetRecord(on: Bool) {
@@ -951,27 +972,27 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlGetSettings()
     }
 
-    func remoteControlStreamerSetStream(id: UUID) {
+    func remoteControlStreamerSetStream(id: UUID) -> Bool {
         remoteControlSetStream(id: id)
     }
 
-    func remoteControlStreamerSetScene(id: UUID) {
-        selectScene(id: id)
+    func remoteControlStreamerSetScene(id: UUID) -> Bool {
+        remoteControlSetScene(id: id)
     }
 
     func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) {
         setAutoSceneSwitcher(id: id)
     }
 
-    func remoteControlStreamerSetMic(id: String) {
-        manualSelectMicById(id: id)
+    func remoteControlStreamerSetMic(id: String) -> Bool {
+        remoteControlSetMic(id: id)
     }
 
     func remoteControlStreamerSetTalkbackMic(id: String) {
         setTalkbackMic(id: id)
     }
 
-    func remoteControlStreamerSetBitratePreset(id: UUID) {
+    func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool {
         remoteControlSetBitratePreset(id: id)
     }
 
@@ -1034,6 +1055,14 @@ extension Model: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) {
         remoteControlSetMoblinCloudWheelOfLuckWidget(id: id)
+    }
+
+    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) {
+        remoteControlSetMoblinCloudMediaShareWidget(id: id)
+    }
+
+    func remoteControlStreamerSkipMoblinCloudMediaShare() {
+        moblinCloudMediaShareEnded(reason: .skipped)
     }
 
     func remoteControlStreamerSetSrtConnectionPriority(
@@ -1172,14 +1201,12 @@ extension Model: RemoteControlStreamerDelegate {
         remoteSceneData.location = nil
     }
 
-    func remoteControlStreamerStartStatus(interval _: Int, filter: RemoteControlStartStatusFilter) {
+    func remoteControlStreamerStartStatus(interval _: Int) {
         isRemoteControlAssistantRequestingStatus = true
-        remoteControlAssistantRequestingStatusFilter = filter
     }
 
     func remoteControlStreamerStopStatus() {
         isRemoteControlAssistantRequestingStatus = false
-        remoteControlAssistantRequestingStatusFilter = nil
     }
 
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?) {
@@ -1194,12 +1221,12 @@ extension Model: RemoteControlStreamerDelegate {
         startTextVariableManagers()
     }
 
-    func remoteControlStreamerStartMacro(id: UUID) {
-        startMacro(id: id)
+    func remoteControlStreamerStartMacro(id: UUID) -> Bool {
+        remoteControlStartMacro(id: id)
     }
 
-    func remoteControlStreamerStopMacro(id: UUID) {
-        stopMacro(id: id)
+    func remoteControlStreamerStopMacro(id: UUID) -> Bool {
+        remoteControlStopMacro(id: id)
     }
 
     func isRemoteControlRequestAlreadyHandled(requestId: String?) -> Bool {
@@ -1224,12 +1251,6 @@ extension Model: RemoteControlStreamerDelegate {
         requestId: String
     ) {
         moblinCloudTip(name: name, message: message, kind: kind, requestId: requestId)
-    }
-
-    func remoteControlStreamerAppAttest(challenge _: Data,
-                                        onCompleted: @escaping (RemoteControlAppAttest?) -> Void)
-    {
-        onCompleted(nil)
     }
 
     func remoteControlStreamerGetScoreboardSports() -> [String] {
@@ -1342,6 +1363,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateScene(scene: scene)
     }
 
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchScene(id: id, patch: patch)
+    }
+
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool {
         remoteControlDeleteScene(id: id)
     }
@@ -1358,8 +1383,48 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateStream(stream: stream, secrets: secrets)
     }
 
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchStream(id: id, patch: patch, secrets: secrets)
+    }
+
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
         remoteControlDeleteStream(id: id)
+    }
+
+    func remoteControlStreamerGetChat(secrets: Bool) -> SettingsChat? {
+        remoteControlGetChat(secrets: secrets)
+    }
+
+    func remoteControlStreamerUpdateChat(chat: SettingsChat, secrets: Bool) -> Bool {
+        remoteControlUpdateChat(chat: chat, secrets: secrets)
+    }
+
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchChat(patch: patch, secrets: secrets)
+    }
+
+    func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
+        remoteControlGetMacros()
+    }
+
+    func remoteControlStreamerCreateMacro(macro: SettingsMacrosMacro) -> Bool {
+        remoteControlCreateMacro(macro: macro)
+    }
+
+    func remoteControlStreamerUpdateMacro(macro: SettingsMacrosMacro) -> Bool {
+        remoteControlUpdateMacro(macro: macro)
+    }
+
+    func remoteControlStreamerDeleteMacro(id: UUID) -> Bool {
+        remoteControlDeleteMacro(id: id)
+    }
+
+    func remoteControlStreamerSetMacrosOrder(ids: [UUID]) -> Bool {
+        remoteControlSetMacrosOrder(ids: ids)
+    }
+
+    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchMacro(id: id, patch: patch)
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
@@ -1368,6 +1433,10 @@ extension Model: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool {
         remoteControlUpdateWidget(widget: widget, secrets: secrets)
+    }
+
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchWidget(id: id, patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {
@@ -1586,11 +1655,11 @@ extension Model: RemoteControlWebDelegate {
     }
 
     func remoteControlWebSetMic(id: String) {
-        remoteControlStreamerSetMic(id: id)
+        _ = remoteControlSetMic(id: id)
     }
 
     func remoteControlWebSetBitratePreset(id: UUID) {
-        remoteControlStreamerSetBitratePreset(id: id)
+        _ = remoteControlSetBitratePreset(id: id)
     }
 
     func remoteControlWebSetRecord(on: Bool) {

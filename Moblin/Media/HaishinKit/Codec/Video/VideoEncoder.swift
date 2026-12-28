@@ -45,6 +45,7 @@ class VideoEncoder: @unchecked Sendable {
     var outputColorAttachments: [String: String]?
     private var currentBitrate: UInt32 = 0
     private var oldBitrateVideoSize = CMVideoDimensions(width: 0, height: 0)
+    private var adaptiveResolution = AdaptiveResolution()
 
     init(lockQueue: DispatchQueue, colorRange: SettingsStreamColorRange) {
         self.lockQueue = lockQueue
@@ -57,6 +58,7 @@ class VideoEncoder: @unchecked Sendable {
             self.invalidateSession = true
             self.currentBitrate = 0
             self.oldBitrateVideoSize = CMVideoDimensions(width: 0, height: 0)
+            self.adaptiveResolution = AdaptiveResolution()
             self.formatDescription = formatDescription
             numberOfFailedEncodings = 0
             logger.info("video-encoder: Starting with codec \(self.settings.value.format)")
@@ -79,7 +81,8 @@ class VideoEncoder: @unchecked Sendable {
         }
         let settings = settings.value
         updateColorAttachments(imageBuffer)
-        let newBitrateVideoSize = updateAdaptiveResolution(settings: settings)
+        let newBitrateVideoSize = adaptiveResolution.update(settings: settings,
+                                                            presentationTimeStamp: presentationTimeStamp)
         if newBitrateVideoSize != oldBitrateVideoSize {
             session = makeSession(settings: settings, videoSize: newBitrateVideoSize)
             oldBitrateVideoSize = newBitrateVideoSize
@@ -172,34 +175,6 @@ class VideoEncoder: @unchecked Sendable {
         if let status = session?.setProperties(properties), status != noErr {
             logger.info("video-encoder: Failed to set bitrate options \(status) \(properties)")
         }
-    }
-
-    private func getVideoSize(settings: VideoEncoderSettings) -> CMVideoDimensions? {
-        if settings.bitrate < settings.adaptiveResolution160Threshold {
-            settings.videoSize.convertTo(dimension: 160)
-        } else if settings.bitrate < settings.adaptiveResolution360Threshold {
-            settings.videoSize.convertTo(dimension: 360)
-        } else if settings.bitrate < settings.adaptiveResolution480Threshold {
-            settings.videoSize.convertTo(dimension: 480)
-        } else if settings.bitrate < settings.adaptiveResolution720Threshold {
-            settings.videoSize.convertTo(dimension: 720)
-        } else if settings.bitrate < settings.adaptiveResolution1080Threshold {
-            settings.videoSize.convertTo(dimension: 1080)
-        } else {
-            settings.videoSize
-        }
-    }
-
-    private func updateAdaptiveResolution(settings: VideoEncoderSettings) -> CMVideoDimensions {
-        let videoSize: CMVideoDimensions? = if settings.adaptiveResolution {
-            getVideoSize(settings: settings)
-        } else {
-            settings.videoSize
-        }
-        guard let videoSize, videoSize.height <= settings.videoSize.height else {
-            return settings.videoSize
-        }
-        return videoSize
     }
 
     private func makeSession(settings: VideoEncoderSettings,

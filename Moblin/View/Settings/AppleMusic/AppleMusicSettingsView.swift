@@ -11,7 +11,7 @@ struct MusicArtistView: View {
     }
 }
 
-func formatMusicDuration(_ duration: Int) -> String {
+private func formatMusicDuration(_ duration: Int) -> String {
     let seconds = String(format: "%02d", duration % 60)
     if duration < 3600 {
         return "\(duration / 60):\(seconds)"

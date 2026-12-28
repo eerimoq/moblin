@@ -2,12 +2,19 @@ import SwiftUI
 
 struct WidgetChatSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
     let widget: SettingsWidget
     @ObservedObject var chat: SettingsWidgetChat
 
     private func setEffectSettings() {
         model.chatWidgetSettingsChanged(widget: widget)
+    }
+
+    private func submitMaximumAge(value: String) {
+        guard let maximumAge = Int(value), maximumAge > 0 else {
+            return
+        }
+        chat.maximumAge = maximumAge
+        setEffectSettings()
     }
 
     var body: some View {
@@ -34,71 +41,76 @@ struct WidgetChatSettingsView: View {
                 Text(String(Int(chat.fontSize)))
                     .frame(width: 25)
             }
-            if database.showAllSettings {
-                FontSettingsView(font: $chat.font) {
+            FontSettingsView(font: $chat.font) {
+                setEffectSettings()
+            }
+            Toggle("Bold name", isOn: $chat.boldUsername)
+                .onChange(of: chat.boldUsername) { _ in
                     setEffectSettings()
                 }
-                Toggle("Bold name", isOn: $chat.boldUsername)
-                    .onChange(of: chat.boldUsername) { _ in
-                        setEffectSettings()
-                    }
-                Toggle("Bold message", isOn: $chat.boldMessage)
-                    .onChange(of: chat.boldMessage) { _ in
-                        setEffectSettings()
-                    }
-            }
+            Toggle("Bold message", isOn: $chat.boldMessage)
+                .onChange(of: chat.boldMessage) { _ in
+                    setEffectSettings()
+                }
         } header: {
             Text("Font")
         }
         Section {
             Picker("Messages", selection: $chat.maximumNumberOfMessages) {
-                ForEach([1, 2, 3, 4, 5], id: \.self) {
+                ForEach(1 ... 10, id: \.self) {
                     Text(String($0))
                 }
             }
             .onChange(of: chat.maximumNumberOfMessages) { _ in
                 setEffectSettings()
             }
-            HStack {
-                Text("Height")
-                Slider(value: $chat.height, in: 0.1 ... 1, step: 0.01)
-                    .onChange(of: chat.height) { _ in
-                        setEffectSettings()
-                    }
-                Text(String("\(Int(100 * chat.height))%"))
-                    .frame(width: sliderValuePercentageWidth)
-            }
-            if database.showAllSettings {
-                Picker("Display style", selection: $chat.displayStyle) {
-                    ForEach(SettingsChatDisplayStyle.allCases, id: \.self) { displayStyle in
-                        Text(displayStyle.toString())
-                    }
+            NavigationLink {
+                TextEditView(
+                    title: String(localized: "Maximum age"),
+                    value: String(chat.maximumAge),
+                    footers: [String(localized: "Maximum message age in seconds.")]
+                ) {
+                    submitMaximumAge(value: $0)
                 }
-                .onChange(of: chat.displayStyle) { _ in
+            } label: {
+                Toggle(isOn: $chat.maximumAgeEnabled) {
+                    TextItemLocalizedView(name: "Maximum age", value: String(chat.maximumAge))
+                }
+            }
+            .onChange(of: chat.maximumAgeEnabled) { _ in
+                setEffectSettings()
+            }
+            Picker("Display style", selection: $chat.displayStyle) {
+                ForEach(SettingsChatDisplayStyle.allCases, id: \.self) { displayStyle in
+                    Text(displayStyle.toString())
+                }
+            }
+            .onChange(of: chat.displayStyle) { _ in
+                setEffectSettings()
+            }
+            Toggle("Badges", isOn: $chat.badges)
+                .onChange(of: chat.badges) { _ in
                     setEffectSettings()
                 }
-                Toggle("Badges", isOn: $chat.badges)
-                    .onChange(of: chat.badges) { _ in
-                        setEffectSettings()
-                    }
-                Toggle("Shared chat icons", isOn: $chat.sharedChatIcons)
-                    .onChange(of: chat.sharedChatIcons) { _ in
-                        setEffectSettings()
-                    }
-            }
+            Toggle("Animated emotes", isOn: $chat.animatedEmotes)
+                .onChange(of: chat.animatedEmotes) { _ in
+                    setEffectSettings()
+                }
+            Toggle("Shared chat icons", isOn: $chat.sharedChatIcons)
+                .onChange(of: chat.sharedChatIcons) { _ in
+                    setEffectSettings()
+                }
         } header: {
             Text("General")
         }
         Section {
-            if database.showAllSettings {
-                RgbColorPickerView(title: "Name", color: $chat.usernameColorColor) {
-                    chat.usernameColor = $0
-                    setEffectSettings()
-                }
-                RgbColorPickerView(title: "Message", color: $chat.messageColorColor) {
-                    chat.messageColor = $0
-                    setEffectSettings()
-                }
+            RgbColorPickerView(title: "Name", color: $chat.usernameColorColor) {
+                chat.usernameColor = $0
+                setEffectSettings()
+            }
+            RgbColorPickerView(title: "Message", color: $chat.messageColorColor) {
+                chat.messageColor = $0
+                setEffectSettings()
             }
             Toggle(isOn: $chat.backgroundColorEnabled) {
                 RgbColorPickerView(title: "Background", color: $chat.backgroundColorColor) {

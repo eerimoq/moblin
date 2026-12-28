@@ -9,12 +9,12 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetStatus()
         -> (RemoteControlStatusGeneral, RemoteControlStatusTopLeft, RemoteControlStatusTopRight)
     func remoteControlStreamerGetSettings() -> RemoteControlSettings
-    func remoteControlStreamerSetStream(id: UUID)
-    func remoteControlStreamerSetScene(id: UUID)
+    func remoteControlStreamerSetStream(id: UUID) -> Bool
+    func remoteControlStreamerSetScene(id: UUID) -> Bool
     func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?)
-    func remoteControlStreamerSetMic(id: String)
+    func remoteControlStreamerSetMic(id: String) -> Bool
     func remoteControlStreamerSetTalkbackMic(id: String)
-    func remoteControlStreamerSetBitratePreset(id: UUID)
+    func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool
     func remoteControlStreamerSetRecord(on: Bool)
     func remoteControlStreamerSetLive(on: Bool)
     func remoteControlStreamerShowTally(message: String, background: RgbColor, foreground: RgbColor)
@@ -37,7 +37,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetRemoteSceneData(data: RemoteControlRemoteSceneData)
     func remoteControlStreamerInstantReplay()
     func remoteControlStreamerSaveReplay()
-    func remoteControlStreamerStartStatus(interval: Int, filter: RemoteControlStartStatusFilter)
+    func remoteControlStreamerStartStatus(interval: Int)
     func remoteControlStreamerStopStatus()
     func remoteControlStreamerGetScoreboardSports() -> [String]
     func remoteControlStreamerSetScoreboardSport(sportId: String)
@@ -62,13 +62,25 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetWidgets(secrets: Bool) -> [SettingsWidget]
     func remoteControlStreamerCreateScene(scene: SettingsScene) -> Bool
     func remoteControlStreamerUpdateScene(scene: SettingsScene) -> Bool
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool
     func remoteControlStreamerGetStream(id: UUID, secrets: Bool) -> SettingsStream?
     func remoteControlStreamerCreateStream(stream: SettingsStream, secrets: Bool) -> Bool
     func remoteControlStreamerUpdateStream(stream: SettingsStream, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool
+    func remoteControlStreamerGetChat(secrets: Bool) -> SettingsChat?
+    func remoteControlStreamerUpdateChat(chat: SettingsChat, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool
+    func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]?
+    func remoteControlStreamerCreateMacro(macro: SettingsMacrosMacro) -> Bool
+    func remoteControlStreamerUpdateMacro(macro: SettingsMacrosMacro) -> Bool
+    func remoteControlStreamerDeleteMacro(id: UUID) -> Bool
+    func remoteControlStreamerSetMacrosOrder(ids: [UUID]) -> Bool
+    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool
     func remoteControlStreamerGetAlertsMediaGallery() -> SettingsAlertsMediaGallery
     func remoteControlStreamerGetVideoSources() -> [RemoteControlVideoSource]
@@ -77,10 +89,12 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetVideoSourceSnapshot(id: UUID, onCompleted: @escaping (Data?) -> Void)
     func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?)
     func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?)
+    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?)
+    func remoteControlStreamerSkipMoblinCloudMediaShare()
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?)
     func remoteControlStreamerStopStats()
-    func remoteControlStreamerStartMacro(id: UUID)
-    func remoteControlStreamerStopMacro(id: UUID)
+    func remoteControlStreamerStartMacro(id: UUID) -> Bool
+    func remoteControlStreamerStopMacro(id: UUID) -> Bool
     func remoteControlStreamerSendMessage(name: String?, text: String)
     func remoteControlStreamerMusic(command: RemoteControlMusicCommand,
                                     onCompleted: @escaping (RemoteControlResult, RemoteControlResponse?)
@@ -91,10 +105,11 @@ protocol RemoteControlStreamerDelegate: AnyObject {
         kind: RemoteControlTipKind,
         requestId: String
     )
-    func remoteControlStreamerAppAttest(
-        challenge: Data,
-        onCompleted: @escaping (RemoteControlAppAttest?) -> Void
-    )
+}
+
+private struct RemoteControlStreamerRequestResponse {
+    let onSuccess: (RemoteControlStreamerResponse?) -> Void
+    let onError: (String?) -> Void
 }
 
 @MainActor
@@ -110,6 +125,10 @@ class RemoteControlStreamer {
     private var gotPong = true
     private var wrongPassword = false
     private let streamerId: String
+    private var nextId: Int = 0
+    private var requests: [Int: RemoteControlStreamerRequestResponse] = [:]
+    private var lastSentGeneral: RemoteControlStatusGeneral?
+    private var lastSentTopLeft: RemoteControlStatusTopLeft?
 
     init(clientUrl: URL,
          password: String,
@@ -153,6 +172,7 @@ class RemoteControlStreamer {
         stopKeepAlive()
         let wasConnected = connected
         connected = false
+        failRequests()
         if !wrongPassword {
             connectionErrorMessage = String(localized: "Disconnected")
         }
@@ -204,16 +224,87 @@ class RemoteControlStreamer {
         send(message: .event(data: .icon(id: id)))
     }
 
+    func sendMediaShare(state: RemoteControlMediaShareState) {
+        guard connected else {
+            return
+        }
+        send(message: .event(data: .mediaShare(state: state)))
+    }
+
+    func sendLive(on: Bool) {
+        guard connected else {
+            return
+        }
+        send(message: .event(data: .live(on: on)))
+    }
+
+    func performRequest(
+        data: RemoteControlStreamerRequest,
+        onSuccess: @escaping (RemoteControlStreamerResponse?) -> Void,
+        onError: @escaping (String?) -> Void
+    ) {
+        guard connected else {
+            onError(nil)
+            return
+        }
+        let id = getNextId()
+        requests[id] = RemoteControlStreamerRequestResponse(onSuccess: onSuccess, onError: onError)
+        send(message: .request(id: id, data: data))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            self?.requests.removeValue(forKey: id)?.onError(nil)
+        }
+    }
+
+    private func getNextId() -> Int {
+        nextId += 1
+        return nextId
+    }
+
+    private func failRequests() {
+        let requests = requests
+        self.requests.removeAll()
+        for request in requests.values {
+            request.onError(nil)
+        }
+    }
+
+    private func handleResponse(id: Int, result: RemoteControlResult, data: RemoteControlStreamerResponse?) {
+        guard let request = requests.removeValue(forKey: id) else {
+            return
+        }
+        if case let .error(message: message) = data {
+            request.onError(message)
+        } else if case .ok = result {
+            request.onSuccess(data)
+        } else {
+            request.onError(nil)
+        }
+    }
+
     func sendPreview(preview: Data) {
         send(message: .preview(preview: preview))
     }
 
     func sendStatus(
-        general: RemoteControlStatusGeneral?,
-        topLeft: RemoteControlStatusTopLeft?,
-        topRight: RemoteControlStatusTopRight?
+        general: RemoteControlStatusGeneral,
+        topLeft: RemoteControlStatusTopLeft,
+        topRight: RemoteControlStatusTopRight
     ) {
-        send(message: .event(data: .status(general: general, topLeft: topLeft, topRight: topRight)))
+        var changedGeneral: RemoteControlStatusGeneral?
+        var changedTopLeft: RemoteControlStatusTopLeft?
+        if general != lastSentGeneral {
+            lastSentGeneral = general
+            changedGeneral = general
+        }
+        if topLeft != lastSentTopLeft {
+            lastSentTopLeft = topLeft
+            changedTopLeft = topLeft
+        }
+        send(message: .event(data: .status(
+            general: changedGeneral,
+            topLeft: changedTopLeft,
+            topRight: topRight
+        )))
     }
 
     func twitchStart(channelName: String?, channelId: String, accessToken: String) {
@@ -265,6 +356,8 @@ class RemoteControlStreamer {
                 }
             case let .request(id: id, data: data):
                 handleRequest(id: id, data: data)
+            case let .response(id: id, result: result, data: data):
+                handleResponse(id: id, result: result, data: data)
             case .pong:
                 gotPong = true
             }
@@ -293,17 +386,7 @@ class RemoteControlStreamer {
             salt: authentication.salt,
             password: password
         )
-        guard let delegate, let challenge = Data(base64Encoded: authentication.challenge) else {
-            send(message: .identify(streamerId: streamerId, authentication: hash, appAttest: nil))
-            return
-        }
-        let webSocket = webSocket
-        delegate.remoteControlStreamerAppAttest(challenge: challenge) { [weak self] appAttest in
-            guard let self, webSocket === self.webSocket else {
-                return
-            }
-            send(message: .identify(streamerId: streamerId, authentication: hash, appAttest: appAttest))
-        }
+        send(message: .identify(streamerId: streamerId, authentication: hash))
     }
 
     private func handleIdentified(result: RemoteControlResult) -> Bool {
@@ -341,23 +424,23 @@ class RemoteControlStreamer {
             let data = delegate.remoteControlStreamerGetSettings()
             send(message: .response(id: id, result: .ok, data: .getSettings(data: data)))
         case let .setStream(id: streamId):
-            delegate.remoteControlStreamerSetStream(id: streamId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetStream(id: streamId)
+            sendResultResponse(id: id, ok: ok)
         case let .setScene(id: sceneId):
-            delegate.remoteControlStreamerSetScene(id: sceneId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetScene(id: sceneId)
+            sendResultResponse(id: id, ok: ok)
         case let .setAutoSceneSwitcher(id: autoSceneSwitcherId):
             delegate.remoteControlStreamerSetAutoSceneSwitcher(id: autoSceneSwitcherId)
             sendEmptyOkResponse(id: id)
         case let .setMic(id: micId):
-            delegate.remoteControlStreamerSetMic(id: micId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetMic(id: micId)
+            sendResultResponse(id: id, ok: ok)
         case let .setTalkbackMic(id: micId):
             delegate.remoteControlStreamerSetTalkbackMic(id: micId)
             sendEmptyOkResponse(id: id)
         case let .setBitratePreset(id: bitratePresetId):
-            delegate.remoteControlStreamerSetBitratePreset(id: bitratePresetId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetBitratePreset(id: bitratePresetId)
+            sendResultResponse(id: id, ok: ok)
         case let .setRecord(on: on):
             delegate.remoteControlStreamerSetRecord(on: on)
             sendEmptyOkResponse(id: id)
@@ -403,11 +486,17 @@ class RemoteControlStreamer {
         case let .setSrtConnectionPrioritiesEnabled(enabled: enabled):
             delegate.remoteControlStreamerSetSrtConnectionPrioritiesEnabled(enabled: enabled)
             sendEmptyOkResponse(id: id)
-        case let .setMoblinCloudAlertsWidget(id: widgetId):
+        case let .setMoblinCloudAlertsWidget(id: widgetId), let .setTipsAlertsWidget(id: widgetId):
             delegate.remoteControlStreamerSetMoblinCloudAlertsWidget(id: widgetId)
             sendEmptyOkResponse(id: id)
-        case let .setMoblinCloudWheelOfLuckWidget(id: widgetId):
+        case let .setMoblinCloudWheelOfLuckWidget(id: widgetId), let .setTipsWheelOfLuckWidget(id: widgetId):
             delegate.remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: widgetId)
+            sendEmptyOkResponse(id: id)
+        case let .setTipsMediaShareWidget(id: widgetId):
+            delegate.remoteControlStreamerSetMoblinCloudMediaShareWidget(id: widgetId)
+            sendEmptyOkResponse(id: id)
+        case .skipMediaShare:
+            delegate.remoteControlStreamerSkipMoblinCloudMediaShare()
             sendEmptyOkResponse(id: id)
         case let .twitchEventSubNotification(message: message):
             delegate.remoteControlStreamerTwitchEventSubNotification(message: message)
@@ -436,8 +525,10 @@ class RemoteControlStreamer {
         case .saveReplay:
             delegate.remoteControlStreamerSaveReplay()
             sendEmptyOkResponse(id: id)
-        case let .startStatus(interval: interval, filter: filter):
-            delegate.remoteControlStreamerStartStatus(interval: interval, filter: filter)
+        case let .startStatus(interval: interval, filter: _):
+            lastSentGeneral = nil
+            lastSentTopLeft = nil
+            delegate.remoteControlStreamerStartStatus(interval: interval)
             sendEmptyOkResponse(id: id)
         case .stopStatus:
             delegate.remoteControlStreamerStopStatus()
@@ -507,11 +598,11 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerStopStats()
             sendEmptyOkResponse(id: id)
         case let .startMacro(id: macroId):
-            delegate.remoteControlStreamerStartMacro(id: macroId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerStartMacro(id: macroId)
+            sendResultResponse(id: id, ok: ok)
         case let .stopMacro(id: macroId):
-            delegate.remoteControlStreamerStopMacro(id: macroId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerStopMacro(id: macroId)
+            sendResultResponse(id: id, ok: ok)
         case let .sendMessage(name: name, text: text):
             delegate.remoteControlStreamerSendMessage(name: name, text: text)
             sendEmptyOkResponse(id: id)
@@ -532,6 +623,9 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerCreateScene(scene: scene))
         case let .updateScene(scene: scene):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateScene(scene: scene))
+        case let .patchScene(id: sceneId, patch: patch):
+            let ok = delegate.remoteControlStreamerPatchScene(id: sceneId, patch: patch)
+            sendResultResponse(id: id, ok: ok)
         case let .deleteScene(id: sceneId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteScene(id: sceneId))
         case let .createWidget(widget: widget, sceneIds: sceneIds, secrets: secrets):
@@ -541,6 +635,9 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: ok)
         case let .updateWidget(widget: widget, secrets: secrets):
             let ok = delegate.remoteControlStreamerUpdateWidget(widget: widget, secrets: secrets)
+            sendResultResponse(id: id, ok: ok)
+        case let .patchWidget(id: widgetId, patch: patch, secrets: secrets):
+            let ok = delegate.remoteControlStreamerPatchWidget(id: widgetId, patch: patch, secrets: secrets)
             sendResultResponse(id: id, ok: ok)
         case let .deleteWidget(id: widgetId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteWidget(id: widgetId))
@@ -556,8 +653,42 @@ class RemoteControlStreamer {
         case let .updateStream(stream: stream, secrets: secrets):
             let ok = delegate.remoteControlStreamerUpdateStream(stream: stream, secrets: secrets)
             sendResultResponse(id: id, ok: ok)
+        case let .patchStream(id: streamId, patch: patch, secrets: secrets):
+            let ok = delegate.remoteControlStreamerPatchStream(id: streamId, patch: patch, secrets: secrets)
+            sendResultResponse(id: id, ok: ok)
         case let .deleteStream(id: streamId):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteStream(id: streamId))
+        case let .getChat(secrets: secrets):
+            if let chat = delegate.remoteControlStreamerGetChat(secrets: secrets) {
+                send(message: .response(id: id, result: .ok, data: .getChat(chat: chat)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .updateChat(chat: chat, secrets: secrets):
+            let ok = delegate.remoteControlStreamerUpdateChat(chat: chat, secrets: secrets)
+            sendResultResponse(id: id, ok: ok)
+        case let .patchChat(patch: patch, secrets: secrets):
+            let ok = delegate.remoteControlStreamerPatchChat(patch: patch, secrets: secrets)
+            sendResultResponse(id: id, ok: ok)
+        case .getMacros:
+            if let macros = delegate.remoteControlStreamerGetMacros() {
+                send(message: .response(id: id, result: .ok, data: .getMacros(macros: macros)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .createMacro(macro: macro):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerCreateMacro(macro: macro))
+        case let .updateMacro(macro: macro):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateMacro(macro: macro))
+        case let .deleteMacro(id: macroId):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerDeleteMacro(id: macroId))
+        case let .setMacrosOrder(ids: ids):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSetMacrosOrder(ids: ids))
+        case let .patchMacro(id: macroId, patch: patch):
+            sendResultResponse(
+                id: id,
+                ok: delegate.remoteControlStreamerPatchMacro(id: macroId, patch: patch)
+            )
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))

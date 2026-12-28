@@ -21,14 +21,21 @@ struct IconAndTextLocalizedView: View {
     let image: String
     let text: LocalizedStringKey
     var longDivider: Bool = false
+    var imageSlashed: Bool = false
 
     var body: some View {
         HStack {
             if longDivider {
                 Text("")
             }
-            Image(systemName: image)
-                .frame(width: iconWidth)
+            Group {
+                if imageSlashed {
+                    SlashedImageView(systemName: image)
+                } else {
+                    Image(systemName: image)
+                }
+            }
+            .frame(width: iconWidth)
             Text(text)
         }
     }

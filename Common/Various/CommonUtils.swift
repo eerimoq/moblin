@@ -100,7 +100,7 @@ var sizeFormatter: ByteCountFormatter {
     return formatter
 }
 
-var speedFormatterValue: ByteCountFormatter {
+private var speedFormatterValue: ByteCountFormatter {
     let formatter = ByteCountFormatter()
     formatter.allowsNonnumericFormatting = false
     formatter.countStyle = .decimal
@@ -108,7 +108,7 @@ var speedFormatterValue: ByteCountFormatter {
     return formatter
 }
 
-var speedFormatterUnit: ByteCountFormatter {
+private var speedFormatterUnit: ByteCountFormatter {
     let formatter = ByteCountFormatter()
     formatter.allowsNonnumericFormatting = false
     formatter.includesCount = false
@@ -152,7 +152,7 @@ private func createDurationFormatter() -> DateComponentsFormatter {
     return formatter
 }
 
-let durationFormatter = createDurationFormatter()
+private let durationFormatter = createDurationFormatter()
 
 func formatDate(_ dateString: String) -> String? {
     try? Date.ISO8601FormatStyle()
@@ -277,10 +277,6 @@ func formatTwoDecimals(_ value: some BinaryFloatingPoint) -> String {
 
 func formatThreeDecimals(_ value: some BinaryFloatingPoint) -> String {
     String(format: "%.03f", Double(value))
-}
-
-func formatFourDecimals(_ value: some BinaryFloatingPoint) -> String {
-    String(format: "%.04f", Double(value))
 }
 
 extension Decodable where Self: Encodable {
@@ -531,7 +527,9 @@ private let cameraPositionRist = "(RIST)"
 private let cameraPositionRtsp = "(RTSP)"
 private let cameraPositionWhip = "(WHIP)"
 private let cameraPositionWhep = "(WHEP)"
+private let cameraPositionMobcam = "(Mobcam)"
 private let cameraPositionMediaPlayer = "(Media player)"
+private let cameraPositionScreenCapture = "(Screen capture)"
 
 func rtmpCamera(name: String) -> String {
     "\(name) \(cameraPositionRtmp)"
@@ -589,6 +587,14 @@ func isWhepCameraOrMic(camera: String) -> Bool {
     camera.hasSuffix(cameraPositionWhep)
 }
 
+func mobcamCamera(name: String) -> String {
+    "\(name) \(cameraPositionMobcam)"
+}
+
+func isMobcamCameraOrMic(camera: String) -> Bool {
+    camera.hasSuffix(cameraPositionMobcam)
+}
+
 func mediaPlayerCamera(name: String) -> String {
     "\(name) \(cameraPositionMediaPlayer)"
 }
@@ -597,7 +603,15 @@ func isMediaPlayerCameraOrMic(camera: String) -> Bool {
     camera.hasSuffix(cameraPositionMediaPlayer)
 }
 
-func formatAudioLevelDb(level: Float) -> String {
+func screenCaptureCamera(name: String) -> String {
+    "\(name) \(cameraPositionScreenCapture)"
+}
+
+func isScreenCaptureCameraOrMic(camera: String) -> Bool {
+    camera.hasSuffix(cameraPositionScreenCapture)
+}
+
+private func formatAudioLevelDb(level: Float) -> String {
     String(localized: "\(Int(level)) dB,")
 }
 
@@ -680,7 +694,7 @@ private func moda(_ x: CGFloat, m: CGFloat) -> CGFloat {
 private struct HSL {
     var hue: CGFloat = 0.0
     var saturation: CGFloat = 0.0
-    var lightness: CGFloat = 0.0
+    private var lightness: CGFloat = 0.0
 
     init(hue: CGFloat, saturation: CGFloat, lightness: CGFloat) {
         self.hue = hue.truncatingRemainder(dividingBy: 360.0) / 360.0
@@ -765,7 +779,7 @@ struct RgbColor: Codable, Equatable {
         self.opacity = opacity
     }
 
-    func isDark() -> Bool {
+    private func isDark() -> Bool {
         (red * 299) + (green * 587) + (blue * 114) < 500 * 255 / 2
     }
 

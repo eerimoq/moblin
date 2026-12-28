@@ -181,7 +181,7 @@ class SettingsRemoteControl: Codable, ObservableObject {
     var password: String = randomHumanString()
     @Published var streamers: [SettingsRemoteControlAssistant] = []
     @Published var selectedStreamer: UUID?
-    var hasMigratedAssistant: Bool = true
+    private var hasMigratedAssistant: Bool = true
 
     enum CodingKeys: CodingKey {
         case client

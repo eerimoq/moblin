@@ -1,20 +1,5 @@
 import SwiftUI
 
-private struct PickerView: UIViewControllerRepresentable {
-    @EnvironmentObject var model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.item],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 struct WidgetPngTuberPickerView: View {
     let model: Model
     @ObservedObject var pngTuber: SettingsWidgetPngTuber
@@ -38,7 +23,7 @@ struct WidgetPngTuberPickerView: View {
                 }
             }
             .sheet(isPresented: $showPicker) {
-                PickerView()
+                DocumentPickerView(model: model, types: [.item])
             }
         } header: {
             Text("Model")
@@ -85,8 +70,8 @@ struct WidgetPngTuberSettingsView: View {
     var body: some View {
         Section {
             NavigationLink {
-                InlinePickerView(
-                    title: "Video source",
+                VideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)

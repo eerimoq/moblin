@@ -7,32 +7,36 @@ final class SpeechSynthesizer: NSObject, @unchecked Sendable {
     private var audioFile: AVAudioFile?
     private var audioFileUrl: URL?
     private var onFinished: (() -> Void)?
-    private var generation = 0
+    private var synthesizingUtterance: AVSpeechUtterance?
+    private var volume: Float = 1.0
 
     init(queue: DispatchQueue) {
         self.queue = queue
         super.init()
+        synthesizer.delegate = self
     }
 
     func speak(utterance: AVSpeechUtterance, volume: Float, onFinished: (() -> Void)? = nil) {
         stop()
         self.onFinished = onFinished
-        let generation = generation
+        self.volume = volume
+        synthesizingUtterance = utterance
+        nonisolated(unsafe) let utterance = utterance
         synthesizer.write(utterance) { buffer in
             guard let buffer = buffer as? AVAudioPCMBuffer else {
                 return
             }
             self.queue.async {
-                guard generation == self.generation else {
+                guard utterance === self.synthesizingUtterance else {
                     return
                 }
-                self.handleBuffer(buffer: buffer, volume: volume)
+                self.handleBuffer(buffer: buffer)
             }
         }
     }
 
     func stop() {
-        generation += 1
+        synthesizingUtterance = nil
         synthesizer.stopSpeaking(at: .immediate)
         audioPlayer?.stop()
         audioPlayer = nil
@@ -41,9 +45,8 @@ final class SpeechSynthesizer: NSObject, @unchecked Sendable {
         onFinished = nil
     }
 
-    private func handleBuffer(buffer: AVAudioPCMBuffer, volume: Float) {
-        if buffer.frameLength == 0 {
-            play(volume: volume)
+    private func handleBuffer(buffer: AVAudioPCMBuffer) {
+        guard buffer.frameLength > 0 else {
             return
         }
         do {
@@ -63,7 +66,8 @@ final class SpeechSynthesizer: NSObject, @unchecked Sendable {
         }
     }
 
-    private func play(volume: Float) {
+    private func play() {
+        synthesizingUtterance = nil
         audioFile = nil
         guard let audioFileUrl else {
             finished()
@@ -81,6 +85,7 @@ final class SpeechSynthesizer: NSObject, @unchecked Sendable {
     }
 
     private func finished() {
+        synthesizingUtterance = nil
         audioPlayer = nil
         removeAudioFile()
         let onFinished = onFinished
@@ -100,6 +105,18 @@ extension SpeechSynthesizer: AVAudioPlayerDelegate {
     func audioPlayerDidFinishPlaying(_: AVAudioPlayer, successfully _: Bool) {
         queue.async {
             self.finished()
+        }
+    }
+}
+
+extension SpeechSynthesizer: AVSpeechSynthesizerDelegate {
+    func speechSynthesizer(_: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        nonisolated(unsafe) let utterance = utterance
+        queue.async {
+            guard utterance === self.synthesizingUtterance else {
+                return
+            }
+            self.play()
         }
     }
 }

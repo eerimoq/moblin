@@ -39,8 +39,8 @@ struct DjiSetupWifiMessagePayload {
 }
 
 struct DjiStartStreamingMessagePayload {
-    static let payload3 = Data([0x02, 0x00])
-    static let payload4 = Data([0x00, 0x00, 0x00])
+    private static let payload3 = Data([0x02, 0x00])
+    private static let payload4 = Data([0x00, 0x00, 0x00])
     var rtmpUrl: String
     var resolution: SettingsDjiDeviceResolution
     var fps: Int
@@ -142,8 +142,8 @@ struct DjiStopStreamingMessagePayload {
 }
 
 struct DjiConfigureMessagePayload {
-    static let payload1 = Data([0x01, 0x01])
-    static let payload2 = Data([0x00, 0x01])
+    private static let payload1 = Data([0x01, 0x01])
+    private static let payload2 = Data([0x00, 0x01])
 
     var imageStabilization: SettingsDjiDeviceImageStabilization
     var oa5: Bool

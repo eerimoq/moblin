@@ -59,29 +59,20 @@ private struct SceneWidgetView: View {
 
     var body: some View {
         if let widget = database.findWidget(id: sceneWidget.widgetId) {
-            NavigationLink {
-                SceneWidgetSettingsView(
-                    model: model,
-                    database: database,
-                    sceneWidget: sceneWidget,
-                    widget: widget
-                )
-            } label: {
-                Toggle(isOn: Binding(get: {
-                    widget.enabled
-                }, set: { value in
-                    widget.enabled = value
-                    model.widgetEnabledChanged(widget: widget)
-                })) {
+            Toggle(isOn: Binding(get: {
+                widget.enabled
+            }, set: { value in
+                widget.enabled = value
+                model.widgetEnabledChanged(widget: widget)
+            })) {
+                HStack {
+                    DraggableItemPrefixView()
                     HStack {
-                        DraggableItemPrefixView()
-                        HStack {
-                            Text("")
-                            Image(systemName: widget.image())
-                            Text(widget.name)
-                        }
-                        Spacer()
+                        Text("")
+                        Image(systemName: widget.image())
+                        Text(widget.name)
                     }
+                    Spacer()
                 }
             }
         }
@@ -94,7 +85,6 @@ Start a screen capture by long-pressing the record button in iOS Control Center 
 
 private struct VideoSourceView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
     @ObservedObject var scene: SettingsScene
     @ObservedObject var videoSources: VideoSources
     @State private var presentingScreenCaptureAlert = false
@@ -112,7 +102,8 @@ private struct VideoSourceView: View {
     var body: some View {
         Section {
             NavigationLink {
-                InlinePickerView(
+                VideoSourcePickerView(
+                    model: model,
                     title: "Name",
                     onChange: onCameraChange,
                     footers: [
@@ -121,7 +112,6 @@ private struct VideoSourceView: View {
                         auto cameras do not perform well when zoom is 0.5-1.0x since the ultra wide camera \
                         will be used.
                         """),
-                        "",
                         String(localized: """
                         Auto cameras use more energy as multiple cameras are powered on, even if only \
                         one is used at a time. This allows the phone to quickly change camera when zooming.
@@ -151,40 +141,40 @@ private struct VideoSourceView: View {
                     presentingScreenCaptureAlert = false
                 }
             }
-            if database.showAllSettings {
-                if scene.videoSource.cameraPosition != .none {
-                    VideoSourceRotationView(selectedRotation: $scene.videoSourceRotation)
-                        .onChange(of: scene.videoSourceRotation) { _ in
-                            model.sceneVideoSourceRotationChanged()
-                        }
+            if scene.videoSource.cameraPosition != .none {
+                VideoSourceRotationView(selectedRotation: $scene.videoSourceRotation)
+                    .onChange(of: scene.videoSourceRotation) { _ in
+                        model.sceneVideoSourceRotationChanged()
+                    }
+            }
+            Toggle("Mirror", isOn: $scene.mirror)
+                .onChange(of: scene.mirror) { _ in
+                    model.sceneVideoSourceSettingsChanged()
                 }
-                Toggle("Mirror", isOn: $scene.mirror)
-                    .onChange(of: scene.mirror) { _ in
+            Toggle("Override video stabilization", isOn: $scene.overrideVideoStabilizationMode)
+                .onChange(of: scene.overrideVideoStabilizationMode) { _ in
+                    model.sceneVideoSourceSettingsChanged()
+                }
+            if scene.overrideVideoStabilizationMode {
+                VideoStabilizationView(model: model, scene: scene)
+            }
+            if scene.videoSource.cameraPosition != .none {
+                Toggle("Fill frame", isOn: $scene.fillFrame)
+                    .onChange(of: scene.fillFrame) { _ in
                         model.sceneVideoSourceSettingsChanged()
                     }
-                Toggle("Override video stabilization", isOn: $scene.overrideVideoStabilizationMode)
-                    .onChange(of: scene.overrideVideoStabilizationMode) { _ in
-                        model.sceneVideoSourceSettingsChanged()
+                Toggle("Face effects", isOn: $scene.faceEffectsEnabled)
+                    .onChange(of: scene.faceEffectsEnabled) { _ in
+                        model.sceneUpdated()
                     }
-                if scene.overrideVideoStabilizationMode {
-                    VideoStabilizationView(model: model, scene: scene)
-                }
-                if scene.videoSource.cameraPosition != .none {
-                    Toggle("Fill frame", isOn: $scene.fillFrame)
-                        .onChange(of: scene.fillFrame) { _ in
-                            model.sceneVideoSourceSettingsChanged()
-                        }
-                }
             }
         } header: {
             Text("Video source")
         } footer: {
-            if database.showAllSettings {
-                Text("""
-                Enable Override video stabilization to override Settings → Camera → Video \
-                stabilization in this scene.
-                """)
-            }
+            Text("""
+            Enable Override video stabilization to override Settings → Camera → Video \
+            stabilization in this scene.
+            """)
         }
     }
 }
@@ -248,7 +238,21 @@ private struct SceneMicView: View {
     @ObservedObject var scene: SettingsScene
 
     var body: some View {
-        if database.showAllSettings {
+        if database.debug.audioMixer {
+            Section {
+                NavigationLink {
+                    MicMixerView(model: model,
+                                 audio: database.audio,
+                                 mics: database.mics,
+                                 sceneSelector: model.sceneSelector,
+                                 sceneId: scene.id)
+                } label: {
+                    Label("Audio mixer", systemImage: "slider.vertical.3")
+                }
+            } header: {
+                Text("Mic")
+            }
+        } else {
             Section {
                 Toggle("Override", isOn: $scene.overrideMic)
                     .onChange(of: scene.overrideMic) { _ in
@@ -282,7 +286,7 @@ private struct WidgetsView: View {
 
     private func deleteSceneWidget(at offsets: IndexSet) {
         var attachCamera = false
-        if scene.id == model.getSelectedScene()?.id {
+        if model.isSceneShownInSelectedScene(scene: scene) {
             for offset in offsets {
                 if let widget = model.findWidget(id: scene.widgets[offset].widgetId) {
                     attachCamera = model.isCaptureDeviceWidget(widget: widget)
@@ -366,10 +370,11 @@ struct SceneSettingsView: View {
         Form {
             NameEditView(name: $scene.name, existingNames: database.scenes)
             WidgetsView(database: database, scene: scene)
-            VideoSourceView(database: database, scene: scene, videoSources: model.videoSources)
+            VideoSourceView(scene: scene, videoSources: model.videoSources)
             QuickSwitchGroupView(database: database, scene: scene)
             SceneMicView(model: model, database: database, scene: scene)
             SceneColorView(model: model, scene: scene)
+            FeatureVideosSectionView(videos: [.widgetPositioning])
         }
         .navigationTitle("Scene")
     }

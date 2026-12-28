@@ -56,8 +56,6 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
     case blurText = "Blur text"
     case privacy = "Privacy"
     case moblinInMouth = "Moblin in mouth"
-    case glasses = "Glasses"
-    case sparkle = "Sparkle"
     case beauty = "Beauty filter"
     case cameraMan = "Camera man"
     case videoPreview = "Video preview"
@@ -67,11 +65,16 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
     case previewStream = "Preview stream"
     case photoShoot = "Photo shoot"
     case sceneEditor = "Scene editor"
+    case soundBoard = "Sound board"
+    case reactions = "Reactions"
+    case widgetControls = "Widget controls"
 
     init(from decoder: any Decoder) throws {
         var value = try decoder.singleValueContainer().decode(RawValue.self)
         if value == "Pause chat" {
             value = "Chat"
+        } else if value == "Glasses" {
+            value = "Reactions"
         }
         self = SettingsQuickButtonType(rawValue: value) ?? .unknown
     }
@@ -94,6 +97,8 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
             String(localized: "Snapshot")
         case .widgets:
             String(localized: "Scene widgets")
+        case .widgetControls:
+            String(localized: "Widget controls")
         case .localOverlays:
             String(localized: "Local overlays")
         case .blackScreen:
@@ -118,10 +123,6 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
             String(localized: "Blur background")
         case .blurText:
             String(localized: "Blur text")
-        case .glasses:
-            String(localized: "Glasses")
-        case .sparkle:
-            String(localized: "Sparkle")
         case .movie:
             String(localized: "Movie")
         case .fourThree:
@@ -208,6 +209,10 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
             String(localized: "Photo shoot")
         case .sceneEditor:
             String(localized: "Scene editor")
+        case .soundBoard:
+            String(localized: "Sound board")
+        case .reactions:
+            String(localized: "Reactions")
         }
     }
 

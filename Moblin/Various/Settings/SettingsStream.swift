@@ -198,6 +198,20 @@ enum SettingsStreamSrtImplementation: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsStreamSrtlaImplementation: String, Codable, CaseIterable {
+    case classic = "Classic"
+    case experimental = "Experimental"
+
+    func toString() -> String {
+        switch self {
+        case .classic:
+            String(localized: "Classic")
+        case .experimental:
+            String(localized: "Experimental")
+        }
+    }
+}
+
 enum SettingsStreamAudioCodec: String, Codable, CaseIterable {
     case aac = "AAC"
     case opus = "OPUS"
@@ -217,6 +231,15 @@ enum SettingsStreamAudioCodec: String, Codable, CaseIterable {
             "AAC"
         case .opus:
             "Opus"
+        }
+    }
+
+    func mixerSampleRates() -> [SettingsAudioMixerSampleRate] {
+        switch self {
+        case .aac:
+            SettingsAudioMixerSampleRate.allCases
+        case .opus:
+            [.hz48000]
         }
     }
 }
@@ -516,12 +539,10 @@ class SettingsStreamSrt: Codable, ObservableObject {
     @Published var adaptiveBitrateEnabled: Bool = true
     var adaptiveBitrate: SettingsStreamSrtAdaptiveBitrate = .init()
     var connectionPriorities: SettingsStreamSrtConnectionPriorities = .init()
-    var mpegtsPacketsPerPacketRemove: Int = 7
     @Published var dnsLookupStrategy: SettingsDnsLookupStrategy = .system
     @Published var implementation: SettingsStreamSrtImplementation = .moblin
+    @Published var srtlaImplementation: SettingsStreamSrtlaImplementation = .classic
     @Published var bigPackets: Bool = true
-    var bigPacketsMigrated: Bool = false
-    var implemenationMigrated: Bool = false
 
     init() {}
 
@@ -532,12 +553,10 @@ class SettingsStreamSrt: Codable, ObservableObject {
         case adaptiveBitrateEnabled
         case adaptiveBitrate
         case connectionPriorities
-        case mpegtsPacketsPerPacket
         case dnsLookupStrategy
         case implementation
+        case srtlaImplementation
         case bigPackets
-        case bigPacketsMigrated
-        case implemenationMigrated
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -548,12 +567,10 @@ class SettingsStreamSrt: Codable, ObservableObject {
         try container.encode(.adaptiveBitrateEnabled, adaptiveBitrateEnabled)
         try container.encode(.adaptiveBitrate, adaptiveBitrate)
         try container.encode(.connectionPriorities, connectionPriorities)
-        try container.encode(.mpegtsPacketsPerPacket, mpegtsPacketsPerPacketRemove)
         try container.encode(.dnsLookupStrategy, dnsLookupStrategy)
         try container.encode(.implementation, implementation)
+        try container.encode(.srtlaImplementation, srtlaImplementation)
         try container.encode(.bigPackets, bigPackets)
-        try container.encode(.bigPacketsMigrated, bigPacketsMigrated)
-        try container.encode(.implemenationMigrated, implemenationMigrated)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -566,22 +583,12 @@ class SettingsStreamSrt: Codable, ObservableObject {
         connectionPriorities = container.decode(.connectionPriorities,
                                                 SettingsStreamSrtConnectionPriorities.self,
                                                 .init())
-        mpegtsPacketsPerPacketRemove = container.decode(.mpegtsPacketsPerPacket, Int.self, 7)
         dnsLookupStrategy = container.decode(.dnsLookupStrategy, SettingsDnsLookupStrategy.self, .system)
         implementation = container.decode(.implementation, SettingsStreamSrtImplementation.self, .moblin)
+        srtlaImplementation = container.decode(.srtlaImplementation,
+                                               SettingsStreamSrtlaImplementation.self,
+                                               .classic)
         bigPackets = container.decode(.bigPackets, Bool.self, true)
-        bigPacketsMigrated = container.decode(.bigPacketsMigrated, Bool.self, false)
-        if !bigPacketsMigrated {
-            bigPackets = mpegtsPacketsPerPacketRemove == 7
-            bigPacketsMigrated = true
-        }
-        implemenationMigrated = container.decode(.implemenationMigrated, Bool.self, false)
-        if !implemenationMigrated {
-            if latency < 1000 {
-                implementation = .official
-            }
-            implemenationMigrated = true
-        }
     }
 
     func mpegtsPacketsPerPacket() -> Int {
@@ -600,12 +607,10 @@ class SettingsStreamSrt: Codable, ObservableObject {
         new.adaptiveBitrateEnabled = adaptiveBitrateEnabled
         new.adaptiveBitrate = adaptiveBitrate.clone()
         new.connectionPriorities = connectionPriorities.clone()
-        new.mpegtsPacketsPerPacketRemove = mpegtsPacketsPerPacketRemove
         new.dnsLookupStrategy = dnsLookupStrategy
         new.implementation = implementation
+        new.srtlaImplementation = srtlaImplementation
         new.bigPackets = bigPackets
-        new.bigPacketsMigrated = bigPacketsMigrated
-        new.implemenationMigrated = implemenationMigrated
         return new
     }
 }
@@ -888,6 +893,7 @@ class SettingsStreamReplay: Codable, ObservableObject {
     @Published var outStinger: SettingsStreamReplayStinger = .init()
     @Published var postTriggerDelay: Int = 3
     @Published var layout: SettingsWidgetLayout = .init()
+    var centerOffsetMigrated: Bool = true
     var enterForegroundCountAtLatestUsage: Int?
 
     init() {}
@@ -903,7 +909,7 @@ class SettingsStreamReplay: Codable, ObservableObject {
         case y
         case size
         case alignment
-        case positioningLock
+        case centerOffsetMigrated
         case enterForegroundCountAtLatestUsage
     }
 
@@ -918,7 +924,7 @@ class SettingsStreamReplay: Codable, ObservableObject {
         try container.encode(.y, layout.y)
         try container.encode(.size, layout.size)
         try container.encode(.alignment, layout.alignment)
-        try container.encode(.positioningLock, layout.positioningLock)
+        try container.encode(.centerOffsetMigrated, centerOffsetMigrated)
         try container.encode(.enterForegroundCountAtLatestUsage, enterForegroundCountAtLatestUsage)
     }
 
@@ -938,13 +944,14 @@ class SettingsStreamReplay: Codable, ObservableObject {
         outStinger = container.decode(.outStinger, SettingsStreamReplayStinger.self, .init())
         postTriggerDelay = container.decode(.postTriggerDelay, Int.self, 3)
         layout.x = container.decode(.x, Double.self, 0.0)
-        layout.updateXString()
         layout.y = container.decode(.y, Double.self, 0.0)
-        layout.updateYString()
         layout.size = container.decode(.size, Double.self, 100.0)
-        layout.updateSizeString()
         layout.alignment = container.decode(.alignment, SettingsAlignment.self, .topLeft)
-        layout.positioningLock = container.decode(.positioningLock, Bool.self, false)
+        centerOffsetMigrated = container.decode(.centerOffsetMigrated, Bool.self, false)
+        if !centerOffsetMigrated {
+            layout.resetCenterOffsets()
+            centerOffsetMigrated = true
+        }
         enterForegroundCountAtLatestUsage = container.decode(.enterForegroundCountAtLatestUsage,
                                                              Int?.self,
                                                              nil)
@@ -1302,7 +1309,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var url: String = defaultStreamUrl
     @Published var twitchChannelName: String = ""
     var twitchChannelId: String = ""
-    var twitchShowFollows: Bool?
+    private var twitchShowFollows: Bool?
     var twitchChatAlerts: SettingsTwitchAlerts = .init()
     var twitchToastAlerts: SettingsTwitchAlerts = .init()
     var twitchAccessToken: String = ""
@@ -1312,7 +1319,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     var twitchRewards: [SettingsStreamTwitchReward] = []
     @Published var twitchRaidsSent: [SettingsStreamTwitchRaidChannel] = []
     @Published var twitchRaidsReceived: [SettingsStreamTwitchRaidChannel] = []
-    @Published var twitchSendMessagesTo: Bool = true
     @Published var kickChannelName: String = ""
     @Published var kickChannelId: String?
     @Published var kickChatroomChannelId: String?
@@ -1321,14 +1327,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var kickLoggedIn: Bool = false
     var kickWantsToBeLoggedIn: Bool = false
     var kickNotLoggedInCount: Int = 0
-    @Published var kickSendMessagesTo: Bool = true
     var kickChatAlerts: SettingsKickAlerts = .init()
     var kickToastAlerts: SettingsKickAlerts = .init()
     @Published var vkVideoLiveChannelUrl: String = ""
     @Published var vkVideoLiveChannelNick: String = ""
     var vkVideoLiveAccessToken: String = ""
     @Published var vkVideoLiveLoggedIn: Bool = false
-    @Published var vkVideoLiveSendMessagesTo: Bool = true
     var vkVideoLiveChatAlerts: SettingsVkVideoLiveAlerts = .init()
     var vkVideoLiveToastAlerts: SettingsVkVideoLiveAlerts = .init()
     @Published var youTubeAuthState: OIDAuthState?
@@ -1341,6 +1345,8 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var youTubeScheduleStreamAutoStop: Bool = true
     @Published var soopChannelName: String = ""
     var soopStreamId: String = ""
+    @Published var doinkAccessToken: String = ""
+    @Published var doinkChannelName: String = ""
     var openStreamingPlatformUrl: String = ""
     var openStreamingPlatformChannelId: String = ""
     @Published var obsWebSocketEnabled: Bool = false
@@ -1421,7 +1427,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case twitchRewards
         case twitchRaidsSent
         case twitchRaidsReceived
-        case twitchSendMessagesTo
         case kickChannelName
         case kickChannelId
         case kickChatroomChannelId
@@ -1430,14 +1435,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case kickLoggedIn
         case kickWantsToBeLoggedIn
         case kickNotLoggedInCount
-        case kickSendMessagesTo
         case kickChatAlerts
         case kickToastAlerts
         case vkVideoLiveChannelUrl
         case vkVideoLiveChannelNick
         case vkVideoLiveAccessToken
         case vkVideoLiveLoggedIn
-        case vkVideoLiveSendMessagesTo
         case vkVideoLiveChatAlerts
         case vkVideoLiveToastAlerts
         case youTubeVideoId
@@ -1449,6 +1452,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case youTubeScheduleStreamAutoStop
         case afreecaTvChannelName
         case afreecaTvStreamId
+        case doinkChannelName
         case openStreamingPlatformUrl
         case openStreamingPlatformChannelId
         case obsWebSocketEnabled
@@ -1523,7 +1527,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.twitchRewards, twitchRewards)
         try container.encode(.twitchRaidsSent, twitchRaidsSent)
         try container.encode(.twitchRaidsReceived, twitchRaidsReceived)
-        try container.encode(.twitchSendMessagesTo, twitchSendMessagesTo)
         try container.encode(.twitchChatAlerts, twitchChatAlerts)
         try container.encode(.twitchToastAlerts, twitchToastAlerts)
         try container.encode(.kickChannelName, kickChannelName)
@@ -1534,14 +1537,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.kickLoggedIn, kickLoggedIn)
         try container.encode(.kickWantsToBeLoggedIn, kickWantsToBeLoggedIn)
         try container.encode(.kickNotLoggedInCount, kickNotLoggedInCount)
-        try container.encode(.kickSendMessagesTo, kickSendMessagesTo)
         try container.encode(.kickChatAlerts, kickChatAlerts)
         try container.encode(.kickToastAlerts, kickToastAlerts)
         try container.encode(.vkVideoLiveChannelUrl, vkVideoLiveChannelUrl)
         try container.encode(.vkVideoLiveChannelNick, vkVideoLiveChannelNick)
         try container.encode(.vkVideoLiveAccessToken, vkVideoLiveAccessToken)
         try container.encode(.vkVideoLiveLoggedIn, vkVideoLiveLoggedIn)
-        try container.encode(.vkVideoLiveSendMessagesTo, vkVideoLiveSendMessagesTo)
         try container.encode(.vkVideoLiveChatAlerts, vkVideoLiveChatAlerts)
         try container.encode(.vkVideoLiveToastAlerts, vkVideoLiveToastAlerts)
         try container.encode(.youTubeVideoId, youTubeVideoIds)
@@ -1553,6 +1554,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.youTubeScheduleStreamAutoStop, youTubeScheduleStreamAutoStop)
         try container.encode(.afreecaTvChannelName, soopChannelName)
         try container.encode(.afreecaTvStreamId, soopStreamId)
+        try container.encode(.doinkChannelName, doinkChannelName)
         try container.encode(.openStreamingPlatformUrl, openStreamingPlatformUrl)
         try container.encode(.openStreamingPlatformChannelId, openStreamingPlatformChannelId)
         try container.encode(.obsWebSocketEnabled, obsWebSocketEnabled)
@@ -1627,7 +1629,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         twitchRaidsReceived = container.decode(.twitchRaidsReceived,
                                                [SettingsStreamTwitchRaidChannel].self,
                                                [])
-        twitchSendMessagesTo = container.decode(.twitchSendMessagesTo, Bool.self, true)
         twitchChatAlerts = container.decode(.twitchChatAlerts, SettingsTwitchAlerts.self, .init())
         twitchToastAlerts = container.decode(.twitchToastAlerts, SettingsTwitchAlerts.self, .init())
         if let twitchShowFollows {
@@ -1643,14 +1644,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         kickLoggedIn = container.decode(.kickLoggedIn, Bool.self, false)
         kickWantsToBeLoggedIn = container.decode(.kickWantsToBeLoggedIn, Bool.self, kickLoggedIn)
         kickNotLoggedInCount = container.decode(.kickNotLoggedInCount, Int.self, 0)
-        kickSendMessagesTo = container.decode(.kickSendMessagesTo, Bool.self, true)
         kickChatAlerts = container.decode(.kickChatAlerts, SettingsKickAlerts.self, .init())
         kickToastAlerts = container.decode(.kickToastAlerts, SettingsKickAlerts.self, .init())
         vkVideoLiveChannelUrl = container.decode(.vkVideoLiveChannelUrl, String.self, "")
         vkVideoLiveChannelNick = container.decode(.vkVideoLiveChannelNick, String.self, "")
         vkVideoLiveAccessToken = container.decode(.vkVideoLiveAccessToken, String.self, "")
         vkVideoLiveLoggedIn = container.decode(.vkVideoLiveLoggedIn, Bool.self, false)
-        vkVideoLiveSendMessagesTo = container.decode(.vkVideoLiveSendMessagesTo, Bool.self, true)
         vkVideoLiveChatAlerts = container.decode(.vkVideoLiveChatAlerts,
                                                  SettingsVkVideoLiveAlerts.self,
                                                  .init())
@@ -1668,6 +1667,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         youTubeScheduleStreamAutoStop = container.decode(.youTubeScheduleStreamAutoStop, Bool.self, true)
         soopChannelName = container.decode(.afreecaTvChannelName, String.self, "")
         soopStreamId = container.decode(.afreecaTvStreamId, String.self, "")
+        doinkChannelName = container.decode(.doinkChannelName, String.self, "")
         openStreamingPlatformUrl = container.decode(.openStreamingPlatformUrl, String.self, "")
         openStreamingPlatformChannelId = container.decode(.openStreamingPlatformChannelId, String.self, "")
         obsWebSocketEnabled = container.decode(.obsWebSocketEnabled, Bool.self, false)
@@ -1757,7 +1757,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         new.twitchRewards = twitchRewards
         new.twitchRaidsSent = twitchRaidsSent.map { $0.clone() }
         new.twitchRaidsReceived = twitchRaidsReceived.map { $0.clone() }
-        new.twitchSendMessagesTo = twitchSendMessagesTo
         new.twitchChatAlerts = twitchChatAlerts.clone()
         new.twitchToastAlerts = twitchToastAlerts.clone()
         new.twitchAccessToken = twitchAccessToken
@@ -1778,14 +1777,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         if kickLoggedIn {
             storeKickAccessTokenInKeychain(streamId: new.id, accessToken: kickAccessToken)
         }
-        new.kickSendMessagesTo = kickSendMessagesTo
         new.kickChatAlerts = kickChatAlerts.clone()
         new.kickToastAlerts = kickToastAlerts.clone()
         new.vkVideoLiveChannelUrl = vkVideoLiveChannelUrl
         new.vkVideoLiveChannelNick = vkVideoLiveChannelNick
         new.vkVideoLiveAccessToken = vkVideoLiveAccessToken
         new.vkVideoLiveLoggedIn = vkVideoLiveLoggedIn
-        new.vkVideoLiveSendMessagesTo = vkVideoLiveSendMessagesTo
         new.vkVideoLiveChatAlerts = vkVideoLiveChatAlerts.clone()
         new.vkVideoLiveToastAlerts = vkVideoLiveToastAlerts.clone()
         if vkVideoLiveLoggedIn {
@@ -1801,6 +1798,11 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         new.youTubeScheduleStreamAutoStop = youTubeScheduleStreamAutoStop
         new.soopChannelName = soopChannelName
         new.soopStreamId = soopStreamId
+        new.doinkAccessToken = doinkAccessToken
+        new.doinkChannelName = doinkChannelName
+        if !doinkAccessToken.isEmpty {
+            storeDoinkAccessTokenInKeychain(streamId: new.id, accessToken: doinkAccessToken)
+        }
         new.openStreamingPlatformUrl = openStreamingPlatformUrl
         new.openStreamingPlatformChannelId = openStreamingPlatformChannelId
         new.obsWebSocketEnabled = obsWebSocketEnabled
@@ -1858,7 +1860,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         return new
     }
 
-    func getScheme() -> String? {
+    private func getScheme() -> String? {
         URL(string: url)?.scheme
     }
 
@@ -1918,7 +1920,11 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
     }
 
-    func isRtmps() -> Bool {
+    func supportsMultiStreaming() -> Bool {
+        getProtocol() == .rtmp
+    }
+
+    private func isRtmps() -> Bool {
         getScheme() == "rtmps"
     }
 
@@ -1988,6 +1994,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     func removeAccessTokens() {
         twitchAccessToken = ""
         kickAccessToken = ""
+        doinkAccessToken = ""
         vkVideoLiveAccessToken = ""
     }
 
@@ -2029,6 +2036,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
         twitchAccessToken = old.twitchAccessToken
         kickAccessToken = old.kickAccessToken
+        doinkAccessToken = old.doinkAccessToken
         vkVideoLiveAccessToken = old.vkVideoLiveAccessToken
     }
 
@@ -2046,6 +2054,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     func loadFromKeychain() {
         twitchAccessToken = loadTwitchAccessTokenFromKeychain(streamId: id) ?? ""
         kickAccessToken = loadKickAccessTokenFromKeychain(streamId: id) ?? ""
+        doinkAccessToken = loadDoinkAccessTokenFromKeychain(streamId: id) ?? ""
         vkVideoLiveAccessToken = loadVkVideoLiveAccessTokenFromKeychain(streamId: id) ?? ""
         if let encoded = loadYouTubeAuthStateFromKeychain(streamId: id) {
             youTubeAuthState = decodeYouTubeAuthState(encoded: Data(base64Encoded: encoded))

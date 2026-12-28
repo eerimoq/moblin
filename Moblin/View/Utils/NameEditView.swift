@@ -1,5 +1,12 @@
 import SwiftUI
 
+func nameInUseError(name: String, existingNames: [String]) -> String? {
+    if existingNames.contains(name) {
+        return String(localized: "The name '\(name)' is already in use.")
+    }
+    return nil
+}
+
 struct NameEditView: View {
     @Binding var name: String
     var existingNames: [any Named] = []
@@ -7,10 +14,10 @@ struct NameEditView: View {
     private func onChange(value: String) -> String? {
         if value.isEmpty {
             String(localized: "Empty names are not allowed.")
-        } else if existingNames.contains(where: { $0.name == value }), value != name {
-            String(localized: "The name '\(value)' is already in use.")
-        } else {
+        } else if value == name {
             nil
+        } else {
+            nameInUseError(name: value, existingNames: existingNames.map(\.name))
         }
     }
 
@@ -25,4 +32,12 @@ struct NameEditView: View {
             TextItemLocalizedView(name: "Name", value: name)
         }
     }
+}
+
+func makeCreateName(name: String, baseName: String, existingNames: [some Named]) -> String {
+    let name = name.trim()
+    if name.isEmpty {
+        return makeUniqueName(name: baseName, existingNames: existingNames)
+    }
+    return name
 }

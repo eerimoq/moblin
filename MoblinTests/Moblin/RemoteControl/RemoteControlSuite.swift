@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 @testable import Moblin
 import Testing
@@ -66,6 +67,15 @@ struct RemoteControlSuite {
         )
         let json = try #require(try String(bytes: JSONEncoder().encode(settings), encoding: .utf8))
         #expect(json.contains(#""currentStreamId":"\#(streamId)""#))
+    }
+
+    private func encodeRequest(_ request: RemoteControlStreamerRequest) throws -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try String(
+            bytes: encoder.encode(RemoteControlMessageToAssistant.request(id: 7, data: request)),
+            encoding: .utf8
+        )
     }
 
     private func encode(_ request: RemoteControlRequest) throws -> String? {
@@ -139,6 +149,324 @@ struct RemoteControlSuite {
         #expect(try encode(.setGimbalMovement(x: 1, y: -1)) == #"{"setGimbalMovement":{"x":1,"y":-1}}"#)
         #expect(try encode(.animateGimbal(motion: .kapow)) == #"{"animateGimbal":{"motion":{"kapow":{}}}}"#)
         #expect(try encode(.saveGimbalPreset) == #"{"saveGimbalPreset":{}}"#)
+    }
+
+    @Test
+    func placeResponses() throws {
+        let message = try RemoteControlMessageToStreamer.fromJson(data: """
+        {"response":{"id":3,"result":{"ok":{}},"data":{"getPlaces":{"places":[\
+        {"id":"a","name":"Stockholm","latitude":59.5,"longitude":18.25,\
+        "date":"2025-06-01","endDate":"2025-06-03","public":true},\
+        {"id":"b","name":"Someday","latitude":1.5,"longitude":-2.5,"public":false}],"more":true}}}}
+        """)
+        guard case let .response(id: 3, result: .ok, data: .getPlaces(
+            places: places,
+            more: more,
+            current: current
+        )) = message else {
+            Issue.record("Not getPlaces")
+            return
+        }
+        #expect(places == [
+            RemoteControlPlace(
+                id: "a",
+                name: "Stockholm",
+                latitude: 59.5,
+                longitude: 18.25,
+                date: "2025-06-01",
+                endDate: "2025-06-03",
+                public: true
+            ),
+            RemoteControlPlace(
+                id: "b",
+                name: "Someday",
+                latitude: 1.5,
+                longitude: -2.5,
+                date: nil,
+                endDate: nil,
+                public: false
+            ),
+        ])
+        #expect(more)
+        #expect(current == nil)
+        let second = try RemoteControlMessageToStreamer.fromJson(data: """
+        {"response":{"id":4,"result":{"ok":{}},"data":{"getPlaces":{"places":[],"more":false,\
+        "current":{"id":"a","name":"Stockholm","latitude":59.5,"longitude":18.25,"date":"2025-06-01","public":true}}}}}
+        """)
+        guard case let .response(
+            id: 4,
+            result: .ok,
+            data: .getPlaces(places: _, more: false, current: place)
+        ) =
+            second
+        else {
+            Issue.record("Not getPlaces")
+            return
+        }
+        #expect(place == RemoteControlPlace(
+            id: "a",
+            name: "Stockholm",
+            latitude: 59.5,
+            longitude: 18.25,
+            date: "2025-06-01",
+            endDate: nil,
+            public: true
+        ))
+        guard case .response(id: 5, result: .ok, data: nil) = try RemoteControlMessageToStreamer
+            .fromJson(data: #"{"response":{"id":5,"result":{"ok":{}}}}"#)
+        else {
+            Issue.record("Not an empty response")
+            return
+        }
+        guard case let .response(id: 6, result: .error, data: .error(message: message)) =
+            try RemoteControlMessageToStreamer.fromJson(data: """
+            {"response":{"id":6,"result":{"error":{}},"data":{"error":{"message":"At most 500 places can be added."}}}}
+            """)
+        else {
+            Issue.record("Not an error")
+            return
+        }
+        #expect(message == "At most 500 places can be added.")
+    }
+
+    @Test
+    func placeRequests() throws {
+        #expect(try encodeRequest(.getPlaces(offset: 25)) ==
+            #"{"request":{"data":{"getPlaces":{"offset":25}},"id":7}}"#)
+        #expect(try encodeRequest(.deletePlace(id: "a")) ==
+            #"{"request":{"data":{"deletePlace":{"id":"a"}},"id":7}}"#)
+        #expect(try encodeRequest(.createPlace(
+            name: "Visby",
+            latitude: 57.5,
+            longitude: 18.25,
+            date: "2025-06-04",
+            endDate: "2025-06-06",
+            public: true,
+            countryCode: "SE"
+        )) == """
+        {"request":{"data":{"createPlace":{"countryCode":"SE","date":"2025-06-04","endDate":"2025-06-06",\
+        "latitude":57.5,"longitude":18.25,"name":"Visby","public":true}},"id":7}}
+        """)
+        #expect(try encodeRequest(.updatePlace(
+            id: "a",
+            name: "Sea",
+            latitude: 0.5,
+            longitude: -0.5,
+            date: nil,
+            endDate: nil,
+            public: false
+        )) == """
+        {"request":{"data":{"updatePlace":{"id":"a","latitude":0.5,"longitude":-0.5,"name":"Sea",\
+        "public":false}},"id":7}}
+        """)
+    }
+
+    struct PlaceDayCase: CustomTestStringConvertible {
+        let timeZone: String
+        let day: String
+
+        var testDescription: String {
+            timeZone
+        }
+    }
+
+    @Test(arguments: [
+        PlaceDayCase(timeZone: "UTC", day: "2025-06-04"),
+        PlaceDayCase(timeZone: "Asia/Tokyo", day: "2025-06-05"),
+        PlaceDayCase(timeZone: "America/Los_Angeles", day: "2025-06-04"),
+    ])
+    func placeDayIsInTheTimeZone(testCase: PlaceDayCase) throws {
+        #expect(try moblinCloudPlaceDay(
+            date: Date(timeIntervalSince1970: 1_749_078_000),
+            timeZone: #require(TimeZone(identifier: testCase.timeZone))
+        ) == testCase.day)
+    }
+
+    struct PlaceWithDayCase: CustomTestStringConvertible {
+        let date: String?
+        var endDate: String?
+        let day: String
+        let newDate: String?
+        var newEndDate: String?
+
+        var testDescription: String {
+            "\(date ?? "-") to \(endDate ?? "-") with \(day)"
+        }
+    }
+
+    @Test(arguments: [
+        PlaceWithDayCase(date: "2025-06-04", day: "2025-06-04", newDate: "2025-06-04"),
+        PlaceWithDayCase(
+            date: "2025-06-04",
+            day: "2025-06-05",
+            newDate: "2025-06-04",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-02",
+            endDate: "2025-06-04",
+            day: "2025-06-03",
+            newDate: "2025-06-02",
+            newEndDate: "2025-06-04"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-02",
+            endDate: "2025-06-04",
+            day: "2025-06-05",
+            newDate: "2025-06-02",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(
+            date: "2025-06-05",
+            day: "2025-06-04",
+            newDate: "2025-06-04",
+            newEndDate: "2025-06-05"
+        ),
+        PlaceWithDayCase(date: "2025-06-04", endDate: "2025-06-04", day: "2025-06-04", newDate: "2025-06-04"),
+        PlaceWithDayCase(date: nil, day: "2025-06-04", newDate: nil),
+    ])
+    func placeWithDayHoldsTheDay(testCase: PlaceWithDayCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: testCase.endDate,
+            public: true
+        )
+        let changed = moblinCloudPlaceWithDay(place: place, day: testCase.day)
+        #expect(changed.date == testCase.newDate && changed.endDate == testCase.newEndDate)
+    }
+
+    struct PlaceHoldsDayCase: CustomTestStringConvertible {
+        let date: String?
+        var endDate: String?
+        let holds: Bool
+
+        var testDescription: String {
+            "\(date ?? "-") to \(endDate ?? "-")"
+        }
+    }
+
+    @Test(arguments: [
+        PlaceHoldsDayCase(date: "2025-06-04", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-04", endDate: "2025-06-04", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-02", endDate: "2025-06-05", holds: true),
+        PlaceHoldsDayCase(date: "2025-06-02", endDate: "2025-06-03", holds: false),
+        PlaceHoldsDayCase(date: "2025-06-03", holds: false),
+        PlaceHoldsDayCase(date: "2025-06-05", holds: false),
+        PlaceHoldsDayCase(date: nil, holds: false),
+    ])
+    func placeHoldsTheDaysFromItsFirstToItsLast(testCase: PlaceHoldsDayCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: testCase.endDate,
+            public: true
+        )
+        #expect(moblinCloudPlaceHoldsDay(place: place, day: "2025-06-04") == testCase.holds)
+    }
+
+    struct CheckInCase: CustomTestStringConvertible {
+        let name: String
+        var date: String? = "2025-06-04"
+        var latitude = 59.33
+        var kind = "stay"
+        var newEndDate: String?
+
+        var testDescription: String {
+            name
+        }
+    }
+
+    @Test(arguments: [
+        CheckInCase(name: "at the current place today"),
+        CheckInCase(
+            name: "at the current place that ended",
+            date: "2025-06-03",
+            kind: "extend",
+            newEndDate: "2025-06-04"
+        ),
+        CheckInCase(name: "far from the current place", latitude: 60.33, kind: "none"),
+    ])
+    func checkInAtTheCurrentPlaceStaysOrExtendsIt(testCase: CheckInCase) {
+        let current = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: testCase.date,
+            endDate: nil,
+            public: true
+        )
+        let plan = moblinCloudCheckInAtCurrentPlace(
+            current: current,
+            location: CLLocation(latitude: testCase.latitude, longitude: 18.07),
+            day: "2025-06-04"
+        )
+        var extended = current
+        extended.endDate = testCase.newEndDate
+        let expected: MoblinCloudCheckIn? = switch testCase.kind {
+        case "stay":
+            .stay(place: current)
+        case "extend":
+            .extend(place: extended)
+        default:
+            nil
+        }
+        #expect(plan == expected)
+    }
+
+    @Test
+    func checkInWithoutACurrentPlaceIsNotAtIt() {
+        #expect(moblinCloudCheckInAtCurrentPlace(
+            current: nil,
+            location: CLLocation(latitude: 59.33, longitude: 18.07),
+            day: "2025-06-04"
+        ) == nil)
+    }
+
+    struct SamePlaceCase: CustomTestStringConvertible {
+        let latitude: Double
+        let same: Bool
+
+        var testDescription: String {
+            "\(latitude)"
+        }
+    }
+
+    @Test(arguments: [
+        SamePlaceCase(latitude: 59.33, same: true),
+        SamePlaceCase(latitude: 59.53, same: true),
+        SamePlaceCase(latitude: 59.57, same: false),
+    ])
+    func placeIsTheSameWithin25Kilometers(testCase: SamePlaceCase) {
+        let place = RemoteControlPlace(
+            id: "1",
+            name: "Stockholm",
+            latitude: 59.33,
+            longitude: 18.07,
+            date: nil,
+            endDate: nil,
+            public: true
+        )
+        #expect(moblinCloudIsSamePlace(
+            place: place,
+            location: CLLocation(latitude: testCase.latitude, longitude: 18.07)
+        ) == testCase.same)
+    }
+
+    @Test
+    func placeLocationIsRoundedToAboutAKilometer() {
+        let rounded = moblinCloudRoundPlaceLocation(location: CLLocation(
+            latitude: 59.32764,
+            longitude: -18.07251
+        ))
+        #expect(rounded.coordinate.latitude == 59.33 && rounded.coordinate.longitude == -18.07)
     }
 
     @Test
@@ -590,5 +918,59 @@ struct RemoteControlSuite {
         scene.sceneId = UUID()
         let wire = RemoteControlRemoteSceneSettingsWidgetTypeScene(scene: scene)
         #expect(wire.toSettings().sceneId == scene.sceneId)
+    }
+
+    @Test
+    func browserWidgetMatchSceneSizeOverRemoteControl() throws {
+        let browser = SettingsWidgetBrowser()
+        browser.matchSceneSize = true
+        let data = try JSONEncoder()
+            .encode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser(browser: browser))
+        let decoded = try JSONDecoder().decode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser.self,
+                                               from: data)
+        #expect(decoded.toSettings().matchSceneSize)
+    }
+
+    @Test
+    func browserWidgetFromOlderPeerOverRemoteControl() throws {
+        let data = Data("""
+        {"url":"https://example.com","width":500,"height":500,"mode":"audioOnly","fps":5,"styleSheet":""}
+        """.utf8)
+        let decoded = try JSONDecoder().decode(RemoteControlRemoteSceneSettingsWidgetTypeBrowser.self,
+                                               from: data)
+        #expect(!decoded.toSettings().matchSceneSize)
+    }
+
+    @Test
+    func macroRequestsDecode() throws {
+        guard case let .createMacro(macro: macro) = try decode(
+            #"{"createMacro":{"macro":{"id":"\#(streamId)","name":"Intro"}}}"#
+        ) else {
+            Issue.record("Not createMacro")
+            return
+        }
+        #expect(macro.id.uuidString == streamId && macro.name == "Intro")
+        guard case let .updateMacro(macro: macro) = try decode(
+            #"{"updateMacro":{"macro":{"id":"\#(streamId)","name":"Outro"}}}"#
+        ) else {
+            Issue.record("Not updateMacro")
+            return
+        }
+        #expect(macro.id.uuidString == streamId && macro.name == "Outro")
+        guard case let .deleteMacro(id: id) = try decode(#"{"deleteMacro":{"id":"\#(streamId)"}}"#) else {
+            Issue.record("Not deleteMacro")
+            return
+        }
+        #expect(id.uuidString == streamId)
+    }
+
+    @Test
+    func setMacrosOrderRequestDecodes() throws {
+        guard case let .setMacrosOrder(ids: ids) = try decode(#"{"setMacrosOrder":{"ids":["\#(streamId)"]}}"#)
+        else {
+            Issue.record("Not setMacrosOrder")
+            return
+        }
+        #expect(ids.map(\.uuidString) == [streamId])
     }
 }

@@ -1,8 +1,74 @@
 import SwiftUI
 
+private struct CreateWhipServerStreamView: View {
+    let model: Model
+    let whipServer: SettingsWhipServer
+    @Binding var presenting: Bool
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+    @State private var streamKey = ""
+    @State private var existingStreamKeys: [String] = []
+
+    private func idError() -> String? {
+        streamKeyInUseError(streamKey: streamKey.trim(), existingStreamKeys: existingStreamKeys)
+    }
+
+    private func create() {
+        let stream = SettingsWhipServerStream()
+        stream.name = makeCreateName(
+            name: name,
+            baseName: SettingsWhipServerStream.baseName,
+            existingNames: whipServer.streams
+        )
+        stream.streamKey = streamKey.trim()
+        whipServer.streams.append(stream)
+        model.updateWhipVideoSourcesAndMics()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsWhipServerStream.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    TextField("", text: $streamKey)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Stream key")
+                } footer: {
+                    FormFieldError(error: idError() ?? "")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || idError() != nil)
+                }
+            }
+            .onAppear {
+                existingNames = whipServer.streams.map(\.name)
+                existingStreamKeys = whipServer.streams.map(\.streamKey)
+                repeat {
+                    streamKey = randomHumanString()
+                } while existingStreamKeys.contains(streamKey)
+            }
+            .navigationTitle("Create stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct WhipServerSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var whipServer: SettingsWhipServer
+    @State private var presentingCreate = false
 
     private func submitPort(value: String) {
         guard let port = UInt16(value) else {
@@ -74,19 +140,16 @@ struct WhipServerSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let stream = SettingsWhipServerStream()
-                        stream.name = makeUniqueName(name: SettingsWhipServerStream.baseName,
-                                                     existingNames: whipServer.streams)
-                        while true {
-                            stream.streamKey = randomHumanString()
-                            if model.getWhipStream(streamKey: stream.streamKey) == nil {
-                                break
-                            }
-                        }
-                        whipServer.streams.append(stream)
-                        model.updateWhipVideoSourcesAndMics()
+                        presentingCreate = true
                     }
                     .disabled(whipServer.enabled)
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateWhipServerStreamView(
+                            model: model,
+                            whipServer: whipServer,
+                            presenting: $presentingCreate
+                        )
+                    }
                 } header: {
                     Text("Streams")
                 } footer: {

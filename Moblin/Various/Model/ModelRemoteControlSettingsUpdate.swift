@@ -76,8 +76,6 @@ extension Model {
             updateTextWidget(widget, new, creating)
         case .browser:
             updateBrowserWidget(widget, new, creating)
-        case .crop:
-            updateCropWidget(widget, new, creating)
         case .map:
             updateMapWidget(widget, new, creating)
         case .scene:
@@ -105,7 +103,7 @@ extension Model {
         case .pngTuber:
             updatePngTuberWidget(widget, new, creating)
         case .pomodoroTimer:
-            updatePomodoroTimerWidget(widget, new, creating)
+            updatePomodoroTimerWidget(widget, new)
         case .scoreboard:
             updateScoreboardWidget(widget, new, creating)
         case .alerts:
@@ -186,30 +184,20 @@ extension Model {
         let newBrowser = new.browser
         var changes = ChangeTracker()
         applyEffectsUpdate(widget: widget, new: new, changes: &changes)
+        changes.apply(&browser.source, newBrowser.source)
         changes.apply(&browser.url, newBrowser.url.trim())
         changes.apply(&browser.styleSheet, newBrowser.styleSheet.trim())
         changes.apply(&browser.width, newBrowser.width)
         changes.apply(&browser.height, newBrowser.height)
+        let matchSceneSizeChanged = changes.apply(&browser.matchSceneSize, newBrowser.matchSceneSize)
         changes.apply(&browser.localOnly, newBrowser.localOnly)
         changes.apply(&browser.mode, newBrowser.mode)
         changes.apply(&browser.baseFps, newBrowser.baseFps)
         changes.apply(&browser.moblinAccess, newBrowser.moblinAccess)
         changes.apply(&browser.speechToText, newBrowser.speechToText)
-        if changes.changed, !creating {
-            resetSelectedScene(changeScene: false)
-        }
-    }
-
-    private func updateCropWidget(_ widget: SettingsWidget, _ new: SettingsWidget, _ creating: Bool) {
-        let crop = widget.crop
-        let newCrop = new.crop
-        var changes = ChangeTracker()
-        changes.apply(&crop.sourceWidgetId, newCrop.sourceWidgetId)
-        changes.apply(&crop.x, newCrop.x)
-        changes.apply(&crop.y, newCrop.y)
-        changes.apply(&crop.width, newCrop.width)
-        changes.apply(&crop.height, newCrop.height)
-        if changes.changed, !creating {
+        if matchSceneSizeChanged, !creating {
+            browserWidgetMatchSceneSizeChanged(widget: widget)
+        } else if changes.changed, !creating {
             resetSelectedScene(changeScene: false)
         }
     }
@@ -293,8 +281,10 @@ extension Model {
         changes.apply(&chat.badges, newChat.badges)
         changes.apply(&chat.displayStyle, newChat.displayStyle)
         changes.apply(&chat.sharedChatIcons, newChat.sharedChatIcons)
-        changes.apply(&chat.height, newChat.height)
+        changes.apply(&chat.animatedEmotes, newChat.animatedEmotes)
         changes.apply(&chat.maximumNumberOfMessages, newChat.maximumNumberOfMessages)
+        changes.apply(&chat.maximumAge, newChat.maximumAge)
+        changes.apply(&chat.maximumAgeEnabled, newChat.maximumAgeEnabled)
         if changes.changed, !creating {
             chatWidgetSettingsChanged(widget: widget)
         }
@@ -388,6 +378,8 @@ extension Model {
         settings.apply(&videoSource.mirror, newVideoSource.mirror)
         settings.apply(&videoSource.trackFaceEnabled, newVideoSource.trackFaceEnabled)
         settings.apply(&videoSource.trackFaceZoom, newVideoSource.trackFaceZoom)
+        var faceEffects = ChangeTracker()
+        faceEffects.apply(&videoSource.faceEffectsEnabled, newVideoSource.faceEffectsEnabled)
         guard !creating else {
             return
         }
@@ -398,6 +390,9 @@ extension Model {
         }
         if settings.changed {
             videoSourceWidgetSettingsChanged(widget: widget)
+        }
+        if faceEffects.changed {
+            sceneUpdated()
         }
     }
 
@@ -448,9 +443,7 @@ extension Model {
         }
     }
 
-    private func updatePomodoroTimerWidget(_ widget: SettingsWidget, _ new: SettingsWidget,
-                                           _ creating: Bool)
-    {
+    private func updatePomodoroTimerWidget(_ widget: SettingsWidget, _ new: SettingsWidget) {
         let pomodoroTimer = widget.pomodoroTimer
         let newPomodoroTimer = new.pomodoroTimer
         var changes = ChangeTracker()
@@ -460,7 +453,6 @@ extension Model {
         if changes.apply(&pomodoroTimer.breakDuration, newPomodoroTimer.breakDuration) {
             pomodoroTimer.breakDurationChanged()
         }
-        let widthChanged = changes.apply(&pomodoroTimer.width, newPomodoroTimer.width)
         pomodoroTimer.focusName = newPomodoroTimer.focusName
         pomodoroTimer.breakName = newPomodoroTimer.breakName
         pomodoroTimer.focusIcon = newPomodoroTimer.focusIcon
@@ -477,9 +469,6 @@ extension Model {
         pomodoroTimer.breakToFocusSoundId = newPomodoroTimer.breakToFocusSoundId
         pomodoroTimer.focusToBreakChatMessage = newPomodoroTimer.focusToBreakChatMessage
         pomodoroTimer.breakToFocusChatMessage = newPomodoroTimer.breakToFocusChatMessage
-        if widthChanged, !creating {
-            updateWidgetOutlines()
-        }
     }
 
     private func updateScoreboardWidget(_ widget: SettingsWidget, _ new: SettingsWidget, _ creating: Bool) {
@@ -560,7 +549,6 @@ extension Model {
         }
         newAlerts.twitch.cheers = alerts.twitch.cheers
         newAlerts.twitch.redemptions = alerts.twitch.redemptions
-        newAlerts.quickButton = alerts.quickButton
         newAlerts.needsSubtitles = alerts.needsSubtitles
         newAlerts.ttsMonster = alerts.ttsMonster
         widget.alerts = newAlerts
@@ -599,6 +587,8 @@ extension Model {
         changes.apply(&scene.fillFrame, new.fillFrame)
         let settingsChanged = changes.changed
         let rotationChanged = changes.apply(&scene.videoSourceRotation, new.videoSourceRotation)
+        var faceEffects = ChangeTracker()
+        faceEffects.apply(&scene.faceEffectsEnabled, new.faceEffectsEnabled)
         guard !creating else {
             return
         }
@@ -608,6 +598,9 @@ extension Model {
             sceneVideoSourceSettingsChanged()
         } else if rotationChanged {
             sceneVideoSourceRotationChanged()
+        }
+        if faceEffects.changed {
+            sceneUpdated()
         }
     }
 
@@ -625,6 +618,11 @@ extension Model {
         var changes = ChangeTracker()
         let overrideMicChanged = changes.apply(&scene.overrideMic, new.overrideMic)
         let micIdChanged = changes.apply(&scene.micId, new.micId)
+        let overrideBuiltInMicChanged = changes.apply(&scene.overrideBuiltInMic, new.overrideBuiltInMic)
+        let builtInMicIdChanged = changes.apply(&scene.builtInMicId, new.builtInMicId)
+        let micModesChanged = changes.apply(&scene.micModes, new.micModes.filter {
+            !isDefaultSceneMicMode(micId: $0.key, mode: $0.value)
+        })
         guard !creating else {
             return
         }
@@ -632,6 +630,11 @@ extension Model {
             switchMicIfNeededAfterSceneSwitch()
         } else if micIdChanged {
             sceneMicChanged(scene: scene)
+        }
+        if overrideBuiltInMicChanged {
+            sceneOverrideBuiltInMicChanged(scene: scene)
+        } else if builtInMicIdChanged || micModesChanged {
+            updateAudioMixer()
         }
     }
 
@@ -661,7 +664,8 @@ extension Model {
             captureDeviceWidgetIds(new.widgets)
         scene.widgets = remoteControlMergeSceneWidgets(scene.widgets, new.widgets)
         if removedOrMoved || added || layoutsChanged {
-            sceneUpdated(attachCamera: getSelectedScene() === scene && captureDeviceWidgetsChanged)
+            sceneUpdated(attachCamera: isSceneShownInSelectedScene(scene: scene) &&
+                captureDeviceWidgetsChanged)
         }
         if removedOrMoved {
             sceneSettingsPanelSceneId += 1
@@ -722,11 +726,6 @@ extension Model {
             if changes.apply(&shape.borderColor, new.shape.borderColor) {
                 shape.borderColorColor = shape.borderColor.color()
             }
-            changes.apply(&shape.cropEnabled, new.shape.cropEnabled)
-            changes.apply(&shape.cropX, new.shape.cropX)
-            changes.apply(&shape.cropY, new.shape.cropY)
-            changes.apply(&shape.cropWidth, new.shape.cropWidth)
-            changes.apply(&shape.cropHeight, new.shape.cropHeight)
         case .dewarp360:
             let dewarp360 = effect.dewarp360
             changes.apply(&dewarp360.pan, new.dewarp360.pan)

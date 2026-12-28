@@ -31,12 +31,23 @@ extension CurrentWiFiNetwork: @MainActor CLLocationManagerDelegate {
 struct WiFiSsidEditView: View {
     @Environment(\.dismiss) private var dismiss
     @State var value: String
+    var required: Bool = false
     let onSubmit: (String) -> Void
     @StateObject private var currentNetwork = CurrentWiFiNetwork()
     @State private var changed = false
     @State private var submitted = false
 
+    private func error() -> String? {
+        guard required else {
+            return nil
+        }
+        return isValidNonEmpty(value: value.trim())
+    }
+
     private func submit() {
+        guard error() == nil else {
+            return
+        }
         submitted = true
         value = value.trim()
         onSubmit(value)
@@ -61,6 +72,10 @@ struct WiFiSsidEditView: View {
                             submit()
                         }
                     }
+            } footer: {
+                if changed, let error = error() {
+                    FormFieldError(error: error)
+                }
             }
             if let currentSsid = currentNetwork.ssid {
                 Section {

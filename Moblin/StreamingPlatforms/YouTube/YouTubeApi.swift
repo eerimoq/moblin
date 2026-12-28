@@ -15,7 +15,7 @@ struct YouTubeApiLiveBroadcastSnippet: Codable {
 }
 
 struct YouTubeApiLiveBroadcastStatus: Codable {
-    let privacyStatus: String
+    private let privacyStatus: String
 
     func visibility() -> YouTubeApiLiveBroadcaseVisibility? {
         YouTubeApiLiveBroadcaseVisibility(rawValue: privacyStatus)
@@ -76,8 +76,8 @@ enum YouTubeApiLiveBroadcaseVisibility: String, Codable, CaseIterable {
 
 struct YouTubeApiListVideoStreamingDetails: Codable {
     let concurrentViewers: String?
-    let actualStartTime: String?
-    let actualEndTime: String?
+    private let actualStartTime: String?
+    private let actualEndTime: String?
     let activeLiveChatId: String?
 
     func isLive() -> Bool {

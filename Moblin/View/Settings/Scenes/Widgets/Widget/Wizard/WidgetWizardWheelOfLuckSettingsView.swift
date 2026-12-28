@@ -13,10 +13,9 @@ struct WidgetWizardWheelOfLuckSettingsView: View {
                 .onChange(of: wheelOfLuck.text) { _ in
                     wheelOfLuck.optionsFromText(text: wheelOfLuck.text)
                 }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(wheelOfLuck.options.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

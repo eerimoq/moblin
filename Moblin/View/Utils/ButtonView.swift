@@ -44,15 +44,17 @@ struct ExternalButtonView<Content: View>: View {
 
     var body: some View {
         Section {
-            HStack {
-                content()
-                Spacer()
-                Button {
-                    action()
-                } label: {
+            Button {
+                action()
+            } label: {
+                HStack {
+                    content()
+                        .foregroundStyle(Color.primary)
+                    Spacer()
                     Image(systemName: "arrow.turn.up.right")
+                        .foregroundStyle(.tint)
                 }
-                .buttonStyle(.borderless)
+                .contentShape(Rectangle())
             }
         }
     }

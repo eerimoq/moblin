@@ -1,6 +1,15 @@
-import { createSignal, For, Show, onMount, onCleanup } from "solid-js";
-import { createStore } from "solid-js/store";
-import { render } from "solid-js/web";
+import {
+  createSignal,
+  createStore,
+  flush,
+  For,
+  Match,
+  onSettled,
+  reconcile,
+  Show,
+  Switch,
+} from "solid-js";
+import { render } from "@solidjs/web";
 import {
   connectionStatus,
   EventData,
@@ -78,7 +87,6 @@ function App() {
   const [activeInputId, setActiveInputId] = createSignal<string | null>(null);
   const [confirmOpen, setConfirmOpen] = createSignal(false);
   const [confirmMessage, setConfirmMessage] = createSignal("");
-  let statusIntervalId: ReturnType<typeof setInterval> | null = null;
 
   class RemoteConnection extends WebSocketConnection {
     onConnected(): void {
@@ -112,7 +120,8 @@ function App() {
     return status() == connectionStatus.connected;
   }
 
-  function sendUpdateScoreboard(): void {
+  function change(update: (state: ScoreboardMatchConfig) => void): void {
+    flush(() => setScoreboardState(update));
     connection.sendUpdateScoreboard(scoreboardState);
   }
 
@@ -126,156 +135,53 @@ function App() {
   }
 
   function handleEventScoreboard(config: ScoreboardMatchConfig): void {
-    setScoreboardState(config);
+    setScoreboardState((state) => {
+      reconcile(config, null)(state);
+    });
   }
 
   function adjust(teamNumber: number, key: string, delta: number): void {
-    const teamKey = makeTeamKey(teamNumber);
-    const team = getTeam(scoreboardState, teamNumber);
-    if (scoreboardState.global.scoringMode === "tennis" && key === "primaryScore") {
-      adjTennis(teamNumber, delta);
-      return;
-    }
-    if (key === "currentSetScore") {
-      const setNum = parseInt(scoreboardState.global.period) || 1;
-      if (setNum >= 1 && setNum <= 5) {
-        const actualKey = makeSecondaryScoreKey(setNum);
-        const current = parseInt(team[actualKey] ?? "0") || 0;
-        const newVal = Math.max(0, current + delta).toString();
-        setScoreboardState(teamKey, actualKey, newVal);
-        const otherTeamKey = makeOtherTeamKey(teamNumber);
-        const otherTeam = scoreboardState[otherTeamKey];
-        if (!otherTeam[actualKey] || otherTeam[actualKey] === "") {
-          setScoreboardState(otherTeamKey, actualKey, "0");
-        }
-      }
-      connection.sendUpdateScoreboard(scoreboardState);
-      return;
-    }
-    const current = parseInt(team[key] as string) || 0;
-    const newVal = Math.max(0, current + delta).toString();
-    setScoreboardState(teamKey as "team1" | "team2", key, newVal);
-    if (key === "primaryScore" && delta > 0 && scoreboardState.global.changePossessionOnScore) {
-      toggleTeam(teamNumber);
-    }
-    sendUpdateScoreboard();
-  }
-
-  function adjTennis(teamNumber: number, delta: number): void {
-    const teamKey = makeTeamKey(teamNumber);
-    const otherTeamKey = makeOtherTeamKey(teamNumber);
-    let score = scoreboardState[teamKey].primaryScore;
-    let otherScore = scoreboardState[otherTeamKey].primaryScore;
-    if (delta > 0) {
-      switch (score) {
-        case "0":
-          score = "15";
-          break;
-        case "15":
-          score = "30";
-          break;
-        case "30":
-          if (otherScore === "40") {
-            score = "D";
-            setScoreboardState(otherTeamKey, "primaryScore", "D");
-          } else {
-            score = "40";
-          }
-          break;
-        case "40":
-          if (otherScore === "Ad") {
-            score = "D";
-            setScoreboardState(otherTeamKey, "primaryScore", "D");
-          } else if (otherScore === "40" || otherScore === "D") {
-            score = "Ad";
-          } else {
-            winGame(teamNumber);
-            return;
-          }
-          break;
-        case "D":
-          if (otherScore === "Ad") {
-            setScoreboardState(otherTeamKey, "primaryScore", "D");
-          } else {
-            score = "Ad";
-          }
-          break;
-        case "Ad":
-          winGame(teamNumber);
-          return;
-      }
-    } else {
-      switch (score) {
-        case "Ad":
-          score = "D";
-          break;
-        case "D":
-          score = "40";
-          break;
-        case "40":
-          score = "30";
-          break;
-        case "30":
-          score = "15";
-          break;
-        case "15":
-          score = "0";
-          break;
-      }
-    }
-    setScoreboardState(teamKey, "primaryScore", score);
-    sendUpdateScoreboard();
-  }
-
-  function winGame(teamNumber: number): void {
-    setScoreboardState("team1", "primaryScore", "0");
-    setScoreboardState("team2", "primaryScore", "0");
-    const nextServer = scoreboardState.team1.possession ? 2 : 1;
-    setScoreboardState("team1", "possession", nextServer === 1);
-    setScoreboardState("team2", "possession", nextServer === 2);
-    adjust(teamNumber, "currentSetScore", 1);
+    change((state) => adjustScore(state, teamNumber, key, delta));
   }
 
   function toggleTeam(teamNumber: number): void {
-    setScoreboardState("team1", "possession", teamNumber === 1);
-    setScoreboardState("team2", "possession", teamNumber === 2);
-    sendUpdateScoreboard();
+    change((state) => givePossession(state, teamNumber));
   }
 
   function setTeamName(teamNumber: number, name: string): void {
-    setScoreboardState(makeTeamKey(teamNumber), "name", name);
-    sendUpdateScoreboard();
+    change((state) => {
+      state[makeTeamKey(teamNumber)].name = name;
+    });
   }
 
   function setHistoricScore(teamNumber: number, idx: number, score: string): void {
-    const teamKey = makeTeamKey(teamNumber);
-    const actualKey = makeSecondaryScoreKey(idx);
-    setScoreboardState(teamKey, actualKey, score);
-    if (score !== "") {
-      const otherTeamKey = makeOtherTeamKey(teamNumber);
-      const otherTeam = scoreboardState[otherTeamKey];
-      if (!otherTeam[actualKey] || otherTeam[actualKey] === "") {
-        setScoreboardState(otherTeamKey, actualKey, "0");
+    change((state) => {
+      const actualKey = makeSecondaryScoreKey(idx);
+      state[makeTeamKey(teamNumber)][actualKey] = score;
+      if (score !== "") {
+        const otherTeam = state[makeOtherTeamKey(teamNumber)];
+        if (!otherTeam[actualKey] || otherTeam[actualKey] === "") {
+          otherTeam[actualKey] = "0";
+        }
       }
-    }
-    sendUpdateScoreboard();
+    });
   }
 
   function setHistoricPeriod(period: number): void {
-    setScoreboardState("global", "period", period.toString());
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global.period = period.toString();
+    });
   }
 
   function cycle(teamNumber: number, key: string): void {
-    const teamKey = makeTeamKey(teamNumber);
     const control = scoreboardState.controls[key];
     if (!control || !control.options) return;
-    const team = scoreboardState[teamKey];
-    const current = (team[key] as string) || "";
-    const idx = control.options.indexOf(current);
-    const next = control.options[(idx + 1) % control.options.length];
-    setScoreboardState(teamKey, key, next);
-    sendUpdateScoreboard();
+    const options = control.options;
+    change((state) => {
+      const team = state[makeTeamKey(teamNumber)];
+      const idx = options.indexOf((team[key] as string) || "");
+      team[key] = options[(idx + 1) % options.length];
+    });
   }
 
   function switchSport(sportId: string): void {
@@ -285,93 +191,103 @@ function App() {
 
   function switchLayout(layout: string): void {
     if (!layout) return;
-    setScoreboardState("layout", layout);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.layout = layout;
+    });
   }
 
   function toggleGlobal(key: string): void {
-    setScoreboardState("global", key, !scoreboardState.global[key]);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global[key] = !state.global[key];
+    });
   }
 
   function setClockDirection(direction: string): void {
-    setScoreboardState("global", "timerDirection", direction);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global.timerDirection = direction;
+    });
   }
 
   function setTitle(title: string): void {
-    setScoreboardState("global", "title", title);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global.title = title;
+    });
   }
 
   function setPeriod(period: string): void {
-    setScoreboardState("global", "period", period);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global.period = period;
+    });
   }
 
   function setInfoBoxText(text: string): void {
-    setScoreboardState("global", "infoBoxText", text);
-    sendUpdateScoreboard();
+    change((state) => {
+      state.global.infoBoxText = text;
+    });
   }
 
   function setBackgroundColor(teamNumber: number, color: string): void {
-    setScoreboardState(makeTeamKey(teamNumber), "bgColor", color);
-    sendUpdateScoreboard();
+    change((state) => {
+      state[makeTeamKey(teamNumber)].bgColor = color;
+    });
   }
 
   function setTextColor(teamNumbar: number, color: string): void {
-    setScoreboardState(makeTeamKey(teamNumbar), "textColor", color);
-    sendUpdateScoreboard();
+    change((state) => {
+      state[makeTeamKey(teamNumbar)].textColor = color;
+    });
   }
 
   async function nextSet() {
     if (scoreboardState.global.scoringMode === "tennis") {
       if (!(await showConfirm("Start next set?", setConfirmMessage, setConfirmOpen))) return;
-      const period = parseInt(scoreboardState.global.period) || 0;
-      setScoreboardState("global", "period", (period + 1).toString());
-      setScoreboardState("team1", "primaryScore", "0");
-      setScoreboardState("team2", "primaryScore", "0");
-      sendUpdateScoreboard();
+      change((state) => {
+        const period = parseInt(state.global.period) || 0;
+        state.global.period = (period + 1).toString();
+        state.team1.primaryScore = "0";
+        state.team2.primaryScore = "0";
+      });
       return;
     }
     if (!(await showConfirm("Start next set/period?", setConfirmMessage, setConfirmOpen))) return;
-    let slot = -1;
-    for (let setIndex = 1; setIndex <= 5; setIndex++) {
-      const key = makeSecondaryScoreKey(setIndex);
-      if (!scoreboardState.team1[key] && !scoreboardState.team2[key]) {
-        slot = setIndex;
-        break;
-      }
-    }
-    if (slot !== -1) {
-      const t1Score = scoreboardState.team1.primaryScore;
-      const t2Score = scoreboardState.team2.primaryScore;
-      const secondaryScoreKey = makeSecondaryScoreKey(slot);
-      setScoreboardState("team1", secondaryScoreKey, t1Score);
-      setScoreboardState("team2", secondaryScoreKey, t2Score);
-      if (t1Score && !t2Score) setScoreboardState("team2", secondaryScoreKey, "0");
-      if (t2Score && !t1Score) setScoreboardState("team1", secondaryScoreKey, "0");
-    }
-    const period = parseInt(scoreboardState.global.period) || 0;
-    setScoreboardState("global", "period", (period + 1).toString());
-    Object.keys(scoreboardState.controls).forEach((controlKey) => {
-      if (scoreboardState.controls[controlKey].periodReset) {
-        const control = scoreboardState.controls[controlKey];
-        if (control.type === "toggleTeam") {
-          setScoreboardState("team1", controlKey, false);
-          setScoreboardState("team2", controlKey, false);
-          return;
+    change((state) => {
+      let slot = -1;
+      for (let setIndex = 1; setIndex <= 5; setIndex++) {
+        const key = makeSecondaryScoreKey(setIndex);
+        if (!state.team1[key] && !state.team2[key]) {
+          slot = setIndex;
+          break;
         }
-        const def = control.options && control.options.length > 0 ? control.options[0] : "0";
-        setScoreboardState("team1", controlKey, def);
-        setScoreboardState("team2", controlKey, def);
+      }
+      if (slot !== -1) {
+        const t1Score = state.team1.primaryScore;
+        const t2Score = state.team2.primaryScore;
+        const secondaryScoreKey = makeSecondaryScoreKey(slot);
+        state.team1[secondaryScoreKey] = t1Score;
+        state.team2[secondaryScoreKey] = t2Score;
+        if (t1Score && !t2Score) state.team2[secondaryScoreKey] = "0";
+        if (t2Score && !t1Score) state.team1[secondaryScoreKey] = "0";
+      }
+      const period = parseInt(state.global.period) || 0;
+      state.global.period = (period + 1).toString();
+      Object.keys(state.controls).forEach((controlKey) => {
+        const control = state.controls[controlKey];
+        if (control.periodReset) {
+          if (control.type === "toggleTeam") {
+            state.team1[controlKey] = false;
+            state.team2[controlKey] = false;
+            return;
+          }
+          const def = control.options && control.options.length > 0 ? control.options[0] : "0";
+          state.team1[controlKey] = def;
+          state.team2[controlKey] = def;
+        }
+      });
+      if (state.global.primaryScoreResetOnPeriod) {
+        state.team1.primaryScore = "0";
+        state.team2.primaryScore = "0";
       }
     });
-    if (scoreboardState.global.primaryScoreResetOnPeriod) {
-      setScoreboardState("team1", "primaryScore", "0");
-      setScoreboardState("team2", "primaryScore", "0");
-    }
-    sendUpdateScoreboard();
   }
 
   async function newMatch() {
@@ -383,52 +299,51 @@ function App() {
       ))
     )
       return;
-    if (scoreboardState.global.timerDirection === "up") {
-      setScoreboardState("global", "timer", "0:00");
-    } else {
-      setScoreboardState("global", "timer", `${parseInt(scoreboardState.global.duration)}:00`);
-    }
-    setScoreboardState("global", "period", "1");
-    Object.keys(scoreboardState.controls).forEach((controlKey) => {
-      const control = scoreboardState.controls[controlKey];
-      if (control.type === "toggleTeam") {
-        setScoreboardState("team1", "possession", true);
-        setScoreboardState("team2", "possession", false);
-        return;
+    change((state) => {
+      if (state.global.timerDirection === "up") {
+        state.global.timer = "0:00";
+      } else {
+        state.global.timer = `${parseInt(state.global.duration)}:00`;
       }
-      const def = control.options && control.options.length > 0 ? control.options[0] : "0";
-      setScoreboardState("team1", controlKey, def);
-      setScoreboardState("team2", controlKey, def);
+      state.global.period = "1";
+      Object.keys(state.controls).forEach((controlKey) => {
+        const control = state.controls[controlKey];
+        if (control.type === "toggleTeam") {
+          state.team1.possession = true;
+          state.team2.possession = false;
+          return;
+        }
+        const def = control.options && control.options.length > 0 ? control.options[0] : "0";
+        state.team1[controlKey] = def;
+        state.team2[controlKey] = def;
+      });
+      state.team1.primaryScore = "0";
+      state.team2.primaryScore = "0";
+      const hasSec = !!state.team1.secondaryScore;
+      state.team1.secondaryScore = hasSec ? "0" : "";
+      state.team2.secondaryScore = hasSec ? "0" : "";
+      for (let setIndex = 1; setIndex <= 5; setIndex++) {
+        const secondaryScoreKey = makeSecondaryScoreKey(setIndex);
+        state.team1[secondaryScoreKey] = "";
+        state.team2[secondaryScoreKey] = "";
+      }
     });
-    setScoreboardState("team1", "primaryScore", "0");
-    setScoreboardState("team2", "primaryScore", "0");
-    const hasSec = !!scoreboardState.team1.secondaryScore;
-    setScoreboardState("team1", "secondaryScore", hasSec ? "0" : "");
-    setScoreboardState("team2", "secondaryScore", hasSec ? "0" : "");
-    for (let setIndex = 1; setIndex <= 5; setIndex++) {
-      const secondaryScoreKey = makeSecondaryScoreKey(setIndex);
-      setScoreboardState("team1", secondaryScoreKey, "");
-      setScoreboardState("team2", secondaryScoreKey, "");
-    }
-    sendUpdateScoreboard();
   }
 
   function setSelectControl(teamNumbar: number, key: string, value: string): void {
-    setScoreboardState(makeTeamKey(teamNumbar), key, value);
-    sendUpdateScoreboard();
+    change((state) => {
+      state[makeTeamKey(teamNumbar)][key] = value;
+    });
   }
 
-  onMount(() => {
-    statusIntervalId = setInterval(() => connection.sendGetStatusRequest(), 2000);
-  });
-
-  onCleanup(() => {
-    if (statusIntervalId) clearInterval(statusIntervalId);
+  onSettled(() => {
+    const statusIntervalId = setInterval(() => connection.sendGetStatusRequest(), 2000);
+    return () => clearInterval(statusIntervalId);
   });
 
   function Team() {
     return (
-      <div class="flex gap-2" classList={{ "opacity-30 pointer-events-none": !connected() }}>
+      <div class={["flex gap-2", { "opacity-30 pointer-events-none": !connected() }]}>
         <For each={[1, 2]}>
           {(teamNumber) => (
             <TeamColumn
@@ -502,11 +417,13 @@ function App() {
             {(setNumber) => (
               <div class="flex flex-col gap-1">
                 <div
-                  class="text-center text-[9px] text-zinc-500 border border-transparent rounded cursor-pointer hover:border-zinc-600"
-                  classList={{
-                    "active-set border-yellow-600":
-                      scoreboardState.global.period === String(setNumber),
-                  }}
+                  class={[
+                    "text-center text-[9px] text-zinc-500 border border-transparent rounded cursor-pointer hover:border-zinc-600",
+                    {
+                      "active-set border-yellow-600":
+                        scoreboardState.global.period === String(setNumber),
+                    },
+                  ]}
                   onClick={() => setHistoricPeriod(setNumber)}
                 >
                   SET {setNumber}
@@ -601,22 +518,19 @@ function App() {
             }}
           />
           <button
-            class="btn h-9 text-[10px]"
-            classList={{ "btn-active": scoreboardState.global.showTitle }}
+            class={["btn h-9 text-[10px]", { "btn-active": scoreboardState.global.showTitle }]}
             onClick={() => toggleGlobal("showTitle")}
           >
             Title
           </button>
           <button
-            class="btn h-9 text-[10px]"
-            classList={{ "btn-active": scoreboardState.global.showMoreStats }}
+            class={["btn h-9 text-[10px]", { "btn-active": scoreboardState.global.showMoreStats }]}
             onClick={() => toggleGlobal("showMoreStats")}
           >
             More stats
           </button>
           <button
-            class="btn h-9 text-[10px]"
-            classList={{ "btn-active": scoreboardState.global.showStats }}
+            class={["btn h-9 text-[10px]", { "btn-active": scoreboardState.global.showStats }]}
             onClick={() => toggleGlobal("showStats")}
           >
             Info box
@@ -636,8 +550,7 @@ function App() {
             }}
           />
           <button
-            class="btn h-9 text-[10px]"
-            classList={{ "btn-active": scoreboardState.global.showClock }}
+            class={["btn h-9 text-[10px]", { "btn-active": scoreboardState.global.showClock }]}
             onClick={() => toggleGlobal("showClock")}
           >
             Clock
@@ -671,13 +584,13 @@ function App() {
         <Status />
       </div>
       <ConfirmDialog
-        open={confirmOpen}
-        message={confirmMessage}
+        open={confirmOpen()}
+        message={confirmMessage()}
         onOk={confirmOk}
         onCancel={confirmCancel}
         okTextClass="text-zinc-300"
       />
-      <ConnectingOverlay status={status} />
+      <ConnectingOverlay status={status()} />
     </>
   );
 }
@@ -715,6 +628,118 @@ function makeSecondaryScoreKey(scoreNumber: number): SecondaryScoreKey {
 
 function getTeam(state: ScoreboardMatchConfig, teamNumber: number): RemoteControlScoreboardTeam {
   return state[makeTeamKey(teamNumber)];
+}
+
+function givePossession(state: ScoreboardMatchConfig, teamNumber: number): void {
+  state.team1.possession = teamNumber === 1;
+  state.team2.possession = teamNumber === 2;
+}
+
+function addToCurrentSet(state: ScoreboardMatchConfig, teamNumber: number, delta: number): void {
+  const setNum = parseInt(state.global.period) || 1;
+  if (setNum < 1 || setNum > 5) return;
+  const actualKey = makeSecondaryScoreKey(setNum);
+  const team = getTeam(state, teamNumber);
+  const current = parseInt(team[actualKey] ?? "0") || 0;
+  team[actualKey] = Math.max(0, current + delta).toString();
+  const otherTeam = state[makeOtherTeamKey(teamNumber)];
+  if (!otherTeam[actualKey] || otherTeam[actualKey] === "") {
+    otherTeam[actualKey] = "0";
+  }
+}
+
+function winGame(state: ScoreboardMatchConfig, teamNumber: number): void {
+  state.team1.primaryScore = "0";
+  state.team2.primaryScore = "0";
+  givePossession(state, state.team1.possession ? 2 : 1);
+  addToCurrentSet(state, teamNumber, 1);
+}
+
+function adjustTennisScore(state: ScoreboardMatchConfig, teamNumber: number, delta: number): void {
+  const team = getTeam(state, teamNumber);
+  const otherTeam = state[makeOtherTeamKey(teamNumber)];
+  let score = team.primaryScore;
+  const otherScore = otherTeam.primaryScore;
+  if (delta > 0) {
+    switch (score) {
+      case "0":
+        score = "15";
+        break;
+      case "15":
+        score = "30";
+        break;
+      case "30":
+        if (otherScore === "40") {
+          score = "D";
+          otherTeam.primaryScore = "D";
+        } else {
+          score = "40";
+        }
+        break;
+      case "40":
+        if (otherScore === "Ad") {
+          score = "D";
+          otherTeam.primaryScore = "D";
+        } else if (otherScore === "40" || otherScore === "D") {
+          score = "Ad";
+        } else {
+          winGame(state, teamNumber);
+          return;
+        }
+        break;
+      case "D":
+        if (otherScore === "Ad") {
+          otherTeam.primaryScore = "D";
+        } else {
+          score = "Ad";
+        }
+        break;
+      case "Ad":
+        winGame(state, teamNumber);
+        return;
+    }
+  } else {
+    switch (score) {
+      case "Ad":
+        score = "D";
+        break;
+      case "D":
+        score = "40";
+        break;
+      case "40":
+        score = "30";
+        break;
+      case "30":
+        score = "15";
+        break;
+      case "15":
+        score = "0";
+        break;
+    }
+  }
+  team.primaryScore = score;
+}
+
+function adjustScore(
+  state: ScoreboardMatchConfig,
+  teamNumber: number,
+  key: string,
+  delta: number,
+): void {
+  if (state.global.scoringMode === "tennis" && key === "primaryScore") {
+    adjustTennisScore(state, teamNumber, delta);
+    return;
+  }
+  if (key === "currentSetScore") {
+    addToCurrentSet(state, teamNumber, delta);
+    return;
+  }
+  const team = getTeam(state, teamNumber);
+  const current = parseInt(team[key] as string) || 0;
+  team[key] = Math.max(0, current + delta).toString();
+  if (key === "primaryScore" && delta > 0 && state.global.changePossessionOnScore) {
+    givePossession(state, teamNumber);
+  }
 }
 
 function TeamColumn(props: TeamColumnProps) {
@@ -897,63 +922,58 @@ interface ControlWidgetProps {
   onSelect: (teamNumber: number, key: string, value: string) => void;
 }
 
-function ControlWidget({
-  teamNumber,
-  controlKey,
-  control,
-  team,
-  onCycle,
-  onToggle,
-  onSelect,
-}: ControlWidgetProps) {
-  if (control.type === "select") {
-    return (
-      <div class="disp-sm bg-zinc-800">
-        <select
-          value={(team[controlKey] as string) || ""}
-          onChange={(event) => onSelect(teamNumber, controlKey, event.target.value)}
+function ControlWidget(props: ControlWidgetProps) {
+  const value = () => (props.team[props.controlKey] as string) || "";
+  const isCycleActive = () => {
+    const currentValue = value();
+    return !!(currentValue && currentValue !== "NONE" && !currentValue.startsWith("NO "));
+  };
+  const cycleLabel = () =>
+    (props.control.label ? `${props.control.label}: ${value()}` : value()) || "NONE";
+  return (
+    <Switch>
+      <Match when={props.control.type === "select"}>
+        <div class="disp-sm bg-zinc-800">
+          <select
+            value={value()}
+            onChange={(event) =>
+              props.onSelect(props.teamNumber, props.controlKey, event.target.value)
+            }
+          >
+            <For each={props.control.options || []}>
+              {(optionValue) => (
+                <option value={optionValue}>
+                  {props.control.label}: {optionValue}
+                </option>
+              )}
+            </For>
+          </select>
+        </div>
+      </Match>
+      <Match when={props.control.type === "toggleTeam"}>
+        <button
+          class={[
+            "btn btn-ctrl",
+            {
+              "btn-accent": props.team.possession === true,
+              "text-zinc-500": props.team.possession !== true,
+            },
+          ]}
+          onClick={() => props.onToggle(props.teamNumber)}
         >
-          <For each={control.options || []}>
-            {(optionValue) => (
-              <option value={optionValue}>
-                {control.label}: {optionValue}
-              </option>
-            )}
-          </For>
-        </select>
-      </div>
-    );
-  }
-  if (control.type === "toggleTeam") {
-    const isActive = () => team.possession === true;
-    return (
-      <button
-        class="btn btn-ctrl"
-        classList={{ "btn-accent": isActive(), "text-zinc-500": !isActive() }}
-        onClick={() => onToggle(teamNumber)}
-      >
-        {control.label}
-      </button>
-    );
-  }
-  if (control.type === "cycle") {
-    const val = () => (team[controlKey] as string) || "";
-    const isActive = () => {
-      const currentVal = val();
-      return !!(currentVal && currentVal !== "NONE" && !currentVal.startsWith("NO "));
-    };
-    const label = () => (control.label ? `${control.label}: ${val()}` : val()) || "NONE";
-    return (
-      <button
-        class="btn btn-ctrl"
-        classList={{ "btn-accent": isActive() }}
-        onClick={() => onCycle(teamNumber, controlKey)}
-      >
-        {label()}
-      </button>
-    );
-  }
-  return null;
+          {props.control.label}
+        </button>
+      </Match>
+      <Match when={props.control.type === "cycle"}>
+        <button
+          class={["btn btn-ctrl", { "btn-accent": isCycleActive() }]}
+          onClick={() => props.onCycle(props.teamNumber, props.controlKey)}
+        >
+          {cycleLabel()}
+        </button>
+      </Match>
+    </Switch>
+  );
 }
 
 interface TeamScorePickerProps {

@@ -11,7 +11,7 @@ struct MpegTsVideoConfigAvc {
         return nil
     }
 
-    static let reserveNumOfSequenceParameterSets: UInt8 = 0xE0
+    private static let reserveNumOfSequenceParameterSets: UInt8 = 0xE0
     var sequenceParameterSet: Data?
     var pictureParameterSet: Data?
 

@@ -108,13 +108,13 @@ private class CameraPreviewWidgetLayer {
         borderLayer.cornerRadius = CGFloat(shape.cornerRadiusPixels(placement.borderSize))
         borderLayer.backgroundColor = borderWidth > 0 ? borderColor.cgColor : nil
         contentLayer.frame = CGRect(origin: CGPoint(x: borderWidth, y: borderWidth), size: placement.size)
-        contentLayer.cornerRadius = CGFloat(shape.cornerRadiusPixels(placement.size))
+        contentLayer.cornerRadius = CGFloat(shape.contentCornerRadiusPixels(placement))
         if previewLayer.superlayer !== contentLayer {
             contentLayer.addSublayer(previewLayer)
         }
         previewLayer.videoGravity = .resizeAspectFill
-        previewLayer.frame = CGRect(x: -contentRegion.minX * scale,
-                                    y: -contentRegion.minY * scale,
+        previewLayer.frame = CGRect(x: -contentRegion.minX * scale - borderWidth,
+                                    y: -contentRegion.minY * scale - borderWidth,
                                     width: canvasSize.width * scale,
                                     height: canvasSize.height * scale)
         previewLayer.isHidden = false

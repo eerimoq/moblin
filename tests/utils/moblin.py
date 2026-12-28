@@ -1,3 +1,4 @@
+import contextlib
 import json
 import logging
 import math
@@ -170,8 +171,6 @@ class Moblin:
         moving_picture: bool = False,
         dji_camera: bool = False,
         interactive: bool = False,
-        ip_address: str | None = None,
-        remote_control_port: int | None = None,
     ):
         self.config = config
         self.device_name = device_name
@@ -179,9 +178,7 @@ class Moblin:
         self.video_decode_errors = VideoDecodeErrors()
         self.buffered_video_buffers = BufferedBuffers("video")
         self.buffered_audio_buffers = BufferedBuffers("audio")
-        self._remote_control_port = (
-            remote_control_port if remote_control_port is not None else config.remote_control_port()
-        )
+        self._remote_control_port = config.remote_control_port()
         self._server = ManagedProcess(
             [
                 sys.executable,
@@ -198,7 +195,7 @@ class Moblin:
             ready=self._wait_until_streamer_is_connected,
         )
         self._events = AssistantEvents(self._remote_control_port, self._handle_log_entry)
-        self.ip_address = ip_address if ip_address is not None else config.moblin_ip_address(device_name)
+        self.ip_address = config.moblin_ip_address(device_name)
         self._tester_ip_address = config.tester_ip_address()
         self._interactive = interactive
         self._moving_picture = moving_picture
@@ -250,34 +247,44 @@ class Moblin:
             self._wait_until_streamer_is_connected(log=False)
 
     def import_settings_archive(self, archive: Path) -> dict:
-        response = self._request(
+        return self._request_result(
             {"importSettings": {"data": b64encode(archive.read_bytes()).decode("utf-8")}}
         )
-        return response["result"]
 
     def get_scenes(self) -> list[dict]:
         return self._request({"getScenes": {}})["data"]["getScenes"]["scenes"]
 
     def get_widgets(self) -> list[dict]:
-        return self._request({"getWidgets": {}})["data"]["getWidgets"]["widgets"]
+        return self._request({"getWidgets": {"secrets": True}})["data"]["getWidgets"]["widgets"]
 
     def create_scene(self, scene: dict) -> dict:
-        return self._request({"createScene": {"scene": scene}})["result"]
+        return self._request_result({"createScene": {"scene": scene}})
 
     def update_scene(self, scene: dict) -> dict:
-        return self._request({"updateScene": {"scene": scene}})["result"]
+        return self._request_result({"updateScene": {"scene": scene}})
 
     def delete_scene(self, scene_id: str) -> dict:
-        return self._request({"deleteScene": {"id": scene_id}})["result"]
+        return self._request_result({"deleteScene": {"id": scene_id}})
 
     def create_widget(self, widget: dict, scene_ids: list[str]) -> dict:
-        return self._request({"createWidget": {"widget": widget, "sceneIds": scene_ids}})["result"]
+        return self._request_result(
+            {"createWidget": {"widget": widget, "sceneIds": scene_ids, "secrets": True}}
+        )
 
     def update_widget(self, widget: dict) -> dict:
-        return self._request({"updateWidget": {"widget": widget}})["result"]
+        return self._request_result({"updateWidget": {"widget": widget, "secrets": True}})
 
     def delete_widget(self, widget_id: str) -> dict:
-        return self._request({"deleteWidget": {"id": widget_id}})["result"]
+        return self._request_result({"deleteWidget": {"id": widget_id}})
+
+    def get_stream(self, stream_id: str) -> dict:
+        return self._request({"getStream": {"id": stream_id, "secrets": True}})["data"]["getStream"]["stream"]
+
+    def get_chat(self) -> dict:
+        return self._request({"getChat": {"secrets": True}})["data"]["getChat"]["chat"]
+
+    def get_macros(self) -> list[dict]:
+        return self._request({"getMacros": {}})["data"]["getMacros"]["macros"]
 
     def get_video_sources(self) -> list[dict]:
         return self._request({"getVideoSources": {}})["data"]["getVideoSources"]["videoSources"]
@@ -289,7 +296,7 @@ class Moblin:
         return self._request({"getEditorOptions": {}})["data"]["getEditorOptions"]["options"]
 
     def set_scoreboard_players(self, players: list[dict]) -> dict:
-        return self._request({"setScoreboardPlayers": {"players": players}})["result"]
+        return self._request_result({"setScoreboardPlayers": {"players": players}})
 
     def set_scene(self, name: SceneName):
         self._request({"setScene": {"id": self._get_settings_id("scenes", name)}})
@@ -693,6 +700,14 @@ class Moblin:
     def get_mics(self) -> list[dict]:
         return self._get_settings()["mics"]
 
+    def set_stream(self, stream_id: str):
+        with contextlib.suppress(Exception):
+            self._request({"setStream": {"id": stream_id}})
+        self._wait_until_streamer_is_connected(log=False)
+
+    def get_current_stream_id(self) -> str:
+        return self._get_settings()["currentStreamId"]
+
     def is_muted(self) -> bool:
         return self.get_status()["general"]["isMuted"]
 
@@ -725,6 +740,12 @@ class Moblin:
     def _request(self, data):
         return make_client_request(self._remote_control_port, data)
 
+    def request_result(self, data) -> dict:
+        return self._request_result(data)
+
+    def _request_result(self, data) -> dict:
+        return self._request_with_timeout(data, 30)["result"]
+
     def _request_with_timeout(self, data, timeout: float):
         with connect(f"ws://localhost:{self._remote_control_port}/client", max_size=None) as server:
             server.send(json.dumps({"type": "request", "data": data}))
@@ -754,15 +775,6 @@ class Moblin:
         wait_until(check, "streamer to connect", ignore_errors=True)
         if log:
             LOGGER.info("Remote control streamer connected")
-
-
-def create_receiver(config: Config) -> Moblin:
-    return Moblin(
-        config,
-        "receiver",
-        ip_address=config.tester_ip_address(),
-        remote_control_port=config.receiver_remote_control_port(),
-    )
 
 
 @dataclass

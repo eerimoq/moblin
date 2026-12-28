@@ -1,5 +1,19 @@
 import Foundation
 
+func streamKeyInUseError(streamKey: String, existingStreamKeys: [String]) -> String? {
+    if existingStreamKeys.contains(streamKey) {
+        return String(localized: "Already in use")
+    }
+    return nil
+}
+
+func isValidNonEmpty(value: String) -> String? {
+    if value.isEmpty {
+        return String(localized: "Empty")
+    }
+    return nil
+}
+
 func isValidIngestLatency(value: String) -> String? {
     guard let latency = Int32(value) else {
         return String(localized: "Not a number")
@@ -19,6 +33,16 @@ func isValidRistVirtualPort(value: String) -> String? {
     }
     guard UInt(value)! % 2 == 0 else {
         return String(localized: "Must be even")
+    }
+    return nil
+}
+
+func isValidSrtlaPort(value: String) -> String? {
+    if let error = isValidPort(value: value) {
+        return error
+    }
+    if UInt16(value) == UInt16.max {
+        return String(localized: "Too big")
     }
     return nil
 }
@@ -49,7 +73,7 @@ func isValidRtmpUrl(url: String, rtmpStreamKeyRequired: Bool) -> String? {
     return nil
 }
 
-func isValidSrtUrl(url: String) -> String? {
+private func isValidSrtUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed SRT(LA) URL")
     }
@@ -59,7 +83,7 @@ func isValidSrtUrl(url: String) -> String? {
     return nil
 }
 
-func isValidRistUrl(url: String) -> String? {
+private func isValidRistUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed RIST URL")
     }
@@ -69,14 +93,14 @@ func isValidRistUrl(url: String) -> String? {
     return nil
 }
 
-func isValidWhipUrl(url: String) -> String? {
+private func isValidWhipUrl(url: String) -> String? {
     guard URL(string: url) != nil else {
         return String(localized: "Malformed WHIP URL")
     }
     return nil
 }
 
-func isValidMobcamUrl(url: String) -> String? {
+private func isValidMobcamUrl(url: String) -> String? {
     guard let url = URL(string: url) else {
         return String(localized: "Malformed Mobcam URL")
     }

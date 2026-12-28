@@ -14,14 +14,7 @@ struct SettingsResetView: View {
                                 titleVisibility: .visible)
             {
                 Button("Reset settings", role: .destructive) {
-                    model.settings.reset()
-                    model.setCurrentStream()
-                    model.reloadStream()
-                    model.resetSelectedScene()
-                    model.updateQuickButtonPairs()
-                    model.loadStealthModeImage()
-                    model.loadControlBarBackgroundImage()
-                    model.loadFaceBackgroundImage()
+                    model.resetSettings()
                 }
             }
         }

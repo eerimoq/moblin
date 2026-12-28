@@ -336,7 +336,7 @@ private class Badges {
         badges[badgeId]
     }
 
-    func tryFetch() {
+    private func tryFetch() {
         startTryFetchAgainTimer()
         TwitchApi(accessToken).getGlobalChatBadges { data in
             guard let data else {
@@ -394,7 +394,7 @@ class Cheermotes {
         stopTryFetchAgainTimer()
     }
 
-    func tryFetch() {
+    private func tryFetch() {
         startTryFetchAgainTimer()
         TwitchApi(accessToken).getCheermotes(broadcasterId: channelId) { datas in
             guard let datas else {
@@ -521,7 +521,7 @@ final class TwitchChat {
         webSocket.stop()
     }
 
-    func createSegmentsNoTwitchEmotes(text: String, bits: String?) -> [ChatPostSegment] {
+    private func createSegmentsNoTwitchEmotes(text: String, bits: String?) -> [ChatPostSegment] {
         createSegments(text: text, fragments: [], bits: bits)
     }
 

@@ -1,17 +1,5 @@
 import SwiftUI
 
-private struct PickerView: UIViewControllerRepresentable {
-    @EnvironmentObject var model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private struct RecordingPathView: View {
     let model: Model
     @ObservedObject var recording: SettingsStreamRecording
@@ -53,7 +41,7 @@ private struct RecordingPathView: View {
                         }
                     }
                     .sheet(isPresented: $showPicker) {
-                        PickerView()
+                        DocumentPickerView(model: model, types: [.folder], asCopy: false)
                     }
                 } header: {
                     Text("Folder")

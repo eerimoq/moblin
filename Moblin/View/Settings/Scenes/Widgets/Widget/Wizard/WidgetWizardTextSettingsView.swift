@@ -13,10 +13,9 @@ struct WidgetWizardTextSettingsView: View {
             Section {
                 TextWidgetSuggestionsView(widget: true, text: $text.formatString)
             }
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(text.formatString.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

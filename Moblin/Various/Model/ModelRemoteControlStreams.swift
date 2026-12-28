@@ -66,6 +66,7 @@ extension Model {
         removeKickAccessTokenInKeychain(streamId: newStream.id)
         removeVkVideoLiveAccessTokenInKeychain(streamId: newStream.id)
         removeYouTubeAuthStateInKeychain(streamId: newStream.id)
+        removeDoinkAccessTokenInKeychain(streamId: newStream.id)
         database.streams.append(newStream)
         return true
     }
@@ -79,6 +80,16 @@ extension Model {
             stream.keepSecrets(from: oldStream)
         }
         return remoteControlApplyStreamUpdate(stream: oldStream, new: stream, creating: false)
+    }
+
+    func remoteControlPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        guard let stream = findStream(id: id),
+              let patched = remoteControlPatched(stream, patch),
+              patched.id == id
+        else {
+            return false
+        }
+        return remoteControlUpdateStream(stream: patched, secrets: secrets)
     }
 
     func remoteControlDeleteStream(id: UUID) -> Bool {
@@ -200,6 +211,7 @@ extension Model {
         effects.reload.apply(&srt.overheadBandwidth, newSrt.overheadBandwidth)
         effects.reload.apply(&srt.bigPackets, newSrt.bigPackets)
         effects.reload.apply(&srt.implementation, newSrt.implementation)
+        effects.reload.apply(&srt.srtlaImplementation, newSrt.srtlaImplementation)
         srt.dnsLookupStrategy = newSrt.dnsLookupStrategy
         let adaptiveBitrate = srt.adaptiveBitrate
         let newAdaptiveBitrate = newSrt.adaptiveBitrate
@@ -291,11 +303,7 @@ extension Model {
         effects.replayLayout.apply(&layout.y, newReplay.layout.y)
         effects.replayLayout.apply(&layout.size, newReplay.layout.size)
         effects.replayLayout.apply(&layout.alignment, newReplay.layout.alignment)
-        effects.replayLayout.apply(&layout.positioningLock, newReplay.layout.positioningLock)
         if effects.replayLayout.changed {
-            layout.updateXString()
-            layout.updateYString()
-            layout.updateSizeString()
             replay.layout = layout
         }
     }

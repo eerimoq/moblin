@@ -189,7 +189,7 @@ private struct StreamDeckXlView: View {
 private struct StreamDeckLayoutSettingsView: View {
     let model: Model
     @ObservedObject var layout: SettingsStreamDeckLayout
-    @State var selectedIndex: Int = 0
+    @State private var selectedIndex: Int = 0
 
     var body: some View {
         NavigationLink {

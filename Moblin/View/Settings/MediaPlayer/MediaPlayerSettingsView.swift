@@ -24,7 +24,7 @@ struct MediaPlayerSettingsView: View {
     @ObservedObject var mediaPlayers: SettingsMediaPlayers
     @ObservedObject var player: SettingsMediaPlayer
     @State var presentingPicker: Bool = false
-    @State var selectedVideoItem: PhotosPickerItem?
+    @State private var selectedVideoItem: PhotosPickerItem?
 
     private func appendMedia(url: URL) {
         let file = SettingsMediaPlayerFile()

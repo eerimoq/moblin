@@ -67,7 +67,7 @@ func isValidRemoteControlStreamUpdate(stream: SettingsStream,
         )
         && isValidChange(stream.rist.bonding, new.rist.bonding, disabled: locks.live)
         && isValidWhipUpdate(stream.whip, new.whip, locks)
-        && isValidMultiStreamingUpdate(stream.multiStreaming, new.multiStreaming, locks)
+        && isValidMultiStreamingUpdate(stream.multiStreaming, new, locks)
         && isValidRecordingUpdate(stream.recording, new.recording, locks)
         && isValidPreviewStreamUpdate(stream.previewStream, new.previewStream)
         && isValidReplayUpdate(stream.replay, new.replay)
@@ -140,6 +140,7 @@ private func isValidSrtUpdate(_ srt: SettingsStreamSrt, _ newSrt: SettingsStream
         && isValidChange(srt.bigPackets, newSrt.bigPackets, disabled: locks.live)
         && isValidChange(srt.dnsLookupStrategy, newSrt.dnsLookupStrategy, disabled: locks.live)
         && isValidChange(srt.implementation, newSrt.implementation, disabled: locks.live)
+        && isValidChange(srt.srtlaImplementation, newSrt.srtlaImplementation, disabled: locks.live)
         && isValidSrtAdaptiveBitrateUpdate(srt.adaptiveBitrate, newSrt.adaptiveBitrate)
         && isValidConnectionPrioritiesUpdate(srt.connectionPriorities, newSrt.connectionPriorities)
 }
@@ -212,12 +213,16 @@ private func isValidWhipUpdate(_ whip: SettingsStreamWhip,
 }
 
 private func isValidMultiStreamingUpdate(_ multiStreaming: SettingsStreamMultiStreaming,
-                                         _ newMultiStreaming: SettingsStreamMultiStreaming,
+                                         _ new: SettingsStream,
                                          _ locks: StreamLocks) -> Bool
 {
     let destinations = multiStreaming.destinations
-    let newDestinations = newMultiStreaming.destinations
-    guard !locks.liveOrRecording || newDestinations.count == destinations.count else {
+    let newDestinations = new.multiStreaming.destinations
+    guard new.supportsMultiStreaming()
+        || newDestinations.count < destinations.count
+        || newDestinations.map(\.enabled) == destinations.map(\.enabled),
+        !locks.liveOrRecording || newDestinations.count == destinations.count
+    else {
         return false
     }
     return newDestinations.enumerated().allSatisfy { index, newDestination in
@@ -273,8 +278,8 @@ private func isValidPreviewStreamUpdate(_ previewStream: SettingsStreamPreviewSt
 
 private func isValidReplayUpdate(_ replay: SettingsStreamReplay, _ newReplay: SettingsStreamReplay) -> Bool {
     isValidChange(replay.postTriggerDelay, newReplay.postTriggerDelay) { (2 ... 5).contains($0) }
-        && isValidChange(replay.layout.x, newReplay.layout.x) { (0 ... 100).contains($0) }
-        && isValidChange(replay.layout.y, newReplay.layout.y) { (0 ... 100).contains($0) }
+        && isValidChange(replay.layout.x, newReplay.layout.x) { (-100 ... 100).contains($0) }
+        && isValidChange(replay.layout.y, newReplay.layout.y) { (-100 ... 100).contains($0) }
         && isValidChange(replay.layout.size, newReplay.layout.size) { (1 ... 100).contains($0) }
         && isValidChange(replay.inStinger.transitionPoint, newReplay.inStinger.transitionPoint) {
             (0 ... 1).contains($0)

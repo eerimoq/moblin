@@ -1,26 +1,9 @@
 import AVFAudio
 import PhotosUI
-import SDWebImageSwiftUI
 import SwiftUI
 import UniformTypeIdentifiers
 
 let alertTestNames = ["Mark", "Natasha", "Pedro", "Anna"]
-
-struct AlertPickerView: UIViewControllerRepresentable {
-    let model: Model
-    let type: UTType
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [type],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
 
 struct AlertTextToSpeechView: View {
     @EnvironmentObject var model: Model
@@ -90,26 +73,6 @@ private func getImageName(model: Model, id: UUID?) -> String {
     model.database.alertsMediaGallery.allImages().first(where: { $0.id == id })?.name ?? ""
 }
 
-@MainActor
-private func getSoundName(model: Model, id: UUID?) -> String {
-    model.database.alertsMediaGallery.allSounds().first(where: { $0.id == id })?.name ?? ""
-}
-
-private struct VideoPickerView: UIViewControllerRepresentable {
-    let model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.movie],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private struct VideoView: View {
     let model: Model
     @ObservedObject var alert: SettingsWidgetAlertsAlert
@@ -141,7 +104,7 @@ private struct VideoView: View {
                         }
                     }
                     .sheet(isPresented: $showPicker) {
-                        VideoPickerView(model: model)
+                        DocumentPickerView(model: model, types: [.movie])
                     }
                 }
             }
@@ -187,13 +150,13 @@ struct AlertMediaView: View {
                 } label: {
                     TextItemLocalizedView(name: "Image", value: getImageName(model: model, id: alert.imageId))
                 }
-                NavigationLink {
-                    AlertSoundSelectorView(gallery: model.database.alertsMediaGallery,
-                                           alert: alert,
-                                           soundId: $alert.soundId)
-                } label: {
-                    TextItemLocalizedView(name: "Sound", value: getSoundName(model: model, id: alert.soundId))
-                }
+                SoundSelectorNavigationView(model: model,
+                                            gallery: model.database.alertsMediaGallery,
+                                            title: "Sound",
+                                            soundId: $alert.soundId)
+                    .onChange(of: alert.soundId) { _ in
+                        model.updateAlertsSettings()
+                    }
             case .video:
                 VideoView(model: model, alert: alert)
             }
@@ -258,9 +221,7 @@ private struct AlertPositionFaceView: View {
                 .resizable()
                 .scaledToFit()
             if let image = loadAlertImage(model: model, imageId: alert.imageId) {
-                AnimatedImage(data: image)
-                    .resizable()
-                    .scaledToFit()
+                AnimatedImageView(data: image)
                     .frame(width: imageWidth, height: imageHeight)
                     .offset(imageOffset)
                     .allowsHitTesting(false)

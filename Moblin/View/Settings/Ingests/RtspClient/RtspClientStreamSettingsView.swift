@@ -1,6 +1,32 @@
 import Network
 import SwiftUI
 
+struct UrlExamplesButtonView: View {
+    let examples: [(LocalizedStringKey, String)]
+    @State private var presenting = false
+
+    var body: some View {
+        TextButtonView("Examples") {
+            presenting = true
+        }
+        .sheet(isPresented: $presenting) {
+            NavigationView {
+                Form {
+                    ForEach(examples, id: \.1) { title, url in
+                        Section(title) {
+                            UrlCopyView(url)
+                        }
+                    }
+                }
+                .navigationTitle("Examples")
+                .toolbar {
+                    CloseToolbar(presenting: $presenting)
+                }
+            }
+        }
+    }
+}
+
 struct UrlSettingsView: View {
     let disabled: Bool
     @Binding var url: String
@@ -13,7 +39,6 @@ struct UrlSettingsView: View {
     @State private var changed: Bool = false
     @State private var submitted: Bool = false
     @State private var error: String?
-    @State private var presentingHelp: Bool = false
 
     private func submitUrl() {
         guard !submitted else {
@@ -55,24 +80,7 @@ struct UrlSettingsView: View {
                 }
             }
             Section {
-                TextButtonView("Examples") {
-                    presentingHelp = true
-                }
-                .sheet(isPresented: $presentingHelp) {
-                    NavigationView {
-                        Form {
-                            ForEach(examples, id: \.1) { title, url in
-                                Section(title) {
-                                    UrlCopyView(url)
-                                }
-                            }
-                        }
-                        .navigationTitle("Examples")
-                        .toolbar {
-                            CloseToolbar(presenting: $presentingHelp)
-                        }
-                    }
-                }
+                UrlExamplesButtonView(examples: examples)
             }
         }
         .onDisappear {
@@ -83,6 +91,11 @@ struct UrlSettingsView: View {
         .navigationTitle("URL")
     }
 }
+
+@MainActor
+let rtspExamples: [(LocalizedStringKey, String)] = [
+    ("TP-Link", "rtsp://username:password@192.168.1.83/stream1"),
+]
 
 struct RtspClientStreamSettingsView: View {
     let model: Model
@@ -105,9 +118,7 @@ struct RtspClientStreamSettingsView: View {
                                         value: stream.url,
                                         placeholder: "rtsp://192.168.1.83/stream1",
                                         allowedSchemes: ["rtsp"],
-                                        examples: [
-                                            ("TP-Link", "rtsp://username:password@192.168.1.83/stream1"),
-                                        ],
+                                        examples: rtspExamples,
                                         onSubmitted: model.reloadRtspClient)
                     } label: {
                         TextItemLocalizedView(name: "URL", value: stream.url, sensitive: true)

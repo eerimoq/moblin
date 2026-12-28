@@ -62,6 +62,7 @@ private struct SceneWizardSettingsView: View {
     @ObservedObject var createSceneWizard: CreateSceneWizard
     @ObservedObject var videoSources: VideoSources
     @Binding var presentingCreateWizard: Bool
+    let nameOnly: Bool
     let onCreated: (SettingsScene) -> Void
 
     private func isValidName() -> String? {
@@ -90,26 +91,35 @@ private struct SceneWizardSettingsView: View {
                         .bold()
                 }
             }
-            Section {
+            if nameOnly {
+                Section {
+                    TextButtonView("Create") {
+                        presentingCreateWizard = false
+                        onCreated(model.createScene())
+                    }
+                    .disabled(isValidName() != nil)
+                }
+            } else {
                 WizardVideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)
                     },
                     selectedId: model.getCameraId(scene: createSceneWizard.scene)
                 )
-            }
-            Section {
-                NavigationLink {
-                    SelectWidgetsView(model: model,
-                                      database: database,
-                                      createSceneWizard: createSceneWizard,
-                                      presentingCreateWizard: $presentingCreateWizard,
-                                      onCreated: onCreated)
-                } label: {
-                    WizardNextButtonView()
+                Section {
+                    NavigationLink {
+                        SelectWidgetsView(model: model,
+                                          database: database,
+                                          createSceneWizard: createSceneWizard,
+                                          presentingCreateWizard: $presentingCreateWizard,
+                                          onCreated: onCreated)
+                    } label: {
+                        WizardNextButtonView()
+                    }
+                    .disabled(isValidName() != nil)
                 }
-                .disabled(isValidName() != nil)
             }
         }
         .navigationTitle("Create scene wizard")
@@ -123,6 +133,7 @@ struct SceneWizardSheetView: View {
     let model: Model
     let database: Database
     @Binding var presentingCreateWizard: Bool
+    var nameOnly: Bool = false
     var onCreated: (SettingsScene) -> Void = { _ in }
 
     var body: some View {
@@ -132,6 +143,7 @@ struct SceneWizardSheetView: View {
                                     createSceneWizard: model.createSceneWizard,
                                     videoSources: model.videoSources,
                                     presentingCreateWizard: $presentingCreateWizard,
+                                    nameOnly: nameOnly,
                                     onCreated: onCreated)
                 .navigationBarTitleDisplayMode(.inline)
         }

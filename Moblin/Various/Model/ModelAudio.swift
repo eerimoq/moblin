@@ -17,11 +17,24 @@ class AudioProvider: ObservableObject {
 @MainActor
 class Mic: ObservableObject {
     @Published var current: SettingsMicsMic = noMic
+    @Published var mixedMics: [SettingsMicsMic] = []
     @Published var inputGain: Float = 1.0
     @Published var inputGainSettable: Bool = false
     let inputGainTimer = SimpleTimer(queue: processorControlQueue)
     var requested: SettingsMicsMic?
     var isSwitchTimerRunning: Bool = false
+
+    var isUpdatingMics: Bool = false
+
+    func statusText(isMixing: Bool) -> String {
+        guard isMixing else {
+            return current.name
+        }
+        guard !mixedMics.isEmpty else {
+            return String(localized: "None")
+        }
+        return mixedMics.map(\.name).joined(separator: " + ")
+    }
 }
 
 extension Model {
@@ -118,6 +131,7 @@ extension Model {
                 self.setAllowHapticsAndSystemSoundsDuringRecording()
             }
         }
+        updateAudioSessionMicsAsync()
     }
 
     func teardownAudioSession() {
@@ -164,10 +178,12 @@ extension Model {
 
     func markMicAsConnected(id: String) {
         getMicById(id: id)?.connected = true
+        updateAudioMixer()
     }
 
     func markMicAsDisconnected(id: String) {
         getMicById(id: id)?.connected = false
+        updateAudioMixer()
     }
 
     func updateMics() {
@@ -175,6 +191,7 @@ extension Model {
     }
 
     private func updateMics(audioSession: [SettingsMicsMic]) {
+        mic.isUpdatingMics = true
         updateMediaPlayerMics()
         updateRistMics()
         updateSrtlaMics()
@@ -182,8 +199,11 @@ extension Model {
         updateRtmpMics()
         updateWhipMics()
         updateWhepMics()
+        updateMobcamMics()
         updateScreenCaptureMics()
         syncMics(found: audioSession, isKind: { $0.isAudioSession() }, removeMissing: false)
+        mic.isUpdatingMics = false
+        updateAudioMixer()
     }
 
     func updateRtmpMics() {
@@ -210,6 +230,10 @@ extension Model {
         syncMics(found: listWhepMics(), isKind: { $0.isWhep() }, removeMissing: true)
     }
 
+    func updateMobcamMics() {
+        syncMics(found: listMobcamMics(), isKind: { $0.isMobcam() }, removeMissing: true)
+    }
+
     func updateMediaPlayerMics() {
         syncMics(found: listMediaPlayerMics(), isKind: { $0.isMediaPlayer() }, removeMissing: true)
     }
@@ -221,7 +245,7 @@ extension Model {
                  insertFirst: false)
     }
 
-    func updateAudioSessionMicsAsync(onCompleted: (@MainActor () -> Void)? = nil) {
+    private func updateAudioSessionMicsAsync(onCompleted: (@MainActor () -> Void)? = nil) {
         processorControlQueue.async {
             let audioSessionMics = listAudioSessionMics()
             DispatchQueue.main.async {
@@ -256,6 +280,9 @@ extension Model {
             }
         }
         database.mics.mics = mics
+        if !mic.isUpdatingMics {
+            updateAudioMixer()
+        }
     }
 
     func getMicById(id: String) -> SettingsMicsMic? {
@@ -270,6 +297,10 @@ extension Model {
     }
 
     func updateMicDelay() {
+        guard !database.debug.audioMixer else {
+            updateAudioMixer()
+            return
+        }
         media.setAudioDelay(delay: getMicById(id: mic.current.id)?.delay ?? 0)
     }
 
@@ -351,6 +382,12 @@ extension Model {
         }
     }
 
+    @objc nonisolated func handleAudioAvailableInputsChange(notification _: Notification) {
+        DispatchQueue.main.async {
+            self.updateAudioSessionMicsAsync()
+        }
+    }
+
     private func handleAudioRouteChange() {
         updateIsBluetoothAudioOutput()
         stopTextToSpeechIfOutputNotAllowed()
@@ -419,7 +456,7 @@ extension Model {
 
     private func switchMicIfNeededAfterRouteChange() {
         updateAudioSessionMicsAsync {
-            if self.database.mics.autoSwitch {
+            if self.database.mics.autoSwitch, !self.database.debug.audioMixer {
                 self.autoSwitchMicIfNeededAfterRouteChange()
             } else {
                 self.manualSwitchMicIfNeededAfterRouteChange()
@@ -463,7 +500,8 @@ extension Model {
     }
 
     private func manualSwitchMicIfNeededAfterRouteChange() {
-        if mic.current.isAudioSession(),
+        if mic.current != noMic || !database.debug.audioMixer,
+           mic.current.isAudioSession(),
            getActiveAudioSessionMic() != mic.current
         {
             selectMicDefault(mic: mic.current)
@@ -482,7 +520,7 @@ extension Model {
         database.mics.mics.first(where: { $0.connected })
     }
 
-    private func makeMicChangeToast(name: String) {
+    func makeMicChangeToast(name: String) {
         makeToast(title: String(localized: "Switched mic to '\(name)'"))
     }
 
@@ -534,6 +572,14 @@ extension Model {
         }
     }
 
+    private func listMobcamMics() -> [SettingsMicsMic] {
+        supportedMobcamStreams().map {
+            SettingsMicsMic(name: $0.camera(),
+                            inputUid: $0.id.uuidString,
+                            connected: activeBufferedVideoIds.contains($0.id))
+        }
+    }
+
     private func listMediaPlayerMics() -> [SettingsMicsMic] {
         database.mediaPlayers.players.map {
             SettingsMicsMic(name: $0.camera(), inputUid: $0.id.uuidString, connected: true)
@@ -542,11 +588,16 @@ extension Model {
 
     private func listScreenCaptureMics() -> [SettingsMicsMic] {
         guard !isMac() else {
-            return []
+            return [SettingsMicsMic(name: screenCaptureCameraName,
+                                    inputUid: defaultScreenCaptureCameraId.uuidString,
+                                    connected: true)]
+                + database.screenCaptures.captures.map {
+                    SettingsMicsMic(name: $0.camera(), inputUid: $0.id.uuidString, connected: true)
+                }
         }
         return [SettingsMicsMic(name: screenCaptureCameraName,
-                                inputUid: screenCaptureCameraId.uuidString,
-                                connected: activeBufferedVideoIds.contains(screenCaptureCameraId))]
+                                inputUid: defaultScreenCaptureCameraId.uuidString,
+                                connected: activeBufferedVideoIds.contains(defaultScreenCaptureCameraId))]
     }
 
     private func getConnectedMicById(id: String) -> SettingsMicsMic? {
@@ -569,7 +620,7 @@ extension Model {
     }
 
     private func selectMic(mic: SettingsMicsMic) {
-        guard !isChatPhone() else {
+        guard !isChatPhone(), !database.debug.audioMixer else {
             return
         }
         self.mic.requested = mic
@@ -599,14 +650,17 @@ extension Model {
             attachBufferedAudio(cameraId: getWhipMicCameraId(mic: mic), micId: mic.id)
         } else if isWhepMic(mic: mic) {
             attachBufferedAudio(cameraId: getWhepMicCameraId(mic: mic), micId: mic.id)
+        } else if isMobcamMic(mic: mic) {
+            attachBufferedAudio(cameraId: getMobcamMicCameraId(mic: mic), micId: mic.id)
         } else if isMediaPlayerMic(mic: mic) {
             attachBufferedAudio(cameraId: getMediaPlayerMicCameraId(mic: mic), micId: mic.id)
         } else if mic.isScreenCapture() {
-            attachBufferedAudio(cameraId: screenCaptureCameraId, micId: mic.id)
+            attachBufferedAudio(cameraId: UUID(uuidString: mic.inputUid), micId: mic.id)
         } else {
             selectMicDefault(mic: mic)
         }
         self.mic.current = mic
+        updateMacScreenCaptureMics()
         updateMicDelay()
         updateAudioGain()
         self.mic.isSwitchTimerRunning = true
@@ -658,6 +712,13 @@ extension Model {
         return getWhepStream(id: id) != nil
     }
 
+    private func isMobcamMic(mic: SettingsMicsMic) -> Bool {
+        guard let id = UUID(uuidString: mic.inputUid) else {
+            return false
+        }
+        return getMobcamStream(id: id) != nil
+    }
+
     private func isMediaPlayerMic(mic: SettingsMicsMic) -> Bool {
         guard let id = UUID(uuidString: mic.inputUid) else {
             return false
@@ -689,6 +750,10 @@ extension Model {
         getWhepStream(idString: mic.inputUid)?.id
     }
 
+    private func getMobcamMicCameraId(mic: SettingsMicsMic) -> UUID? {
+        getMobcamStream(idString: mic.inputUid)?.id
+    }
+
     private func getMediaPlayerMicCameraId(mic: SettingsMicsMic) -> UUID? {
         getMediaPlayer(idString: mic.inputUid)?.id
     }
@@ -702,26 +767,32 @@ extension Model {
         remoteControlStateChanged(state: RemoteControlState(mic: micId))
     }
 
-    private func startTalkback(mic: SettingsMicsMic) {
+    private func getMicCameraId(mic: SettingsMicsMic) -> UUID? {
         if isRtmpMic(mic: mic) {
-            media.setTalkback(cameraId: getRtmpMicCameraId(mic: mic))
+            getRtmpMicCameraId(mic: mic)
         } else if isSrtlaMic(mic: mic) {
-            media.setTalkback(cameraId: getSrtlaMicCameraId(mic: mic))
+            getSrtlaMicCameraId(mic: mic)
         } else if isSrtClientMic(mic: mic) {
-            media.setTalkback(cameraId: getSrtClientCameraId(mic: mic))
+            getSrtClientCameraId(mic: mic)
         } else if isRistMic(mic: mic) {
-            media.setTalkback(cameraId: getRistMicCameraId(mic: mic))
+            getRistMicCameraId(mic: mic)
         } else if isWhipMic(mic: mic) {
-            media.setTalkback(cameraId: getWhipMicCameraId(mic: mic))
+            getWhipMicCameraId(mic: mic)
         } else if isWhepMic(mic: mic) {
-            media.setTalkback(cameraId: getWhepMicCameraId(mic: mic))
+            getWhepMicCameraId(mic: mic)
+        } else if isMobcamMic(mic: mic) {
+            getMobcamMicCameraId(mic: mic)
         } else if isMediaPlayerMic(mic: mic) {
-            media.setTalkback(cameraId: getMediaPlayerMicCameraId(mic: mic))
+            getMediaPlayerMicCameraId(mic: mic)
         } else if mic.isScreenCapture() {
-            media.setTalkback(cameraId: screenCaptureCameraId)
+            UUID(uuidString: mic.inputUid)
         } else {
-            media.setTalkback(cameraId: nil)
+            nil
         }
+    }
+
+    private func startTalkback(mic: SettingsMicsMic) {
+        media.setTalkback(cameraId: getMicCameraId(mic: mic))
     }
 
     private func stopTalkback() {

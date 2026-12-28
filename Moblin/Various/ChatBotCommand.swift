@@ -73,6 +73,8 @@ enum ChatBotMapZoomArgument: String, ChatBotArgument {
 }
 
 enum ChatBotLocationArgument: String, ChatBotArgument {
+    case on
+    case off
     case data
 }
 
@@ -152,6 +154,13 @@ enum ChatBotReactionArgument: String, ChatBotArgument {
     case rain
     case glasses
     case sparkle
+    case pope
+    case pizzaChef = "pizzachef"
+    case clown
+    case poop
+    case dragon
+    case megaCook = "megacook"
+    case swarmIt = "swarmit"
 }
 
 enum ChatBotTeslaArgument: String, ChatBotArgument {

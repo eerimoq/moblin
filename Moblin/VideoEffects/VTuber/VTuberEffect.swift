@@ -69,8 +69,7 @@ class VTuberEffect: VideoEffect, @unchecked Sendable {
             return image
         }
         return renderedImage
-            .resizeMirror(sceneWidget.layout, image.extent.size, mirror)
-            .move(sceneWidget.layout, image.extent.size)
+            .resizeMirrorMove(sceneWidget.layout, image.extent.size, mirror)
             .cropped(to: image.extent)
             .composited(over: image)
     }

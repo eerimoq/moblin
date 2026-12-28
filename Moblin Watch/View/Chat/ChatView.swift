@@ -84,7 +84,7 @@ private struct NormalView: View {
     @ObservedObject var chatSettings: WatchSettingsChat
     let post: WatchChatPost
 
-    func highlightColor(highlight: ChatPostHighlight) -> Color {
+    private func highlightColor(highlight: ChatPostHighlight) -> Color {
         if highlight.kind == .reply {
             .gray
         } else if highlight.kind == .moderator {

@@ -1,21 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct SettingsFilePickerView: UIViewControllerRepresentable {
-    let model: Model
-
-    func makeUIViewController(context _: Context) -> UIDocumentPickerViewController {
-        let documentPicker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [moblinSettingsFileType],
-            asCopy: true
-        )
-        documentPicker.delegate = model
-        return documentPicker
-    }
-
-    func updateUIViewController(_: UIDocumentPickerViewController, context _: Context) {}
-}
-
 private enum ImportState {
     case idle
     case fromFile
@@ -47,7 +32,7 @@ struct ImportSettingsView: View {
                 }
                 .disabled(model.isLive || model.isRecording || importState != .idle)
                 .sheet(isPresented: $showPicker) {
-                    SettingsFilePickerView(model: model)
+                    DocumentPickerView(model: model, types: [moblinSettingsFileType])
                 }
             }
         }

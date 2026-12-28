@@ -14,20 +14,18 @@ struct WidgetWizardVTuberSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                WizardVideoSourcePickerView(
-                    onChange: onCameraChange,
-                    items: videoSources.all().map {
-                        InlinePickerItem(id: $0.id, text: $0.name)
-                    },
-                    selectedId: model.getCameraId(vTuberWidget: vTuber)
-                )
-            }
+            WizardVideoSourcePickerView(
+                model: model,
+                onChange: onCameraChange,
+                items: videoSources.all().map {
+                    InlinePickerItem(id: $0.id, text: $0.name)
+                },
+                selectedId: model.getCameraId(vTuberWidget: vTuber)
+            )
             WidgetVTuberPickerView(model: model, vTuber: vTuber)
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(vTuber.modelName.isEmpty)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

@@ -164,11 +164,165 @@ struct MobcamStreamSuite {
     }
 
     @Test
-    func unknownMessageType() {
+    func unknownMessageTypeIsSkipped() throws {
         let reader = MobcamStreamMessageReader()
-        var data = Data(count: 5)
-        data[0] = 0x7F
-        reader.append(data)
+        reader.append(Data([0x7F, 0, 0, 0, 2, 1, 2]))
+        reader.append(packAudioFrame(42, Data([1, 2])))
+        let messages = try readAll(reader)
+        #expect(messages.count == 1)
+        #expect(messages[0].0 == .audioFrame)
+    }
+
+    struct VideoConfigCase: CustomTestStringConvertible {
+        let testDescription: String
+        let codec: MobcamStreamVideoCodec
+    }
+
+    @Test(arguments: [
+        VideoConfigCase(testDescription: "h264", codec: .h264),
+        VideoConfigCase(testDescription: "hevc", codec: .hevc),
+    ])
+    func unpackVideoConfig(testCase: VideoConfigCase) throws {
+        let message = packMobcamStreamVideoConfig(codec: testCase.codec,
+                                                  width: 1280,
+                                                  height: 720,
+                                                  configurationRecord: Data([1, 2, 3]))
+        let config = try unpackMobcamStreamVideoConfig(Data(message.dropFirst(5)))
+        #expect(config.codec == testCase.codec)
+        #expect(config.width == 1280)
+        #expect(config.height == 720)
+        #expect(config.configurationRecord == Data([1, 2, 3]))
+    }
+
+    struct VideoFrameCase: CustomTestStringConvertible {
+        let testDescription: String
+        let isSync: Bool
+    }
+
+    @Test(arguments: [
+        VideoFrameCase(testDescription: "sync", isSync: true),
+        VideoFrameCase(testDescription: "not sync", isSync: false),
+    ])
+    func unpackVideoFrame(testCase: VideoFrameCase) throws {
+        let message = packVideoFrame(0x0102_0304_0506_0708, testCase.isSync, Data([9, 8, 7]))
+        let frame = try unpackMobcamStreamVideoFrame(Data(message.dropFirst(5)))
+        #expect(frame.presentationTimeStamp == 0x0102_0304_0506_0708)
+        #expect(frame.isSync == testCase.isSync)
+        #expect(frame.units == Data([9, 8, 7]))
+    }
+
+    struct AudioConfigCase: CustomTestStringConvertible {
+        let testDescription: String
+        let codec: MobcamStreamAudioCodec
+        let configurationRecord: Data
+    }
+
+    @Test(arguments: [
+        AudioConfigCase(testDescription: "aac", codec: .aac, configurationRecord: Data([0x11, 0x90])),
+        AudioConfigCase(testDescription: "opus",
+                        codec: .opus,
+                        configurationRecord: packMobcamStreamOpusHead(sampleRate: 48000, channels: 2)),
+    ])
+    func unpackAudioConfig(testCase: AudioConfigCase) throws {
+        let message = packMobcamStreamAudioConfig(codec: testCase.codec,
+                                                  sampleRate: 48000,
+                                                  channels: 2,
+                                                  configurationRecord: testCase.configurationRecord)
+        let config = try unpackMobcamStreamAudioConfig(Data(message.dropFirst(5)))
+        #expect(config.codec == testCase.codec)
+        #expect(config.sampleRate == 48000)
+        #expect(config.channels == 2)
+        #expect(config.configurationRecord == testCase.configurationRecord)
+    }
+
+    @Test
+    func unpackAudioFrame() throws {
+        let message = packAudioFrame(42, Data([1, 2]))
+        let frame = try unpackMobcamStreamAudioFrame(Data(message.dropFirst(5)))
+        #expect(frame.presentationTimeStamp == 42)
+        #expect(frame.unit == Data([1, 2]))
+    }
+
+    @Test
+    func unpackDeviceHello() throws {
+        let message = packMobcamStreamDeviceHello(MobcamStreamDeviceInfo(name: "Erik", version: "1.2.3"))
+        let info = try unpackMobcamStreamDeviceHello(Data(message.dropFirst(5)))
+        #expect(info.name == "Erik")
+        #expect(info.version == "1.2.3")
+    }
+
+    @Test
+    func unpackDeviceHelloBadVersion() {
+        var message = packMobcamStreamDeviceHello(MobcamStreamDeviceInfo(name: "Erik", version: "1.2.3"))
+        message[5] = mobcamStreamProtocolVersion + 1
+        #expect(throws: MobcamStreamProtocolError.self) {
+            try unpackMobcamStreamDeviceHello(Data(message.dropFirst(5)))
+        }
+    }
+
+    struct TruncatedCase: CustomTestStringConvertible {
+        let testDescription: String
+        let payload: Data
+    }
+
+    @Test(arguments: [
+        TruncatedCase(testDescription: "empty", payload: Data()),
+        TruncatedCase(testDescription: "no record length", payload: Data([0, 0x05, 0x00, 0x02, 0xD0])),
+        TruncatedCase(testDescription: "record shorter than length",
+                      payload: Data([0, 0x05, 0x00, 0x02, 0xD0, 0, 0, 0, 4, 1, 2])),
+    ])
+    func unpackVideoConfigTruncated(testCase: TruncatedCase) {
+        #expect(throws: (any Error).self) {
+            try unpackMobcamStreamVideoConfig(testCase.payload)
+        }
+    }
+
+    @Test(arguments: [
+        TruncatedCase(testDescription: "empty", payload: Data()),
+        TruncatedCase(testDescription: "no flags", payload: Data([0, 0, 0, 0, 0, 0, 0, 1])),
+    ])
+    func unpackVideoFrameTruncated(testCase: TruncatedCase) {
+        #expect(throws: (any Error).self) {
+            try unpackMobcamStreamVideoFrame(testCase.payload)
+        }
+    }
+
+    @Test(arguments: [
+        TruncatedCase(testDescription: "empty", payload: Data()),
+        TruncatedCase(testDescription: "record shorter than length",
+                      payload: Data([0, 0, 0, 0xBB, 0x80, 2, 0, 0, 0, 2, 0x11])),
+    ])
+    func unpackAudioConfigTruncated(testCase: TruncatedCase) {
+        #expect(throws: (any Error).self) {
+            try unpackMobcamStreamAudioConfig(testCase.payload)
+        }
+    }
+
+    @Test
+    func unpackAudioFrameTruncated() {
+        #expect(throws: (any Error).self) {
+            try unpackMobcamStreamAudioFrame(Data([0, 0, 0, 1]))
+        }
+    }
+
+    @Test
+    func unpackVideoConfigUnknownCodec() {
+        #expect(throws: MobcamStreamProtocolError.self) {
+            try unpackMobcamStreamVideoConfig(Data([7, 0x05, 0x00, 0x02, 0xD0, 0, 0, 0, 0]))
+        }
+    }
+
+    @Test
+    func unpackAudioConfigUnknownCodec() {
+        #expect(throws: MobcamStreamProtocolError.self) {
+            try unpackMobcamStreamAudioConfig(Data([7, 0, 0, 0xBB, 0x80, 2, 0, 0, 0, 0]))
+        }
+    }
+
+    @Test
+    func messageTooBig() {
+        let reader = MobcamStreamMessageReader()
+        reader.append(Data([MobcamStreamMessageType.videoFrame.rawValue, 0x06, 0x40, 0x00, 0x01]))
         #expect(throws: MobcamStreamProtocolError.self) {
             _ = try reader.read()
         }

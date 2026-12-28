@@ -126,11 +126,24 @@ struct ChatBotCommandSuite {
         ("rai", .rain),
         ("balloons", .balloons),
         ("balons", .balloons),
+        ("megacook", .megaCook),
+        ("swarmit", .swarmIt),
     ] as [(String, ChatBotReactionArgument?)])
     func fuzzyMatchReaction(word: String, expected: ChatBotReactionArgument?) throws {
         let message = createMessage(text: "!moblin \(word)")
         let command = try #require(ChatBotCommand(message: message, aliases: []))
         #expect(command.popFirstArgument(ChatBotReactionArgument.self) == expected)
+    }
+
+    @Test
+    func customCommandAlias() throws {
+        let alias = SettingsChatBotAlias()
+        alias.alias = "!tip"
+        alias.replacement = "!moblin custom My Tip"
+        let message = createMessage(text: "!tip")
+        let command = try #require(ChatBotCommand(message: message, aliases: [alias]))
+        #expect(command.popFirstArgument(ChatBotMainArgument.self) == .custom)
+        #expect(command.rest() == "My Tip")
     }
 
     private func createMessage(text: String) -> ChatBotMessage {

@@ -10,19 +10,22 @@ class SrtServer: @unchecked Sendable {
     private let colorRange: SettingsStreamColorRange
     private let port: UInt16
     private let srtlaPatches: Bool
+    private let streamId: String?
 
     init(
         timecodesEnabled: Bool,
         softwareDecoding: Bool,
         colorRange: SettingsStreamColorRange,
         port: UInt16,
-        srtlaPatches: Bool
+        srtlaPatches: Bool,
+        streamId: String? = nil
     ) {
         self.timecodesEnabled = timecodesEnabled
         self.softwareDecoding = softwareDecoding
         self.colorRange = colorRange
         self.port = port
         self.srtlaPatches = srtlaPatches
+        self.streamId = streamId
     }
 
     func start() {
@@ -56,11 +59,11 @@ class SrtServer: @unchecked Sendable {
         while true {
             logger.info("srt-server: \(port): Waiting for client to connect.")
             let clientSocket = try accept()
-            let streamId = getStreamId(clientSocket)
+            let streamId = streamId ?? getStreamId(clientSocket)
             guard let srtlaServer,
                   let stream = srtlaServer.settings.streams
-                      .first(where: { $0.streamId == streamId }),
-                  !srtlaServer.connectedStreamIds.value.contains(streamId)
+                      .first(where: { $0.streamId == streamId && ($0.srtPort == nil || $0.srtPort == port) }),
+                  srtlaServer.connectedStreamIds.mutate({ $0.insert(streamId).inserted })
             else {
                 srt_close(clientSocket)
                 logger.info("srt-server: \(port): Client with stream id '\(streamId)' denied.")
@@ -70,7 +73,6 @@ class SrtServer: @unchecked Sendable {
             let cameraId = stream.id
             let name = stream.camera()
             startBlockingThread(name: "com.eerimoq.Moblin.SrtClient") {
-                srtlaServer.connectedStreamIds.mutate { $0.append(streamId) }
                 srtlaServer.clientConnected(cameraId: cameraId, name: name)
                 SrtServerClient(server: self,
                                 cameraId: cameraId,
@@ -78,7 +80,7 @@ class SrtServer: @unchecked Sendable {
                                 softwareDecoding: self.softwareDecoding,
                                 colorRange: self.colorRange)
                     .run(clientSocket: clientSocket)
-                srtlaServer.connectedStreamIds.mutate { $0.removeAll(where: { $0 == streamId }) }
+                srtlaServer.connectedStreamIds.mutate { $0.remove(streamId) }
                 srtlaServer.clientDisconnected(cameraId: cameraId, name: name)
                 logger.info("srt-server: \(self.port): Closed client.")
             }

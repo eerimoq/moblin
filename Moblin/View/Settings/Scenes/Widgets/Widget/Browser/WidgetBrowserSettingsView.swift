@@ -6,7 +6,7 @@ struct WidgetBrowserSettingsView: View {
     @ObservedObject var browser: SettingsWidgetBrowser
 
     private func submitUrl(value: String) {
-        guard URL(string: value.trim()) != nil else {
+        guard value.trim().isEmpty || URL(string: value.trim()) != nil else {
             return
         }
         browser.url = value.trim()
@@ -47,6 +47,10 @@ struct WidgetBrowserSettingsView: View {
         model.resetSelectedScene(changeScene: false)
     }
 
+    private func matchSceneSizeChanged() {
+        model.browserWidgetMatchSceneSizeChanged(widget: widget)
+    }
+
     private func submitFps(value: Float) {
         browser.baseFps = value
         model.resetSelectedScene(changeScene: false)
@@ -58,10 +62,27 @@ struct WidgetBrowserSettingsView: View {
 
     var body: some View {
         Section {
-            TextEditNavigationView(title: "URL",
-                                   value: browser.url,
-                                   onChange: isValidHttpUrl,
-                                   onSubmit: submitUrl)
+            Picker("Source", selection: $browser.source) {
+                ForEach(SettingsWidgetBrowserSource.allCases, id: \.self) { source in
+                    Text(source.toString())
+                }
+            }
+            .onChange(of: browser.source) { _ in
+                model.resetSelectedScene(changeScene: false)
+            }
+            if browser.source == .url {
+                TextEditNavigationView(title: "URL",
+                                       value: browser.url,
+                                       onChange: isValidHttpUrl,
+                                       onSubmit: submitUrl)
+            }
+        }
+        if browser.source == .files {
+            WidgetBrowserFilesPickerView(model: model, browser: browser) {
+                model.resetSelectedScene(changeScene: false)
+            }
+        }
+        Section {
             MultiLineTextFieldNavigationView(
                 title: String(localized: "Style sheet"),
                 placeholder: "body {}",
@@ -75,18 +96,29 @@ struct WidgetBrowserSettingsView: View {
                     "p {color: red;}",
                 ]
             )
-            TextEditNavigationView(
-                title: String(localized: "Width"),
-                value: String(browser.width),
-                onChange: changeWidthHeight,
-                onSubmit: submitWidth,
-                keyboardType: .numbersAndPunctuation
-            )
-            TextEditNavigationView(title: String(localized: "Height"),
-                                   value: String(browser.height),
-                                   onChange: changeWidthHeight,
-                                   onSubmit: submitHeight,
-                                   keyboardType: .numbersAndPunctuation)
+            Toggle("Match size in scene", isOn: $browser.matchSceneSize)
+                .onChange(of: browser.matchSceneSize) { _ in
+                    matchSceneSizeChanged()
+                }
+            if !browser.matchSceneSize {
+                TextEditNavigationView(
+                    title: String(localized: "Width"),
+                    value: String(browser.width),
+                    onChange: changeWidthHeight,
+                    onSubmit: submitWidth,
+                    keyboardType: .numbersAndPunctuation
+                )
+                TextEditNavigationView(title: String(localized: "Height"),
+                                       value: String(browser.height),
+                                       onChange: changeWidthHeight,
+                                       onSubmit: submitHeight,
+                                       keyboardType: .numbersAndPunctuation)
+            }
+        } footer: {
+            Text("""
+            When \"Match size in scene\" is enabled, the webpage is rendered in the width and \
+            height the widget has in each scene, without scaling.
+            """)
         }
         Section {
             Toggle("Local only", isOn: $browser.localOnly)
@@ -118,8 +150,7 @@ struct WidgetBrowserSettingsView: View {
                                 .mode = SettingsWidgetBrowserMode(rawValue: value) ?? .periodicAudioAndVideo
                             model.resetSelectedScene(changeScene: false)
                         },
-                        items:
-                        SettingsWidgetBrowserMode.allCases
+                        items: SettingsWidgetBrowserMode.allCases
                             .map { .init(id: $0.rawValue, text: $0.toString()) },
                         selectedId: browser.mode.rawValue
                     )

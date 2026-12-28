@@ -158,8 +158,8 @@ private struct ScoreboardTabView: View {
 private struct ClockTabView: View {
     let model: WatchModel
     @ObservedObject var generic: Generic
-    @State var editingMinutes: Int = 0
-    @State var editingSeconds: Int = 0
+    @State private var editingMinutes: Int = 0
+    @State private var editingSeconds: Int = 0
     @State var isEditing: Bool = false
     @State var title: String = ""
 

@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 class ChatProvider: ObservableObject {
     var newPosts: Deque<ChatPost> = []
-    var pausedPosts: Deque<ChatPost> = []
+    private var pausedPosts: Deque<ChatPost> = []
     @Published var posts: Deque<ChatPost> = []
     @Published var pausedPostsCount: Int = 0
     @Published var paused = false
@@ -66,6 +66,22 @@ class ChatProvider: ObservableObject {
                 appendPost(post)
             }
         }
+    }
+
+    func recentSenderNames(maximum: Int) -> [String] {
+        var users: Set<String> = []
+        var names: [String] = []
+        for post in posts.reversed() where names.count < maximum {
+            guard let user = post.user,
+                  let displayName = post.displayName,
+                  !post.state.deleted,
+                  users.insert(user).inserted
+            else {
+                continue
+            }
+            names.append(displayName)
+        }
+        return names
     }
 
     func pause() {

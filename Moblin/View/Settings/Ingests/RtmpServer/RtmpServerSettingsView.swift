@@ -1,8 +1,74 @@
 import SwiftUI
 
+private struct CreateRtmpServerStreamView: View {
+    let model: Model
+    let rtmpServer: SettingsRtmpServer
+    @Binding var presenting: Bool
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+    @State private var streamKey = ""
+    @State private var existingStreamKeys: [String] = []
+
+    private func idError() -> String? {
+        streamKeyInUseError(streamKey: streamKey.trim(), existingStreamKeys: existingStreamKeys)
+    }
+
+    private func create() {
+        let stream = SettingsRtmpServerStream()
+        stream.name = makeCreateName(
+            name: name,
+            baseName: SettingsRtmpServerStream.baseName,
+            existingNames: rtmpServer.streams
+        )
+        stream.streamKey = streamKey.trim()
+        rtmpServer.streams.append(stream)
+        model.updateRtmpVideoSourcesAndMics()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsRtmpServerStream.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    TextField("", text: $streamKey)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("Stream key")
+                } footer: {
+                    FormFieldError(error: idError() ?? "")
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || idError() != nil)
+                }
+            }
+            .onAppear {
+                existingNames = rtmpServer.streams.map(\.name)
+                existingStreamKeys = rtmpServer.streams.map(\.streamKey)
+                repeat {
+                    streamKey = randomHumanString()
+                } while existingStreamKeys.contains(streamKey)
+            }
+            .navigationTitle("Create stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct RtmpServerSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var rtmpServer: SettingsRtmpServer
+    @State private var presentingCreate = false
 
     private func submitPort(value: String) {
         guard let port = UInt16(value) else {
@@ -77,19 +143,16 @@ struct RtmpServerSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let stream = SettingsRtmpServerStream()
-                        stream.name = makeUniqueName(name: SettingsRtmpServerStream.baseName,
-                                                     existingNames: rtmpServer.streams)
-                        while true {
-                            stream.streamKey = randomHumanString()
-                            if model.getRtmpStream(streamKey: stream.streamKey) == nil {
-                                break
-                            }
-                        }
-                        rtmpServer.streams.append(stream)
-                        model.updateRtmpVideoSourcesAndMics()
+                        presentingCreate = true
                     }
                     .disabled(model.rtmpServerEnabled())
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateRtmpServerStreamView(
+                            model: model,
+                            rtmpServer: rtmpServer,
+                            presenting: $presentingCreate
+                        )
+                    }
                 } header: {
                     Text("Streams")
                 } footer: {

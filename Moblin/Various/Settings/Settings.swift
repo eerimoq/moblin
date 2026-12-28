@@ -20,9 +20,10 @@ enum SettingsCameraId {
     case rtsp(id: UUID)
     case whip(id: UUID)
     case whep(id: UUID)
+    case mobcam(id: UUID)
     case mediaPlayer(id: UUID)
     case external(id: CameraId, name: String)
-    case screenCapture
+    case screenCapture(id: UUID)
     case none
     case backTripleLowEnergy
     case backDualLowEnergy
@@ -104,7 +105,7 @@ class SettingsColor: Codable, ObservableObject {
     @Published var lutEnabled: Bool = true
     @Published var lut: UUID = .init()
     var bundledLuts = allBundledLuts
-    @Published var diskLuts: [SettingsColorLut] = []
+    @Published private var diskLuts: [SettingsColorLut] = []
     @Published var diskLutsPng: [SettingsColorLut] = []
     @Published var diskLutsCube: [SettingsColorLut] = []
 
@@ -158,7 +159,7 @@ class SettingsShow: Codable, ObservableObject {
     @Published var zoomPresets: Bool = true
     @Published var zoomSlider: Bool = false
     @Published var microphone: Bool = false
-    @Published var audioBar: Bool = true
+    @Published private var audioBar: Bool = true
     @Published var cameras: Bool = false
     @Published var obsStatus: Bool = true
     @Published var ingests: Bool = true
@@ -166,7 +167,6 @@ class SettingsShow: Codable, ObservableObject {
     @Published var location: Bool = false
     @Published var remoteControl: Bool = true
     @Published var moblinCloud: Bool = true
-    @Published var browserWidgets: Bool = true
     @Published var bonding: Bool = true
     @Published var events: Bool = true
     @Published var djiDevices: Bool = true
@@ -197,7 +197,6 @@ class SettingsShow: Codable, ObservableObject {
         case location
         case remoteControl
         case moblinCloud
-        case browserWidgets
         case bonding
         case events
         case djiDevices
@@ -228,7 +227,6 @@ class SettingsShow: Codable, ObservableObject {
         try container.encode(.location, location)
         try container.encode(.remoteControl, remoteControl)
         try container.encode(.moblinCloud, moblinCloud)
-        try container.encode(.browserWidgets, browserWidgets)
         try container.encode(.bonding, bonding)
         try container.encode(.events, events)
         try container.encode(.djiDevices, djiDevices)
@@ -259,7 +257,6 @@ class SettingsShow: Codable, ObservableObject {
         location = container.decode(.location, Bool.self, false)
         remoteControl = container.decode(.remoteControl, Bool.self, true)
         moblinCloud = container.decode(.moblinCloud, Bool.self, true)
-        browserWidgets = container.decode(.browserWidgets, Bool.self, true)
         bonding = container.decode(.bonding, Bool.self, true)
         events = container.decode(.events, Bool.self, true)
         djiDevices = container.decode(.djiDevices, Bool.self, true)
@@ -424,6 +421,23 @@ enum SettingsVideoStabilizationMode: String, Codable, CaseIterable {
             String(localized: "Cinematic")
         case .cinematicExtendedEnhanced:
             String(localized: "Cinematic extended enhanced")
+        }
+    }
+}
+
+enum SettingsMirrorFrontCamera: String, Codable, CaseIterable {
+    case streamAndScreen = "Stream and screen"
+    case screenOnly = "Screen only"
+    case off = "Off"
+
+    func toString() -> String {
+        switch self {
+        case .streamAndScreen:
+            String(localized: "Stream and screen")
+        case .screenOnly:
+            String(localized: "Screen only")
+        case .off:
+            String(localized: "Off")
         }
     }
 }
@@ -683,7 +697,7 @@ class SettingsCyclingPowerDevices: Codable, ObservableObject {
     }
 }
 
-let defaultWheelCircumference = 2105
+private let defaultWheelCircumference = 2105
 
 class SettingsWorkoutDevice: Codable, Identifiable, ObservableObject, Named {
     static let baseName = String(localized: "My device")
@@ -847,6 +861,29 @@ enum SettingsExternalDisplayContent: String, Codable, CaseIterable {
     }
 }
 
+enum SettingsZoomAndSceneButtonsLayout: String, Codable, CaseIterable {
+    case stacked = "Stacked"
+    case oneRow = "One row"
+    case verticalZoom = "Vertical zoom"
+    case verticalScenes = "Vertical scenes"
+    case vertical = "Vertical"
+
+    func toString() -> String {
+        switch self {
+        case .stacked:
+            String(localized: "Stacked")
+        case .oneRow:
+            String(localized: "One row")
+        case .verticalZoom:
+            String(localized: "Vertical zoom")
+        case .verticalScenes:
+            String(localized: "Vertical scenes")
+        case .vertical:
+            String(localized: "Vertical")
+        }
+    }
+}
+
 enum SettingsAppMode: String, Codable, CaseIterable {
     case streaming
     case chatPhone
@@ -957,7 +994,6 @@ private nonisolated(unsafe) let allBundledAlertsMediaGallerySounds = [
     SettingsAlertsMediaGalleryItem(name: "Fart 2"),
     SettingsAlertsMediaGalleryItem(name: "Bad chili fart"),
     SettingsAlertsMediaGalleryItem(name: "Perfect fart"),
-    SettingsAlertsMediaGalleryItem(name: "Silence"),
 ]
 
 class SettingsAlertsMediaGallery: Codable, ObservableObject {
@@ -993,14 +1029,6 @@ class SettingsAlertsMediaGallery: Codable, ObservableObject {
                                          [SettingsAlertsMediaGalleryItem].self,
                                          allBundledAlertsMediaGallerySounds)
         customSounds = container.decode(.customSounds, [SettingsAlertsMediaGalleryItem].self, [])
-    }
-
-    func getWhiteStarImageId() -> UUID {
-        bundledImages[3].id
-    }
-
-    func getGlassesImageId() -> UUID {
-        bundledImages[5].id
     }
 
     func allImages() -> [SettingsAlertsMediaGalleryItem] {
@@ -1236,7 +1264,9 @@ class SettingsMoblinCloud: Codable, ObservableObject {
     @Published var key: String = ""
     @Published var wheelOfLuckWidgetId: UUID?
     @Published var alertsWidgetId: UUID?
+    @Published var mediaWidgetId: UUID?
     @Published var url: String = moblinCloudApiUrl
+    @Published var addPlaceWhenGoingLive: Bool = false
 
     init() {}
 
@@ -1245,7 +1275,9 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         case key
         case wheelOfLuckWidgetId
         case alertsWidgetId
+        case mediaWidgetId
         case url
+        case addPlaceWhenGoingLive
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -1254,7 +1286,9 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         try container.encode(.key, key)
         try container.encode(.wheelOfLuckWidgetId, wheelOfLuckWidgetId)
         try container.encode(.alertsWidgetId, alertsWidgetId)
+        try container.encode(.mediaWidgetId, mediaWidgetId)
         try container.encode(.url, url)
+        try container.encode(.addPlaceWhenGoingLive, addPlaceWhenGoingLive)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -1263,8 +1297,15 @@ class SettingsMoblinCloud: Codable, ObservableObject {
         key = container.decode(.key, String.self, "")
         wheelOfLuckWidgetId = container.decode(.wheelOfLuckWidgetId, UUID?.self, nil)
         alertsWidgetId = container.decode(.alertsWidgetId, UUID?.self, nil)
+        mediaWidgetId = container.decode(.mediaWidgetId, UUID?.self, nil)
         url = container.decode(.url, String.self, moblinCloudApiUrl)
+        addPlaceWhenGoingLive = container.decode(.addPlaceWhenGoingLive, Bool.self, false)
     }
+}
+
+private struct RemovedWidget: Decodable {
+    let id: UUID
+    let type: String
 }
 
 class Database: Codable, ObservableObject {
@@ -1292,7 +1333,7 @@ class Database: Codable, ObservableObject {
     var moblinCloud: SettingsMoblinCloud = .init()
     @Published var startStopRecordingConfirmations: Bool = true
     var color: SettingsColor = .init()
-    @Published var mirrorFrontCameraOnStream: Bool = true
+    @Published var mirrorFrontCamera: SettingsMirrorFrontCamera = .streamAndScreen
     var streamButtonColor: RgbColor = defaultStreamButtonColor
     @Published var streamButtonColorColor: Color = defaultStreamButtonColor.color()
     var location: SettingsLocation = .init()
@@ -1303,7 +1344,7 @@ class Database: Codable, ObservableObject {
     var deepLinkCreator: DeepLinkCreator = .init()
     var srtlaServer: SettingsSrtlaServer = .init()
     var mediaPlayers: SettingsMediaPlayers = .init()
-    @Published var showAllSettings: Bool = false
+    var screenCaptures: SettingsScreenCaptures = .init()
     @Published var portrait: Bool = false
     @Published var autoRotateToPortrait: Bool = false
     var djiDevices: SettingsDjiDevices = .init()
@@ -1313,7 +1354,7 @@ class Database: Codable, ObservableObject {
     @Published var scoreboardPlayers: [SettingsWidgetScoreboardPlayer] = .init()
     var keyboard: SettingsKeyboard = .init()
     var tesla: SettingsTesla = .init()
-    var srtlaRelay: SettingsMoblink = .init()
+    private var srtlaRelay: SettingsMoblink = .init()
     @Published var pixellateStrength: Float = 0.3
     var moblink: SettingsMoblink = .init()
     @Published var sceneSwitchTransition: SettingsSceneSwitchTransition = .blur
@@ -1324,12 +1365,11 @@ class Database: Codable, ObservableObject {
     @Published var photoShootInterval: Int = 1
     @Published var cameraControlsEnabled: Bool = false
     @Published var externalDisplayContent: SettingsExternalDisplayContent = .stream
-    var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
-    var cyclingPowerDevicesMigrated: Bool = false
+    private var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
+    private var cyclingPowerDevicesMigrated: Bool = false
     var workoutDevices: SettingsWorkoutDevices = .init()
     var blackSharkCoolerDevices: SettingsBlackSharkCoolerDevices = .init()
     var remoteSceneId: UUID?
-    @Published var sceneNumericInput: Bool = false
     @Published var savedWifiNetworks: [SettingsWiFi] = []
     var goPro: SettingsGoPro = .init()
     var replay: SettingsReplay = .init()
@@ -1340,7 +1380,7 @@ class Database: Codable, ObservableObject {
     @Published var pinchScale: Float = 0.5
     var selfieStick: SettingsSelfieStick = .init()
     @Published var bigButtons: Bool = false
-    @Published var verticalButtons: Bool = false
+    @Published var zoomAndSceneButtonsLayout: SettingsZoomAndSceneButtonsLayout = .stacked
     @Published var bigAudioLevelMeter: Bool = false
     var ristServer: SettingsRistServer = .init()
     var disconnectProtection: SettingsDisconnectProtection = .init()
@@ -1348,6 +1388,7 @@ class Database: Codable, ObservableObject {
     var srtClient: SettingsSrtClient = .init()
     var whipServer: SettingsWhipServer = .init()
     var whepClient: SettingsWhepClient = .init()
+    var mobcamClient: SettingsMobcamClient = .init()
     var navigation: SettingsNavigation = .init()
     var wiFiAware: SettingsWiFiAware = .init()
     var face: SettingsFace = .init()
@@ -1423,6 +1464,7 @@ class Database: Codable, ObservableObject {
         case startStopRecordingConfirmations
         case color
         case mirrorFrontCameraOnStream
+        case mirrorFrontCamera
         case streamButtonColor
         case location
         case watch
@@ -1432,7 +1474,7 @@ class Database: Codable, ObservableObject {
         case deepLinkCreator
         case srtlaServer
         case mediaPlayers
-        case showAllSettings
+        case screenCaptures
         case portrait
         case autoRotateToPortrait
         case djiDevices
@@ -1458,7 +1500,6 @@ class Database: Codable, ObservableObject {
         case heartRateDevices
         case phoneCoolerDevices
         case remoteSceneId
-        case sceneNumericInput
         case goPro
         case replay
         case portraitVideoOffsetFromTop
@@ -1469,6 +1510,7 @@ class Database: Codable, ObservableObject {
         case selfieStick
         case bigButtons
         case verticalButtons
+        case zoomAndSceneButtonsLayout
         case bigAudioLevelMeter
         case ristServer
         case disconnectProtection
@@ -1476,6 +1518,7 @@ class Database: Codable, ObservableObject {
         case srtClient
         case whipServer
         case whepClient
+        case mobcamClient
         case navigation
         case wiFiAware
         case face
@@ -1518,7 +1561,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.moblinCloud, moblinCloud)
         try container.encode(.startStopRecordingConfirmations, startStopRecordingConfirmations)
         try container.encode(.color, color)
-        try container.encode(.mirrorFrontCameraOnStream, mirrorFrontCameraOnStream)
+        try container.encode(.mirrorFrontCamera, mirrorFrontCamera)
         try container.encode(.streamButtonColor, streamButtonColor)
         try container.encode(.location, location)
         try container.encode(.watch, watch)
@@ -1528,7 +1571,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.deepLinkCreator, deepLinkCreator)
         try container.encode(.srtlaServer, srtlaServer)
         try container.encode(.mediaPlayers, mediaPlayers)
-        try container.encode(.showAllSettings, showAllSettings)
+        try container.encode(.screenCaptures, screenCaptures)
         try container.encode(.portrait, portrait)
         try container.encode(.autoRotateToPortrait, autoRotateToPortrait)
         try container.encode(.djiDevices, djiDevices)
@@ -1554,7 +1597,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.heartRateDevices, workoutDevices)
         try container.encode(.phoneCoolerDevices, blackSharkCoolerDevices)
         try container.encode(.remoteSceneId, remoteSceneId)
-        try container.encode(.sceneNumericInput, sceneNumericInput)
         try container.encode(.goPro, goPro)
         try container.encode(.replay, replay)
         try container.encode(.portraitVideoOffsetFromTop, portraitVideoOffsetFromTop)
@@ -1564,7 +1606,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.pinchScale, pinchScale)
         try container.encode(.selfieStick, selfieStick)
         try container.encode(.bigButtons, bigButtons)
-        try container.encode(.verticalButtons, verticalButtons)
+        try container.encode(.zoomAndSceneButtonsLayout, zoomAndSceneButtonsLayout)
         try container.encode(.bigAudioLevelMeter, bigAudioLevelMeter)
         try container.encode(.ristServer, ristServer)
         try container.encode(.disconnectProtection, disconnectProtection)
@@ -1572,6 +1614,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.srtClient, srtClient)
         try container.encode(.whipServer, whipServer)
         try container.encode(.whepClient, whepClient)
+        try container.encode(.mobcamClient, mobcamClient)
         try container.encode(.navigation, navigation)
         try container.encode(.wiFiAware, wiFiAware)
         try container.encode(.face, face)
@@ -1595,6 +1638,13 @@ class Database: Codable, ObservableObject {
         streams = container.decode(.streams, [SettingsStream].self, [])
         scenes = container.decode(.scenes, [SettingsScene].self, [])
         widgets = container.decode(.widgets, [SettingsWidget].self, [])
+        let removedWidgetIds = container.decode(.widgets, [RemovedWidget].self, [])
+            .filter { $0.type == "Crop" }
+            .map(\.id)
+        widgets.removeAll(where: { removedWidgetIds.contains($0.id) })
+        for scene in scenes {
+            scene.widgets.removeAll(where: { removedWidgetIds.contains($0.widgetId) })
+        }
         show = container.decode(.show, SettingsShow.self, .init())
         zoom = container.decode(.zoom, SettingsZoom.self, .init())
         tapToFocus = container.decode(.tapToFocus, Bool.self, false)
@@ -1624,7 +1674,12 @@ class Database: Codable, ObservableObject {
         moblinCloud = container.decode(.moblinCloud, SettingsMoblinCloud.self, .init())
         startStopRecordingConfirmations = container.decode(.startStopRecordingConfirmations, Bool.self, true)
         color = container.decode(.color, SettingsColor.self, .init())
-        mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
+        let mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
+        mirrorFrontCamera = container.decode(
+            .mirrorFrontCamera,
+            SettingsMirrorFrontCamera.self,
+            mirrorFrontCameraOnStream ? .streamAndScreen : .screenOnly
+        )
         streamButtonColor = container.decode(.streamButtonColor, RgbColor.self, defaultStreamButtonColor)
         streamButtonColorColor = streamButtonColor.color()
         location = container.decode(.location, SettingsLocation.self, .init())
@@ -1635,7 +1690,7 @@ class Database: Codable, ObservableObject {
         deepLinkCreator = container.decode(.deepLinkCreator, DeepLinkCreator.self, .init())
         srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         mediaPlayers = container.decode(.mediaPlayers, SettingsMediaPlayers.self, .init())
-        showAllSettings = container.decode(.showAllSettings, Bool.self, false)
+        screenCaptures = container.decode(.screenCaptures, SettingsScreenCaptures.self, .init())
         portrait = container.decode(.portrait, Bool.self, false)
         autoRotateToPortrait = container.decode(.autoRotateToPortrait, Bool.self, false)
         djiDevices = container.decode(.djiDevices, SettingsDjiDevices.self, .init())
@@ -1696,7 +1751,6 @@ class Database: Codable, ObservableObject {
             .init()
         )
         remoteSceneId = try? container.decode(UUID?.self, forKey: .remoteSceneId)
-        sceneNumericInput = container.decode(.sceneNumericInput, Bool.self, false)
         goPro = container.decode(.goPro, SettingsGoPro.self, .init())
         replay = container.decode(.replay, SettingsReplay.self, .init())
         portraitVideoOffsetFromTop = container.decode(.portraitVideoOffsetFromTop, Double.self, 0.0)
@@ -1706,7 +1760,11 @@ class Database: Codable, ObservableObject {
         pinchScale = container.decode(.pinchScale, Float.self, 0.5)
         selfieStick = container.decode(.selfieStick, SettingsSelfieStick.self, .init())
         bigButtons = container.decode(.bigButtons, Bool.self, false)
-        verticalButtons = container.decode(.verticalButtons, Bool.self, false)
+        zoomAndSceneButtonsLayout = container.decode(
+            .zoomAndSceneButtonsLayout,
+            SettingsZoomAndSceneButtonsLayout.self,
+            container.decode(.verticalButtons, Bool.self, false) ? .vertical : .stacked
+        )
         bigAudioLevelMeter = container.decode(.bigAudioLevelMeter, Bool.self, false)
         ristServer = container.decode(.ristServer, SettingsRistServer.self, .init())
         disconnectProtection = container.decode(
@@ -1718,6 +1776,7 @@ class Database: Codable, ObservableObject {
         srtClient = container.decode(.srtClient, SettingsSrtClient.self, .init())
         whipServer = container.decode(.whipServer, SettingsWhipServer.self, .init())
         whepClient = container.decode(.whepClient, SettingsWhepClient.self, .init())
+        mobcamClient = container.decode(.mobcamClient, SettingsMobcamClient.self, .init())
         navigation = container.decode(.navigation, SettingsNavigation.self, .init())
         wiFiAware = container.decode(.wiFiAware, SettingsWiFiAware.self, .init())
         face = container.decode(.face, SettingsFace.self, .init())
@@ -1738,6 +1797,10 @@ class Database: Codable, ObservableObject {
         let httpProxyDefault = SettingsHttpProxy()
         httpProxyDefault.enabled = debug.httpProxyToBeRemoved
         httpProxy = container.decode(.httpProxy, SettingsHttpProxy.self, httpProxyDefault)
+        migrateShapeEffectCropsToLayouts()
+        migrateChatWidgetSizesToLayouts()
+        migratePomodoroTimerWidthsToLayouts()
+        migrateWheelOfLuckSizesToLayouts()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1746,6 +1809,83 @@ class Database: Codable, ObservableObject {
 
     func findWidget(id: UUID) -> SettingsWidget? {
         widgets.first { $0.id == id }
+    }
+
+    private func migrationCanvasSize() -> CGSize {
+        let stream = streams.first(where: { $0.enabled }) ?? streams.first
+        let dimensions = stream?.resolution.dimensions(portrait: stream?.portrait ?? false)
+        return CGSize(width: Double(dimensions?.width ?? 1920), height: Double(dimensions?.height ?? 1080))
+    }
+
+    func migratePomodoroTimerWidthsToLayouts() {
+        let canvasSize = migrationCanvasSize()
+        for widget in widgets where widget.type == .pomodoroTimer && !widget.pomodoroTimer.layoutMigrated {
+            let pomodoroTimer = widget.pomodoroTimer
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    let side = toPixels(sceneWidget.layout.size, canvasSize.minimum())
+                    let width = pomodoroTimer.widthToBeMigrated * side
+                    let height = SettingsWidgetPomodoroTimer.heightToSideRatio * side
+                    sceneWidget.layout.width = (100 * width / canvasSize.width)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                    sceneWidget.layout.height = (100 * height / canvasSize.height)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                }
+            }
+            pomodoroTimer.layoutMigrated = true
+        }
+    }
+
+    func migrateWheelOfLuckSizesToLayouts() {
+        let canvasSize = migrationCanvasSize()
+        for widget in widgets where widget.type == .wheelOfLuck && !widget.wheelOfLuck.layoutMigrated {
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    let side = 400 * canvasSize.width / 1920
+                    sceneWidget.layout.size = (100 * side / canvasSize.minimum()).clamped(to: 1 ... 100)
+                }
+            }
+            widget.wheelOfLuck.layoutMigrated = true
+        }
+    }
+
+    func migrateChatWidgetSizesToLayouts() {
+        let canvasWidth = migrationCanvasSize().width
+        for scene in scenes {
+            for sceneWidget in scene.widgets where !sceneWidget.widthAndHeightMigrated {
+                if let widget = findWidget(id: sceneWidget.widgetId), widget.type == .chat {
+                    let chat = widget.chat
+                    sceneWidget.layout.width = (2000 * Double(chat.fontSize) / canvasWidth)
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                    sceneWidget.layout.height = (100 * Double(chat.heightToBeMigrated))
+                        .clamped(to: widgetLayoutWidthAndHeightRange)
+                }
+                sceneWidget.widthAndHeightMigrated = true
+            }
+        }
+    }
+
+    func migrateShapeEffectCropsToLayouts() {
+        for widget in widgets where widget.hasCrop() {
+            var crop = SettingsWidgetLayoutCrop()
+            for effect in widget.effects
+                where effect.enabled && effect.type == .shape && effect.shape.cropEnabled
+            {
+                crop = crop.cropped(effect.shape.layoutCrop())
+                effect.shape.cropEnabled = false
+            }
+            guard !crop.isFull() else {
+                continue
+            }
+            if widget.type == .videoSource, widget.videoSource.mirror {
+                crop = crop.mirrored()
+            }
+            for scene in scenes {
+                for sceneWidget in scene.widgets where sceneWidget.widgetId == widget.id {
+                    sceneWidget.layout.crop = crop
+                }
+            }
+        }
     }
 }
 
@@ -1916,6 +2056,10 @@ private func addMissingQuickButtonsPageOne(database: Database) {
                                  imageOff: "photo.on.rectangle",
                                  page: page)
     updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .widgetControls,
+                                 imageOn: "slider.horizontal.3",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .sceneEditor,
                                  imageOn: "rectangle.3.group.fill",
                                  imageOff: "rectangle.3.group",
@@ -1957,6 +2101,15 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOn: "chart.bar.xaxis",
                                  page: page)
     updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .reactions,
+                                 imageOn: "face.smiling",
+                                 imageOff: "face.smiling.inverse",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .pixellate,
+                                 imageOn: "squareshape.split.2x2",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .pinch,
                                  imageOn: "hand.pinch.fill",
                                  imageOff: "hand.pinch",
@@ -1981,16 +2134,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOff: "text.redaction",
                                  page: page)
     updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .glasses,
-                                 imageOn: "sunglasses",
-                                 imageOff: "sunglasses",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .sparkle,
-                                 imageOn: "eye",
-                                 imageOff: "eye",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .movie,
                                  imageOn: "film.fill",
                                  imageOff: "film",
@@ -2003,10 +2146,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .crt,
                                  imageOn: "tv",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .pixellate,
-                                 imageOn: "squareshape.split.2x2",
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .grayScale,
@@ -2029,10 +2168,6 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
                                  imageOff: "person.2",
                                  page: page)
     updateQuickButton(database: database, button: button)
-    button = SettingsQuickButton(type: .moblinInMouth,
-                                 imageOn: "mouth",
-                                 page: page)
-    updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .cameraMan,
                                  imageOn: "video.fill",
                                  imageOff: "video",
@@ -2040,6 +2175,10 @@ private func addMissingQuickButtonsPageTwo(database: Database) {
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .beauty,
                                  imageOn: "wand.and.stars",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .moblinInMouth,
+                                 imageOn: "mouth",
                                  page: page)
     updateQuickButton(database: database, button: button)
     button = SettingsQuickButton(type: .luts,
@@ -2191,6 +2330,10 @@ private func addMissingQuickButtonsPageThree(database: Database) {
                                  imageOff: "person.crop.square.badge.camera",
                                  page: page)
     updateQuickButton(database: database, button: button)
+    button = SettingsQuickButton(type: .soundBoard,
+                                 imageOn: "speaker.wave.2.bubble",
+                                 page: page)
+    updateQuickButton(database: database, button: button)
 }
 
 @MainActor
@@ -2258,6 +2401,19 @@ private func updateBundledAlertsMediaGallery(database: Database) {
         }
     }
     database.alertsMediaGallery.bundledImages = bundledImages
+    if let silence = database.alertsMediaGallery.bundledSounds.first(where: { $0.name == "Silence" }) {
+        for widget in database.widgets {
+            for alert in remoteControlAllAlerts(widget.alerts) where alert.soundId == silence.id {
+                alert.soundId = nil
+            }
+            if widget.pomodoroTimer.focusToBreakSoundId == silence.id {
+                widget.pomodoroTimer.focusToBreakSoundId = nil
+            }
+            if widget.pomodoroTimer.breakToFocusSoundId == silence.id {
+                widget.pomodoroTimer.breakToFocusSoundId = nil
+            }
+        }
+    }
     var bundledSounds: [SettingsAlertsMediaGalleryItem] = []
     for sound in allBundledAlertsMediaGallerySounds {
         if let existingSound = database.alertsMediaGallery.bundledSounds
@@ -2325,6 +2481,7 @@ private let exportDirectories = [
     alertsStorageDirectory,
     vTuberStorageDirectory,
     replayTransitionsStorageDirectory,
+    browserStorageDirectory,
 ]
 private let exportFiles = [
     stealthModeImagePath,

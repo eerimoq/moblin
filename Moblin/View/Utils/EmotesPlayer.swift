@@ -1,4 +1,3 @@
-import SDWebImage
 import SwiftUI
 
 private let maxFramesBytes = 256 * 1024 * 1024
@@ -21,6 +20,27 @@ private struct EmoteKey: Hashable {
     let border: EmoteBorder?
 }
 
+private final class EmoteImage: @unchecked Sendable {
+    let size: CGSize
+    let firstFrame: CGImage?
+    let source: AnimatedImageSource?
+
+    init(image: UIImage) {
+        size = image.size
+        firstFrame = image.cgImage
+        source = nil
+    }
+
+    init?(data: Data) {
+        guard let source = AnimatedImageSource(data: data), let firstFrame = source.frame(at: 0) else {
+            return nil
+        }
+        size = source.size
+        self.firstFrame = firstFrame
+        self.source = source
+    }
+}
+
 private struct WeakEmoteUiView {
     weak var view: EmoteUiView?
 }
@@ -31,15 +51,16 @@ private func makeBitmapContext(width: Int, height: Int) -> CGContext? {
               height: height,
               bitsPerComponent: 8,
               bytesPerRow: 0,
-              space: CGColorSpaceCreateDeviceRGB(),
-              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+              bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little
+                  .rawValue)
 }
 
 @MainActor
 private class AnimatedEmote {
     private unowned let player: EmotesPlayer
-    private let animatedImage: SDAnimatedImage?
-    private let sourceImage: CGImage?
+    private let animatedSource: AnimatedImageSource?
+    private let firstFrame: CGImage?
     private let width: Int
     private let height: Int
     private let border: EmoteBorder?
@@ -55,7 +76,7 @@ private class AnimatedEmote {
     private(set) var framesBytes = 0
     private(set) var lastUsedTime = ContinuousClock.now
 
-    init(player: EmotesPlayer, image: UIImage, key: EmoteKey) {
+    init(player: EmotesPlayer, image: EmoteImage, key: EmoteKey) {
         self.player = player
         border = key.border
         height = key.height
@@ -65,23 +86,19 @@ private class AnimatedEmote {
         let contentWidth = max(Int((CGFloat(contentHeight) * aspectRatio).rounded()), 1)
         contentRect = CGRect(x: borderWidth, y: borderWidth, width: contentWidth, height: contentHeight)
         width = contentWidth + 2 * borderWidth
-        if key.animated, let animatedImage = image as? SDAnimatedImage,
-           animatedImage.animatedImageFrameCount > 1
-        {
-            self.animatedImage = animatedImage
-            sourceImage = nil
-            let frameCount = Int(animatedImage.animatedImageFrameCount)
-            frames = Array(repeating: nil, count: frameCount)
+        firstFrame = image.firstFrame
+        if key.animated, let source = image.source, source.frameCount > 1 {
+            animatedSource = source
+            frames = Array(repeating: nil, count: source.frameCount)
             startTimes = []
             var time = 0.0
-            for index in 0 ..< frameCount {
+            for duration in source.durations {
                 startTimes.append(time)
-                time += max(animatedImage.animatedImageDuration(at: UInt(index)), 0.01)
+                time += duration
             }
             totalDuration = time
         } else {
-            animatedImage = nil
-            sourceImage = image.cgImage
+            animatedSource = nil
             frames = [nil]
             startTimes = [0]
             totalDuration = 0
@@ -89,7 +106,7 @@ private class AnimatedEmote {
     }
 
     func isAnimated() -> Bool {
-        animatedImage != nil
+        animatedSource != nil
     }
 
     func isUsed() -> Bool {
@@ -140,7 +157,7 @@ private class AnimatedEmote {
         if let frame = frames[index] {
             return frame
         }
-        let sourceFrame = animatedImage?.animatedImageFrame(at: UInt(index))?.cgImage ?? sourceImage
+        let sourceFrame = index == 0 ? firstFrame : animatedSource?.frame(at: index)
         let frame = render(sourceFrame: sourceFrame)
         frames[index] = frame
         if let frame {
@@ -218,10 +235,21 @@ class EmotesPlayer: NSObject {
     private var latestEvictTime = ContinuousClock.now
     private var pendingViews: [EmoteKey: [WeakEmoteUiView]] = [:]
     private var sizes: [ChatImageSource: CGSize] = [:]
-    private var localImages: [ChatImageSource: UIImage] = [:]
-    private var loadingHandlers: [URL: [(UIImage) -> Void]] = [:]
+    private var localImages: [ChatImageSource: EmoteImage] = [:]
+    private let urlImages = NSCache<NSURL, EmoteImage>()
+    private var loadingHandlers: [URL: [(EmoteImage) -> Void]] = [:]
     private var failedUrls: [URL: ContinuousClock.Instant] = [:]
     private var displayLink: CADisplayLink?
+    private let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 15
+        configuration.urlCache = URLCache(
+            memoryCapacity: 0,
+            diskCapacity: 500_000_000,
+            directory: URL.cachesDirectory.appending(component: "Emotes")
+        )
+        return URLSession(configuration: configuration)
+    }()
 
     func size(source: ChatImageSource, onLoaded: @escaping () -> Void) -> CGSize? {
         if let size = sizes[source] {
@@ -295,7 +323,7 @@ class EmotesPlayer: NSObject {
         updateDisplayLink()
     }
 
-    private func load(source: ChatImageSource, onLoaded: @escaping (UIImage) -> Void) {
+    private func load(source: ChatImageSource, onLoaded: @escaping (EmoteImage) -> Void) {
         if case let .url(url) = source {
             load(url: url, onLoaded: onLoaded)
             return
@@ -304,7 +332,7 @@ class EmotesPlayer: NSObject {
             onLoaded(image)
             return
         }
-        guard let image = render(source: source) else {
+        guard let image = render(source: source).map({ EmoteImage(image: $0) }) else {
             return
         }
         localImages[source] = image
@@ -333,7 +361,11 @@ class EmotesPlayer: NSObject {
         }
     }
 
-    private func load(url: URL, onLoaded: @escaping (UIImage) -> Void) {
+    private func load(url: URL, onLoaded: @escaping (EmoteImage) -> Void) {
+        if let image = urlImages.object(forKey: url as NSURL) {
+            onLoaded(image)
+            return
+        }
         if loadingHandlers[url] != nil {
             loadingHandlers[url]?.append(onLoaded)
             return
@@ -342,25 +374,28 @@ class EmotesPlayer: NSObject {
             return
         }
         loadingHandlers[url] = [onLoaded]
-        SDWebImageManager.shared.loadImage(with: url,
-                                           options: [.retryFailed],
-                                           context: [.animatedImageClass: SDAnimatedImage.self],
-                                           progress: nil)
-        { [weak self] image, _, _, _, _, _ in
-            guard let self else {
-                return
+        session.dataTask(with: url) { [weak self] data, response, _ in
+            let image: EmoteImage? = if let data, (response as? HTTPURLResponse)?.statusCode == 200 {
+                EmoteImage(data: data)
+            } else {
+                nil
             }
-            MainActor.assumeIsolated {
-                let handlers = self.loadingHandlers.removeValue(forKey: url) ?? []
-                guard let image, image.size.width > 0, image.size.height > 0 else {
-                    self.failedUrls[url] = .now
-                    return
-                }
-                self.failedUrls.removeValue(forKey: url)
-                for handler in handlers {
-                    handler(image)
-                }
+            DispatchQueue.main.async {
+                self?.handleLoaded(url: url, image: image)
             }
+        }.resume()
+    }
+
+    private func handleLoaded(url: URL, image: EmoteImage?) {
+        let handlers = loadingHandlers.removeValue(forKey: url) ?? []
+        guard let image else {
+            failedUrls[url] = .now
+            return
+        }
+        failedUrls.removeValue(forKey: url)
+        urlImages.setObject(image, forKey: url as NSURL)
+        for handler in handlers {
+            handler(image)
         }
     }
 
@@ -417,6 +452,8 @@ class EmotesPlayer: NSObject {
 
 class EmoteUiView: UIView {
     var onLoaded: (() -> Void)?
+    var onFrame: (() -> Void)?
+    var imageScale: CGFloat?
     private var source: ChatImageSource?
     private var animated = true
     private var borderColor: UIColor?
@@ -460,7 +497,17 @@ class EmoteUiView: UIView {
 
     fileprivate func setFrame(image: CGImage?) {
         contentLayer.contents = image
-        if image != nil, !loaded {
+        guard let image else {
+            return
+        }
+        let scale = pixelScale()
+        contentLayer.frame = CGRect(x: 0,
+                                    y: 0,
+                                    width: CGFloat(image.width) / scale,
+                                    height: CGFloat(image.height) / scale)
+        if loaded {
+            onFrame?()
+        } else {
             loaded = true
             onLoaded?()
         }
@@ -468,8 +515,11 @@ class EmoteUiView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        contentLayer.frame = bounds
         updateKey()
+    }
+
+    private func pixelScale() -> CGFloat {
+        imageScale ?? (traitCollection.displayScale > 0 ? traitCollection.displayScale : 1)
     }
 
     private func updateKey() {
@@ -478,7 +528,7 @@ class EmoteUiView: UIView {
             setFrame(image: nil)
             return
         }
-        let scale = traitCollection.displayScale > 0 ? traitCollection.displayScale : 1
+        let scale = pixelScale()
         let height = Int((bounds.height * scale).rounded())
         guard height > 0 else {
             return

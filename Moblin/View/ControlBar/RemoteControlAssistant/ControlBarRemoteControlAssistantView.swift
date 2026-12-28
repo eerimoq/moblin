@@ -316,7 +316,6 @@ private struct ControlBarRemoteControlAssistantStatusView: View {
                     StatusItemView(icon: "phone.connection", status: status.srtlaRtts)
                     StatusItemView(icon: "record.circle", status: status.recording)
                     StatusItemView(icon: "play", status: status.replay)
-                    StatusItemView(icon: "globe", status: status.browserWidgets)
                 }
             } else {
                 Text("No status received yet.")
@@ -1012,7 +1011,7 @@ private struct ControlBarRemoteControlAssistantInnerView: View {
     @ObservedObject var remoteControlSettings: SettingsRemoteControl
     @ObservedObject var remoteControl: RemoteControl
     @ObservedObject var orientation: Orientation
-    @State var didDetachCamera = false
+    @State private var didDetachCamera = false
 
     var body: some View {
         ZStack {

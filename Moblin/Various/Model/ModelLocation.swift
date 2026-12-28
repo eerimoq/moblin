@@ -54,12 +54,12 @@ extension Model {
         }
     }
 
-    func isRealtimeIrlConfigured() -> Bool {
+    private func isRealtimeIrlConfigured() -> Bool {
         stream.realtimeIrlEnabled && !stream.realtimeIrlBaseUrl.isEmpty && !stream.realtimeIrlPushKey
             .isEmpty
     }
 
-    func reloadRealtimeIrl() {
+    private func reloadRealtimeIrl() {
         realtimeIrl?.stop()
         realtimeIrl = nil
         if isRealtimeIrlConfigured() {

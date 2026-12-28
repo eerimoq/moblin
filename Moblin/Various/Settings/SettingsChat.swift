@@ -1,6 +1,10 @@
 import Foundation
 import SwiftUI
 
+private func isSameUsername(_ first: String?, _ second: String) -> Bool {
+    first?.caseInsensitiveCompare(second) == .orderedSame
+}
+
 class SettingsChatFilter: Identifiable, Codable, ObservableObject {
     var id = UUID()
     @Published var enabled: Bool = false
@@ -18,7 +22,7 @@ class SettingsChatFilter: Identifiable, Codable, ObservableObject {
         guard enabled else {
             return false
         }
-        if self.user.count > 0, user != self.user {
+        if self.user.count > 0, !isSameUsername(user, self.user) {
             return false
         }
         var segmentsIterator = segments.makeIterator()
@@ -261,6 +265,10 @@ class SettingsChatBotPermissions: Codable {
         torch = container.decode(.torch, SettingsChatBotPermissionsCommand.self, .init())
         vibrate = container.decode(.vibrate, SettingsChatBotPermissionsCommand.self, .init())
     }
+
+    func all() -> [SettingsChatBotPermissionsCommand] {
+        Mirror(reflecting: self).children.compactMap { $0.value as? SettingsChatBotPermissionsCommand }
+    }
 }
 
 class SettingsChatBotAlias: Codable, ObservableObject, Identifiable {
@@ -269,12 +277,14 @@ class SettingsChatBotAlias: Codable, ObservableObject, Identifiable {
     @Published var replacement: String = "!moblin"
 
     enum CodingKeys: CodingKey {
+        case id
         case alias
         case replacement
     }
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
         try container.encode(.alias, alias)
         try container.encode(.replacement, replacement)
     }
@@ -283,6 +293,7 @@ class SettingsChatBotAlias: Codable, ObservableObject, Identifiable {
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
         alias = container.decode(.alias, String.self, "")
         replacement = container.decode(.replacement, String.self, "")
     }
@@ -543,6 +554,10 @@ class SettingsChatNickname: Codable, Identifiable, ObservableObject {
         user = container.decode(.user, String.self, "")
         nickname = container.decode(.nickname, String.self, "")
     }
+
+    func isMatching(user: String) -> Bool {
+        isSameUsername(user, self.user)
+    }
 }
 
 class SettingsChatNicknames: Codable, ObservableObject {
@@ -565,7 +580,7 @@ class SettingsChatNicknames: Codable, ObservableObject {
     }
 
     func getNickname(user: String) -> String? {
-        nicknames.first(where: { $0.user == user })?.nickname
+        nicknames.first(where: { $0.isMatching(user: user) })?.nickname
     }
 }
 
@@ -748,8 +763,8 @@ class SettingsElevenLabs: Codable, ObservableObject {
 }
 
 class SettingsChat: Codable, ObservableObject {
-    static let defaultBigGifScale: Float = 2.0
-    static let defaultActivityFeedHeight: Double = 0.2
+    private static let defaultBigGifScale: Float = 2.0
+    private static let defaultActivityFeedHeight: Double = 0.2
     @Published var fontSize: Float = 19.0
     @Published var font: SettingsFont = .init()
     var usernameColor: RgbColor = .init(red: 255, green: 163, blue: 0)
@@ -1059,5 +1074,19 @@ class SettingsChat: Codable, ObservableObject {
         sharedChatIcons = container.decode(.sharedChatIcons, Bool.self, true)
         bigGifScale = container.decode(.bigGifScale, Float.self, Self.defaultBigGifScale)
         compactEvents = container.decode(.compactEvents, Bool.self, true)
+    }
+
+    func removeSecrets() {
+        ttsMonster.apiToken = ""
+        elevenLabs.apiKey = ""
+        botCommandAi.baseUrl = ""
+        botCommandAi.apiKey = ""
+    }
+
+    func keepSecrets(from old: SettingsChat) {
+        ttsMonster.apiToken = old.ttsMonster.apiToken
+        elevenLabs.apiKey = old.elevenLabs.apiKey
+        botCommandAi.baseUrl = old.botCommandAi.baseUrl
+        botCommandAi.apiKey = old.botCommandAi.apiKey
     }
 }

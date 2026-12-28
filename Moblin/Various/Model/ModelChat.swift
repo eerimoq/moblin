@@ -180,44 +180,24 @@ extension Model {
     }
 
     func sendChatMessage(message: String) {
-        if stream.twitchSendMessagesTo, stream.twitchLoggedIn {
+        if stream.twitchLoggedIn {
             sendTwitchChatMessage(message: message) { _ in }
         }
-        if stream.kickSendMessagesTo, stream.kickLoggedIn {
+        if stream.kickLoggedIn {
             sendKickChatMessage(message: message)
         }
-        if stream.vkVideoLiveSendMessagesTo, stream.vkVideoLiveLoggedIn {
+        if stream.vkVideoLiveLoggedIn {
             sendVkVideoLiveChatMessage(message: message)
         }
     }
 
-    func sendChatMessageShowLogin(message: String) {
-        if stream.twitchSendMessagesTo {
-            sendTwitchChatMessage(message: message) {
-                switch $0 {
-                case .authError:
-                    self.twitchLogin(stream: self.stream) {
-                        self.showTwitchAuth = true
-                    }
-                default:
-                    break
-                }
-            }
+    func sendChatMessageShowToast(message: String) {
+        if !stream.twitchLoggedIn, !stream.kickLoggedIn, !stream.vkVideoLiveLoggedIn {
+            makeErrorToast(title: String(localized: "Message not sent"),
+                           subTitle: String(localized: "Login to Twitch or Kick to send chat messages"))
+            return
         }
-        if stream.kickSendMessagesTo {
-            if stream.kickLoggedIn {
-                sendKickChatMessage(message: message)
-            } else {
-                makeNotLoggedInToToast(platform: .kick)
-            }
-        }
-        if stream.vkVideoLiveSendMessagesTo {
-            if stream.vkVideoLiveLoggedIn {
-                sendVkVideoLiveChatMessage(message: message)
-            } else {
-                makeNotLoggedInToToast(platform: .vkVideoLive)
-            }
-        }
+        sendChatMessage(message: message)
     }
 
     private func evaluateFilters(user: String?, segments: [ChatPostSegment]) -> SettingsChatFilter? {
@@ -411,7 +391,7 @@ extension Model {
         chatActivityFeed.showLabelForAWhile()
     }
 
-    func printChatMessage(post: ChatPost) {
+    private func printChatMessage(post: ChatPost) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             let message = HStack {
                 WrappingHStack(

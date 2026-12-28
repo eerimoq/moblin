@@ -49,7 +49,7 @@ extension Model {
         statusTopRight.workoutDeviceState = getWorkoutDeviceState(device: device)
     }
 
-    func getWorkoutDeviceState(device: SettingsWorkoutDevice) -> WorkoutDeviceState {
+    private func getWorkoutDeviceState(device: SettingsWorkoutDevice) -> WorkoutDeviceState {
         workoutDevices[device.id]?.getState() ?? .disconnected
     }
 

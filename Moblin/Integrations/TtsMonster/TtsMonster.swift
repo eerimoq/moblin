@@ -31,7 +31,7 @@ struct TtsMonsterVoice: Codable {
 
 struct TtsMonsterVoicesResponse: Codable {
     let voices: [TtsMonsterVoice]
-    let customVoices: [TtsMonsterVoice]
+    private let customVoices: [TtsMonsterVoice]
 
     func allVoices() -> [TtsMonsterVoice] {
         customVoices + voices

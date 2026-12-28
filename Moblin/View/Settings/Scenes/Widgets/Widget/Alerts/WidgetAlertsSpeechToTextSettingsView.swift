@@ -28,6 +28,7 @@ private struct SpeechToTextStringView: View {
                 Section {
                     TextEditNavigationView(title: String(localized: "String"),
                                            value: text,
+                                           onChange: isValidNonEmpty,
                                            onSubmit: onSubmit)
                 } footer: {
                     Text("Trigger by saying '\(text)'.")
@@ -47,9 +48,54 @@ private struct SpeechToTextStringView: View {
     }
 }
 
+private struct CreateSpeechToTextStringView: View {
+    let model: Model
+    let speechToText: SettingsWidgetAlertsSpeechToText
+    @Binding var presenting: Bool
+    @State private var text = ""
+
+    private func create() {
+        let string = SettingsWidgetAlertsSpeechToTextString()
+        string.string = text.trim()
+        speechToText.strings.append(string)
+        model.fixAlertMedias()
+        model.updateAlertsSettings()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("", text: $text)
+                        .disableAutocorrection(true)
+                } header: {
+                    Text("String")
+                } footer: {
+                    if !text.trim().isEmpty {
+                        Text("Trigger by saying '\(text.trim())'.")
+                    }
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(isValidNonEmpty(value: text.trim()) != nil)
+                }
+            }
+            .navigationTitle("Create string")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct WidgetAlertsSpeechToTextSettingsView: View {
     let model: Model
     @ObservedObject var speechToText: SettingsWidgetAlertsSpeechToText
+    @State private var presentingCreate = false
 
     private func deleteString(at indexes: IndexSet) {
         speechToText.strings.remove(atOffsets: indexes)
@@ -71,10 +117,14 @@ struct WidgetAlertsSpeechToTextSettingsView: View {
                     .onDelete(perform: deleteString)
                 }
                 CreateButtonView {
-                    let string = SettingsWidgetAlertsSpeechToTextString()
-                    speechToText.strings.append(string)
-                    model.fixAlertMedias()
-                    model.updateAlertsSettings()
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateSpeechToTextStringView(
+                        model: model,
+                        speechToText: speechToText,
+                        presenting: $presentingCreate
+                    )
                 }
             } footer: {
                 VStack(alignment: .leading) {

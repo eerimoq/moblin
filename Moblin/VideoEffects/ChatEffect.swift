@@ -15,6 +15,7 @@ private func makeChatLineStyle(settings: SettingsWidgetChat) -> ChatLineStyle {
         boldMessage: settings.boldMessage,
         badges: settings.badges,
         sharedChatIcons: settings.sharedChatIcons,
+        animatedEmotes: settings.animatedEmotes,
         bigGifScale: 3,
         highlightSymbolColor: .white,
         highlightDefaultColor: settings.messageColorColor,
@@ -33,21 +34,27 @@ private struct ChatLineKey: Hashable {
 private class ChatRenderer {
     private let settings: SettingsWidgetChat
     private let chat: ChatProvider
-    private let onImage: (CGImage?) -> Void
+    private var width: CGFloat
+    private let onImage: (EffectImage?) -> Void
     private let containerView = UIView()
     private var lineViews: [ChatLineKey: ChatLineUiView] = [:]
     private var barLayers: [CALayer] = []
     private var cancellables: [AnyCancellable] = []
     private var stateCancellables: [AnyCancellable] = []
     private var renderPending = false
+    private var layoutPending = false
+    private var pixelBufferPool: CVPixelBufferPool?
+    private var pixelBufferPoolSize = CGSize.zero
+    private let expiryTimer = MainTimer()
 
-    private var width: CGFloat {
-        20 * CGFloat(settings.fontSize)
-    }
-
-    init(settings: SettingsWidgetChat, chat: ChatProvider, onImage: @escaping (CGImage?) -> Void) {
+    init(settings: SettingsWidgetChat,
+         chat: ChatProvider,
+         width: CGFloat,
+         onImage: @escaping (EffectImage?) -> Void)
+    {
         self.settings = settings
         self.chat = chat
+        self.width = width
         self.onImage = onImage
         containerView.backgroundColor = .clear
         chat.$posts
@@ -68,22 +75,39 @@ private class ChatRenderer {
         scheduleRender()
     }
 
+    func setWidth(_ width: CGFloat) {
+        guard width != self.width else {
+            return
+        }
+        self.width = width
+        scheduleRender()
+    }
+
     func stop() {
         cancellables = []
         stateCancellables = []
+        expiryTimer.stop()
         for lineView in lineViews.values {
             lineView.unregister()
         }
     }
 
-    private func scheduleRender() {
+    private func scheduleRender(layout: Bool = true) {
+        layoutPending = layoutPending || layout
         guard !renderPending else {
             return
         }
         renderPending = true
         DispatchQueue.main.async { [weak self] in
-            self?.renderPending = false
-            self?.render()
+            guard let self else {
+                return
+            }
+            renderPending = false
+            if layoutPending {
+                layoutPending = false
+                self.layout()
+            }
+            render()
         }
     }
 
@@ -91,9 +115,12 @@ private class ChatRenderer {
         if let lineView = lineViews[key] {
             return lineView
         }
-        let lineView = ChatLineUiView()
+        let lineView = ChatLineUiView(imageScale: 1)
         lineView.onImageLoaded = { [weak self] in
             self?.scheduleRender()
+        }
+        lineView.onImageFrame = { [weak self] in
+            self?.scheduleRender(layout: false)
         }
         lineView.onImageSizeLoaded = { [weak self] in
             self?.scheduleRender()
@@ -124,9 +151,11 @@ private class ChatRenderer {
         return size
     }
 
-    private func render() {
+    private func layout() {
+        let now = ContinuousClock.now
         let posts = chat.posts.suffix(settings.maximumNumberOfMessages)
-            .filter { !$0.state.deleted }
+            .filter { !$0.state.deleted && !isExpired(post: $0, now: now) }
+        scheduleExpiry(posts: posts, now: now)
         stateCancellables = posts.map { post in
             post.state.objectWillChange.sink { [weak self] _ in
                 self?.scheduleRender()
@@ -136,6 +165,7 @@ private class ChatRenderer {
         var keys: Set<ChatLineKey> = []
         var barIndex = 0
         var y: CGFloat = 0
+        var maxX: CGFloat = 0
         for (index, post) in posts.enumerated() {
             if index > 0 {
                 y += 1
@@ -166,6 +196,7 @@ private class ChatRenderer {
                                                    width: highlightImageSize.width,
                                                    height: highlightImageSize.height)
             y += size.height
+            maxX = max(maxX, x + size.width)
             if let highlight = post.highlight {
                 let barLayer = barLayer(index: barIndex)
                 barLayer.backgroundColor = UIColor(highlight.barColor).cgColor
@@ -181,32 +212,99 @@ private class ChatRenderer {
         while barLayers.count > barIndex {
             barLayers.removeLast().removeFromSuperlayer()
         }
-        guard y > 0 else {
-            onImage(nil)
-            return
-        }
-        containerView.frame = CGRect(x: 0, y: 0, width: width, height: y)
+        containerView.frame = CGRect(x: 0, y: 0, width: min(maxX.rounded(.up), width), height: y)
         containerView.layoutIfNeeded()
         for lineView in lineViews.values {
             lineView.layer.displayIfNeeded()
         }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = false
-        let image = UIGraphicsImageRenderer(size: containerView.bounds.size, format: format)
-            .image { context in
-                containerView.layer.render(in: context.cgContext)
-            }
-        onImage(image.cgImage)
     }
+
+    private func expiryTime(post: ChatPost) -> ContinuousClock.Instant {
+        post.timestampTime + .seconds(settings.maximumAge)
+    }
+
+    private func isExpired(post: ChatPost, now: ContinuousClock.Instant) -> Bool {
+        settings.maximumAgeEnabled && expiryTime(post: post) <= now
+    }
+
+    private func scheduleExpiry(posts: some Sequence<ChatPost>, now: ContinuousClock.Instant) {
+        guard settings.maximumAgeEnabled,
+              let expiry = posts.map({ expiryTime(post: $0) }).min()
+        else {
+            expiryTimer.stop()
+            return
+        }
+        let timeout = Double(now.duration(to: expiry).milliseconds + 1) / 1000
+        expiryTimer.startSingleShot(timeout: timeout) { [weak self] in
+            self?.scheduleRender()
+        }
+    }
+
+    private func makePixelBuffer(size: CGSize) -> CVPixelBuffer? {
+        if size != pixelBufferPoolSize {
+            pixelBufferPoolSize = size
+            pixelBufferPool = nil
+            let attributes: [NSString: AnyObject] = [
+                kCVPixelBufferPixelFormatTypeKey: NSNumber(value: kCVPixelFormatType_32BGRA),
+                kCVPixelBufferIOSurfacePropertiesKey: NSDictionary(),
+                kCVPixelBufferMetalCompatibilityKey: kCFBooleanTrue,
+                kCVPixelBufferWidthKey: NSNumber(value: Int(size.width)),
+                kCVPixelBufferHeightKey: NSNumber(value: Int(size.height)),
+            ]
+            CVPixelBufferPoolCreate(nil, nil, attributes as NSDictionary, &pixelBufferPool)
+        }
+        guard let pixelBufferPool else {
+            return nil
+        }
+        var pixelBuffer: CVPixelBuffer?
+        CVPixelBufferPoolCreatePixelBuffer(nil, pixelBufferPool, &pixelBuffer)
+        return pixelBuffer
+    }
+
+    private func render() {
+        let size = containerView.bounds.size
+        guard size.width > 0, size.height > 0, let pixelBuffer = makePixelBuffer(size: size) else {
+            onImage(nil)
+            return
+        }
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        let context = CGContext(
+            data: CVPixelBufferGetBaseAddress(pixelBuffer),
+            width: pixelBuffer.width,
+            height: pixelBuffer.height,
+            bitsPerComponent: 8,
+            bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        )
+        if let context {
+            context.clear(CGRect(origin: .zero, size: size))
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+            containerView.layer.render(in: context)
+        }
+        CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
+        onImage(EffectImagePixelBuffer(pixelBuffer: pixelBuffer))
+    }
+}
+
+func chatEffectBox(_ layout: SettingsWidgetLayout, _ streamSize: CGSize) -> CGRect {
+    layoutRect(layout,
+               CGSize(width: toPixels(layout.width, streamSize.width),
+                      height: toPixels(layout.height, streamSize.height)),
+               streamSize)
+}
+
+func chatEffectRect(_ box: CGRect, _ chatSize: CGSize) -> CGRect {
+    CGRect(x: box.minX, y: box.maxY - chatSize.height, width: chatSize.width, height: chatSize.height)
 }
 
 final class ChatEffect: VideoEffect, @unchecked Sendable {
     private var sceneWidget = SettingsSceneWidget(widgetId: .init())
-    private var chatImage: EffectImageCgImage?
+    private var chatImage: EffectImage?
     private var renderer: ChatRenderer?
     private var settings = SettingsWidgetChat()
-    private var height: Double = 1
+    private var width: CGFloat = 0
     private let chat: ChatProvider
     private var started: Bool = false
 
@@ -234,7 +332,10 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         }
     }
 
-    func setSceneWidget(sceneWidget: SettingsSceneWidget) {
+    @MainActor
+    func setSceneWidget(sceneWidget: SettingsSceneWidget, canvasSize: CGSize) {
+        width = toPixels(sceneWidget.layout.width, canvasSize.width).rounded()
+        renderer?.setWidth(width)
         processorPipelineQueue.async {
             self.sceneWidget = sceneWidget
         }
@@ -242,15 +343,14 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
 
     func setSettings(settings: SettingsWidgetChat) {
         self.settings.update(other: settings)
-        let maximumHeight = settings.height
-        processorPipelineQueue.async {
-            self.height = Double(maximumHeight)
-        }
     }
 
     @MainActor
     private func startInternal() {
-        renderer = ChatRenderer(settings: settings, chat: chat) { [weak self] image in
+        renderer = ChatRenderer(settings: settings,
+                                chat: chat,
+                                width: width)
+        { [weak self] image in
             self?.setChatImage(image: image)
         }
     }
@@ -261,10 +361,9 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         renderer = nil
     }
 
-    private func setChatImage(image: CGImage?) {
-        let chatImage = image?.toEffectImage()
+    private func setChatImage(image: EffectImage?) {
         processorPipelineQueue.async {
-            self.chatImage = chatImage
+            self.chatImage = image
         }
     }
 
@@ -272,17 +371,17 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
         guard var chatImage = chatImage?.getCiImage() else {
             return image
         }
-        let height = Double(image.extent.height) * height
-        if chatImage.extent.height > height {
+        let box = chatEffectBox(sceneWidget.layout, image.extent.size)
+        if chatImage.extent.height > box.height {
             chatImage = chatImage.cropped(to: CGRect(
                 x: chatImage.extent.minX,
                 y: chatImage.extent.minY,
                 width: chatImage.extent.width,
-                height: height
+                height: box.height
             ))
         }
         return chatImage
-            .move(sceneWidget.layout, image.extent.size)
+            .placed(in: chatEffectRect(box, chatImage.extent.size), image.extent.size)
             .cropped(to: image.extent)
             .composited(over: image)
     }
@@ -292,13 +391,22 @@ final class ChatEffect: VideoEffect, @unchecked Sendable {
             return image
         }
         var contentRegion = chatImage.extent
-        let height = Double(image.extent.height) * height
-        if contentRegion.height > height {
+        let box = chatEffectBox(sceneWidget.layout, image.extent.size)
+        if contentRegion.height > box.height {
             contentRegion = CGRect(x: contentRegion.minX,
-                                   y: contentRegion.maxY - height,
+                                   y: contentRegion.maxY - box.height,
                                    width: contentRegion.width,
-                                   height: height)
+                                   height: box.height)
         }
-        return chatImage.moveComposited(sceneWidget.layout, image, contentRegion)
+        let rect = chatEffectRect(box, contentRegion.size)
+        let filter = MTIMultilayerCompositingFilter()
+        filter.inputBackgroundImage = image
+        filter.layers = [
+            .init(content: chatImage,
+                  contentRegion: contentRegion,
+                  position: CGPoint(x: rect.midX, y: rect.midY),
+                  size: rect.size),
+        ]
+        return filter.outputImage ?? image
     }
 }

@@ -2,8 +2,8 @@ import SwiftUI
 
 private struct StoreSettingsRestoreView: View {
     let model: Model
-    @State var isRestoring = false
-    @State var showErrorAlert = false
+    @State private var isRestoring = false
+    @State private var showErrorAlert = false
 
     var body: some View {
         Section {
@@ -47,7 +47,7 @@ private struct StoreSettingsBoughtEverythingView: View {
 private struct StoreSettingsIconsToBuyView: View {
     let model: Model
     @ObservedObject var store: Store
-    @State var disabledPurchaseButtons: Set<String> = []
+    @State private var disabledPurchaseButtons: Set<String> = []
 
     var body: some View {
         Section {
@@ -148,12 +148,18 @@ private struct StoreSettingsMyIconsView: View {
 struct StoreSettingsView: View {
     let model: Model
     @ObservedObject var store: Store
-    @State var disabledPurchaseButtons: Set<String> = []
 
     var body: some View {
         Form {
             Section {
-                Text("Support Moblin developers by buying icons. ❤️")
+                Text("Support Moblin developers by buying merch or icons. ❤️")
+            }
+            Section {
+                ExternalUrlButtonView(url: "https://shop.moblin.app") {
+                    MoblinShopLogoAndNameView()
+                }
+            } header: {
+                Text("Merch")
             }
             if !store.iconsInStore.isEmpty {
                 StoreSettingsIconsToBuyView(model: model, store: store)

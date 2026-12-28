@@ -41,12 +41,12 @@ struct KickChatterInfoBadge: Codable {
 
 struct KickChatterInfo: Codable {
     let profile_pic: String?
-    let is_staff: Bool
-    let is_channel_owner: Bool
-    let is_moderator: Bool
+    private let is_staff: Bool
+    private let is_channel_owner: Bool
+    private let is_moderator: Bool
     let badges: [KickChatterInfoBadge]
-    let following_since: String?
-    let subscribed_for: Int
+    private let following_since: String?
+    private let subscribed_for: Int
 
     func toChatterInfo(accountCreated: String?, bio: String?,
                        followers: Int?) -> ChatterInfo
@@ -91,7 +91,7 @@ struct KickFollowedChannel: Codable, Identifiable {
 
     let is_live: Bool
     let profile_picture: String?
-    let channel_slug: String
+    private let channel_slug: String
     let viewer_count: Int?
     let category_name: String?
     let user_username: String

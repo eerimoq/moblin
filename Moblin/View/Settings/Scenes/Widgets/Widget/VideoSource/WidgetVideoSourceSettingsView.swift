@@ -156,8 +156,8 @@ struct WidgetVideoSourceSettingsView: View {
     var body: some View {
         Section {
             NavigationLink {
-                InlinePickerView(
-                    title: "Video source",
+                VideoSourcePickerView(
+                    model: model,
                     onChange: onCameraChange,
                     items: videoSources.all().map {
                         InlinePickerItem(id: $0.id, text: $0.name)
@@ -205,6 +205,16 @@ struct WidgetVideoSourceSettingsView: View {
             }
         } header: {
             Text("Face tracking")
+        }
+        Section {
+            Toggle("Enabled", isOn: $videoSource.faceEffectsEnabled)
+                .onChange(of: videoSource.faceEffectsEnabled) { _ in
+                    model.sceneUpdated()
+                }
+        } header: {
+            Text("Face effects")
+        } footer: {
+            Text("Show reactions, face effects, beauty and face positioned alerts on this video source.")
         }
         WidgetEffectsView(model: model, widget: widget)
     }

@@ -2,7 +2,7 @@ import Foundation
 import VideoToolbox
 
 extension VTDecompressionSession {
-    static let defaultDecodeFlags: VTDecodeFrameFlags = [
+    private static let defaultDecodeFlags: VTDecodeFrameFlags = [
         ._EnableAsynchronousDecompression,
         ._EnableTemporalProcessing,
     ]

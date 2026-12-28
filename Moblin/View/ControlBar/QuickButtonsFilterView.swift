@@ -126,7 +126,7 @@ private struct FilterOnOverscrollModifier: ViewModifier {
                 interacting = phase == .interacting
             }
             .onScrollGeometryChange(for: Bool.self) { geometry in
-                overscroll(geometry: geometry) > 50
+                overscroll(geometry: geometry) > (isMac() ? 50 : 70)
             } action: { _, overscrolled in
                 if overscrolled, interacting {
                     model.startFilteringQuickButtons()

@@ -11,10 +11,9 @@ struct WidgetWizardImageSettingsView: View {
     var body: some View {
         Form {
             WidgetImagePickerView(model: model, widget: widget, image: $image, sizeScale: 5)
-            WidgetWizardSelectScenesNavigationView(model: model,
-                                                   database: database,
-                                                   createWidgetWizard: createWidgetWizard,
-                                                   presentingCreateWizard: $presentingCreateWizard)
+            WidgetWizardCreateButtonView(model: model,
+                                         createWidgetWizard: createWidgetWizard,
+                                         presentingCreateWizard: $presentingCreateWizard)
                 .disabled(image == nil)
         }
         .navigationTitle(basicWidgetSettingsTitle(createWidgetWizard))

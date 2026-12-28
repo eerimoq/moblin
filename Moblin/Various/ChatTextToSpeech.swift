@@ -61,6 +61,7 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
     private var pauseBetweenMessages: Double = 0.5
     private var voices: [String: SettingsVoice] = [:]
     private var messageQueue: Deque<TextToSpeechMessage> = .init()
+    private var prioritizedMessageQueue: Deque<TextToSpeechMessage> = .init()
     private let synthesizer = SpeechSynthesizer(queue: textToSpeechDispatchQueue)
     private var recognizer = NLLanguageRecognizer()
     private var latestUserThatSaidSomething: String?
@@ -89,6 +90,23 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
                 user: user,
                 message: message,
                 isRedemption: isRedemption,
+                isPreview: false
+            ))
+            self.trySayNextMessage()
+        }
+    }
+
+    func sayPrioritized(user: String, message: String) {
+        textToSpeechDispatchQueue.async {
+            guard self.running else {
+                return
+            }
+            self.prioritizedMessageQueue.append(.init(
+                messageId: nil,
+                userId: nil,
+                user: user,
+                message: message,
+                isRedemption: false,
                 isPreview: false
             ))
             self.trySayNextMessage()
@@ -220,6 +238,7 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
             self.currentlyPlayingMessage = nil
             self.latestUserThatSaidSomething = nil
             self.messageQueue.removeAll()
+            self.prioritizedMessageQueue.removeAll()
             self.recognizer = NLLanguageRecognizer()
         }
     }
@@ -375,7 +394,7 @@ final class ChatTextToSpeech: NSObject, @unchecked Sendable {
     }
 
     private func findNextMessageToSay() -> (TextToSpeechMessage, TextToSpeechVoice, String)? {
-        while let message = messageQueue.popFirst() {
+        while let message = prioritizedMessageQueue.popFirst() ?? messageQueue.popFirst() {
             guard let (voice, says) = getVoice(message: message.message) else {
                 continue
             }

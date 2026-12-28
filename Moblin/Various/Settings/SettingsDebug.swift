@@ -8,17 +8,17 @@ enum SettingsLogLevel: String, Codable, CaseIterable {
 }
 
 class SettingsDebug: Codable, ObservableObject {
-    static let builtinAudioAndVideoDelayDefault: Double = 0.07
-    var logLevel: SettingsLogLevel = .error
+    private static let builtinAudioAndVideoDelayDefault: Double = 0.07
+    private var logLevel: SettingsLogLevel = .error
     @Published var logFilter: String = ""
     @Published var debugLogging: Bool = false
-    var debugLoggingMigrated: Bool = false
+    private var debugLoggingMigrated: Bool = false
     @Published var debugOverlay: Bool = false
     @Published var cameraSwitchRemoveBlackish: Float = 0.3
     @Published var bluetoothOutputOnly: Bool = true
     var maximumLogLines: Int = 500
     @Published var nativeLowLightBoost: Bool = false
-    var blurSceneSwitch: Bool = true
+    private var blurSceneSwitch: Bool = true
     @Published var twitchRewards: Bool = false
     var tesla: SettingsTesla = .init()
     var dnsLookupStrategy: SettingsDnsLookupStrategy = .system
@@ -26,11 +26,11 @@ class SettingsDebug: Codable, ObservableObject {
     @Published var bitrateDropFix: Bool = false
     @Published var relaxedBitrate: Bool = false
     var externalDisplayChat: Bool = false
-    var videoSourceWidgetTrackFace: Bool = false
+    private var videoSourceWidgetTrackFace: Bool = false
     var replay: Bool = false
-    var recordSegmentLength: Double = 5.0
+    private var recordSegmentLength: Double = 5.0
     @Published var builtinAudioAndVideoDelay: Double = builtinAudioAndVideoDelayDefault
-    var builtinAudioAndVideoDelay70msMigrated: Bool = false
+    private var builtinAudioAndVideoDelay70msMigrated: Bool = false
     @Published var cameraManMoveVertically: Bool = false
     @Published var cameraManSpeed: Double = 1.0
     @Published var cameraManAlwaysMove: Bool = false
@@ -41,6 +41,9 @@ class SettingsDebug: Codable, ObservableObject {
     @Published var packetPadding: Bool = false
     @Published var externalCameraVideoRange: Bool = false
     @Published var photosImageQuality: Double = 0.95
+    @Published var showTaps: Bool = false
+    @Published var smoothMap: Bool = false
+    @Published var audioMixer: Bool = false
 
     enum CodingKeys: CodingKey {
         case logLevel
@@ -82,6 +85,9 @@ class SettingsDebug: Codable, ObservableObject {
         case packetPadding
         case externalCameraVideoRange
         case photosImageQuality
+        case showTaps
+        case smoothMap
+        case audioMixer
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -118,6 +124,9 @@ class SettingsDebug: Codable, ObservableObject {
         try container.encode(.packetPadding, packetPadding)
         try container.encode(.externalCameraVideoRange, externalCameraVideoRange)
         try container.encode(.photosImageQuality, photosImageQuality)
+        try container.encode(.showTaps, showTaps)
+        try container.encode(.smoothMap, smoothMap)
+        try container.encode(.audioMixer, audioMixer)
     }
 
     init() {}
@@ -168,5 +177,8 @@ class SettingsDebug: Codable, ObservableObject {
         packetPadding = container.decode(.packetPadding, Bool.self, false)
         externalCameraVideoRange = container.decode(.externalCameraVideoRange, Bool.self, false)
         photosImageQuality = container.decode(.photosImageQuality, Double.self, 0.95)
+        showTaps = container.decode(.showTaps, Bool.self, false)
+        smoothMap = container.decode(.smoothMap, Bool.self, false)
+        audioMixer = container.decode(.audioMixer, Bool.self, false)
     }
 }

@@ -24,7 +24,7 @@ extension Model {
         database.rtmpServer.streams.first { $0.streamKey == streamKey }
     }
 
-    func stopAllRtmpStreams() {
+    private func stopAllRtmpStreams() {
         for stream in database.rtmpServer.streams {
             stopRtmpServerStream(stream: stream, showToast: false)
         }

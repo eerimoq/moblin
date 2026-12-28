@@ -3,7 +3,7 @@ import VideoToolbox
 
 nonisolated(unsafe) var videoEncoderDataRateLimitFactor = 1.2
 
-func createDataRateLimits(bitRate: UInt32) -> CFArray {
+private func createDataRateLimits(bitRate: UInt32) -> CFArray {
     var bitRate = Double(bitRate)
     if bitRate < 1_000_000 {
         bitRate *= 1.2
@@ -123,14 +123,10 @@ struct VideoEncoderSettings {
     func bitrateProperties(bitrate: UInt32) -> [VTSessionProperty] {
         switch rateControl {
         case .abr:
-            if #available(iOS 27, *) {
-                [.init(key: .averageBitRate, value: bitrate as CFNumber)]
-            } else {
-                [
-                    .init(key: .averageBitRate, value: bitrate as CFNumber),
-                    .init(key: .dataRateLimits, value: createDataRateLimits(bitRate: bitrate)),
-                ]
-            }
+            [
+                .init(key: .averageBitRate, value: bitrate as CFNumber),
+                .init(key: .dataRateLimits, value: createDataRateLimits(bitRate: bitrate)),
+            ]
         case .cbr:
             [.init(key: .constantBitRate, value: bitrate as CFNumber)]
         case .vbr:

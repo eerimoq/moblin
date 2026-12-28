@@ -4,7 +4,7 @@ private let defaultDeepLink = "moblin://?{}"
 
 struct DeepLinkCreatorSettingsView: View {
     @ObservedObject var deepLinkCreator: DeepLinkCreator
-    @State var deepLink = defaultDeepLink
+    @State private var deepLink = defaultDeepLink
 
     private func createDeepLinkStream(stream: DeepLinkCreatorStream) -> MoblinSettingsUrlStream {
         let newStream = MoblinSettingsUrlStream(name: stream.name, url: stream.url)

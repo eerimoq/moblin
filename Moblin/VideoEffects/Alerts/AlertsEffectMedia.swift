@@ -1,11 +1,10 @@
 @preconcurrency import AVFoundation
 import Collections
-import SDWebImage
+import CoreImage
 
 enum AlertsEffectMediaItem {
     case bundledName(String)
     case customUrl(URL)
-    case image(CIImage)
 }
 
 struct AlertsEffectGifImage {
@@ -92,12 +91,10 @@ class AlertsEffectMedia: @unchecked Sendable {
             switch image {
             case let .bundledName(name):
                 if let url = Bundle.main.url(forResource: "Alerts.bundle/\(name)", withExtension: "gif") {
-                    images = self.loadGifImages(url: url, loopCount: loopCount)
+                    images = loadAlertsEffectGifImages(url: url, loopCount: loopCount)
                 }
             case let .customUrl(url):
-                images = self.loadGifImages(url: url, loopCount: loopCount)
-            case let .image(image):
-                images = self.loadGifImages(image: image, loopCount: loopCount)
+                images = loadAlertsEffectGifImages(url: url, loopCount: loopCount)
             }
             DispatchQueue.main.async {
                 self.gifImages = images
@@ -109,12 +106,16 @@ class AlertsEffectMedia: @unchecked Sendable {
                                            _ mediaStorage: AlertMediaStorage,
                                            _ bundledSounds: [SettingsAlertsMediaGalleryItem])
     {
+        guard let soundId = alert.soundId else {
+            soundUrl = nil
+            return
+        }
         let sound: AlertsEffectMediaItem = if let bundledSound = bundledSounds
-            .first(where: { $0.id == alert.soundId })
+            .first(where: { $0.id == soundId })
         {
             .bundledName(bundledSound.name)
         } else {
-            .customUrl(mediaStorage.makePath(id: alert.soundId))
+            .customUrl(mediaStorage.makePath(id: soundId))
         }
         switch sound {
         case let .bundledName(name):
@@ -125,43 +126,30 @@ class AlertsEffectMedia: @unchecked Sendable {
             } else {
                 soundUrl = nil
             }
-        case .image:
-            break
         }
     }
+}
 
-    private func loadGifImages(url: URL, loopCount: Int) -> Deque<AlertsEffectGifImage> {
-        var images: Deque<AlertsEffectGifImage> = []
-        guard let data = try? Data(contentsOf: url), let animatedImage = SDAnimatedImage(data: data) else {
-            return images
-        }
-        var frames: [(image: EffectImageCiImage, duration: Double)] = []
-        for index in 0 ..< animatedImage.animatedImageFrameCount {
-            if let cgImage = animatedImage.animatedImageFrame(at: index)?.cgImage {
-                let image = CIImage(cgImage: cgImage).toEffectImage(isOpaque: false)
-                frames.append((image, animatedImage.animatedImageDuration(at: index)))
-            }
-        }
-        var timeOffset = 0.0
-        for _ in 0 ..< loopCount {
-            for frame in frames {
-                timeOffset += frame.duration
-                images.append(AlertsEffectGifImage(image: frame.image, timeOffset: timeOffset))
-            }
-        }
+func loadAlertsEffectGifImages(url: URL, loopCount: Int) -> Deque<AlertsEffectGifImage> {
+    var images: Deque<AlertsEffectGifImage> = []
+    guard let data = try? Data(contentsOf: url), let source = AnimatedImageSource(data: data) else {
         return images
     }
-
-    private func loadGifImages(image: CIImage, loopCount: Int) -> Deque<AlertsEffectGifImage> {
-        var timeOffset = 0.0
-        var images: Deque<AlertsEffectGifImage> = []
-        let effectImage = image.toEffectImage(isOpaque: false)
-        for _ in 0 ..< loopCount {
-            timeOffset += 1
-            images.append(AlertsEffectGifImage(image: effectImage, timeOffset: timeOffset))
+    var frames: [(image: EffectImageCiImage, duration: Double)] = []
+    for (index, duration) in source.durations.enumerated() {
+        if let cgImage = source.frame(at: index) {
+            let image = CIImage(cgImage: cgImage).toEffectImage(isOpaque: false)
+            frames.append((image, duration))
         }
-        return images
     }
+    var timeOffset = 0.0
+    for _ in 0 ..< loopCount {
+        for frame in frames {
+            timeOffset += frame.duration
+            images.append(AlertsEffectGifImage(image: frame.image, timeOffset: timeOffset))
+        }
+    }
+    return images
 }
 
 protocol AlertsEffectImages {

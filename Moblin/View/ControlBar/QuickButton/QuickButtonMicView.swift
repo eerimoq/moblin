@@ -32,6 +32,23 @@ struct QuickButtonMicView: View {
     @ObservedObject var modelMic: Mic
 
     var body: some View {
+        if model.database.debug.audioMixer {
+            MicMixerView(model: model,
+                         audio: model.database.audio,
+                         mics: mics,
+                         sceneSelector: model.sceneSelector)
+        } else {
+            QuickButtonMicListView(model: model, mics: mics, modelMic: modelMic)
+        }
+    }
+}
+
+private struct QuickButtonMicListView: View {
+    let model: Model
+    @ObservedObject var mics: SettingsMics
+    @ObservedObject var modelMic: Mic
+
+    var body: some View {
         Form {
             Section {
                 List {
@@ -54,13 +71,6 @@ struct QuickButtonMicView: View {
                     Text("Highest priority mic at the top of the list.")
                     Text("")
                     SwipeLeftToDeleteHelpView(kind: String(localized: "a mic"))
-                }
-            }
-            if false {
-                Section {
-                    Toggle("Auto switch", isOn: $mics.autoSwitch)
-                } footer: {
-                    Text("Automatically switch to highest priority mic when plugged in.")
                 }
             }
         }

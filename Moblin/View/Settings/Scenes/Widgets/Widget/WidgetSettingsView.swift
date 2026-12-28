@@ -2,17 +2,15 @@ import CoreMedia
 import SwiftUI
 
 struct AlignmentOptionView: View {
-    @Binding var layout: SettingsWidgetLayout
+    let selected: SettingsAlignment
     let alignment: SettingsAlignment
+    let onChange: (SettingsAlignment) -> Void
 
     var body: some View {
         Button {
-            layout.alignment = alignment
-            if alignment.isHorizontalOrVerticalCenter() {
-                layout.positioningLock = false
-            }
+            onChange(alignment)
         } label: {
-            Image(systemName: layout.alignment == alignment ? "square.fill" : "square")
+            Image(systemName: selected == alignment ? "square.fill" : "square")
         }
         .buttonStyle(.borderless)
         .font(.title)
@@ -20,219 +18,244 @@ struct AlignmentOptionView: View {
 }
 
 struct AlignmentPickerView: View {
-    @Binding var layout: SettingsWidgetLayout
+    let alignment: SettingsAlignment
+    let onChange: (SettingsAlignment) -> Void
+
+    private func option(_ alignment: SettingsAlignment) -> some View {
+        AlignmentOptionView(selected: self.alignment, alignment: alignment, onChange: onChange)
+    }
 
     var body: some View {
         VStack(spacing: 5) {
             HStack(spacing: 3) {
-                AlignmentOptionView(layout: $layout, alignment: .topLeft)
-                AlignmentOptionView(layout: $layout, alignment: .topCenter)
-                AlignmentOptionView(layout: $layout, alignment: .topRight)
+                option(.topLeft)
+                option(.topCenter)
+                option(.topRight)
             }
             HStack(spacing: 3) {
-                AlignmentOptionView(layout: $layout, alignment: .leftCenter)
-                AlignmentOptionView(layout: $layout, alignment: .center)
-                AlignmentOptionView(layout: $layout, alignment: .rightCenter)
+                option(.leftCenter)
+                option(.center)
+                option(.rightCenter)
             }
             HStack(spacing: 3) {
-                AlignmentOptionView(layout: $layout, alignment: .bottomLeft)
-                AlignmentOptionView(layout: $layout, alignment: .bottomCenter)
-                AlignmentOptionView(layout: $layout, alignment: .bottomRight)
+                option(.bottomLeft)
+                option(.bottomCenter)
+                option(.bottomRight)
             }
         }
     }
 }
 
-struct SaveLoadLayoutView: View {
+struct CopyLayoutButtonView: View {
     @EnvironmentObject private var model: Model
     @Binding var layout: SettingsWidgetLayout
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Spacer()
-            Button {
-                model.layout = layout
-            } label: {
-                HCenter {
-                    Text("Save layout")
-                }
+        Button {
+            model.layout = layout
+        } label: {
+            HCenter {
+                Text("Copy layout")
             }
-            .buttonStyle(.bordered)
-            Spacer()
-            Button {
-                layout = model.layout ?? layout
-                model.sceneUpdated()
-            } label: {
-                HStack {
-                    Text("")
-                    Spacer(minLength: 0)
-                    Text("Load layout")
-                    Spacer(minLength: 0)
-                    Text("")
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(model.layout == nil)
-            Spacer()
         }
+        .buttonStyle(.bordered)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
     }
 }
 
+struct PasteLayoutButtonView: View {
+    @EnvironmentObject private var model: Model
+    @Binding var layout: SettingsWidgetLayout
+    let hasCrop: Bool
+    var onEditing: (Bool) -> Void = { _ in }
+
+    private func paste() {
+        guard var newLayout = model.layout else {
+            return
+        }
+        if !hasCrop {
+            newLayout.crop = .init()
+        }
+        layout = newLayout
+    }
+
+    var body: some View {
+        Button {
+            onEditing(true)
+            paste()
+            onEditing(false)
+            model.sceneUpdated()
+        } label: {
+            HStack {
+                Text("")
+                Spacer(minLength: 0)
+                Text("Paste layout")
+                Spacer(minLength: 0)
+                Text("")
+            }
+        }
+        .buttonStyle(.bordered)
+        .disabled(model.layout == nil)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+}
+
+struct CopyPasteLayoutView: View {
+    @Binding var layout: SettingsWidgetLayout
+    let hasCrop: Bool
+    var onEditing: (Bool) -> Void = { _ in }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Spacer()
+            CopyLayoutButtonView(layout: $layout)
+            Spacer()
+            PasteLayoutButtonView(layout: $layout, hasCrop: hasCrop, onEditing: onEditing)
+            Spacer()
+        }
+    }
+}
+
 struct WidgetLayoutView: View {
     let model: Model
-    @ObservedObject var database: Database
-    @Binding var layout: SettingsWidgetLayout
+    @ObservedObject var sceneWidget: SettingsSceneWidget
     @ObservedObject var widget: SettingsWidget
-    @Binding var numericInput: Bool
+    let size: CGSize
+
+    private var layout: SettingsWidgetLayout {
+        sceneWidget.layout
+    }
+
+    private func editingChanged(_ editing: Bool) {
+        if editing {
+            model.sceneEditorLayoutChangeStarted(sceneWidget: sceneWidget)
+        } else {
+            model.sceneEditorLayoutChangeEnded()
+        }
+    }
 
     private func dimensions() -> CMVideoDimensions {
         model.stream.resolution.dimensions(portrait: model.stream.portrait)
     }
 
-    private func horizontalIncrement() -> Double {
-        100 / Double(dimensions().width)
-    }
-
-    private func verticalIncrement() -> Double {
-        100 / Double(dimensions().height)
-    }
-
-    private func setXBasedOnYIfLocked() {
-        guard layout.positioningLock else {
-            return
-        }
-        layout.x = layout.y * horizontalIncrement() / verticalIncrement()
-        layout.xString = String(layout.x)
-    }
-
-    private func setYBasedOnXIfLocked() {
-        guard layout.positioningLock else {
-            return
-        }
-        layout.y = layout.x * verticalIncrement() / horizontalIncrement()
-        layout.yString = String(layout.y)
+    private func width(size: Double) -> Double {
+        let dimensions = dimensions()
+        return model.sceneEditorWidgetWidth(
+            widget: widget,
+            layout: layout,
+            size: size,
+            canvasSize: CGSize(width: Double(dimensions.width), height: Double(dimensions.height))
+        )
     }
 
     private func generalAndAlignmentPicker() -> some View {
         HStack {
             HStack {
-                SaveLoadLayoutView(layout: $layout)
+                CopyPasteLayoutView(layout: $sceneWidget.layout,
+                                    hasCrop: widget.hasCrop(),
+                                    onEditing: editingChanged)
                 Spacer()
             }
-            if widget.hasAlignment() {
-                Divider()
-                AlignmentPickerView(layout: $layout)
-                    .onChange(of: layout.alignment) { _ in
-                        model.sceneUpdated()
-                    }
-            }
-        }
-    }
-
-    private func horizontalAndVerticalPositioning() -> some View {
-        HStack(alignment: .center) {
-            VStack {
-                PositionEditView(
-                    number: $layout.x,
-                    value: $layout.xString,
-                    onSubmit: {
-                        setYBasedOnXIfLocked()
-                        model.sceneUpdatedThrottled()
-                    },
-                    numericInput: $numericInput,
-                    incrementImageName: "arrow.forward.circle",
-                    decrementImageName: "arrow.backward.circle",
-                    mirror: layout.alignment.mirrorPositionHorizontally(),
-                    increment: horizontalIncrement()
-                )
-                .padding(.bottom, 10)
-                PositionEditView(
-                    number: $layout.y,
-                    value: $layout.yString,
-                    onSubmit: {
-                        setXBasedOnYIfLocked()
-                        model.sceneUpdatedThrottled()
-                    },
-                    numericInput: $numericInput,
-                    incrementImageName: "arrow.down.circle",
-                    decrementImageName: "arrow.up.circle",
-                    mirror: layout.alignment.mirrorPositionVertically(),
-                    increment: verticalIncrement()
+            Divider()
+            AlignmentPickerView(alignment: layout.alignment) { alignment in
+                model.sceneEditorSetWidgetAlignment(
+                    sceneWidget: sceneWidget,
+                    size: size,
+                    alignment: alignment
                 )
             }
-            Button {
-                layout.positioningLock.toggle()
-                setYBasedOnXIfLocked()
-            } label: {
-                Image(systemName: layout.positioningLock ? "lock" : "lock.open")
-                    .font(.title)
-                    .frame(width: 35)
-            }
-            .buttonStyle(.borderless)
         }
     }
 
     private func horizontalPositioning() -> some View {
         PositionEditView(
-            number: $layout.x,
-            value: $layout.xString,
+            title: "X",
+            number: $sceneWidget.layout.x,
             onSubmit: {
                 model.sceneUpdatedThrottled()
             },
-            numericInput: $numericInput,
             incrementImageName: "arrow.forward.circle",
             decrementImageName: "arrow.backward.circle",
             mirror: layout.alignment.mirrorPositionHorizontally(),
-            increment: horizontalIncrement()
+            total: Double(dimensions().width),
+            onEditing: editingChanged
+        )
+    }
+
+    private func widthOrHeightEdit(_ title: LocalizedStringKey,
+                                   _ number: Binding<Double>,
+                                   _ total: Int32) -> some View
+    {
+        ValueEditCompactView(
+            title: title,
+            number: number,
+            minimum: widgetLayoutWidthAndHeightRange.lowerBound,
+            maximum: widgetLayoutWidthAndHeightRange.upperBound,
+            total: Double(total),
+            onSubmit: {
+                model.sceneUpdatedThrottled()
+            },
+            incrementImageName: "plus.circle",
+            decrementImageName: "minus.circle",
+            mirror: false,
+            onEditing: editingChanged
         )
     }
 
     private func verticalPositioning() -> some View {
         PositionEditView(
-            number: $layout.y,
-            value: $layout.yString,
+            title: "Y",
+            number: $sceneWidget.layout.y,
             onSubmit: {
                 model.sceneUpdatedThrottled()
             },
-            numericInput: $numericInput,
             incrementImageName: "arrow.down.circle",
             decrementImageName: "arrow.up.circle",
             mirror: layout.alignment.mirrorPositionVertically(),
-            increment: verticalIncrement()
+            total: Double(dimensions().height),
+            onEditing: editingChanged
         )
     }
 
     var body: some View {
         if widget.hasAlignment() || widget.hasPosition() || widget.hasSize() {
             Section {
-                generalAndAlignmentPicker()
-                if widget.hasPosition() {
-                    if !layout.alignment.isHorizontalCenter(), !layout.alignment.isVerticalCenter() {
-                        horizontalAndVerticalPositioning()
-                    } else if !layout.alignment.isHorizontalCenter() {
-                        horizontalPositioning()
-                    } else if !layout.alignment.isVerticalCenter() {
-                        verticalPositioning()
+                if widget.hasAlignment() {
+                    generalAndAlignmentPicker()
+                } else {
+                    HStack {
+                        CopyLayoutButtonView(layout: $sceneWidget.layout)
+                        PasteLayoutButtonView(layout: $sceneWidget.layout,
+                                              hasCrop: widget.hasCrop(),
+                                              onEditing: editingChanged)
                     }
+                }
+                if widget.hasPosition() {
+                    horizontalPositioning()
+                    verticalPositioning()
                 }
                 if widget.hasSize() {
                     SizeEditView(
-                        number: $layout.size,
-                        value: $layout.sizeString,
+                        number: $sceneWidget.layout.size,
+                        zero: width(size: 0),
+                        total: width(size: 100),
                         onSubmit: {
                             model.sceneUpdatedThrottled()
                         },
-                        numericInput: $numericInput
+                        onEditing: editingChanged
                     )
                 }
-                Toggle("Numeric input", isOn: $database.sceneNumericInput)
+                if widget.hasWidthAndHeight() {
+                    widthOrHeightEdit("Width", $sceneWidget.layout.width, dimensions().width)
+                    widthOrHeightEdit("Height", $sceneWidget.layout.height, dimensions().height)
+                }
             } header: {
                 Text("Layout")
             } footer: {
                 Text("""
-                Use save/load layout to position a widget in the same place in multiple \
+                Use copy/paste layout to position a widget in the same place in multiple \
                 scenes. Alternatively, use a Scene widget to easily show the same widgets \
                 in multiple scenes.
                 """)
@@ -268,12 +291,10 @@ struct WidgetSettingsSectionsView: View {
             WidgetBrowserSettingsView(widget: widget, browser: widget.browser)
         case .text:
             WidgetTextSettingsView(widget: widget, text: widget.text)
-        case .crop:
-            WidgetCropSettingsView(widget: widget)
         case .map:
             WidgetMapSettingsView(widget: widget, delay: widget.map.delay, size: widget.map.size)
         case .scene:
-            WidgetSceneSettingsView(widget: widget, scene: widget.scene)
+            WidgetSceneSettingsView(scene: widget.scene)
         case .slideshow:
             WidgetSlideshowSettingsView(widget: widget)
         case .qrCode:
@@ -302,7 +323,7 @@ struct WidgetSettingsSectionsView: View {
         case .snapshot:
             WidgetSnapshotSettingsView(model: model, widget: widget, snapshot: widget.snapshot)
         case .chat:
-            WidgetChatSettingsView(model: model, database: database, widget: widget, chat: widget.chat)
+            WidgetChatSettingsView(model: model, widget: widget, chat: widget.chat)
         case .chatEmoteCombo:
             WidgetChatEmoteComboSettingsView(
                 model: model,

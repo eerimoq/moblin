@@ -112,6 +112,26 @@ private struct PanelButtonsView: View {
     }
 }
 
+private struct PanelButtonsInPanelView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var orientation: Orientation
+    @ObservedObject var panelState: PanelState
+
+    var body: some View {
+        if orientation.isPortrait {
+            if model.panelHidden || !panelState.searching {
+                let backgroundColor = model.panelHidden ? model.showingPanel
+                    .buttonsBackgroundColor() : .clear
+                PanelButtonsView(model: model, backgroundColor: backgroundColor)
+                    .padding(.trailing, 10)
+                    .padding(.top, -7)
+            }
+        } else if !model.panelHidden, !panelState.searching {
+            PanelButtonsView(model: model, backgroundColor: .clear)
+        }
+    }
+}
+
 private struct MenuView: View {
     @EnvironmentObject var model: Model
 
@@ -150,6 +170,11 @@ private struct MenuView: View {
         case .sceneWidgets:
             NavigationStack {
                 QuickButtonSceneWidgetsView(sceneSelector: model.sceneSelector)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        case .widgetControls:
+            NavigationStack {
+                QuickButtonWidgetControlsView(sceneSelector: model.sceneSelector)
                     .navigationBarTitleDisplayMode(.inline)
             }
         case .store:
@@ -218,6 +243,16 @@ private struct MenuView: View {
         case .macros:
             NavigationStack {
                 QuickButtonMacrosView(model: model, macros: model.database.macros)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        case .soundBoard:
+            NavigationStack {
+                QuickButtonSoundBoardView(model: model, gallery: model.database.alertsMediaGallery)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        case .reactions:
+            NavigationStack {
+                QuickButtonReactionsView(model: model)
                     .navigationBarTitleDisplayMode(.inline)
             }
         case .none:
@@ -403,7 +438,7 @@ private struct StreamOverlayTapGridView: View {
     @ObservedObject var camera: CameraState
     let size: CGSize
 
-    func drawFocus(context: GraphicsContext, size: CGSize, focusPoint: CGPoint) {
+    private func drawFocus(context: GraphicsContext, size: CGSize, focusPoint: CGPoint) {
         let sideLength = 70.0
         let x = size.width * focusPoint.x - sideLength / 2
         let y = size.height * focusPoint.y - sideLength / 2
@@ -436,6 +471,21 @@ private struct StreamOverlayTapGridView: View {
     }
 }
 
+private struct BrowserWidgetMinimizeButtonView: View {
+    let browserEffect: BrowserEffect
+    @ObservedObject var minimized: BrowserEffectMinimized
+
+    var body: some View {
+        Button {
+            browserEffect.toggleMinimized()
+        } label: {
+            Image(systemName: minimized.value ? "chevron.up.circle.fill" : "chevron.down.circle.fill")
+                .font(.system(size: 30))
+                .foregroundStyle(.white, .black.opacity(0.6))
+        }
+    }
+}
+
 private struct InteractiveBrowserView: View {
     let browser: Browser
     @ObservedObject var browserEffect: BrowserEffect
@@ -453,6 +503,13 @@ private struct InteractiveBrowserView: View {
                 .frame(width: browserSize.width, height: browserSize.height)
                 .scaleEffect(scale)
                 .frame(width: displaySize.width, height: displaySize.height)
+                .overlay(alignment: .bottomTrailing) {
+                    if browserEffect.localOnly {
+                        BrowserWidgetMinimizeButtonView(browserEffect: browserEffect,
+                                                        minimized: browserEffect.minimized)
+                            .padding(4)
+                    }
+                }
                 .position(layoutCenter(layout, displaySize, streamSize))
         }
     }
@@ -466,6 +523,7 @@ struct MainView: View {
     @ObservedObject var toast: Toast
     @ObservedObject var orientation: Orientation
     @ObservedObject var quickButtons: SettingsQuickButtons
+    @State private var pinchStartAmount: CGFloat?
 
     init(webBrowserController: WebBrowserController,
          streamView: StreamView,
@@ -481,6 +539,7 @@ struct MainView: View {
         self.orientation = orientation
         self.quickButtons = quickButtons
         UITextField.appearance().clearButtonMode = .always
+        UITextField.appearance(whenContainedInInstancesOf: [UIDatePicker.self]).clearButtonMode = .never
     }
 
     private func handleTapToFocus(size: CGSize, location: CGPoint) {
@@ -576,10 +635,14 @@ struct MainView: View {
         .gesture(
             MagnificationGesture()
                 .onChanged { amount in
-                    model.changeZoomX(amount: Float(amount))
+                    if pinchStartAmount == nil {
+                        pinchStartAmount = amount
+                    }
+                    model.changeZoomX(amount: Float(amount / (pinchStartAmount ?? amount)))
                 }
                 .onEnded { amount in
-                    model.commitZoomX(amount: Float(amount))
+                    model.commitZoomX(amount: Float(amount / (pinchStartAmount ?? amount)))
+                    pinchStartAmount = nil
                 }
         )
     }
@@ -589,15 +652,7 @@ struct MainView: View {
             MenuView()
                 .background(.black)
                 .opacity(model.panelHidden ? 0 : 1)
-            if orientation.isPortrait {
-                let backgroundColor = model.panelHidden ? model.showingPanel
-                    .buttonsBackgroundColor() : .clear
-                PanelButtonsView(model: model, backgroundColor: backgroundColor)
-                    .padding(.trailing, 10)
-                    .padding(.top, -7)
-            } else if !model.panelHidden {
-                PanelButtonsView(model: model, backgroundColor: .clear)
-            }
+            PanelButtonsInPanelView(orientation: orientation, panelState: model.panelState)
         }
     }
 

@@ -21,6 +21,7 @@ class CreateStreamWizard: ObservableObject {
     var kickAccessToken = ""
     var kickLoggedIn: Bool = false
     let youTubeStream = SettingsStream(name: "")
+    let doinkStream = SettingsStream(name: "")
     @Published var presenting = false
     @Published var presentingSetup = false
     @Published var showTwitchAuth = false
@@ -92,6 +93,9 @@ extension Model {
         }
         macrosEventOccurred(MacroEvent(event: .goLive))
         setIsLive(value: true)
+        if database.moblinCloud.enabled, database.moblinCloud.addPlaceWhenGoingLive {
+            moblinCloudCheckIn()
+        }
         streaming = true
         streamTotalBytes = 0
         updateScreenAutoOff()
@@ -243,7 +247,8 @@ extension Model {
             packetPadding: database.debug.packetPadding,
             networkInterfaceNames: database.networkInterfaceNames,
             connectionPriorities: srt.connectionPriorities,
-            dnsLookupStrategy: srt.dnsLookupStrategy
+            dnsLookupStrategy: srt.dnsLookupStrategy,
+            srtlaImplementation: srt.srtlaImplementation
         )
         updateAdaptiveBitrateSrt(srt: srt)
     }
@@ -281,6 +286,13 @@ extension Model {
                                  resolution: stream.previewStream.resolution,
                                  bitrate: stream.previewStream.bitrate)
         setIsPreviewStreaming(value: true)
+        if !isPreviewStreamAudioMixerSampleRateSupported(debug: database.debug,
+                                                         audio: database.audio,
+                                                         codec: stream.audioCodec)
+        {
+            makeErrorToast(title: String(localized: "Preview stream audio does not support 44.1 kHz"),
+                           subTitle: String(localized: "Select 48 kHz mixer output in Audio settings."))
+        }
     }
 
     func stopPreviewStream() {
@@ -299,7 +311,7 @@ extension Model {
         }
     }
 
-    func setIsPreviewStreaming(value: Bool) {
+    private func setIsPreviewStreaming(value: Bool) {
         isPreviewStreaming = value
         setQuickButton(type: .previewStream, isOn: value)
         remoteControlStateChanged(state: .init(previewStream: value))
@@ -368,12 +380,7 @@ extension Model {
         setGraphicsImplementation()
         setAudioStreamBitrate(stream: stream)
         setAudioStreamFormat(format: stream.audioCodec.toEncoder())
-        setAudioChannelsMap(channelsMap: [
-            0: database.audio.outputToInputChannelsMap.channel1,
-            1: database.audio.outputToInputChannelsMap.channel2,
-        ])
-        updateAudioGain()
-        updateMicDelay()
+        reloadAudio()
         startRecorderIfNeeded()
         reloadConnections()
         resetChat()
@@ -382,6 +389,18 @@ extension Model {
         updateStatusStreamText()
         updateKickChannelInfoIfNeeded()
         updatePictureInPicture()
+    }
+
+    func reloadAudio() {
+        guard !database.debug.audioMixer else {
+            startAudioMixer()
+            return
+        }
+        stopAudioMixer()
+        setAudioChannelsMap(channelsMap: makeAudioInputChannelsMap())
+        updateAudioGain()
+        updateMicDelay()
+        updateMacScreenCaptureMics()
     }
 
     func reloadStreamIfEnabled(stream: SettingsStream) {
@@ -432,7 +451,7 @@ extension Model {
         }
     }
 
-    func setStreamResolution() {
+    private func setStreamResolution() {
         let resolution: SettingsStreamResolution = if stream.recording.overrideStream {
             if stream.recording.resolution > stream.resolution {
                 stream.recording.resolution
@@ -566,12 +585,15 @@ extension Model {
         updateStreamUptime(now: .now)
     }
 
-    private func onDisconnected(reason: String) {
+    private func onDisconnected(reason: String, cause: String? = nil) {
         guard streaming else {
             return
         }
         logger.info("stream: Disconnected with reason: \(reason)")
-        let subTitle = String(localized: "Attempting again in 5 seconds.")
+        var subTitle = String(localized: "Attempting again in 5 seconds.")
+        if let cause {
+            subTitle = "\(cause)\n\(subTitle)"
+        }
         if streamState == .connected {
             streamTotalBytes += UInt64(media.streamTotal())
             makeFffffToast(subTitle: subTitle)
@@ -725,7 +747,9 @@ extension Model {
             isNetwork = true
         } else if getWhepStream(id: cameraId) != nil {
             isNetwork = true
-        } else if cameraId == screenCaptureCameraId, !isMac() {
+        } else if getMobcamStream(id: cameraId) != nil {
+            isNetwork = true
+        } else if cameraId == defaultScreenCaptureCameraId, !isMac() {
             isNetwork = true
         }
         if isNetwork {
@@ -752,7 +776,9 @@ extension Model {
             isNetwork = true
         } else if getWhepStream(id: cameraId) != nil {
             isNetwork = true
-        } else if cameraId == screenCaptureCameraId, !isMac() {
+        } else if getMobcamStream(id: cameraId) != nil {
+            isNetwork = true
+        } else if cameraId == defaultScreenCaptureCameraId, !isMac() {
             isNetwork = true
         }
         if isNetwork {
@@ -792,6 +818,7 @@ extension Model {
 
     func setIsLive(value: Bool) {
         isLive = value
+        moblinCloudSendLive()
         updateLiveActivity()
         updateMacStatusItem()
         updatePictureInPicture()
@@ -814,7 +841,7 @@ extension Model {
         updateStatusStreamText()
     }
 
-    func setStreamRateControl(stream: SettingsStream) {
+    private func setStreamRateControl(stream: SettingsStream) {
         media.setVideoStreamRateControl(rateControl: stream.rateControl)
     }
 
@@ -858,7 +885,12 @@ extension Model {
     }
 
     func updateAudioGain() {
-        let gainDb = database.audio.gainDb + (getMicById(id: mic.current.id)?.gainDb ?? 0)
+        var gainDb = database.audio.gainDb
+        if database.debug.audioMixer {
+            updateAudioMixer()
+        } else {
+            gainDb += getMicById(id: mic.current.id)?.gainDb ?? 0
+        }
         media.setAudioGain(gain: pow(10, gainDb / 20.0))
     }
 
@@ -937,9 +969,9 @@ extension Model: MediaDelegate {
         }
     }
 
-    nonisolated func mediaOnRtmpDisconnected(_ message: String) {
+    nonisolated func mediaOnRtmpDisconnected(_ reason: RtmpDisconnectReason) {
         DispatchQueue.main.async {
-            self.onDisconnected(reason: "RTMP disconnected with message \(message)")
+            self.onDisconnected(reason: "RTMP disconnected with reason \(reason)", cause: reason.toString())
         }
     }
 
@@ -998,6 +1030,12 @@ extension Model: MediaDelegate {
         }
     }
 
+    nonisolated func mediaOnAudioMixerStatus(status: AudioMixerStatus) {
+        DispatchQueue.main.async {
+            self.handleAudioMixerStatus(status: status)
+        }
+    }
+
     nonisolated func mediaOnLowFpsImage(_ lowFpsImage: Data?, _ frameNumber: UInt64) {
         guard let lowFpsImage else {
             return
@@ -1027,6 +1065,13 @@ extension Model: MediaDelegate {
     nonisolated func mediaOnBufferedVideoRemoved(cameraId: UUID) {
         DispatchQueue.main.async {
             self.handleBufferedVideoRemoved(cameraId: cameraId)
+            self.sceneEditorVideoSourceSizeChanged(videoSourceId: cameraId, size: nil)
+        }
+    }
+
+    nonisolated func mediaOnBufferedVideoSize(cameraId: UUID, size: CGSize) {
+        DispatchQueue.main.async {
+            self.sceneEditorVideoSourceSizeChanged(videoSourceId: cameraId, size: size)
         }
     }
 

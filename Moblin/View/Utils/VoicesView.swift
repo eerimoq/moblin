@@ -280,10 +280,17 @@ private struct LanguageView: View {
                 }
             }
             Section {
-                Text("""
-                Download enhanced and premium voices in iOS Settings → Accessibility → \
-                Live Speech → Preferred Voices.
-                """)
+                if isMac() {
+                    Text("""
+                    Download enhanced and premium voices in System Settings → Accessibility → \
+                    Live Speech → Voice and click the info icon.
+                    """)
+                } else {
+                    Text("""
+                    Download enhanced and premium voices in iOS Settings → Accessibility → \
+                    Live Speech → Preferred Voices.
+                    """)
+                }
             }
             Section {
                 TextButtonView("Reset") {

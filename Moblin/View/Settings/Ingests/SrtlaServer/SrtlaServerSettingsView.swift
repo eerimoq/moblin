@@ -1,8 +1,138 @@
 import SwiftUI
 
+private struct CreateSrtlaServerStreamView: View {
+    let model: Model
+    let srtlaServer: SettingsSrtlaServer
+    @Binding var presenting: Bool
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+    @State private var streamId = ""
+    @State private var existingStreamIds: [String] = []
+    @State private var identifier: SrtlaStreamIdentifier = .streamId
+    @State private var srtPort = ""
+
+    private func idError() -> String? {
+        srtlaStreamIdError(streamId: streamId.trim(), existingStreamIds: existingStreamIds)
+    }
+
+    private func portError() -> String? {
+        srtlaStreamPortError(database: model.database, id: UUID(), value: srtPort.trim())
+    }
+
+    private func identifierError() -> String? {
+        switch identifier {
+        case .streamId:
+            idError()
+        case .port:
+            portError()
+        }
+    }
+
+    private func makeUniqueStreamId() -> String {
+        var streamId: String
+        repeat {
+            streamId = randomHumanString()
+        } while existingStreamIds.contains(streamId)
+        return streamId
+    }
+
+    private func create() {
+        let stream = SettingsSrtlaServerStream()
+        stream.name = makeCreateName(
+            name: name,
+            baseName: SettingsSrtlaServerStream.baseName,
+            existingNames: srtlaServer.streams
+        )
+        switch identifier {
+        case .streamId:
+            stream.streamId = streamId.trim()
+        case .port:
+            stream.streamId = makeUniqueStreamId()
+            stream.srtPort = UInt16(srtPort.trim())
+        }
+        srtlaServer.streams.append(stream)
+        model.updateSrtlaVideoSourcesAndMics()
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsSrtlaServerStream.baseName,
+                                      existingNames: existingNames)
+                Section {
+                    SrtlaStreamIdentifierPickerView(identifier: $identifier)
+                }
+                switch identifier {
+                case .streamId:
+                    Section {
+                        TextField("", text: $streamId)
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                    } header: {
+                        Text("Stream id")
+                    } footer: {
+                        VStack(alignment: .leading) {
+                            FormFieldError(error: idError() ?? "")
+                            Text(srtlaStreamIdHelp())
+                        }
+                    }
+                case .port:
+                    Section {
+                        TextField("", text: $srtPort)
+                            .keyboardType(.numbersAndPunctuation)
+                            .disableAutocorrection(true)
+                    } header: {
+                        Text("SRT port")
+                    } footer: {
+                        VStack(alignment: .leading) {
+                            FormFieldError(error: portError() ?? "")
+                            Text(srtlaStreamPortHelp())
+                        }
+                    }
+                }
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || identifierError() != nil)
+                }
+            }
+            .onAppear {
+                existingNames = srtlaServer.streams.map(\.name)
+                existingStreamIds = srtlaServer.streams.map(\.streamId)
+                streamId = makeUniqueStreamId()
+                srtPort = String(model.database.makeUniqueSrtStreamPort())
+            }
+            .navigationTitle("Create stream")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct SrtlaServerSettingsView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var srtlaServer: SettingsSrtlaServer
+    @State private var presentingCreate = false
+
+    private func changeSrtPort(value: String) -> String? {
+        if let error = isValidPort(value: value) {
+            return error
+        }
+        return model.database.udpPortsInUseError(ports: [UInt16(value)!], owner: .srt)
+    }
+
+    private func changeSrtlaPort(value: String) -> String? {
+        if let error = isValidSrtlaPort(value: value) {
+            return error
+        }
+        return model.database.udpPortsInUseError(ports: [UInt16(value)!, UInt16(value)! + 1], owner: .srtla)
+    }
 
     private func submitSrtPort(value: String) {
         guard let port = UInt16(value) else {
@@ -50,7 +180,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRT port"),
                         value: String(srtlaServer.srtPort),
-                        onChange: isValidPort,
+                        onChange: changeSrtPort,
                         onSubmit: submitSrtPort,
                         keyboardType: .numbersAndPunctuation
                     )
@@ -62,7 +192,7 @@ struct SrtlaServerSettingsView: View {
                     TextEditNavigationView(
                         title: String(localized: "SRTLA port"),
                         value: String(srtlaServer.srtlaPort),
-                        onChange: isValidPort,
+                        onChange: changeSrtlaPort,
                         onSubmit: submitSrtlaPort,
                         keyboardType: .numbersAndPunctuation
                     )
@@ -95,19 +225,16 @@ struct SrtlaServerSettingsView: View {
                         }
                     }
                     CreateButtonView {
-                        let stream = SettingsSrtlaServerStream()
-                        stream.name = makeUniqueName(name: SettingsSrtlaServerStream.baseName,
-                                                     existingNames: srtlaServer.streams)
-                        while true {
-                            stream.streamId = randomHumanString()
-                            if model.getSrtlaStream(streamId: stream.streamId) == nil {
-                                break
-                            }
-                        }
-                        srtlaServer.streams.append(stream)
-                        model.updateSrtlaVideoSourcesAndMics()
+                        presentingCreate = true
                     }
                     .disabled(srtlaServer.enabled)
+                    .sheet(isPresented: $presentingCreate) {
+                        CreateSrtlaServerStreamView(
+                            model: model,
+                            srtlaServer: srtlaServer,
+                            presenting: $presentingCreate
+                        )
+                    }
                 } header: {
                     Text("Streams")
                 } footer: {

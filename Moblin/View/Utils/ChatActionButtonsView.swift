@@ -133,8 +133,10 @@ struct ChatActionButtonsView: View {
         }
         let nickname = nicknameText.trimmingCharacters(in: .whitespaces)
         if nickname.isEmpty {
-            chat.nicknames.nicknames.removeAll(where: { $0.user == user })
-        } else if let existingNickname = chat.nicknames.nicknames.first(where: { $0.user == user }) {
+            chat.nicknames.nicknames.removeAll(where: { $0.isMatching(user: user) })
+        } else if let existingNickname = chat.nicknames.nicknames
+            .first(where: { $0.isMatching(user: user) })
+        {
             existingNickname.nickname = nickname
         } else {
             let item = SettingsChatNickname()

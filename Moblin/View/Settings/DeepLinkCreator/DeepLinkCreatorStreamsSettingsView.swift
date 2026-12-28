@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DeepLinkCreatorStreamsSettingsView: View {
     @ObservedObject var deepLinkCreator: DeepLinkCreator
+    @State private var presentingCreate = false
 
     var body: some View {
         Form {
@@ -21,10 +22,23 @@ struct DeepLinkCreatorStreamsSettingsView: View {
                     }
                 }
                 CreateButtonView {
-                    let stream = DeepLinkCreatorStream()
-                    stream.name = makeUniqueName(name: DeepLinkCreatorStream.baseName,
-                                                 existingNames: deepLinkCreator.streams)
-                    deepLinkCreator.streams.append(stream)
+                    presentingCreate = true
+                }
+                .sheet(isPresented: $presentingCreate) {
+                    CreateNameUrlSheetView(
+                        title: "Create stream",
+                        existingItems: deepLinkCreator.streams,
+                        baseName: DeepLinkCreatorStream.baseName,
+                        placeholder: deepLinkCreatorStreamUrlPlaceholder,
+                        allowedSchemes: nil,
+                        examples: deepLinkCreatorStreamUrlExamples,
+                        presenting: $presentingCreate
+                    ) { name, url in
+                        let stream = DeepLinkCreatorStream()
+                        stream.name = name
+                        stream.url = url
+                        deepLinkCreator.streams.append(stream)
+                    }
                 }
             }
         }

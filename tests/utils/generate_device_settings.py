@@ -42,7 +42,6 @@ class WidgetType(StrEnum):
     BROWSER = "Browser"
     CHAT = "Chat"
     CHAT_EMOTE_COMBO = "Chat emote combo"
-    CROP = "Crop"
     IMAGE = "Image"
     MAP = "Map"
     PNG_TUBER = "PNGTuber"
@@ -72,6 +71,11 @@ class Alignment(StrEnum):
     TOP_RIGHT = "TopRight"
 
 
+class BrowserSource(StrEnum):
+    FILES = "Files"
+    URL = "URL"
+
+
 class BrowserMode(StrEnum):
     AUDIO_AND_VIDEO_ONLY = "audioAndVideoOnly"
     AUDIO_ONLY = "audioOnly"
@@ -99,8 +103,14 @@ class BitrateRateControl(StrEnum):
     VBR = "VBR"
 
 
+class SrtlaImplementation(StrEnum):
+    CLASSIC = "Classic"
+    EXPERIMENTAL = "Experimental"
+
+
 class VideoEffectType(StrEnum):
     LUT = "lut"
+    SHAPE = "shape"
 
 
 class ColorSpace(StrEnum):
@@ -294,15 +304,22 @@ def scene_widget_settings(
     y: float,
     size: float,
     alignment: Alignment = Alignment.TOP_LEFT,
+    crop: tuple[float, float, float, float] = (0, 0, 1, 1),
 ):
+    crop_x, crop_y, crop_width, crop_height = crop
     return {
         "widgetId": widget_id,
         "alignment": alignment,
         "x": x,
         "y": y,
         "size": size,
+        "cropX": crop_x,
+        "cropY": crop_y,
+        "cropWidth": crop_width,
+        "cropHeight": crop_height,
         "migrated": True,
         "migrated2": True,
+        "centerOffsetMigrated": True,
     }
 
 
@@ -345,13 +362,13 @@ def alerts_widget_settings(name: str, widget_id: str, image_id: str, sound_id: s
     }
 
 
-def chat_widget_settings(name: str, widget_id: str, font_size: float):
+def chat_widget_settings(name: str, widget_id: str, font_size: float, **chat):
     return {
         "id": widget_id,
         "name": name,
         "type": WidgetType.CHAT,
         "enabled": True,
-        "chat": {"fontSize": font_size},
+        "chat": {"fontSize": font_size, **chat},
     }
 
 
@@ -440,7 +457,6 @@ def base_settings(config: Config, remote_control_port: int):
         },
         "location": {"enabled": True},
         "verboseStatuses": True,
-        "showAllSettings": True,
         "bigAudioLevelMeter": True,
         "debug": {"logLevel": "Debug"},
         "show": {"stream": True, "cpu": True, "microphone": True, "cameras": True},

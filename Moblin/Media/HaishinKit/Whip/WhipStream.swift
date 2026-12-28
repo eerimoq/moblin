@@ -179,7 +179,7 @@ private final class RtcTrack {
         return result >= 0
     }
 
-    func handleRemb(bitrate: UInt32) {
+    private func handleRemb(bitrate: UInt32) {
         logger.info("whip: \(trackId): Got estimated maximum bitrate: \(bitrate)")
     }
 

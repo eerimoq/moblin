@@ -14,34 +14,29 @@ private struct SelectedKeyView: View {
 }
 
 private struct KeyPickerView: View {
+    let model: Model
     @ObservedObject var key: SettingsKeyboardKey
+    @State private var text = ""
     @FocusState var editingText: Bool
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
-        TextField("No key set", text: $key.key)
+        TextField(key.key, text: $text)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($editingText)
-            .onChange(of: key.key) { _ in
-                guard !key.key.isEmpty else {
+            .onChange(of: text) { text in
+                guard !text.isEmpty else {
                     return
                 }
+                key.key = text
+                model.updateMacGlobalHotkeys()
                 dismiss()
             }
             .onSubmit {
                 dismiss()
             }
-            .onChange(of: editingText) { _ in
-                guard editingText else {
-                    return
-                }
-                key.key = ""
-            }
             .onAppear {
-                guard key.key.isEmpty else {
-                    return
-                }
                 editingText = true
             }
     }
@@ -57,7 +52,7 @@ struct KeyboardKeySettingsView: View {
                 Section {
                     NavigationLink {
                         Form {
-                            KeyPickerView(key: key)
+                            KeyPickerView(model: model, key: key)
                         }
                         .navigationTitle("Key")
                     } label: {
@@ -67,6 +62,16 @@ struct KeyboardKeySettingsView: View {
                             SelectedKeyView(key: key)
                                 .foregroundStyle(.gray)
                         }
+                    }
+                }
+                if isMac() {
+                    Section {
+                        Toggle("Global hotkey", isOn: $key.global)
+                            .onChange(of: key.global) { _ in
+                                model.updateMacGlobalHotkeys()
+                            }
+                    } footer: {
+                        Text("Works in any app when pressed together with the global hotkey modifier keys.")
                     }
                 }
                 Section {

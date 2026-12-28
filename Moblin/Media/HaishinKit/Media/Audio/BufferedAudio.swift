@@ -26,7 +26,7 @@ class BufferedAudio: @unchecked Sendable {
     private var hasBufferBeenAppended = false
     let latency: Double
     private var stats = BufferedStats()
-    private let manualOutput: Bool
+    private var manualOutput: Bool
 
     init(
         cameraId: UUID,
@@ -40,9 +40,6 @@ class BufferedAudio: @unchecked Sendable {
         self.latency = latency
         self.manualOutput = manualOutput
         self.driftTracker = driftTracker
-        if manualOutput {
-            isOutputting = true
-        }
         driftTracker?.addMedia(.audio, targetFillLevel: latency)
     }
 
@@ -57,13 +54,65 @@ class BufferedAudio: @unchecked Sendable {
             isInitialized = true
             initialize(sampleBuffer: sampleBuffer)
         }
-        if !isOutputting {
-            isOutputting = true
-            startOutput()
+        startOutputIfNeeded()
+    }
+
+    func setManualOutput(_ manualOutput: Bool) {
+        guard manualOutput != self.manualOutput else {
+            return
         }
+        self.manualOutput = manualOutput
+        outputTimer.stop()
+        isOutputting = false
+        outputCounter = -1
+        startPresentationTimeStamp = .zero
+        startOutputIfNeeded()
     }
 
     func getSampleBuffer(_ outputPresentationTimeStamp: Double) -> CMSampleBuffer? {
+        if let sampleBuffer = getBufferedSampleBuffer(outputPresentationTimeStamp) {
+            return sampleBuffer
+        }
+        guard let latestSampleBuffer else {
+            return nil
+        }
+        if let (buffer, size) = latestSampleBuffer.dataBuffer?.getDataPointer() {
+            buffer.initialize(repeating: 0, count: size)
+        }
+        return latestSampleBuffer
+    }
+
+    func getNextSampleBuffer(before presentationTimeStamp: CMTime) -> CMSampleBuffer? {
+        guard isInitialized else {
+            return nil
+        }
+        if startPresentationTimeStamp == .zero
+            || (presentationTimeStamp - makePresentationTimeStamp(outputCounter + 1)).seconds > 1
+        {
+            startPresentationTimeStamp = presentationTimeStamp
+            outputCounter = -1
+        }
+        while makePresentationTimeStamp(outputCounter + 1) < presentationTimeStamp {
+            outputCounter += 1
+            let outputPresentationTimeStamp = makePresentationTimeStamp(outputCounter)
+            if let sampleBuffer = getBufferedSampleBuffer(outputPresentationTimeStamp.seconds)?
+                .replacePresentationTimeStamp(outputPresentationTimeStamp)
+            {
+                return sampleBuffer
+            }
+        }
+        return nil
+    }
+
+    private func startOutputIfNeeded() {
+        guard isInitialized, !manualOutput, !isOutputting else {
+            return
+        }
+        isOutputting = true
+        startOutput()
+    }
+
+    private func getBufferedSampleBuffer(_ outputPresentationTimeStamp: Double) -> CMSampleBuffer? {
         var sampleBuffer: CMSampleBuffer?
         var numberOfBuffersConsumed = 0
         let drift = driftTracker?.getDrift() ?? 0.0
@@ -97,13 +146,8 @@ class BufferedAudio: @unchecked Sendable {
         }
         if sampleBuffer != nil {
             latestSampleBuffer = sampleBuffer
-        } else if let latestSampleBuffer {
-            if let (buffer, size) = latestSampleBuffer.dataBuffer?.getDataPointer() {
-                buffer.initialize(repeating: 0, count: size)
-            }
-            sampleBuffer = latestSampleBuffer
         }
-        if !isInitialBuffering, hasBufferBeenAppended, !manualOutput {
+        if !isInitialBuffering, hasBufferBeenAppended {
             hasBufferBeenAppended = false
             if let driftTracker, let newestSampleBuffer = sampleBuffers.last ?? latestSampleBuffer {
                 driftTracker.update(media: .audio,
@@ -216,7 +260,7 @@ class BufferedAudio: @unchecked Sendable {
         outputTimer.stop()
     }
 
-    private func makePresentationTimeStamp() -> CMTime {
+    private func makePresentationTimeStamp(_ outputCounter: Int64) -> CMTime {
         CMTime(
             value: Int64(frameLength * Double(outputCounter)),
             timescale: CMTimeScale(sampleRate)
@@ -229,7 +273,7 @@ class BufferedAudio: @unchecked Sendable {
         if startPresentationTimeStamp == .zero {
             startPresentationTimeStamp = currentPresentationTimeStamp
         }
-        var presentationTimeStamp = makePresentationTimeStamp()
+        var presentationTimeStamp = makePresentationTimeStamp(outputCounter)
         let deltaFromCalculatedToClock = presentationTimeStamp - currentPresentationTimeStamp
         if abs(deltaFromCalculatedToClock.seconds) > deltaLimit {
             if deltaFromCalculatedToClock > .zero {
@@ -247,7 +291,7 @@ class BufferedAudio: @unchecked Sendable {
                 """)
                 outputCounter += 1
             }
-            presentationTimeStamp = makePresentationTimeStamp()
+            presentationTimeStamp = makePresentationTimeStamp(outputCounter)
         }
         guard let sampleBuffer = getSampleBuffer(presentationTimeStamp.seconds)?
             .replacePresentationTimeStamp(presentationTimeStamp)

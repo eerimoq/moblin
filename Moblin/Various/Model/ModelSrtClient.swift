@@ -59,12 +59,12 @@ extension Model {
     }
 
     private func srtClientDisconnectedInternal(cameraId: UUID) {
+        media.removeBufferedVideo(cameraId: cameraId)
+        media.removeBufferedAudio(cameraId: cameraId)
         guard let stream = getSrtClientStream(id: cameraId) else {
             return
         }
         makeToast(title: String(localized: "\(stream.camera()) disconnected"))
-        media.removeBufferedVideo(cameraId: cameraId)
-        media.removeBufferedAudio(cameraId: cameraId)
     }
 }
 

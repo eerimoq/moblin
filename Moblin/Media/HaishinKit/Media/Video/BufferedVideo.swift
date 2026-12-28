@@ -12,6 +12,7 @@ class BufferedVideo {
     private let driftTracker: DriftTracker?
     private var hasBufferBeenAppended = false
     private var stats = BufferedStats()
+    private var size: CGSize = .zero
     let latency: Double
 
     init(
@@ -35,8 +36,21 @@ class BufferedVideo {
         processor?.delegate.streamVideoBufferedVideoRemoved(cameraId: cameraId)
     }
 
+    private func updateSize(_ sampleBuffer: CMSampleBuffer?) {
+        guard let imageBuffer = sampleBuffer?.imageBuffer else {
+            return
+        }
+        let size = imageBuffer.size
+        guard size != self.size else {
+            return
+        }
+        self.size = size
+        processor?.delegate.streamVideoBufferedVideoSize(cameraId: cameraId, size: size)
+    }
+
     func appendSampleBuffer(_ sampleBuffer: CMSampleBuffer) {
         hasBufferBeenAppended = true
+        updateSize(sampleBuffer)
         if let index = sampleBuffers
             .lastIndex(where: { $0.presentationTimeStamp < sampleBuffer.presentationTimeStamp })
         {
@@ -141,6 +155,7 @@ class BufferedVideo {
     }
 
     func setLatestSampleBuffer(_ sampleBuffer: CMSampleBuffer?) {
+        updateSize(sampleBuffer)
         currentSampleBuffer = sampleBuffer
     }
 

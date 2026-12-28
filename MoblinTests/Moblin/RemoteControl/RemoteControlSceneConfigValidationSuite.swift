@@ -116,8 +116,6 @@ struct RemoteControlSceneConfigValidationSuite {
                 widget.wheelOfLuck.options = [SettingsWidgetWheelOfLuckOption()]
             case .scene:
                 widget.scene.sceneId = targetScene.id
-            case .crop:
-                widget.crop.sourceWidgetId = browser.id
             default:
                 break
             }
@@ -203,8 +201,6 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         WidgetCase("Empty text", .text) { $1.text.formatString = "" },
-        WidgetCase("Empty browser URL", .browser) { $1.browser.url = "" },
-        WidgetCase("Blank browser URL", .browser) { $1.browser.url = " " },
         WidgetCase("Invalid browser URL", .browser) { $1.browser.url = "no url" },
         WidgetCase("No slides", .slideshow) { $1.slideshow.slides = [] },
         WidgetCase("No wheel of luck options", .wheelOfLuck) { $1.wheelOfLuck.options = [] },
@@ -212,7 +208,6 @@ struct RemoteControlSceneConfigValidationSuite {
             $1.text.formatString = "{timer}"
             $1.text.timers = [timer(delta: 15)]
         },
-        WidgetCase("Crop of text widget", .crop) { $1.crop.sourceWidgetId = $0.mainText.id },
         WidgetCase("Slide of browser widget", .slideshow) { $1.slideshow.slides[0].widgetId = $0.browser.id },
         WidgetCase("Slide of unknown widget", .slideshow) { $1.slideshow.slides[0].widgetId = UUID() },
     ])
@@ -230,7 +225,12 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         WidgetCase("Default padel players", .scoreboard),
-        WidgetCase("Crop of unknown widget", .crop) { $1.crop.sourceWidgetId = UUID() },
+        WidgetCase("Empty browser URL", .browser) { $1.browser.url = "" },
+        WidgetCase("Blank browser URL", .browser) { $1.browser.url = " " },
+        WidgetCase("Browser files without URL", .browser) {
+            $1.browser.source = .files
+            $1.browser.url = ""
+        },
         WidgetCase("Unknown scene", .scene) { $1.scene.sceneId = UUID() },
         WidgetCase("Text timer with default delta", .text) {
             $1.text.formatString = "{timer}"
@@ -250,8 +250,6 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test(arguments: [
-        WidgetCase("Crop of text widget", .crop) { $1.crop.sourceWidgetId = $0.mainText.id },
-        WidgetCase("Crop of unknown widget", .crop) { $1.crop.sourceWidgetId = UUID() },
         WidgetCase("Unknown scene", .scene) { $1.scene.sceneId = UUID() },
         WidgetCase("Unknown padel player", .scoreboard) { $1.scoreboard.padel.homePlayer1 = UUID() },
         WidgetCase("Text font size", .text) { $1.text.fontSize = 5 },
@@ -262,12 +260,10 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Browser width", .browser) { $1.browser.width = 0 },
         WidgetCase("Browser height", .browser) { $1.browser.height = 4000 },
         WidgetCase("Browser FPS", .browser) { $1.browser.baseFps = 16 },
-        WidgetCase("Crop x", .crop) { $1.crop.x = -1 },
-        WidgetCase("Crop width", .crop) { $1.crop.width = 0 },
         WidgetCase("Snapshot showtime", .snapshot) { $1.snapshot.showtime = 7 },
-        WidgetCase("Chat height", .chat) { $1.chat.height = 2 },
         WidgetCase("Chat font size", .chat) { $1.chat.fontSize = 100 },
-        WidgetCase("Chat messages", .chat) { $1.chat.maximumNumberOfMessages = 6 },
+        WidgetCase("Chat messages", .chat) { $1.chat.maximumNumberOfMessages = 11 },
+        WidgetCase("Chat maximum age", .chat) { $1.chat.maximumAge = 0 },
         WidgetCase("Map size", .map) { $1.map.size = 100 },
         WidgetCase("Map delay", .map) { $1.map.delay = 11 },
         WidgetCase("Emote combo minimum", .chatEmoteCombo) { $1.chatEmoteCombo.minimumCombo = 1 },
@@ -275,7 +271,6 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Pomodoro sound", .pomodoroTimer) { $1.pomodoroTimer.focusToBreakSoundId = UUID() },
         WidgetCase("Pomodoro focus", .pomodoroTimer) { $1.pomodoroTimer.focusDuration = 4 },
         WidgetCase("Pomodoro break", .pomodoroTimer) { $1.pomodoroTimer.breakDuration = 4 },
-        WidgetCase("Pomodoro width", .pomodoroTimer) { $1.pomodoroTimer.width = 6 },
         WidgetCase("Golf holes", .scoreboard) { $1.scoreboard.golf.numberOfHoles = 10 },
         WidgetCase("Golf par", .scoreboard) { $1.scoreboard.golf.pars[0] = 10 },
         WidgetCase("Golf players", .scoreboard) {
@@ -289,6 +284,10 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Video source camera", .videoSource) {
             $1.videoSource.videoSource.cameraPosition = .rtmp
             $1.videoSource.videoSource.rtmpCameraId = UUID()
+        },
+        WidgetCase("Video source screen capture", .videoSource) {
+            $1.videoSource.videoSource.cameraPosition = .screenCapture
+            $1.videoSource.videoSource.screenCaptureCameraId = UUID()
         },
         WidgetCase("No wheel of luck options", .wheelOfLuck) { $1.wheelOfLuck.options = [] },
         WidgetCase("Wheel of luck weight", .wheelOfLuck) { $1.wheelOfLuck.options[0].weight = 11 },
@@ -355,11 +354,6 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test(arguments: [
-        WidgetCase("Crop of other browser widget", .crop) {
-            let browser = $0.makeWidget(.browser)
-            $0.database.widgets.append(browser)
-            $1.crop.sourceWidgetId = browser.id
-        },
         WidgetCase("Other scene", .scene) { $1.scene.sceneId = $0.mainScene.id },
         WidgetCase("No scene", .scene) { $1.scene.sceneId = nil },
         WidgetCase("Known padel player", .scoreboard) {
@@ -373,6 +367,7 @@ struct RemoteControlSceneConfigValidationSuite {
             $1.text.backgroundColor = RgbColor(red: 1, green: 2, blue: 3)
         },
         WidgetCase("Browser URL", .browser) { $1.browser.url = "https://example.org/" },
+        WidgetCase("Browser source", .browser) { $1.browser.source = .files },
         WidgetCase("Snapshot showtime", .snapshot) { $1.snapshot.showtime = 10 },
         WidgetCase("QR code message", .qrCode) { $1.qrCode.message = "Remote" },
         WidgetCase("Golf holes", .scoreboard) { $1.scoreboard.golf.numberOfHoles = 9 },
@@ -398,6 +393,7 @@ struct RemoteControlSceneConfigValidationSuite {
             $1.alerts.twitch.follows.imageId = image.id
             $1.alerts.twitch.follows.soundId = sound.id
         },
+        WidgetCase("Alert without sound", .alerts) { $1.alerts.twitch.follows.soundId = nil },
         WidgetCase("Configured AI", .alerts) {
             $1.alerts.ai.apiKey = "key"
             $1.alerts.aiEnabled = true
@@ -448,7 +444,6 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test(arguments: [
-        WidgetCase("Crop of unknown widget", .crop) { $1.crop.sourceWidgetId = UUID() },
         WidgetCase("Slide of unknown widget", .slideshow) { $1.slideshow.slides[0].widgetId = UUID() },
         WidgetCase("Unknown scene", .scene) { $1.scene.sceneId = UUID() },
     ])
@@ -540,9 +535,9 @@ struct RemoteControlSceneConfigValidationSuite {
 
     @Test(arguments: [
         (101.0, 0.0, 10.0),
-        (-1, 0, 10),
+        (-101, 0, 10),
         (0, 101, 10),
-        (0, -1, 10),
+        (0, -101, 10),
         (0, 0, 0),
         (0, 0, 101),
     ])
@@ -567,6 +562,85 @@ struct RemoteControlSceneConfigValidationSuite {
                                                  cameras: fixture.cameras))
     }
 
+    @Test(arguments: [
+        (-0.1, 0.0, 0.5, 0.5),
+        (0, -0.1, 0.5, 0.5),
+        (0, 0, 0, 0.5),
+        (0, 0, 0.5, 0),
+        (0.6, 0, 0.5, 0.5),
+        (0, 0.6, 0.5, 0.5),
+    ])
+    func sceneWidgetCropOutsideContentIsRejected(x: Double, y: Double, width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.targetScene,
+                                                 new: modified(fixture.targetScene) {
+                                                     let cropped = sceneWidget(fixture.browser.id)
+                                                     cropped.layout.crop = .init(x: x,
+                                                                                 y: y,
+                                                                                 width: width,
+                                                                                 height: height)
+                                                     $0.widgets.append(cropped)
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
+    @Test(arguments: [
+        (0.9, 50.0),
+        (50, 0.9),
+        (101, 50),
+        (50, 101),
+    ])
+    func sceneWidgetWidthOrHeightOutsideRangeIsRejected(width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                 new: modified(fixture.mainScene) {
+                                                     $0.widgets[0].layout.width = width
+                                                     $0.widgets[0].layout.height = height
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
+    @Test(arguments: [(1.0, 100.0), (100, 1)])
+    func sceneWidgetWidthAndHeightInsideRangeIsAccepted(width: Double, height: Double) {
+        let fixture = Fixture()
+        #expect(isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                new: modified(fixture.mainScene) {
+                                                    $0.widgets[0].layout.width = width
+                                                    $0.widgets[0].layout.height = height
+                                                },
+                                                database: fixture.database,
+                                                cameras: fixture.cameras))
+    }
+
+    @Test
+    func sceneWidgetCropInsideContentIsAccepted() {
+        let fixture = Fixture()
+        #expect(isValidRemoteControlSceneUpdate(scene: fixture.targetScene,
+                                                new: modified(fixture.targetScene) {
+                                                    let cropped = sceneWidget(fixture.browser.id)
+                                                    cropped.layout.crop = .init(x: 0.5,
+                                                                                y: 0.5,
+                                                                                width: 0.5,
+                                                                                height: 0.5)
+                                                    $0.widgets.append(cropped)
+                                                },
+                                                database: fixture.database,
+                                                cameras: fixture.cameras))
+    }
+
+    @Test
+    func sceneWidgetCropOfWidgetWithoutCropIsRejected() {
+        let fixture = Fixture()
+        #expect(!isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                 new: modified(fixture.mainScene) {
+                                                     $0.widgets[0].layout.crop.width = 0.5
+                                                 },
+                                                 database: fixture.database,
+                                                 cameras: fixture.cameras))
+    }
+
     @Test
     func sceneWidgetAtCanvasEdgeIsAccepted() {
         let fixture = Fixture()
@@ -579,6 +653,13 @@ struct RemoteControlSceneConfigValidationSuite {
                                                 },
                                                 database: fixture.database,
                                                 cameras: fixture.cameras))
+        #expect(isValidRemoteControlSceneUpdate(scene: fixture.mainScene,
+                                                new: modified(fixture.mainScene) {
+                                                    $0.widgets[0].layout.x = -100
+                                                    $0.widgets[0].layout.y = -100
+                                                },
+                                                database: fixture.database,
+                                                cameras: fixture.cameras))
     }
 
     @Test(arguments: [
@@ -588,6 +669,13 @@ struct RemoteControlSceneConfigValidationSuite {
         SceneCase("Too high quick switch group", "Target") { $1.quickSwitchGroup = 5 },
         SceneCase("Too low quick switch group", "Target") { $1.quickSwitchGroup = 0 },
         SceneCase("Unknown mic", "Target") { $1.micId = "Unknown mic" },
+        SceneCase("Unknown built-in mic", "Target") { $1.builtInMicId = "Unknown mic" },
+        SceneCase("Ingest mic as built-in mic", "Target") {
+            let mic = SettingsMicsMic(name: rtmpCamera(name: "Mic"), inputUid: "Mic", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.builtInMicId = mic.id
+        },
+        SceneCase("Unknown mic mode", "Target") { $1.micModes = ["Unknown mic": .on] },
         SceneCase("Unknown camera", "Target") {
             $1.videoSource.cameraPosition = .rtmp
             $1.videoSource.rtmpCameraId = UUID()
@@ -612,6 +700,16 @@ struct RemoteControlSceneConfigValidationSuite {
             mic.inputUid = "Mic"
             $0.database.mics.mics = [mic]
             $1.micId = mic.id
+        },
+        SceneCase("Known built-in mic", "Target") {
+            let mic = SettingsMicsMic(name: "USB", inputUid: "USB", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.builtInMicId = mic.id
+        },
+        SceneCase("Mic states", "Target") {
+            let mic = SettingsMicsMic(name: rtmpCamera(name: "Mic"), inputUid: "Mic", connected: true)
+            $0.database.mics.mics = [mic]
+            $1.micModes = [mic.id: .on, builtInSceneMicId: .off]
         },
         SceneCase("Mirror, fill frame, stabilization and color", "Target") {
             $1.mirror = true
@@ -651,12 +749,6 @@ struct RemoteControlSceneConfigValidationSuite {
             duplicate.widgetId = $0.targetText.id
             $1.widgets.append(duplicate)
         },
-        SceneCase("Add widget shown by nested scene", "Main") {
-            $1.widgets.append(sceneWidget($0.targetText.id))
-        },
-        SceneCase("Add widget of scene shown in other scene", "Target") {
-            $1.widgets.append(sceneWidget($0.mainText.id))
-        },
     ])
     func duplicateWidgetsAreRejected(testCase: SceneCase) {
         let fixture = Fixture()
@@ -669,6 +761,12 @@ struct RemoteControlSceneConfigValidationSuite {
     @Test(arguments: [
         SceneCase("Add other widget", "Main") { $1.widgets.append(sceneWidget($0.browser.id)) },
         SceneCase("Remove widgets", "Main") { $1.widgets.removeAll() },
+        SceneCase("Add widget shown by nested scene", "Main") {
+            $1.widgets.append(sceneWidget($0.targetText.id))
+        },
+        SceneCase("Add widget of scene shown in other scene", "Target") {
+            $1.widgets.append(sceneWidget($0.mainText.id))
+        },
         SceneCase("Show scene that shows this scene", "Target") {
             $1.widgets.append(sceneWidget($0.mainInTarget.id))
         },
@@ -679,6 +777,15 @@ struct RemoteControlSceneConfigValidationSuite {
         #expect(isValidRemoteControlScene(scene: new,
                                           scenes: replacing(fixture.database.scenes, new),
                                           database: fixture.database))
+    }
+
+    @Test
+    func addingSceneWidgetShowingItsSceneIsRejected() {
+        let fixture = Fixture()
+        let new = modified(fixture.mainScene) { $0.widgets.append(sceneWidget(fixture.mainInTarget.id)) }
+        #expect(!isValidRemoteControlScene(scene: new,
+                                           scenes: replacing(fixture.database.scenes, new),
+                                           database: fixture.database))
     }
 
     @Test
@@ -706,41 +813,27 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test
-    func centeringSceneWidgetUnlocksPosition() {
+    func mergeKeepsExistingSceneWidgetAndAppliesLayout() {
         let sceneWidget = SettingsSceneWidget(widgetId: UUID())
-        sceneWidget.layout.positioningLock = true
-        let kept = remoteControlMergeSceneWidgets([sceneWidget], [roundTrip(sceneWidget)])
-        #expect(kept.first === sceneWidget)
-        #expect(sceneWidget.layout.positioningLock)
-        _ = remoteControlMergeSceneWidgets([sceneWidget], [modified(sceneWidget) {
+        let merged = remoteControlMergeSceneWidgets([sceneWidget], [modified(sceneWidget) {
             $0.layout.alignment = .center
         }])
-        #expect(!sceneWidget.layout.positioningLock)
-        let new = SettingsSceneWidget(widgetId: UUID())
-        new.layout.positioningLock = true
-        new.layout.alignment = .topCenter
-        let merged = remoteControlMergeSceneWidgets([sceneWidget], [new])
-        #expect(merged.first === new)
-        #expect(!new.layout.positioningLock)
+        #expect(merged.first === sceneWidget)
+        #expect(sceneWidget.layout.alignment == .center)
     }
 
     @Test
-    func partialCropDecodesDefaults() throws {
-        let sourceWidgetId = UUID()
-        let json = #"{"sourceWidgetId": "\#(sourceWidgetId.uuidString)", "x": 5}"#
-        let crop = try JSONDecoder().decode(SettingsWidgetCrop.self, from: Data(json.utf8))
-        #expect(crop.sourceWidgetId == sourceWidgetId)
-        #expect(crop.x == 5)
-        #expect(crop.y == 0)
-        #expect(crop.width == 200)
-        #expect(crop.height == 200)
+    func mergeAddsNewSceneWidget() {
+        let sceneWidget = SettingsSceneWidget(widgetId: UUID())
+        let new = SettingsSceneWidget(widgetId: UUID())
+        #expect(remoteControlMergeSceneWidgets([sceneWidget], [new]).first === new)
     }
 
     @Test(arguments: [
         WidgetScenesCase("No scenes", .text, [], true),
         WidgetScenesCase("One scene", .text, ["Main"], true),
         WidgetScenesCase("Nested scene only", .browser, ["Target"], true),
-        WidgetScenesCase("Scene and its nested scene", .text, ["Main", "Target"], false),
+        WidgetScenesCase("Scene and its nested scene", .text, ["Main", "Target"], true),
         WidgetScenesCase("Same scene twice", .text, ["Target", "Target"], false),
         WidgetScenesCase("Scene widget into scene already nesting it", .scene, ["Main"], true),
         WidgetScenesCase("Scene widget into its own scene", .scene, ["Target"], true),

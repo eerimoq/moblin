@@ -1,7 +1,7 @@
 import ReplayKit
 
 class SampleHandler: RPBroadcastSampleHandler {
-    var sampleBufferSender = SampleBufferSender()
+    private var sampleBufferSender = SampleBufferSender()
 
     override func broadcastStarted(withSetupInfo _: [String: NSObject]?) {
         sampleBufferSender.start(appGroup: moblinAppGroup)

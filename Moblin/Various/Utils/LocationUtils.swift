@@ -9,11 +9,11 @@ extension SettingsPrivacyRegion {
     }
 }
 
-func toLatitudeDeltaDegrees(meters: Double) -> Double {
+private func toLatitudeDeltaDegrees(meters: Double) -> Double {
     360 * meters / 40_075_000
 }
 
-func toLongitudeDeltaDegrees(meters: Double, latitudeDegrees: Double) -> Double {
+private func toLongitudeDeltaDegrees(meters: Double, latitudeDegrees: Double) -> Double {
     360 * meters / (40_075_000 * cos(latitudeDegrees.toRadians()))
 }
 

@@ -332,9 +332,54 @@ private struct GoProBleDeviceSettingsView: View {
     }
 }
 
+private struct CreateGoProDeviceView: View {
+    let goPro: SettingsGoPro
+    @Binding var presenting: Bool
+    @StateObject private var device = SettingsGoProDevice()
+    @State private var existingNames: [String] = []
+    @State private var name = ""
+
+    private func create() {
+        device.name = makeCreateName(
+            name: name,
+            baseName: SettingsGoProDevice.baseName,
+            existingNames: goPro.devices
+        )
+        goPro.devices.append(device)
+        presenting = false
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                CreateNameSectionView(name: $name,
+                                      baseName: SettingsGoProDevice.baseName,
+                                      existingNames: existingNames)
+                GoProDeviceSelectionSection(device: device)
+                Section {
+                    TextButtonView("Create") {
+                        create()
+                    }
+                    .disabled(nameInUseError(name: name.trim(), existingNames: existingNames) != nil
+                        || device.bluetoothPeripheralId == nil)
+                }
+            }
+            .onAppear {
+                existingNames = goPro.devices.map(\.name)
+            }
+            .navigationTitle("Create GoPro device")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                CloseToolbar(presenting: $presenting)
+            }
+        }
+    }
+}
+
 struct GoProBleDevicesSettingsSection: View {
     @EnvironmentObject var model: Model
     @ObservedObject var goPro: SettingsGoPro
+    @State private var presentingCreate = false
 
     var body: some View {
         Section {
@@ -360,9 +405,10 @@ struct GoProBleDevicesSettingsSection: View {
             }
             .onDelete(perform: model.removeGoProDevices)
             CreateButtonView {
-                let device = SettingsGoProDevice()
-                device.name = makeUniqueName(name: SettingsGoProDevice.baseName, existingNames: goPro.devices)
-                goPro.devices.append(device)
+                presentingCreate = true
+            }
+            .sheet(isPresented: $presentingCreate) {
+                CreateGoProDeviceView(goPro: goPro, presenting: $presentingCreate)
             }
         } header: {
             Text("Devices")

@@ -3,11 +3,13 @@ import SwiftUI
 
 protocol ProcessorDelegate: AnyObject {
     func streamAudioLevel(audioLevel: Float, numberOfAudioChannels: Int, sampleRate: Double)
+    func streamAudioMixerStatus(status: AudioMixerStatus)
     func streamLowFpsImage(lowFpsImage: Data?, frameNumber: UInt64)
     func streamVideoAttachCameraError()
     func streamVideoCaptureSessionError(_ message: String)
     func streamVideoBufferedVideoReady(cameraId: UUID)
     func streamVideoBufferedVideoRemoved(cameraId: UUID)
+    func streamVideoBufferedVideoSize(cameraId: UUID, size: CGSize)
     func streamVideoFps(fps: Int)
     func streamVideoEncoderResolution(resolution: CGSize)
     func streamRecorderInitSegment(data: Data)
@@ -37,10 +39,14 @@ private class Stream {
 
 final class Processor: @unchecked Sendable {
     let audio = AudioUnit()
+    private var audioMixerSettings: AudioMixerSettings?
     let video: VideoUnit
     let recorder = Recorder()
     private var streams: [Stream] = []
     private var driftTrackers: [UUID: DriftTracker] = [:]
+    private var macScreenCaptures: [UUID: any MacScreenCapturing] = [:]
+    private var sceneMacScreenCaptureTargets: [MacScreenCaptureTarget] = []
+    private var micMacScreenCaptureTargets: [MacScreenCaptureTarget] = []
     let delegate: any ProcessorDelegate
 
     init(delegate: any ProcessorDelegate, colorRange: SettingsStreamColorRange) {
@@ -49,6 +55,12 @@ final class Processor: @unchecked Sendable {
         audio.processor = self
         video.processor = self
         recorder.delegate = self
+    }
+
+    deinit {
+        for capture in macScreenCaptures.values {
+            capture.stop()
+        }
     }
 
     func setTorch(value: Bool) {
@@ -101,19 +113,30 @@ final class Processor: @unchecked Sendable {
     }
 
     func setHasAudio(value: Bool) {
-        processorControlQueue.async {
-            self.audio.muted = !value
-        }
+        audio.setMuted(muted: !value)
     }
 
     func setAudioGain(gain: Float) {
-        processorControlQueue.async {
-            self.audio.gain = gain
-        }
+        audio.setGain(gain: gain)
     }
 
     func setAudioDelay(delay: Double) {
         audio.setDelay(delay: delay)
+    }
+
+    func setAudioMixer(settings: AudioMixerSettings?) {
+        guard settings != audioMixerSettings else {
+            return
+        }
+        audioMixerSettings = settings
+        audio.setAudioMixer(settings: settings)
+    }
+
+    func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
+        processorControlQueue.async {
+            self.micMacScreenCaptureTargets = targets
+            self.updateMacScreenCaptures()
+        }
     }
 
     func setAudioEncoderSettings(settings: AudioEncoderSettings) {
@@ -371,7 +394,31 @@ final class Processor: @unchecked Sendable {
     }
 
     private func attachCameraInternal(params: VideoUnitAttachParams) throws {
+        sceneMacScreenCaptureTargets = params.macScreenCaptures
+        updateMacScreenCaptures()
         try video.attach(params: params)
+    }
+
+    private func updateMacScreenCaptures() {
+        #if targetEnvironment(macCatalyst)
+        if #available(macCatalyst 18.2, *) {
+            var targets = sceneMacScreenCaptureTargets
+            for target in micMacScreenCaptureTargets where !targets.contains(where: { $0.id == target.id }) {
+                targets.append(target)
+            }
+            for (id, capture) in macScreenCaptures where !targets.contains(capture.target) {
+                capture.stop()
+                video.removeBufferedVideo(cameraId: id)
+                audio.removeBufferedAudio(cameraId: id)
+                macScreenCaptures.removeValue(forKey: id)
+            }
+            for target in targets where macScreenCaptures[target.id] == nil {
+                let capture = MacScreenCapture(target: target, fps: video.getFps(), delegate: self)
+                macScreenCaptures[target.id] = capture
+                capture.start()
+            }
+        }
+        #endif
     }
 
     private func attachAudioInternal(params: AudioUnitAttachParams) throws {
@@ -423,3 +470,26 @@ extension Processor: RecorderDelegate {
         delegate.streamRecorderFinished()
     }
 }
+
+#if targetEnvironment(macCatalyst)
+@available(macCatalyst 18.2, *)
+extension Processor: MacScreenCaptureDelegate {
+    func macScreenCaptureDidStart(cameraId: UUID, name: String, latency: Double) {
+        video.addBufferedVideoInternal(cameraId: cameraId, name: name, latency: latency)
+        audio.addBufferedAudioInternal(cameraId: cameraId, name: name, latency: latency)
+    }
+
+    func macScreenCaptureDidStop(cameraId: UUID) {
+        video.removeBufferedVideoInternal(cameraId: cameraId)
+        audio.removeBufferedAudioInternal(cameraId: cameraId)
+    }
+
+    func macScreenCaptureDidOutputSampleBuffer(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
+        video.appendBufferedVideoSampleBufferInternal(cameraId: cameraId, sampleBuffer)
+    }
+
+    func macScreenCaptureDidOutputAudioSampleBuffer(cameraId: UUID, _ sampleBuffer: CMSampleBuffer) {
+        audio.appendBufferedAudioSampleBufferInternal(cameraId: cameraId, sampleBuffer)
+    }
+}
+#endif

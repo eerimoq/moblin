@@ -124,13 +124,13 @@ extension Model {
         stopMoblinkScanner()
     }
 
-    func reloadMoblinkScanner() {
+    private func reloadMoblinkScanner() {
         stopMoblinkScanner()
         moblink.scanner = MoblinkScanner(delegate: self)
         moblink.scanner?.start()
     }
 
-    func stopMoblinkScanner() {
+    private func stopMoblinkScanner() {
         moblink.scanner?.stop()
         moblink.scanner = nil
         moblink.scannerDiscoveredStreamers.removeAll()

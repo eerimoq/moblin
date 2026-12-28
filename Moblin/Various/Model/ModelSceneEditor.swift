@@ -6,27 +6,39 @@ struct WidgetOutline: Identifiable {
         sceneWidget.id
     }
 
+    let scene: SettingsScene
     let sceneWidget: SettingsSceneWidget
     let widget: SettingsWidget
+    let parentSceneWidgetId: UUID?
     let rect: CGRect
     let alignment: SettingsAlignment
     let sized: Bool
     let inScene: Bool
     let enabled: Bool
+    let front: Bool
+}
+
+struct SceneEditorUndo {
+    let sceneWidget: SettingsSceneWidget
+    let layout: SettingsWidgetLayout
 }
 
 @MainActor
 class SceneEditor: ObservableObject {
     @Published var sceneId: UUID?
+    @Published var undos: [SceneEditorUndo] = []
+    var layoutChangeUndo: SceneEditorUndo?
     @Published var enabled = false
     @Published var outlines: [WidgetOutline] = []
     @Published var canvasSize: CGSize = .init(width: 1920, height: 1080)
     var imageSizes: [UUID: CGSize?] = [:]
+    var videoSourceSizes: [UUID: CGSize] = [:]
 }
 
 extension Model {
     func sceneEditorPresentationChanged() {
         sceneEditor.sceneId = nil
+        sceneEditor.undos = []
         media.setShowCameraPreview(updateShowCameraPreview())
         setSceneEditorWidgetOutlinesEnabled(presentingSceneEditor)
         updateWidgetOutlines()
@@ -43,6 +55,9 @@ extension Model {
         guard let scene = database.findScene(id: id) else {
             return
         }
+        if scene !== sceneEditorScene() {
+            sceneEditor.undos = []
+        }
         if scene.enabled {
             sceneEditor.sceneId = nil
             selectScene(id: id)
@@ -50,6 +65,38 @@ extension Model {
             sceneEditor.sceneId = id
         }
         updateWidgetOutlines()
+    }
+
+    func sceneEditorToggleSceneEnabled(scene: SettingsScene) {
+        scene.enabled.toggle()
+        sceneEnabledChanged(scene: scene)
+        sceneEditorSelectScene(id: scene.id)
+    }
+
+    func sceneEditorLayoutChangeStarted(sceneWidget: SettingsSceneWidget) {
+        sceneEditor.layoutChangeUndo = SceneEditorUndo(sceneWidget: sceneWidget, layout: sceneWidget.layout)
+    }
+
+    func sceneEditorLayoutChangeEnded() {
+        guard let undo = sceneEditor.layoutChangeUndo else {
+            return
+        }
+        sceneEditor.layoutChangeUndo = nil
+        guard undo.sceneWidget.layout != undo.layout else {
+            return
+        }
+        sceneEditor.undos.append(undo)
+        if sceneEditor.undos.count > 50 {
+            sceneEditor.undos.removeFirst()
+        }
+    }
+
+    func sceneEditorUndo() {
+        guard let undo = sceneEditor.undos.popLast() else {
+            return
+        }
+        undo.sceneWidget.layout = undo.layout
+        sceneUpdated()
     }
 
     func sceneEditorMoveWidget(sceneWidget: SettingsSceneWidget, rect: CGRect) {
@@ -61,16 +108,38 @@ extension Model {
                                        size: CGSize,
                                        alignment: SettingsAlignment)
     {
+        sceneEditorLayoutChangeStarted(sceneWidget: sceneWidget)
         sceneWidget.layout = sceneEditorAlignedLayout(sceneWidget.layout,
                                                       alignment,
                                                       size,
                                                       sceneEditor.canvasSize)
+        sceneEditorLayoutChangeEnded()
         sceneUpdated()
     }
 
-    func sceneEditorResizeWidget(sceneWidget: SettingsSceneWidget, size: Double) {
-        sceneWidget.layout.size = size.clamped(to: 1 ... 100)
-        sceneWidget.layout.updateSizeString()
+    func sceneEditorResizeWidget(sceneWidget: SettingsSceneWidget, size: Double, rect: CGRect) {
+        var layout = sceneEditorLayout(sceneWidget.layout, rect, sceneEditor.canvasSize)
+        layout.size = size.clamped(to: 1 ... 100)
+        sceneWidget.layout = layout
+        sceneUpdatedThrottled()
+    }
+
+    func sceneEditorResizeWidgetWidthAndHeight(sceneWidget: SettingsSceneWidget, rect: CGRect) {
+        let canvasSize = sceneEditor.canvasSize
+        var layout = sceneEditorLayout(sceneWidget.layout, rect, canvasSize)
+        layout.width = (100 * rect.width / layout.crop.width / canvasSize.width)
+            .clamped(to: widgetLayoutWidthAndHeightRange)
+        layout.height = (100 * rect.height / layout.crop.height / canvasSize.height)
+            .clamped(to: widgetLayoutWidthAndHeightRange)
+        sceneWidget.layout = layout
+        sceneUpdatedThrottled()
+    }
+
+    func sceneEditorCropWidget(sceneWidget: SettingsSceneWidget, rect: CGRect, uncroppedRect: CGRect) {
+        sceneWidget.layout = sceneEditorCroppedLayout(sceneWidget.layout,
+                                                      rect,
+                                                      uncroppedRect,
+                                                      sceneEditor.canvasSize)
         sceneUpdatedThrottled()
     }
 
@@ -82,7 +151,7 @@ extension Model {
 
     func sceneEditorRemoveWidget(scene: SettingsScene, sceneWidget: SettingsSceneWidget) {
         var attachCamera = false
-        if scene.id == getSelectedScene()?.id, let widget = findWidget(id: sceneWidget.widgetId) {
+        if isSceneShownInSelectedScene(scene: scene), let widget = findWidget(id: sceneWidget.widgetId) {
             attachCamera = isCaptureDeviceWidget(widget: widget)
         }
         scene.widgets.removeAll(where: { $0.id == sceneWidget.id })
@@ -97,11 +166,10 @@ extension Model {
         guard let index = scene.widgets.firstIndex(where: { $0.id == sceneWidget.id }) else {
             return nil
         }
-        let shownSceneWidgetIds = Set(sceneEditor.outlines.filter(\.inScene).map(\.id))
         let step = up ? 1 : -1
         var newIndex = index + step
         while scene.widgets.indices.contains(newIndex),
-              !shownSceneWidgetIds.contains(scene.widgets[newIndex].id)
+              !hasSceneEditorOutline(widgetId: scene.widgets[newIndex].widgetId)
         {
             newIndex += step
         }
@@ -109,6 +177,13 @@ extension Model {
             return nil
         }
         return newIndex
+    }
+
+    private func hasSceneEditorOutline(widgetId: UUID) -> Bool {
+        guard let widget = findWidget(id: widgetId) else {
+            return false
+        }
+        return widget.type == .scene || widget.hasPosition()
     }
 
     func sceneEditorCanMoveWidgetInDrawOrder(scene: SettingsScene,
@@ -129,7 +204,7 @@ extension Model {
         sceneSettingsPanelSceneId += 1
     }
 
-    func setSceneEditorWidgetOutlinesEnabled(_ enabled: Bool) {
+    private func setSceneEditorWidgetOutlinesEnabled(_ enabled: Bool) {
         guard enabled != sceneEditor.enabled else {
             return
         }
@@ -157,44 +232,82 @@ extension Model {
         var outlines: [WidgetOutline] = []
         let resolver = resolver ?? makeSceneResolver()
         let resolved = resolver.resolve(scene, includeRemote: true, includeDisabledSceneWidgets: true)
-        for drawnWidget in resolved.firstWidgets() where drawnWidget.widget.type == .scene {
-            guard scene.widgets.contains(where: { $0 === drawnWidget.sceneWidget }) else {
-                continue
-            }
-            outlines.append(WidgetOutline(sceneWidget: drawnWidget.sceneWidget,
-                                          widget: drawnWidget.widget,
+        let sceneWidgets = resolved.uniqueSceneWidgets()
+        for resolvedWidget in sceneWidgets where resolvedWidget.widget.type == .scene {
+            outlines.append(WidgetOutline(scene: resolvedWidget.scene,
+                                          sceneWidget: resolvedWidget.sceneWidget,
+                                          widget: resolvedWidget.widget,
+                                          parentSceneWidgetId: resolvedWidget.parentSceneWidget?.id,
                                           rect: CGRect(origin: .zero, size: canvasSize),
-                                          alignment: drawnWidget.sceneWidget.layout.alignment,
+                                          alignment: resolvedWidget.sceneWidget.layout.alignment,
                                           sized: true,
-                                          inScene: true,
-                                          enabled: drawnWidget.widget.enabled))
+                                          inScene: resolvedWidget.scene === scene,
+                                          enabled: resolvedWidget.enabled,
+                                          front: resolvedWidget.front))
         }
-        for drawnWidget in resolved.firstWidgets() {
-            let widget = drawnWidget.widget
+        for resolvedWidget in sceneWidgets {
+            let widget = resolvedWidget.widget
             guard widget.hasPosition() else {
                 continue
             }
-            let layout = drawnWidget.sceneWidget.layout
+            let layout = resolvedWidget.sceneWidget.layout
             let size = widgetOutlineSize(widget, layout, canvasSize)
-            outlines.append(WidgetOutline(sceneWidget: drawnWidget.sceneWidget,
+            outlines.append(WidgetOutline(scene: resolvedWidget.scene,
+                                          sceneWidget: resolvedWidget.sceneWidget,
                                           widget: widget,
+                                          parentSceneWidgetId: resolvedWidget.parentSceneWidget?.id,
                                           rect: CGRect(
                                               origin: layoutPosition(layout, size ?? .zero, canvasSize),
                                               size: size ?? .zero
                                           ),
                                           alignment: layout.alignment,
                                           sized: size != nil,
-                                          inScene: drawnWidget.scene === scene,
-                                          enabled: drawnWidget.enabled))
+                                          inScene: resolvedWidget.scene === scene,
+                                          enabled: resolvedWidget.enabled,
+                                          front: resolvedWidget.front))
         }
         if !widgetOutlinesEqual(outlines, sceneEditor.outlines) {
             sceneEditor.outlines = outlines
         }
     }
 
+    func sceneEditorWidgetWidth(widget: SettingsWidget,
+                                layout: SettingsWidgetLayout,
+                                size: Double,
+                                canvasSize: CGSize) -> Double
+    {
+        var layout = layout
+        layout.size = size
+        guard let outlineSize = widgetOutlineSize(widget, layout, canvasSize) else {
+            return toPixels(size, canvasSize.width)
+        }
+        return outlineSize.width
+    }
+
     private func widgetOutlineSize(_ widget: SettingsWidget,
                                    _ layout: SettingsWidgetLayout,
                                    _ canvasSize: CGSize) -> CGSize?
+    {
+        guard widget.hasCrop(), !layout.crop.isFull() else {
+            return widgetContentOutlineSize(widget, layout, canvasSize)
+        }
+        if widget.hasWidthAndHeight() {
+            return CGSize(width: layout.crop.width * toPixels(layout.width, canvasSize.width),
+                          height: layout.crop.height * toPixels(layout.height, canvasSize.height))
+        }
+        var fullSizeLayout = layout
+        fullSizeLayout.size = 100
+        guard let size = widgetContentOutlineSize(widget, fullSizeLayout, canvasSize) else {
+            return nil
+        }
+        var shape = WidgetShape(contentRegion: CGRect(origin: .zero, size: size))
+        shape.crop(layout.crop, false)
+        return shape.unsnappedSize(layout, canvasSize)
+    }
+
+    private func widgetContentOutlineSize(_ widget: SettingsWidget,
+                                          _ layout: SettingsWidgetLayout,
+                                          _ canvasSize: CGSize) -> CGSize?
     {
         let box = CGSize(width: toPixels(layout.size, canvasSize.width),
                          height: toPixels(layout.size, canvasSize.height))
@@ -205,6 +318,10 @@ extension Model {
         case .bingoCard:
             return CGSize(width: side + 10, height: side + 10)
         case .browser:
+            if widget.browser.matchSceneSize {
+                return CGSize(width: toPixels(layout.width, canvasSize.width),
+                              height: toPixels(layout.height, canvasSize.height))
+            }
             return fitInLayout(
                 CGSize(width: Double(widget.browser.width), height: Double(widget.browser.height)),
                 layout,
@@ -217,17 +334,31 @@ extension Model {
             return fitInLayout(imageSize, layout, canvasSize) ?? box
         case .chatEmoteCombo:
             return CGSize(width: 2 * side, height: side)
-        case .pomodoroTimer:
-            return CGSize(width: widget.pomodoroTimer.width * side, height: 0.64 * side)
         case .wheelOfLuck:
-            let wheelSide = 400 * canvasSize.width / 1920
-            return CGSize(width: wheelSide + 0.3 * wheelSide / 12, height: wheelSide)
-        case .chat:
-            return CGSize(width: 20 * Double(widget.chat.fontSize),
-                          height: Double(widget.chat.height) * canvasSize.height)
-        case .videoSource, .snapshot, .slideshow, .vTuber, .pngTuber:
+            return CGSize(width: side + 0.3 * side / 12, height: side)
+        case .chat, .pomodoroTimer:
+            return CGSize(width: toPixels(layout.width, canvasSize.width),
+                          height: toPixels(layout.height, canvasSize.height))
+        case .vTuber:
+            switch widget.vTuber.type {
+            case .vrm:
+                return CGSize(width: side, height: side)
+            case .live2D:
+                guard let contentSize = (vTuberEffects[widget.id] as? VTuberLive2DEffect)?.contentSize else {
+                    return nil
+                }
+                return fitInLayout(contentSize, layout, canvasSize) ?? box
+            }
+        case .pngTuber:
+            guard let contentSize = pngTuberEffects[widget.id]?.contentSize else {
+                return box
+            }
+            return fitInLayout(contentSize, layout, canvasSize) ?? box
+        case .videoSource:
+            return videoSourceWidgetOutlineSize(widget.videoSource, layout, canvasSize) ?? box
+        case .snapshot, .slideshow:
             return box
-        case .text, .alerts, .scoreboard, .crop, .scene:
+        case .text, .alerts, .scoreboard, .scene:
             return nil
         }
     }
@@ -240,6 +371,27 @@ extension Model {
         }
         let scale = layoutScale(layout, size, canvasSize)
         return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func sceneEditorVideoSourceSizeChanged(videoSourceId: UUID, size: CGSize?) {
+        sceneEditor.videoSourceSizes[videoSourceId] = size
+        updateWidgetOutlines()
+    }
+
+    private func videoSourceWidgetOutlineSize(_ widget: SettingsWidgetVideoSource,
+                                              _ layout: SettingsWidgetLayout,
+                                              _ canvasSize: CGSize) -> CGSize?
+    {
+        guard !widget.trackFaceEnabled else {
+            let side = toPixels(layout.size, canvasSize.minimum())
+            return CGSize(width: side, height: side)
+        }
+        guard let videoSourceId = getVideoSourceId(cameraId: widget.toCameraId()),
+              let size = sceneEditor.videoSourceSizes[videoSourceId]
+        else {
+            return sceneEditorVideoSourceSize(canvasSize, widget.rotation, layout, canvasSize)
+        }
+        return sceneEditorVideoSourceSize(size, widget.rotation, layout, canvasSize)
     }
 
     func imageWidgetUpdated(id: UUID) {
@@ -277,13 +429,16 @@ extension Model {
             return false
         }
         return zip(first, second).allSatisfy {
-            $0.sceneWidget === $1.sceneWidget
+            $0.scene === $1.scene
+                && $0.sceneWidget === $1.sceneWidget
                 && $0.widget === $1.widget
+                && $0.parentSceneWidgetId == $1.parentSceneWidgetId
                 && $0.rect == $1.rect
                 && $0.alignment == $1.alignment
                 && $0.sized == $1.sized
                 && $0.inScene == $1.inScene
                 && $0.enabled == $1.enabled
+                && $0.front == $1.front
         }
     }
 }

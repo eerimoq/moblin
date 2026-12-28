@@ -1,6 +1,11 @@
 import MetalPetal
 import Vision
 
+private struct BeautyEffectVideoSourceState {
+    var shapeScaleFactor: Float = 1.0
+    var lastFaceDetections: [VNFaceObservation] = []
+}
+
 final class BeautyEffect: VideoEffect, @unchecked Sendable {
     private var smoothnessRadius: Float = 10.0
     private var smoothnessStrength: Float = 0.65
@@ -9,6 +14,7 @@ final class BeautyEffect: VideoEffect, @unchecked Sendable {
     private var shapeStrength: Float = 0.5
     private var shapeScaleFactor: Float = 1.0
     private var lastFaceDetections: [VNFaceObservation] = []
+    private var videoSourceStates: [VideoEffectVideoSource: BeautyEffectVideoSourceState] = [:]
     private var framesPerFade: Float = 30
 
     init(fps: Float) {
@@ -30,8 +36,14 @@ final class BeautyEffect: VideoEffect, @unchecked Sendable {
         }
     }
 
-    override func executeMetalPetal(_ image: MTIImage, _ info: VideoEffectInfo) -> MTIImage {
-        let detections = info.sceneFaceDetections()
+    override func executeVideoSourceMetalPetal(_ image: MTIImage,
+                                               _ videoSource: VideoEffectVideoSource,
+                                               _ info: VideoEffectInfo) -> MTIImage
+    {
+        let detections = info.faceDetections(videoSource.id)
+        let state = videoSourceStates[videoSource] ?? .init()
+        shapeScaleFactor = state.shapeScaleFactor
+        lastFaceDetections = state.lastFaceDetections
         updateLastFaceDetectionsBefore(info.isFirstAfterAttach)
         updateScaleFactors(detections, info.isFirstAfterAttach)
         var image = image
@@ -42,6 +54,8 @@ final class BeautyEffect: VideoEffect, @unchecked Sendable {
             image = addBeautyShapeMetalPetal(image, detections, info) ?? image
         }
         updateLastFaceDetectionsAfter(detections)
+        videoSourceStates[videoSource] = .init(shapeScaleFactor: shapeScaleFactor,
+                                               lastFaceDetections: lastFaceDetections)
         return image
     }
 
@@ -55,7 +69,7 @@ final class BeautyEffect: VideoEffect, @unchecked Sendable {
 
     override func needsFaceDetections(_: Double) -> VideoEffectDetectionsMode {
         if shapeStrength > 0 {
-            .now(nil)
+            videoSourcesDetectionsMode()
         } else {
             .off
         }

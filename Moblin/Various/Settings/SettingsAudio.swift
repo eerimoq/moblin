@@ -12,6 +12,8 @@ enum SettingsMic: String, Codable, CaseIterable {
     }
 }
 
+let builtInSceneMicId = "builtIn"
+
 class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unchecked Sendable {
     static func == (lhs: SettingsMicsMic, rhs: SettingsMicsMic) -> Bool {
         lhs.inputUid == rhs.inputUid && lhs.dataSourceId == rhs.dataSourceId
@@ -28,6 +30,15 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     @Published var delay: Double = 0.0
     @Published var gainDb: Float = 0.0
     @Published var connected: Bool = false
+    @Published var muted: Bool = false
+
+    func sceneMicId() -> String {
+        isAudioSession() ? builtInSceneMicId : id
+    }
+
+    func isMic(of videoSource: SettingsVideoSource) -> Bool {
+        videoSource.getBufferedCameraId()?.uuidString == inputUid
+    }
 
     func isAudioSession() -> Bool {
         isBuiltin() || isExternal()
@@ -37,7 +48,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         builtInOrientation != nil
     }
 
-    func isExternal() -> Bool {
+    private func isExternal() -> Bool {
         if isBuiltin() {
             return false
         }
@@ -60,6 +71,9 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
             return false
         }
         if isWhepCameraOrMic(camera: name) {
+            return false
+        }
+        if isMobcamCameraOrMic(camera: name) {
             return false
         }
         if isMediaPlayerCameraOrMic(camera: name) {
@@ -87,7 +101,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         isRistCameraOrMic(camera: name)
     }
 
-    func isRtsp() -> Bool {
+    private func isRtsp() -> Bool {
         isRtspCameraOrMic(camera: name)
     }
 
@@ -99,8 +113,12 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
         isWhepCameraOrMic(camera: name)
     }
 
+    func isMobcam() -> Bool {
+        isMobcamCameraOrMic(camera: name)
+    }
+
     func isNetwork() -> Bool {
-        isRtmp() || isSrtla() || isSrtClient() || isRist() || isRtsp() || isWhip() || isWhep()
+        isRtmp() || isSrtla() || isSrtClient() || isRist() || isRtsp() || isWhip() || isWhep() || isMobcam()
     }
 
     func isMediaPlayer() -> Bool {
@@ -108,7 +126,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     }
 
     func isScreenCapture() -> Bool {
-        inputUid == screenCaptureCameraId.uuidString
+        inputUid == defaultScreenCaptureCameraId.uuidString || isScreenCaptureCameraOrMic(camera: name)
     }
 
     enum CodingKeys: CodingKey {
@@ -182,17 +200,62 @@ class SettingsAudioOutputToInputChannelsMap: Codable {
     var channel2: Int = 1
 }
 
+enum SettingsAudioMixerSampleRate: Int, Codable, CaseIterable {
+    case hz48000 = 48000
+    case hz44100 = 44100
+
+    func toString() -> String {
+        switch self {
+        case .hz48000:
+            String(localized: "48 kHz")
+        case .hz44100:
+            String(localized: "44.1 kHz")
+        }
+    }
+}
+
+enum SettingsAudioMixerChannels: String, Codable, CaseIterable {
+    case mono = "Mono"
+    case stereo = "Stereo"
+
+    func toString() -> String {
+        switch self {
+        case .mono:
+            String(localized: "Mono")
+        case .stereo:
+            String(localized: "Stereo")
+        }
+    }
+
+    func numberOfChannels() -> Int {
+        switch self {
+        case .mono:
+            1
+        case .stereo:
+            2
+        }
+    }
+}
+
 class SettingsAudio: Codable, ObservableObject {
     var outputToInputChannelsMap: SettingsAudioOutputToInputChannelsMap = .init()
     @Published var gainDb: Float = 0.0
     @Published var preferStereoMic: Bool = false
+    @Published var mixerSampleRate: SettingsAudioMixerSampleRate = .hz48000
+    @Published var mixerChannels: SettingsAudioMixerChannels = .mono
 
     init() {}
+
+    func effectiveMixerSampleRate(codec: SettingsStreamAudioCodec) -> SettingsAudioMixerSampleRate {
+        codec.mixerSampleRates().contains(mixerSampleRate) ? mixerSampleRate : .hz48000
+    }
 
     enum CodingKeys: CodingKey {
         case audioOutputToInputChannelsMap
         case gainDb
         case preferStereoMic
+        case mixerSampleRate
+        case mixerChannels
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -200,6 +263,8 @@ class SettingsAudio: Codable, ObservableObject {
         try container.encode(.audioOutputToInputChannelsMap, outputToInputChannelsMap)
         try container.encode(.gainDb, gainDb)
         try container.encode(.preferStereoMic, preferStereoMic)
+        try container.encode(.mixerSampleRate, mixerSampleRate)
+        try container.encode(.mixerChannels, mixerChannels)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -209,5 +274,7 @@ class SettingsAudio: Codable, ObservableObject {
                                                     .init())
         gainDb = container.decode(.gainDb, Float.self, 0.0)
         preferStereoMic = container.decode(.preferStereoMic, Bool.self, false)
+        mixerSampleRate = container.decode(.mixerSampleRate, SettingsAudioMixerSampleRate.self, .hz48000)
+        mixerChannels = container.decode(.mixerChannels, SettingsAudioMixerChannels.self, .mono)
     }
 }

@@ -10,8 +10,9 @@ extension RemoteControlEditorOptions {
                                    webRemote: .init(enabled: false, port: 0, deviceName: "", addresses: []),
                                    workoutDevices: [],
                                    streamDeckLayouts: [],
+                                   djiDevices: [],
                                    appleVoices: [],
-                                   showAllSettings: false,
+                                   showAllSettings: true,
                                    isPhone: false,
                                    forceSceneSwitchTransition: false,
                                    workoutActive: false,
@@ -83,6 +84,16 @@ extension Model {
         return true
     }
 
+    func remoteControlPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+        guard let scene = database.findScene(id: id),
+              let patched = remoteControlPatched(scene, patch),
+              patched.id == id
+        else {
+            return false
+        }
+        return remoteControlUpdateScene(scene: patched)
+    }
+
     func remoteControlDeleteScene(id: UUID) -> Bool {
         guard let scene = database.findScene(id: id) else {
             return false
@@ -122,6 +133,16 @@ extension Model {
             return false
         }
         return true
+    }
+
+    func remoteControlPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        guard let widget = database.findWidget(id: id),
+              let patched = remoteControlPatched(widget, patch),
+              patched.id == id
+        else {
+            return false
+        }
+        return remoteControlUpdateWidget(widget: patched, secrets: secrets)
     }
 
     func remoteControlDeleteWidget(id: UUID) -> Bool {
@@ -169,8 +190,9 @@ extension Model {
             ),
             workoutDevices: database.workoutDevices.devices.map { .init(id: $0.id, name: $0.name) },
             streamDeckLayouts: database.streamDecks.layouts.map { .init(id: $0.id, name: $0.name) },
+            djiDevices: database.djiDevices.devices.map { .init(id: $0.id, name: $0.name) },
             appleVoices: appleVoices,
-            showAllSettings: database.showAllSettings,
+            showAllSettings: true,
             isPhone: isPhone(),
             forceSceneSwitchTransition: database.forceSceneSwitchTransition,
             workoutActive: workoutType != nil,

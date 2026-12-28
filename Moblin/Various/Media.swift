@@ -7,7 +7,7 @@ protocol MediaDelegate: AnyObject {
     func mediaOnSrtConnected()
     func mediaOnSrtDisconnected(_ reason: String)
     func mediaOnRtmpConnected()
-    func mediaOnRtmpDisconnected(_ message: String)
+    func mediaOnRtmpDisconnected(_ reason: RtmpDisconnectReason)
     func mediaOnRtmpDestinationConnected(_ destination: String)
     func mediaOnRtmpDestinationDisconnected(_ destination: String)
     func mediaOnRistConnected()
@@ -20,11 +20,13 @@ protocol MediaDelegate: AnyObject {
                             queue: DispatchQueue,
                             completion: (@Sendable (Data?, URLResponse?, (any Error)?) -> Void)?)
     func mediaOnAudioBuffer(_ sampleBuffer: CMSampleBuffer)
+    func mediaOnAudioMixerStatus(status: AudioMixerStatus)
     func mediaOnLowFpsImage(_ lowFpsImage: Data?, _ frameNumber: UInt64)
     func mediaOnAttachCameraError()
     func mediaOnCaptureSessionError(_ message: String)
     func mediaOnBufferedVideoReady(cameraId: UUID)
     func mediaOnBufferedVideoRemoved(cameraId: UUID)
+    func mediaOnBufferedVideoSize(cameraId: UUID, size: CGSize)
     func mediaOnEncoderResolutionChanged(resolution: CGSize)
     func mediaOnRecorderInitSegment(data: Data)
     func mediaOnRecorderDataSegment(segment: RecorderDataSegment)
@@ -202,7 +204,8 @@ final class Media: NSObject, @unchecked Sendable {
         packetPadding: Bool,
         networkInterfaceNames: [SettingsNetworkInterfaceName],
         connectionPriorities: SettingsStreamSrtConnectionPriorities,
-        dnsLookupStrategy: SettingsDnsLookupStrategy
+        dnsLookupStrategy: SettingsDnsLookupStrategy,
+        srtlaImplementation: SettingsStreamSrtlaImplementation
     ) {
         srtUrl = url
         srtInitStream(
@@ -216,7 +219,8 @@ final class Media: NSObject, @unchecked Sendable {
             mpegtsPacketsPerPacket: mpegtsPacketsPerPacket,
             packetPadding: packetPadding,
             networkInterfaceNames: networkInterfaceNames,
-            connectionPriorities: connectionPriorities
+            connectionPriorities: connectionPriorities,
+            srtlaImplementation: srtlaImplementation
         )
         srtlaClient!.start(uri: url, timeout: reconnectTime + 1, dnsLookupStrategy: dnsLookupStrategy)
         srtTransportBitrate = Int64(targetBitrate)
@@ -233,7 +237,8 @@ final class Media: NSObject, @unchecked Sendable {
         mpegtsPacketsPerPacket: Int,
         packetPadding: Bool,
         networkInterfaceNames: [SettingsNetworkInterfaceName],
-        connectionPriorities: SettingsStreamSrtConnectionPriorities
+        connectionPriorities: SettingsStreamSrtConnectionPriorities,
+        srtlaImplementation: SettingsStreamSrtlaImplementation
     ) {
         srtConnected = false
         self.latency = latency
@@ -251,7 +256,8 @@ final class Media: NSObject, @unchecked Sendable {
             packetPadding: packetPadding,
             networkInterfaceNames: networkInterfaceNames,
             connectionPriorities: connectionPriorities,
-            srtImplementation: srtImplementation
+            srtImplementation: srtImplementation,
+            srtlaImplementation: srtlaImplementation
         )
         srtSetAdaptiveBitrateAlgorithm(
             targetBitrate: targetBitrate,
@@ -513,7 +519,7 @@ final class Media: NSObject, @unchecked Sendable {
         srtPreviousTotalByteCount = srtTotalByteCount
     }
 
-    func streamTransportBitrate() -> Int64? {
+    private func streamTransportBitrate() -> Int64? {
         if !limitAdaptiveBitrateByTransportBitrate {
             nil
         } else if let rtmpStream {
@@ -555,7 +561,7 @@ final class Media: NSObject, @unchecked Sendable {
         queryItems.contains(where: { parameter in parameter.name == name })
     }
 
-    func makeLocalhostSrtUrl(
+    private func makeLocalhostSrtUrl(
         url: String,
         port: UInt16,
         latency: Int32,
@@ -694,6 +700,14 @@ final class Media: NSObject, @unchecked Sendable {
 
     func setAudioDelay(delay: Double) {
         processor?.setAudioDelay(delay: delay)
+    }
+
+    func setAudioMixer(settings: AudioMixerSettings?) {
+        processor?.setAudioMixer(settings: settings)
+    }
+
+    func setMacScreenCaptureMics(targets: [MacScreenCaptureTarget]) {
+        processor?.setMacScreenCaptureMics(targets: targets)
     }
 
     func registerEffect(_ effect: VideoEffect) {
@@ -954,7 +968,7 @@ final class Media: NSObject, @unchecked Sendable {
         fillFrame: Bool,
         isLandscapeStreamAndPortraitUi: Bool,
         forceSceneTransition: Bool,
-        macScreenCapture: Bool,
+        macScreenCaptures: [MacScreenCaptureTarget],
         attachPhotoShoot: Bool,
         onSuccess: (@MainActor () -> Void)? = nil
     ) {
@@ -970,7 +984,7 @@ final class Media: NSObject, @unchecked Sendable {
                                            fillFrame: fillFrame,
                                            isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi,
                                            forceSceneTransition: forceSceneTransition,
-                                           macScreenCapture: macScreenCapture,
+                                           macScreenCaptures: macScreenCaptures,
                                            attachPhotoShoot: attachPhotoShoot)
         attachCamera(params: params, onSuccess: onSuccess)
     }
@@ -1027,11 +1041,13 @@ final class Media: NSObject, @unchecked Sendable {
         videoBitrate: Int?,
         keyFrameInterval: Int?,
         audioBitrate: Int?,
+        audioSampleRate: Int,
         hdr: Bool
     ) {
         processor?.startRecording(url: url,
                                   replay: replay,
-                                  audioSettings: makeAudioCompressionSettings(audioBitrate: audioBitrate),
+                                  audioSettings: makeAudioCompressionSettings(audioBitrate: audioBitrate,
+                                                                              audioSampleRate: audioSampleRate),
                                   videoSettings: makeVideoCompressionSettings(
                                       videoCodec: videoCodec,
                                       videoBitrate: videoBitrate,
@@ -1080,10 +1096,10 @@ final class Media: NSObject, @unchecked Sendable {
         return settings
     }
 
-    private func makeAudioCompressionSettings(audioBitrate: Int?) -> [String: Any] {
+    private func makeAudioCompressionSettings(audioBitrate: Int?, audioSampleRate: Int) -> [String: Any] {
         var settings = [
             AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 48000,
+            AVSampleRateKey: audioSampleRate,
             AVNumberOfChannelsKey: 0,
         ]
         if let audioBitrate {
@@ -1106,6 +1122,10 @@ extension Media: ProcessorDelegate {
         }
     }
 
+    func streamAudioMixerStatus(status: AudioMixerStatus) {
+        delegate.mediaOnAudioMixerStatus(status: status)
+    }
+
     func streamLowFpsImage(lowFpsImage: Data?, frameNumber: UInt64) {
         delegate.mediaOnLowFpsImage(lowFpsImage, frameNumber)
     }
@@ -1124,6 +1144,10 @@ extension Media: ProcessorDelegate {
 
     func streamVideoBufferedVideoRemoved(cameraId: UUID) {
         delegate.mediaOnBufferedVideoRemoved(cameraId: cameraId)
+    }
+
+    func streamVideoBufferedVideoSize(cameraId: UUID, size: CGSize) {
+        delegate.mediaOnBufferedVideoSize(cameraId: cameraId, size: size)
     }
 
     func streamVideoEncoderResolution(resolution: CGSize) {
@@ -1281,18 +1305,13 @@ extension Media: SrtStreamOfficialDelegate {
 }
 
 extension Media: RtmpStreamDelegate {
-    func rtmpStreamStatus(_ rtmpStream: RtmpStream, code: String) {
+    func rtmpStreamDisconnected(_ rtmpStream: RtmpStream, reason: RtmpDisconnectReason) {
         DispatchQueue.main.async {
-            switch RtmpConnectionCode(rawValue: code) {
-            case .connectFailed, .connectClosed:
-                if rtmpStream === self.rtmpStream {
-                    self.delegate.mediaOnRtmpDisconnected("\(code)")
-                } else {
-                    self.delegate.mediaOnRtmpDestinationDisconnected(rtmpStream.name)
-                    rtmpStream.reconnectSoon()
-                }
-            default:
-                break
+            if rtmpStream === self.rtmpStream {
+                self.delegate.mediaOnRtmpDisconnected(reason)
+            } else {
+                self.delegate.mediaOnRtmpDestinationDisconnected(rtmpStream.name)
+                rtmpStream.reconnectSoon()
             }
         }
     }

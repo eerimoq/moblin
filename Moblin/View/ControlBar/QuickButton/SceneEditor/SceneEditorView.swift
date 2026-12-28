@@ -3,15 +3,20 @@ import SwiftUI
 private enum SceneEditorEditMode {
     case move
     case resize
+    case crop
 }
 
 private struct SceneEditorEdit {
     let outline: WidgetOutline
     let mode: SceneEditorEditMode
+    let anchor: SettingsAlignment
     let startSize: Double
     var rect: CGRect
     var guideX: Double?
     var guideY: Double?
+    var edge: SceneEditorEdge = .left
+    var uncroppedRect: CGRect = .zero
+    var startTranslation: CGSize?
 }
 
 private class SceneEditorSelection: ObservableObject {
@@ -35,14 +40,6 @@ private func distance(_ first: CGPoint, _ second: CGPoint) -> Double {
     hypot(first.x - second.x, first.y - second.y)
 }
 
-private func movesDiagonally(_ layout: SettingsWidgetLayout) -> Bool {
-    layout.positioningLock && !layout.alignment.isHorizontalOrVerticalCenter()
-}
-
-private func diagonalDirection(_ alignment: SettingsAlignment) -> CGSize {
-    CGSize(width: alignment.isLeft() ? 1 : -1, height: alignment.isTop() ? 1 : -1)
-}
-
 private func widgetOutlineViewRect(_ rect: CGRect, _ canvasSize: CGSize, _ mirror: Bool,
                                    _ size: CGSize) -> CGRect
 {
@@ -54,9 +51,31 @@ private func widgetOutlineViewRect(_ rect: CGRect, _ canvasSize: CGSize, _ mirro
                   height: rect.height / scale)
 }
 
+private struct KeepInsideLayout: Layout {
+    let position: CGPoint
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect,
+                       proposal _: ProposedViewSize,
+                       subviews: Subviews,
+                       cache _: inout ())
+    {
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            let x = min(max(position.x, 0), max(bounds.width - size.width, 0))
+            let y = min(max(position.y, 0), max(bounds.height - size.height, 0))
+            subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), proposal: .unspecified)
+        }
+    }
+}
+
 private struct WidgetOutlineLabelView: View {
     @ObservedObject var widget: SettingsWidget
     var selected = false
+    var color: Color?
 
     var body: some View {
         HStack(spacing: 3) {
@@ -69,10 +88,43 @@ private struct WidgetOutlineLabelView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
-        .background(selected ? Color.accentColor : .black.opacity(0.6))
+        .background(selected ? Color.accentColor : color?.opacity(0.8) ?? .black.opacity(0.6))
         .cornerRadius(3)
         .fixedSize()
     }
+}
+
+private func sceneEditorSceneWidgetColors(_ outlines: [WidgetOutline],
+                                          _ database: Database) -> [UUID: Color]
+{
+    let palette: [Color] = [.green, .pink, .purple, .mint, .brown, .indigo]
+    let sceneIndexes = Dictionary(database.scenes.enumerated().map { ($1.id, $0) },
+                                  uniquingKeysWith: { first, _ in first })
+    let widgetIndexes = Dictionary(database.widgets.enumerated().map { ($1.id, $0) },
+                                   uniquingKeysWith: { first, _ in first })
+    func order(_ outline: WidgetOutline) -> (Int, Int) {
+        (sceneIndexes[outline.scene.id] ?? .max, widgetIndexes[outline.widget.id] ?? .max)
+    }
+    let sceneWidgetOutlines = outlines
+        .filter { $0.widget.type == .scene }
+        .sorted { order($0) < order($1) }
+    var colors: [UUID: Color] = [:]
+    for (index, outline) in sceneWidgetOutlines.enumerated() {
+        colors[outline.sceneWidget.id] = palette[index % palette.count]
+    }
+    return colors
+}
+
+private func sceneEditorSceneWidgetColor(_ outline: WidgetOutline, _ colors: [UUID: Color]) -> Color? {
+    if outline.widget.type == .scene {
+        return colors[outline.sceneWidget.id]
+    }
+    return outline.parentSceneWidgetId.flatMap { colors[$0] }
+}
+
+private struct SceneWidgetLabelRow {
+    let row: Int
+    let depth: Int
 }
 
 private struct SceneEditorCanvasView: View {
@@ -97,15 +149,11 @@ private struct SceneEditorCanvasView: View {
     }
 
     private var snapThreshold: Double {
-        8 * scale
-    }
-
-    private var editableOutlines: [WidgetOutline] {
-        sceneEditor.outlines.filter(\.inScene)
+        4 * scale
     }
 
     private var selectedOutline: WidgetOutline? {
-        editableOutlines.first(where: { $0.id == selectedId })
+        sceneEditor.outlines.first(where: { $0.id == selectedId })
     }
 
     private func viewRect(_ rect: CGRect) -> CGRect {
@@ -114,6 +162,15 @@ private struct SceneEditorCanvasView: View {
 
     private func viewPoint(_ point: CGPoint) -> CGPoint {
         viewRect(CGRect(origin: point, size: .zero)).origin
+    }
+
+    private func editDelta(_ edit: inout SceneEditorEdit, _ value: DragGesture.Value) -> CGSize {
+        if edit.startTranslation == nil, value.translation != .zero {
+            edit.startTranslation = value.translation
+        }
+        let start = edit.startTranslation ?? value.translation
+        return canvasDelta(CGSize(width: value.translation.width - start.width,
+                                  height: value.translation.height - start.height))
     }
 
     private func canvasDelta(_ translation: CGSize) -> CGSize {
@@ -153,11 +210,15 @@ private struct SceneEditorCanvasView: View {
     }
 
     private func outlines(at location: CGPoint) -> [WidgetOutline] {
-        editableOutlines
-            .reversed()
-            .map { ($0, hitRect($0)) }
+        let labelRows = sceneWidgetLabelRows()
+        let outlines = sceneEditor.outlines
+        return outlines
+            .enumerated()
+            .map { index, outline in
+                (outline, hitRect(outline), labelRows[outline.id]?.row ?? outlines.count - index)
+            }
             .filter { $0.1.contains(location) }
-            .sorted { $0.1.width * $0.1.height < $1.1.width * $1.1.height }
+            .sorted { ($0.1.width * $0.1.height, $0.2) < ($1.1.width * $1.1.height, $1.2) }
             .map(\.0)
     }
 
@@ -170,40 +231,25 @@ private struct SceneEditorCanvasView: View {
     }
 
     private func isResizable(_ outline: WidgetOutline) -> Bool {
-        outline.sized && outline.widget.hasSize()
+        outline.sized && (outline.widget.hasSize() || outline.widget.hasWidthAndHeight())
     }
 
-    private func fixedPoint(_ outline: WidgetOutline) -> CGPoint {
-        sceneEditorFixedPoint(outline.rect, outline.alignment)
-    }
-
-    private func handlePoint(_ outline: WidgetOutline, _ rect: CGRect) -> CGPoint {
-        sceneEditorHandlePoint(rect, outline.alignment)
-    }
-
-    private func startEdit(_ outline: WidgetOutline, _ mode: SceneEditorEditMode) {
+    private func startEdit(
+        _ outline: WidgetOutline,
+        _ mode: SceneEditorEditMode,
+        _ anchor: SettingsAlignment
+    ) {
         edit = SceneEditorEdit(outline: outline,
                                mode: mode,
+                               anchor: anchor,
                                startSize: outline.sceneWidget.layout.size,
                                rect: outline.rect)
+        model.sceneEditorLayoutChangeStarted(sceneWidget: outline.sceneWidget)
     }
 
-    private func diagonalPosition(_ alignment: SettingsAlignment,
-                                  _ size: CGSize,
-                                  _ position: CGPoint,
-                                  _ threshold: Double) -> CGPoint
-    {
-        let direction = diagonalDirection(alignment)
-        let start = CGPoint(x: alignment.isLeft() ? 0 : canvasSize.width - size.width,
-                            y: alignment.isTop() ? 0 : canvasSize.height - size.height)
-        let maximum = min(canvasSize.width, canvasSize.height)
-        var offset = ((position.x - start.x) * direction.width + (position.y - start.y) * direction.height) /
-            2
-        offset = offset.clamped(to: 0 ... maximum)
-        if offset < threshold {
-            offset = 0
-        }
-        return CGPoint(x: start.x + direction.width * offset, y: start.y + direction.height * offset)
+    private func endEdit() {
+        model.sceneEditorLayoutChangeEnded()
+        edit = nil
     }
 
     private func snapTargetsX(_ outline: WidgetOutline) -> [Double] {
@@ -214,48 +260,37 @@ private struct SceneEditorCanvasView: View {
         outline.sized ? [outline.rect.minY, outline.rect.midY, outline.rect.maxY] : [outline.rect.minY]
     }
 
+    private func isTap(_ value: DragGesture.Value) -> Bool {
+        hypot(value.translation.width, value.translation.height) < 2
+    }
+
     private func moveChanged(_ value: DragGesture.Value) {
         if edit == nil {
-            guard let outline = selectedOutline, outline.widget.hasPosition() else {
+            guard !isTap(value), let outline = selectedOutline, outline.widget.hasPosition() else {
                 return
             }
-            startEdit(outline, .move)
+            startEdit(outline, .move, outline.alignment)
         }
         guard var edit, edit.mode == .move else {
             return
         }
-        let delta = canvasDelta(value.translation)
+        let delta = editDelta(&edit, value)
         let rect = edit.outline.rect
         let position = CGPoint(x: rect.minX + delta.width, y: rect.minY + delta.height)
-        let layout = edit.outline.sceneWidget.layout
-        if movesDiagonally(layout) {
-            edit.rect.origin = diagonalPosition(layout.alignment, rect.size, position, snapThreshold)
-        } else {
-            let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
-            let x = if layout.alignment.isHorizontalCenter() {
-                SceneEditorSnap(position: rect.minX)
-            } else {
-                sceneEditorSnapAxis(position.x,
+        let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
+        let x = sceneEditorSnapAxis(position.x,
                                     rect.width,
                                     canvasSize.width,
                                     snapThreshold,
-                                    layout.alignment.isLeft(),
                                     others.flatMap(snapTargetsX))
-            }
-            let y = if layout.alignment.isVerticalCenter() {
-                SceneEditorSnap(position: rect.minY)
-            } else {
-                sceneEditorSnapAxis(position.y,
+        let y = sceneEditorSnapAxis(position.y,
                                     rect.height,
                                     canvasSize.height,
                                     snapThreshold,
-                                    layout.alignment.isTop(),
                                     others.flatMap(snapTargetsY))
-            }
-            edit.rect.origin = CGPoint(x: x.position, y: y.position)
-            edit.guideX = x.guide
-            edit.guideY = y.guide
-        }
+        edit.rect.origin = CGPoint(x: x.position, y: y.position)
+        edit.guideX = x.guide
+        edit.guideY = y.guide
         self.edit = edit
         model.sceneEditorMoveWidget(sceneWidget: edit.outline.sceneWidget, rect: edit.rect)
     }
@@ -265,11 +300,11 @@ private struct SceneEditorCanvasView: View {
             return
         }
         let rect = edit.outline.rect
-        let fixed = fixedPoint(edit.outline)
+        let fixed = sceneEditorFixedPoint(rect, edit.outline.alignment, edit.anchor)
         let factors = 1 / edit.startSize ... 100 / edit.startSize
         var factor = factor.clamped(to: factors)
         let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
-        let threshold = snapThreshold / distance(handlePoint(edit.outline, rect), fixed)
+        let threshold = snapThreshold / distance(sceneEditorHandlePoint(rect, edit.anchor), fixed)
         let x = sceneEditorSnapResizeAxis([rect.minX, rect.maxX, rect.midX],
                                           fixed.x,
                                           factor,
@@ -295,20 +330,69 @@ private struct SceneEditorCanvasView: View {
         }
         edit.rect = sceneEditorResizedRect(rect, fixed, factor)
         self.edit = edit
-        model.sceneEditorResizeWidget(sceneWidget: edit.outline.sceneWidget, size: edit.startSize * factor)
+        model.sceneEditorResizeWidget(sceneWidget: edit.outline.sceneWidget,
+                                      size: edit.startSize * factor,
+                                      rect: edit.rect)
     }
 
-    private func handleChanged(_ outline: WidgetOutline, _ value: DragGesture.Value) {
-        if edit == nil {
-            startEdit(outline, .resize)
-        }
-        guard let outline = edit?.outline else {
+    private func widthAndHeightFactors(_ length: Double, _ total: Double) -> ClosedRange<Double> {
+        let range = widgetLayoutWidthAndHeightRange
+        return toPixels(range.lowerBound, total) / length ... toPixels(range.upperBound, total) / length
+    }
+
+    private func resizeWidthAndHeight(_ start: CGPoint, _ current: CGPoint) {
+        guard var edit, edit.mode == .resize else {
             return
         }
-        let fixed = fixedPoint(outline)
-        let start = handlePoint(outline, outline.rect)
-        let delta = canvasDelta(value.translation)
+        let rect = edit.outline.rect
+        guard rect.width > 0, rect.height > 0 else {
+            return
+        }
+        let fixed = sceneEditorFixedPoint(rect, edit.outline.alignment, edit.anchor)
+        let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
+        let x = sceneEditorResizeAxis(start.x,
+                                      current.x,
+                                      fixed.x,
+                                      [rect.minX, rect.maxX, rect.midX],
+                                      widthAndHeightFactors(rect.width, canvasSize.width),
+                                      snapThreshold,
+                                      [0, canvasSize.width / 2, canvasSize.width] + others
+                                          .flatMap(snapTargetsX))
+        let y = sceneEditorResizeAxis(start.y,
+                                      current.y,
+                                      fixed.y,
+                                      [rect.minY, rect.maxY, rect.midY],
+                                      widthAndHeightFactors(rect.height, canvasSize.height),
+                                      snapThreshold,
+                                      [0, canvasSize.height / 2, canvasSize.height] + others
+                                          .flatMap(snapTargetsY))
+        edit.rect = sceneEditorResizedRect(rect, fixed, x.factor, y.factor)
+        edit.guideX = x.guide
+        edit.guideY = y.guide
+        self.edit = edit
+        model.sceneEditorResizeWidgetWidthAndHeight(sceneWidget: edit.outline.sceneWidget, rect: edit.rect)
+    }
+
+    private func handleChanged(_ outline: WidgetOutline,
+                               _ anchor: SettingsAlignment,
+                               _ value: DragGesture.Value)
+    {
+        if edit == nil {
+            startEdit(outline, .resize, anchor)
+        }
+        guard var edit else {
+            return
+        }
+        let outline = edit.outline
+        let fixed = sceneEditorFixedPoint(outline.rect, outline.alignment, edit.anchor)
+        let start = sceneEditorHandlePoint(outline.rect, edit.anchor)
+        let delta = editDelta(&edit, value)
+        self.edit = edit
         let current = CGPoint(x: start.x + delta.width, y: start.y + delta.height)
+        if outline.widget.hasWidthAndHeight() {
+            resizeWidthAndHeight(start, current)
+            return
+        }
         let startDistance = distance(start, fixed)
         guard startDistance > 0 else {
             return
@@ -316,24 +400,161 @@ private struct SceneEditorCanvasView: View {
         resize(factor: distance(current, fixed) / startDistance)
     }
 
-    private func outlineView(_ outline: WidgetOutline) -> some View {
+    private func isCroppable(_ outline: WidgetOutline) -> Bool {
+        outline.sized && outline.widget.hasCrop()
+    }
+
+    private func cropEdges(_ outline: WidgetOutline) -> [SceneEditorEdge] {
+        let rect = viewRect(currentRect(outline))
+        return SceneEditorEdge.allCases.filter {
+            (edit?.mode == .crop && edit?.edge == $0) || ($0.isHorizontal() ? rect.height : rect.width) >= 76
+        }
+    }
+
+    private func cropHandleChanged(_ outline: WidgetOutline,
+                                   _ edge: SceneEditorEdge,
+                                   _ value: DragGesture.Value)
+    {
+        if edit == nil {
+            edit = SceneEditorEdit(outline: outline,
+                                   mode: .crop,
+                                   anchor: outline.alignment,
+                                   startSize: outline.sceneWidget.layout.size,
+                                   rect: outline.rect,
+                                   edge: edge,
+                                   uncroppedRect: sceneEditorUncroppedRect(outline.rect,
+                                                                           outline.sceneWidget.layout.crop))
+            model.sceneEditorLayoutChangeStarted(sceneWidget: outline.sceneWidget)
+        }
+        guard var edit, edit.mode == .crop else {
+            return
+        }
+        let edge = edit.edge
+        let rect = edit.outline.rect
+        let delta = editDelta(&edit, value)
+        let start = sceneEditorEdgePoint(rect, edge)
+        let others = sceneEditor.outlines.filter { $0.id != edit.outline.id }
+        let positions = sceneEditorCropEdgeRange(rect, edit.uncroppedRect, canvasSize, edge)
+        let snap = if edge.isHorizontal() {
+            sceneEditorSnapEdge(start.x + delta.width,
+                                positions,
+                                snapThreshold,
+                                [0, canvasSize.width / 2, canvasSize.width] + others.flatMap(snapTargetsX))
+        } else {
+            sceneEditorSnapEdge(start.y + delta.height,
+                                positions,
+                                snapThreshold,
+                                [0, canvasSize.height / 2, canvasSize.height] + others.flatMap(snapTargetsY))
+        }
+        edit.rect = sceneEditorCroppedRect(rect, edge, snap.position)
+        edit.guideX = edge.isHorizontal() ? snap.guide : nil
+        edit.guideY = edge.isHorizontal() ? nil : snap.guide
+        self.edit = edit
+        model.sceneEditorCropWidget(sceneWidget: edit.outline.sceneWidget,
+                                    rect: edit.rect,
+                                    uncroppedRect: edit.uncroppedRect)
+    }
+
+    private func croppedEdges(_ outline: WidgetOutline) -> [SceneEditorEdge] {
+        guard isCroppable(outline) else {
+            return []
+        }
+        return sceneEditorCroppedEdges(outline.sceneWidget.layout.crop)
+    }
+
+    private func croppedEdgesView(_ outline: WidgetOutline, _ rect: CGRect, _ dash: [CGFloat]) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle()
+                .stroke(.orange, style: StrokeStyle(lineWidth: 2, dash: dash))
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .mask {
+            Path { path in
+                for edge in croppedEdges(outline) {
+                    let (start, end) = sceneEditorEdgeLine(currentRect(outline), edge)
+                    path.move(to: viewPoint(start))
+                    path.addLine(to: viewPoint(end))
+                }
+            }
+            .stroke(lineWidth: 2)
+        }
+    }
+
+    private func cropHandleView(_ outline: WidgetOutline, _ edge: SceneEditorEdge) -> some View {
+        let point = viewPoint(sceneEditorEdgePoint(currentRect(outline), edge))
+        let horizontal = edge.isHorizontal()
+        return Capsule()
+            .fill(croppedEdges(outline).contains(edge) ? Color.orange : Color.accentColor)
+            .overlay(Capsule().stroke(.white, lineWidth: 2))
+            .frame(width: horizontal ? 10 : 24, height: horizontal ? 24 : 10)
+            .frame(width: horizontal ? 44 : 32, height: horizontal ? 32 : 44)
+            .contentShape(Rectangle())
+            .position(x: point.x, y: point.y)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        cropHandleChanged(outline, edge, value)
+                    }
+                    .onEnded { _ in
+                        endEdit()
+                    }
+            )
+    }
+
+    private func uncroppedView() -> some View {
+        ZStack(alignment: .topLeading) {
+            if let edit, edit.mode == .crop {
+                let rect = viewRect(edit.uncroppedRect)
+                Rectangle()
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    private func sceneWidgetLabelRows() -> [UUID: SceneWidgetLabelRow] {
+        let sceneWidgetOutlines = sceneEditor.outlines.filter { $0.widget.type == .scene }
+        var rows: [UUID: SceneWidgetLabelRow] = [:]
+        func addRows(_ outlines: [WidgetOutline], _ depth: Int) {
+            for outline in outlines.reversed() where rows[outline.id] == nil {
+                rows[outline.id] = SceneWidgetLabelRow(row: rows.count, depth: depth)
+                addRows(
+                    sceneWidgetOutlines.filter { $0.parentSceneWidgetId == outline.sceneWidget.id },
+                    depth + 1
+                )
+            }
+        }
+        addRows(sceneWidgetOutlines.filter { $0.parentSceneWidgetId == nil }, 0)
+        addRows(sceneWidgetOutlines, 0)
+        return rows
+    }
+
+    private func outlineView(_ outline: WidgetOutline, _ sceneColors: [UUID: Color]) -> some View {
         let selected = outline.id == selectedId
         let rect = viewRect(currentRect(outline))
-        let color: Color = selected ? .accentColor : outline.inScene ? .white : .gray
+        let sceneColor = sceneEditorSceneWidgetColor(outline, sceneColors)
+        let color: Color = selected ? .accentColor : sceneColor ?? (outline.inScene ? .white : .gray)
         let selectedFill = Color.accentColor.opacity(0.25)
-        let dash: [CGFloat] = outline.inScene && outline.enabled ? [] : [4, 4]
+        let dash: [CGFloat] = outline.inScene && outline.enabled && outline.front ? [] : [4, 4]
         let dotSize = selected ? 12.0 : 8.0
         return ZStack(alignment: .topLeading) {
             if outline.sized {
                 Rectangle()
-                    .fill(selected ? selectedFill : outline.widget.type == .scene ? .white
-                        .opacity(0.1) : .clear)
+                    .fill(selected ? selectedFill : .clear)
                     .overlay {
                         Rectangle()
                             .stroke(color, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: dash))
                     }
                     .frame(width: rect.width, height: rect.height)
                     .offset(x: rect.minX, y: rect.minY)
+                if selected {
+                    croppedEdgesView(outline, rect, dash)
+                }
             } else {
                 Circle()
                     .fill(selected ? selectedFill : .clear)
@@ -348,11 +569,28 @@ private struct SceneEditorCanvasView: View {
                     .frame(width: dotSize, height: dotSize)
                     .offset(x: rect.minX - dotSize / 2, y: rect.minY - dotSize / 2)
             }
-            WidgetOutlineLabelView(widget: outline.widget, selected: selected)
-                .offset(x: rect.minX + 4,
-                        y: rect.minY > 24 && !outline.sized ? rect.minY - 24 : rect.minY + 4)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    private func outlineLabelView(_ outline: WidgetOutline,
+                                  _ sceneColors: [UUID: Color],
+                                  _ labelRows: [UUID: SceneWidgetLabelRow]) -> some View
+    {
+        let rect = viewRect(currentRect(outline))
+        let labelRow = labelRows[outline.id] ?? SceneWidgetLabelRow(row: 0, depth: 0)
+        return KeepInsideLayout(position: CGPoint(
+            x: rect.minX + 4 + 16 * Double(labelRow.depth),
+            y: rect.minY > 24 && !outline.sized
+                ? rect.minY - 24
+                : rect.minY + 4 + 24 * Double(labelRow.row)
+        )) {
+            WidgetOutlineLabelView(widget: outline.widget,
+                                   selected: outline.id == selectedId,
+                                   color: sceneEditorSceneWidgetColor(outline, sceneColors))
+        }
+        .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
     }
 
@@ -364,15 +602,6 @@ private struct SceneEditorCanvasView: View {
         .stroke(.yellow, lineWidth: 1)
     }
 
-    private func diagonalGuideLine(_ alignment: SettingsAlignment) -> some View {
-        let direction = diagonalDirection(alignment)
-        let length = min(canvasSize.width, canvasSize.height)
-        let corner = CGPoint(x: alignment.isLeft() ? 0 : canvasSize.width,
-                             y: alignment.isTop() ? 0 : canvasSize.height)
-        let end = CGPoint(x: corner.x + direction.width * length, y: corner.y + direction.height * length)
-        return guideLine(corner, end)
-    }
-
     private func guidesView() -> some View {
         ZStack {
             if let edit {
@@ -382,18 +611,14 @@ private struct SceneEditorCanvasView: View {
                 if let guideY = edit.guideY {
                     guideLine(CGPoint(x: 0, y: guideY), CGPoint(x: canvasSize.width, y: guideY))
                 }
-                let layout = edit.outline.sceneWidget.layout
-                if edit.mode == .move, movesDiagonally(layout) {
-                    diagonalGuideLine(layout.alignment)
-                }
             }
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
     }
 
-    private func resizeHandleView(_ outline: WidgetOutline) -> some View {
-        let point = viewPoint(handlePoint(outline, currentRect(outline)))
+    private func resizeHandleView(_ outline: WidgetOutline, _ anchor: SettingsAlignment) -> some View {
+        let point = viewPoint(sceneEditorHandlePoint(currentRect(outline), anchor))
         return Circle()
             .fill(Color.accentColor)
             .overlay(Circle().stroke(.white, lineWidth: 2))
@@ -404,43 +629,61 @@ private struct SceneEditorCanvasView: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        handleChanged(outline, value)
+                        handleChanged(outline, anchor, value)
                     }
                     .onEnded { _ in
-                        edit = nil
+                        endEdit()
                     }
             )
     }
 
     var body: some View {
+        let sceneColors = sceneEditorSceneWidgetColors(sceneEditor.outlines, model.database)
+        let labelRows = sceneWidgetLabelRows()
         ZStack {
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture(coordinateSpace: .local) { location in
-                    selectOutline(at: location)
-                }
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            moveChanged(value)
+                        }
+                        .onEnded { value in
+                            if edit == nil, isTap(value) {
+                                selectOutline(at: value.location)
+                            }
+                            endEdit()
+                        }
+                )
             ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
-                outlineView(outline)
+                outlineView(outline, sceneColors)
             }
-            if let outline = sceneEditor.outlines.first(where: { $0.id == selectedId }) {
-                outlineView(outline)
+            if let selectedOutline {
+                outlineView(selectedOutline, sceneColors)
             }
+            ForEach(sceneEditor.outlines.filter { $0.id != selectedId }) { outline in
+                outlineLabelView(outline, sceneColors, labelRows)
+            }
+            if let selectedOutline {
+                outlineLabelView(selectedOutline, sceneColors, labelRows)
+            }
+            uncroppedView()
             guidesView()
+            if let selectedOutline, isCroppable(selectedOutline), edit?.mode != .move {
+                ForEach(cropEdges(selectedOutline), id: \.self) { edge in
+                    cropHandleView(selectedOutline, edge)
+                }
+            }
             if let selectedOutline, isResizable(selectedOutline), edit?.mode != .move {
-                resizeHandleView(selectedOutline)
+                ForEach([SettingsAlignment.topLeft, .topRight, .bottomLeft, .bottomRight],
+                        id: \.self)
+                { anchor in
+                    resizeHandleView(selectedOutline, anchor)
+                }
             }
         }
         .frame(width: size.width, height: size.height)
         .clipped()
-        .gesture(
-            DragGesture(minimumDistance: 5)
-                .onChanged { value in
-                    moveChanged(value)
-                }
-                .onEnded { _ in
-                    edit = nil
-                }
-        )
     }
 }
 
@@ -518,74 +761,6 @@ private struct SceneEditorDrawOrderButtonsView: View {
     }
 }
 
-private func alignmentImage(_ alignment: SettingsAlignment) -> String {
-    switch alignment {
-    case .topLeft:
-        "square.grid.3x3.topleft.filled"
-    case .topCenter:
-        "square.grid.3x3.topmiddle.filled"
-    case .topRight:
-        "square.grid.3x3.topright.filled"
-    case .leftCenter:
-        "square.grid.3x3.middleleft.filled"
-    case .center:
-        "square.grid.3x3.middle.filled"
-    case .rightCenter:
-        "square.grid.3x3.middleright.filled"
-    case .bottomLeft:
-        "square.grid.3x3.bottomleft.filled"
-    case .bottomCenter:
-        "square.grid.3x3.bottommiddle.filled"
-    case .bottomRight:
-        "square.grid.3x3.bottomright.filled"
-    }
-}
-
-private struct SceneEditorAlignmentButtonView: View {
-    let model: Model
-    @ObservedObject var sceneWidget: SettingsSceneWidget
-    let size: CGSize
-    @State private var presentingAlignment = false
-
-    private func option(_ alignment: SettingsAlignment) -> some View {
-        Button {
-            model.sceneEditorSetWidgetAlignment(sceneWidget: sceneWidget, size: size, alignment: alignment)
-        } label: {
-            Image(systemName: sceneWidget.layout.alignment == alignment ? "square.fill" : "square")
-                .font(.title)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.borderless)
-    }
-
-    var body: some View {
-        SceneEditorButtonView(image: alignmentImage(sceneWidget.layout.alignment)) {
-            presentingAlignment = true
-        }
-        .popover(isPresented: $presentingAlignment) {
-            Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-                GridRow {
-                    option(.topLeft)
-                    option(.topCenter)
-                    option(.topRight)
-                }
-                GridRow {
-                    option(.leftCenter)
-                    option(.center)
-                    option(.rightCenter)
-                }
-                GridRow {
-                    option(.bottomLeft)
-                    option(.bottomCenter)
-                    option(.bottomRight)
-                }
-            }
-            .padding(10)
-            .presentationCompactAdaptation(.none)
-        }
-    }
-}
-
 private struct SceneEditorPopoverRowView: View {
     let image: String
     let text: String
@@ -608,18 +783,82 @@ private struct SceneEditorPopoverRowView: View {
     }
 }
 
-private struct SceneEditorPopoverListView<Content: View>: View {
-    @ViewBuilder let content: () -> Content
+private struct SceneEditorPopoverTitleView: View {
+    let text: String
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                content()
+        Text(text)
+            .font(.caption)
+            .textCase(.uppercase)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 4)
+    }
+}
+
+private struct SceneEditorPopoverSectionTitleView: View {
+    let text: String
+    let color: Color?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let color {
+                Circle()
+                    .fill(color)
+                    .frame(width: 8, height: 8)
             }
+            Text(text)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .padding(.top, 12)
+        .padding(.bottom, 2)
+    }
+}
+
+private struct SceneEditorPopoverCreateRowView: View {
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        SceneEditorPopoverRowView(image: "plus", text: text, action: action)
+            .padding(.horizontal, 5)
+    }
+}
+
+private struct SceneEditorPopoverListView<Content: View, Footer: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let footer: () -> Footer
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SceneEditorPopoverTitleView(text: title)
+            ScrollView {
+                VStack(spacing: 0) {
+                    content()
+                }
+                .padding(.horizontal, 5)
+            }
+            footer()
+        }
+        .padding(.bottom, 5)
         .frame(minWidth: 220)
-        .padding(5)
         .presentationCompactAdaptation(.none)
+    }
+}
+
+extension SceneEditorPopoverListView where Footer == EmptyView {
+    init(title: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+        footer = { EmptyView() }
     }
 }
 
@@ -636,28 +875,26 @@ private struct SceneEditorScenesButtonView: View {
             presentingScenes = true
         }
         .popover(isPresented: $presentingScenes) {
-            SceneEditorPopoverListView {
-                SceneEditorPopoverRowView(
-                    image: "plus.square.dashed",
-                    text: String(localized: "Create scene")
-                ) {
-                    presentingScenes = false
-                    model.createSceneWizard.reset()
-                    presentingCreateWizard = true
-                }
-                Divider()
+            SceneEditorPopoverListView(title: String(localized: "Switch to scene")) {
                 ForEach(database.scenes) { scene in
                     SceneEditorPopoverRowView(image: scene.enabled ? "photo.on.rectangle" : "eye.slash",
                                               text: scene.name,
                                               checked: scene === self.scene)
                     {
-                        let widgetId = self.scene?.widgets
-                            .first(where: { $0.id == selection.sceneWidgetId })?.widgetId
-                        selection.sceneWidgetId = scene.widgets.first(where: { $0.widgetId == widgetId })?.id
+                        let widgetId = model.sceneEditor.outlines
+                            .first(where: { $0.id == selection.sceneWidgetId })?.widget.id
                         model.sceneEditorSelectScene(id: scene.id)
+                        selection.sceneWidgetId = model.sceneEditor.outlines
+                            .first(where: { $0.widget.id == widgetId && $0.front })?.id
                         presentingScenes = false
                     }
                     .foregroundStyle(.primary)
+                }
+            } footer: {
+                SceneEditorPopoverCreateRowView(text: String(localized: "Create scene")) {
+                    presentingScenes = false
+                    model.createSceneWizard.reset()
+                    presentingCreateWizard = true
                 }
             }
         }
@@ -669,6 +906,28 @@ private struct SceneEditorScenesButtonView: View {
                 selection.sceneWidgetId = nil
                 model.sceneEditorSelectScene(id: scene.id)
             }
+        }
+    }
+}
+
+private struct SceneEditorUndoButtonView: View {
+    let model: Model
+    @ObservedObject var sceneEditor: SceneEditor
+
+    var body: some View {
+        SceneEditorButtonView(image: "arrow.uturn.backward", disabled: sceneEditor.undos.isEmpty) {
+            model.sceneEditorUndo()
+        }
+    }
+}
+
+private struct SceneEditorEnableSceneButtonView: View {
+    let model: Model
+    @ObservedObject var scene: SettingsScene
+
+    var body: some View {
+        SceneEditorButtonView(image: scene.enabled ? "eye" : "eye.slash") {
+            model.sceneEditorToggleSceneEnabled(scene: scene)
         }
     }
 }
@@ -697,30 +956,99 @@ private struct SceneEditorDeleteSceneButtonView: View {
     }
 }
 
+private struct SceneEditorWidgetSection: Identifiable {
+    let id: UUID?
+    let title: String?
+    let color: Color?
+    let outlines: [WidgetOutline]
+}
+
+private struct SceneEditorSelectWidgetButtonView: View {
+    let database: Database
+    @ObservedObject var sceneEditor: SceneEditor
+    let selection: SceneEditorSelection
+    @State private var presentingWidgets = false
+
+    private func sections(_ outlines: [WidgetOutline]) -> [SceneEditorWidgetSection] {
+        let colors = sceneEditorSceneWidgetColors(outlines, database)
+        var parentIds: [UUID?] = [nil]
+        var outlinesByParentId: [UUID?: [WidgetOutline]] = [:]
+        for outline in outlines {
+            if outlinesByParentId[outline.parentSceneWidgetId] == nil, outline.parentSceneWidgetId != nil {
+                parentIds.append(outline.parentSceneWidgetId)
+            }
+            outlinesByParentId[outline.parentSceneWidgetId, default: []].append(outline)
+        }
+        return parentIds.compactMap { parentId in
+            guard let parentOutlines = outlinesByParentId[parentId] else {
+                return nil
+            }
+            guard let parentId else {
+                return SceneEditorWidgetSection(id: nil, title: nil, color: nil, outlines: parentOutlines)
+            }
+            let parent = outlines.first { $0.sceneWidget.id == parentId }
+            return SceneEditorWidgetSection(id: parentId,
+                                            title: parent?.widget.name ?? parentOutlines[0].scene.name,
+                                            color: colors[parentId],
+                                            outlines: parentOutlines)
+        }
+    }
+
+    var body: some View {
+        let outlines = sceneEditor.outlines
+        SceneEditorButtonView(image: "list.bullet", disabled: outlines.isEmpty) {
+            presentingWidgets = true
+        }
+        .popover(isPresented: $presentingWidgets) {
+            SceneEditorPopoverListView(title: String(localized: "Select widget")) {
+                ForEach(sections(outlines)) { section in
+                    if let title = section.title {
+                        SceneEditorPopoverSectionTitleView(text: title, color: section.color)
+                    }
+                    ForEach(section.outlines) { outline in
+                        SceneEditorPopoverRowView(image: outline.widget.image(), text: outline.widget.name) {
+                            selection.sceneWidgetId = outline.id
+                            presentingWidgets = false
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
 private struct SceneEditorAddWidgetButtonView: View {
     let model: Model
     @ObservedObject var database: Database
     let scene: SettingsScene
+    let title: String
     let selection: SceneEditorSelection
     @State private var presentingAddWidget = false
     @State private var presentingCreateWizard = false
+    @State private var createWidgetWhenAddWidgetDismissed = false
+
+    private func selectCreatedWidget() {
+        let widgetId = model.createWidgetWizard.widget.id
+        if let sceneWidget = scene.widgets.first(where: { $0.widgetId == widgetId }) {
+            selection.sceneWidgetId = sceneWidget.id
+        }
+    }
 
     var body: some View {
         SceneEditorButtonView(image: "plus") {
             presentingAddWidget = true
         }
         .popover(isPresented: $presentingAddWidget) {
-            SceneEditorPopoverListView {
-                SceneEditorPopoverRowView(
-                    image: "plus.square.dashed",
-                    text: String(localized: "Create widget")
-                ) {
-                    presentingAddWidget = false
-                    model.createWidgetWizard.reset(scene: scene)
-                    presentingCreateWizard = true
+            SceneEditorPopoverListView(title: title) {
+                let widgets = model.addableWidgets(scene: scene)
+                if widgets.isEmpty {
+                    Text("No widgets to add.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(11)
                 }
-                Divider()
-                ForEach(model.addableWidgets(scene: scene)) { widget in
+                ForEach(widgets) { widget in
                     SceneEditorPopoverRowView(image: widget.image(), text: widget.name) {
                         model.appendWidgetToScene(scene: scene, widget: widget)
                         model.sceneSettingsPanelSceneId += 1
@@ -729,9 +1057,22 @@ private struct SceneEditorAddWidgetButtonView: View {
                     }
                     .foregroundStyle(.primary)
                 }
+            } footer: {
+                SceneEditorPopoverCreateRowView(text: String(localized: "Create widget")) {
+                    createWidgetWhenAddWidgetDismissed = true
+                    presentingAddWidget = false
+                }
+            }
+            .onDisappear {
+                guard createWidgetWhenAddWidgetDismissed else {
+                    return
+                }
+                createWidgetWhenAddWidgetDismissed = false
+                model.createWidgetWizard.reset(scene: scene)
+                presentingCreateWizard = true
             }
         }
-        .sheet(isPresented: $presentingCreateWizard) {
+        .sheet(isPresented: $presentingCreateWizard, onDismiss: selectCreatedWidget) {
             WidgetWizardSheetView(model: model,
                                   database: database,
                                   presentingCreateWizard: $presentingCreateWizard)
@@ -753,16 +1094,22 @@ private struct SceneEditorToolbarView: View {
     }
 
     @ViewBuilder
-    private func widgetButtons(_ scene: SettingsScene, _ selected: WidgetOutline) -> some View {
+    private func widgetButtons(_ selected: WidgetOutline) -> some View {
+        let scene = selected.scene
         let sceneWidget = selected.sceneWidget
         let widget = selected.widget
         SceneEditorEnableButtonView(model: model, widget: widget)
-        if widget.hasAlignment() {
-            SceneEditorAlignmentButtonView(model: model,
-                                           sceneWidget: sceneWidget,
-                                           size: selected.rect.size)
-        }
         SceneEditorDrawOrderButtonsView(model: model, scene: scene, sceneWidget: sceneWidget)
+        if widget.type == .scene,
+           let sceneId = widget.scene.sceneId,
+           let nestedScene = database.findScene(id: sceneId)
+        {
+            SceneEditorAddWidgetButtonView(model: model,
+                                           database: database,
+                                           scene: nestedScene,
+                                           title: String(localized: "Add widget to \(nestedScene.name)"),
+                                           selection: selection)
+        }
         SceneEditorButtonView(image: "slider.horizontal.3") {
             selection.showingSettings.toggle()
         }
@@ -795,56 +1142,74 @@ private struct SceneEditorToolbarView: View {
         }
     }
 
-    @ViewBuilder
-    private func buttons() -> some View {
+    private func closeButton() -> some View {
         group {
             SceneEditorButtonView(image: "xmark") {
                 model.presentingSceneEditor = false
             }
         }
-        separator()
+        .padding(4)
+    }
+
+    @ViewBuilder
+    private func buttons() -> some View {
         group {
             SceneEditorScenesButtonView(model: model, database: database, scene: scene, selection: selection)
+            SceneEditorUndoButtonView(model: model, sceneEditor: model.sceneEditor)
         }
-        if let scene {
-            if let selected {
-                separator()
-                group {
-                    widgetButtons(scene, selected)
+        if let selected {
+            separator()
+            group {
+                widgetButtons(selected)
+            }
+        } else if let scene {
+            group {
+                SceneEditorEnableSceneButtonView(model: model, scene: scene)
+                SceneEditorAddWidgetButtonView(model: model,
+                                               database: database,
+                                               scene: scene,
+                                               title: String(localized: "Add widget to scene"),
+                                               selection: selection)
+                SceneEditorSelectWidgetButtonView(database: database,
+                                                  sceneEditor: model.sceneEditor,
+                                                  selection: selection)
+                SceneEditorButtonView(image: "slider.horizontal.3") {
+                    selection.showingSettings.toggle()
                 }
-            } else {
-                group {
-                    SceneEditorAddWidgetButtonView(model: model,
-                                                   database: database,
-                                                   scene: scene,
-                                                   selection: selection)
-                    SceneEditorButtonView(image: "slider.horizontal.3") {
-                        selection.showingSettings.toggle()
-                    }
-                    SceneEditorDeleteSceneButtonView(model: model, scene: scene, selection: selection)
-                }
+                SceneEditorDeleteSceneButtonView(model: model, scene: scene, selection: selection)
             }
         }
     }
 
     var body: some View {
-        ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
-            if #available(iOS 26, *) {
-                let layout = stackLayout(vertical: vertical, spacing: 8)
-                GlassEffectContainer(spacing: 8) {
+        let layout = stackLayout(vertical: vertical, spacing: 0)
+        layout {
+            if vertical {
+                closeButton()
+            }
+            ScrollView(vertical ? .vertical : .horizontal) {
+                if #available(iOS 26, *) {
+                    let layout = stackLayout(vertical: vertical, spacing: 8)
+                    GlassEffectContainer(spacing: 8) {
+                        layout {
+                            buttons()
+                        }
+                    }
+                    .padding(4)
+                } else {
+                    let layout = stackLayout(vertical: vertical, spacing: 2)
                     layout {
                         buttons()
                     }
+                    .padding(4)
                 }
-                .padding(4)
-            } else {
-                let layout = stackLayout(vertical: vertical, spacing: 2)
-                layout {
-                    buttons()
-                }
-                .padding(4)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: vertical ? .vertical : .horizontal)
+            if !vertical {
+                closeButton()
             }
         }
+        .padding(vertical ? .top : .horizontal, 8)
         .frame(width: vertical ? 52 : nil, height: vertical ? nil : 52)
     }
 }
@@ -859,7 +1224,7 @@ struct SceneEditorView: View {
     @StateObject private var selection = SceneEditorSelection()
 
     private func mirror(_ scene: SettingsScene?) -> Bool {
-        guard !database.mirrorFrontCameraOnStream else {
+        guard database.mirrorFrontCamera == .screenOnly else {
             return false
         }
         if let scene, !scene.enabled {
@@ -878,7 +1243,7 @@ struct SceneEditorView: View {
     }
 
     private func selectedOutline() -> WidgetOutline? {
-        sceneEditor.outlines.first(where: { $0.id == selection.sceneWidgetId && $0.inScene })
+        sceneEditor.outlines.first(where: { $0.id == selection.sceneWidgetId })
     }
 
     private func videoArea(_ scene: SettingsScene?) -> some View {
@@ -914,11 +1279,12 @@ struct SceneEditorView: View {
                         SceneWidgetSettingsView(model: model,
                                                 database: database,
                                                 sceneWidget: selected.sceneWidget,
-                                                widget: selected.widget)
+                                                widget: selected.widget,
+                                                size: selected.rect.size)
                     } else if let scene {
                         SceneSettingsView(database: database, scene: scene)
                     } else {
-                        Text("No widget selected")
+                        Text("No scene selected")
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

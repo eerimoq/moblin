@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 private struct WidgetView: View {
@@ -21,26 +20,7 @@ private struct WidgetView: View {
                 model.sceneUpdated(attachCamera: model.isCaptureDeviceWidget(widget: widget))
             }
         }
-        switch widget.type {
-        case .text:
-            WidgetTextQuickButtonControlsView(model: model,
-                                              widget: widget,
-                                              text: widget.text)
-        case .wheelOfLuck:
-            WidgetWheelOfLuckQuickButtonControlsView(model: model, widget: widget)
-        case .bingoCard:
-            WidgetBingoCardQuickButtonControlsView(bingoCard: widget.bingoCard) {
-                model.getBingoCardEffect(id: widget.id)?.setSettings(settings: widget.bingoCard)
-            }
-        case .scoreboard:
-            WidgetScoreboardQuickButtonControlsView(model: model,
-                                                    widget: widget,
-                                                    scoreboard: widget.scoreboard)
-        case .pomodoroTimer:
-            WidgetPomodoroTimerQuickButtonControlsView(pomodoroTimer: widget.pomodoroTimer)
-        default:
-            EmptyView()
-        }
+        WidgetQuickButtonControlsView(model: model, widget: widget)
     }
 }
 

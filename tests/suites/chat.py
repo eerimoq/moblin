@@ -1,10 +1,17 @@
+import colorsys
 import logging
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from systest import TestCaseFailedError
+from systest_moblin.ffmpeg import Crop
+from systest_moblin.ffmpeg import Image
+from systest_moblin.ffmpeg import Pixel
 from systest_moblin.ffmpeg import ffmpeg_run
+from systest_moblin.ffmpeg import read_video_frame
+from systest_moblin.ffmpeg import read_video_region_colors
 
 from ..utils import chat_message
 from ..utils import twitch_event_sub as event_sub
@@ -31,7 +38,15 @@ from ..utils.utils import manual_validation
 
 LOGGER = logging.getLogger(__name__)
 CHAT_WIDGET_ID = uuid()
+CHAT_WIDGET_MESSAGES = 5
 NUMBER_OF_EMOTES = 100
+EMOTE_FORMATS = ["gif", "png", "webp", "webp"]
+RENDERED_EMOTE_COLOR_NAMES = {0: "red", 25: "green", 50: "cyan", 75: "purple"}
+RENDERED_EMOTES_RECORDING_TIME = 6
+RENDERED_EMOTES_START = 1
+RENDERED_EMOTES_DURATION = 1.5
+RENDERED_EMOTE_COLUMNS = 12
+RENDERED_EMOTE_ROWS = 3
 MESSAGES_PER_SECOND = 10
 NUMBER_OF_MESSAGES = 15 * MESSAGES_PER_SECOND
 SPAM_EMOTES_PER_MESSAGE = 8
@@ -112,17 +127,25 @@ def is_animated_emote(index: int) -> bool:
     return index % 2 == 0
 
 
+def emote_format(index: int) -> str:
+    return EMOTE_FORMATS[index % len(EMOTE_FORMATS)]
+
+
 def emote_file_name(index: int) -> str:
-    return f"emote-{index:03}.{'gif' if is_animated_emote(index) else 'png'}"
+    return f"emote-{index:03}.{emote_format(index)}"
+
+
+def emote_background(index: int) -> Pixel:
+    red, green, blue = colorsys.hsv_to_rgb(index / NUMBER_OF_EMOTES, 1, 1)
+    return Pixel(round(255 * red), round(255 * green), round(255 * blue))
 
 
 def create_emote(static_root: Path, index: int):
-    red, green, blue = (index * 37) % 256, (index * 91) % 256, (index * 143) % 256
-    background = f"0x{red:02x}{green:02x}{blue:02x}"
-    foreground = f"0x{255 - red:02x}{255 - green:02x}{255 - blue:02x}"
+    color = emote_background(index)
+    background = f"0x{color.red:02x}{color.green:02x}{color.blue:02x}"
     path = static_root / emote_file_name(index)
     if is_animated_emote(index):
-        ffmpeg_run(
+        args = [
             "-f",
             "lavfi",
             "-i",
@@ -130,25 +153,28 @@ def create_emote(static_root: Path, index: int):
             "-f",
             "lavfi",
             "-i",
-            f"color=c={foreground}:s=16x16:r=10:d=1",
+            "color=c=white:s=16x16:r=10:d=1",
             "-filter_complex",
             "overlay=x='(W-w)*t':y=16",
-            str(path),
-        )
+        ]
+        if emote_format(index) == "webp":
+            args += ["-lossless", "1", "-loop", "0"]
     else:
-        ffmpeg_run(
+        args = [
             "-f",
             "lavfi",
             "-i",
             f"color=c={background}:s=48x48:d=1",
             "-vf",
-            f"drawbox=x=8:y=8:w=32:h=32:color={foreground}:t=fill",
+            "drawbox=x=8:y=8:w=32:h=32:color=white:t=fill",
             "-frames:v",
             "1",
-            "-update",
-            "1",
-            str(path),
-        )
+        ]
+        if emote_format(index) == "webp":
+            args += ["-lossless", "1"]
+        else:
+            args += ["-update", "1"]
+    ffmpeg_run(*args, str(path))
 
 
 def create_emotes() -> Path:
@@ -185,6 +211,35 @@ def create_segments(
         key = "moving" if is_animated_emote(emote_index) else "still"
         segments.append({"id": len(segments), "url": {key: emote_urls[emote_index]}})
     return segments
+
+
+def is_emote_background(pixel: Pixel, background: Pixel) -> bool:
+    return (
+        abs(pixel.red - background.red) <= 60
+        and abs(pixel.green - background.green) <= 60
+        and abs(pixel.blue - background.blue) <= 60
+    )
+
+
+def find_emote(image: Image, background: Pixel) -> Crop | None:
+    xs = []
+    ys = []
+    for y in range(0, image.height, 2):
+        for x in range(0, image.width, 2):
+            if is_emote_background(image.pixel(x, y), background):
+                xs.append(x)
+                ys.append(y)
+    if not xs:
+        return None
+    return Crop(x=min(xs), y=min(ys), width=max(xs) - min(xs) + 2, height=max(ys) - min(ys) + 2)
+
+
+def white_center(colors: list[Pixel]) -> float | None:
+    weights = [min(color.red, color.green, color.blue) for color in colors]
+    if max(weights) < 100:
+        return None
+    position = sum(index * weight for index, weight in enumerate(weights)) / sum(weights)
+    return position / (len(weights) - 1)
 
 
 class ChatBotSnapshotFromWebRemoteControl(TestCase):
@@ -304,18 +359,31 @@ class ChatBotSnapshotUploadNotRateLimitedWhenNotLive(ChatBotSnapshotUploadTestCa
 
 
 class ChatEmotes(TestCase):
-    """Send 100 animated and still emotes in 10 chat messages per second for 15 seconds."""
+    """Send 100 animated and still GIF, PNG and WebP emotes in 10 chat messages per second for
+    15 seconds. Then record a message with one emote of each kind and validate that they are
+    rendered and that the animated ones move.
+
+    """
 
     def setup(self):
         self.moblin.import_settings(
             overrides={
+                "streams": [RECORD_STREAM_SETTINGS],
                 "scenes": [
                     {
-                        **FRONT_SCENE_SETTINGS,
+                        **EMPTY_SCENE_SETTINGS,
                         "widgets": [scene_widget_settings(CHAT_WIDGET_ID, 0, 0, 100, Alignment.TOP_RIGHT)],
                     }
                 ],
-                "widgets": [chat_widget_settings("Chat", CHAT_WIDGET_ID, 30)],
+                "widgets": [
+                    chat_widget_settings(
+                        "Chat",
+                        CHAT_WIDGET_ID,
+                        30,
+                        animatedEmotes=True,
+                        maximumNumberOfMessages=CHAT_WIDGET_MESSAGES,
+                    )
+                ],
             }
         )
 
@@ -329,6 +397,9 @@ class ChatEmotes(TestCase):
             self.send_messages(emote_urls)
             self.wait_until(lambda: len(server.request_counts()) == NUMBER_OF_EMOTES)
             self.assert_fetched_once(server.request_counts())
+            self.send_rendered_emotes(emote_urls)
+            recording_file = self.moblin.record(RENDERED_EMOTES_RECORDING_TIME, f"{self.name}.mp4")
+        self.assert_emotes_rendered(recording_file)
 
     def send_messages(self, emote_urls: list[str]):
         random_generator = random.Random(1)
@@ -352,6 +423,59 @@ class ChatEmotes(TestCase):
             path = f"/{emote_file_name(index)}"
             self.assert_equal(request_counts.get(path, 0), 1, path)
         self.assert_equal(len(request_counts), NUMBER_OF_EMOTES)
+
+    def send_rendered_emotes(self, emote_urls: list[str]):
+        for _ in range(CHAT_WIDGET_MESSAGES - 1):
+            self.moblin.send_chat_message("Emotes")
+        manual_validation(LOGGER, "The emotes in the last chat message have the colors the message says.")
+        segments: list[dict] = []
+        for index, color_name in RENDERED_EMOTE_COLOR_NAMES.items():
+            key = "moving" if is_animated_emote(index) else "still"
+            segments.append({"id": len(segments), "text": f"{color_name} "})
+            segments.append({"id": len(segments), "url": {key: emote_urls[index]}})
+        self.moblin.send_chat_message("", segments=segments)
+
+    def assert_emotes_rendered(self, recording_file: Path):
+        frame = read_video_frame(recording_file, RENDERED_EMOTES_START)
+        for index in RENDERED_EMOTE_COLOR_NAMES:
+            name = emote_file_name(index)
+            crop = find_emote(frame, emote_background(index))
+            if crop is None:
+                raise TestCaseFailedError(
+                    f"{name} is not rendered with its background color at {RENDERED_EMOTES_START} s."
+                )
+            LOGGER.info("%s rendered at %s.", name, crop)
+            self.assert_greater(crop.height, 30, name)
+            self.assert_less(abs(crop.width - crop.height), 6, name)
+            centers = self.read_white_centers(recording_file, crop, index)
+            movement = max(centers) - min(centers)
+            LOGGER.info("%s white center moves %.2f of its width.", name, movement)
+            if is_animated_emote(index):
+                self.assert_greater(movement, 0.3, name)
+            else:
+                self.assert_less(movement, 0.1, name)
+
+    def read_white_centers(self, recording_file: Path, crop: Crop, index: int) -> list[float]:
+        name = emote_file_name(index)
+        centers = []
+        for frame in read_video_region_colors(
+            recording_file,
+            crop,
+            RENDERED_EMOTE_COLUMNS,
+            RENDERED_EMOTE_ROWS,
+            RENDERED_EMOTES_START,
+            RENDERED_EMOTES_DURATION,
+        ):
+            if not is_emote_background(frame.colors[1], emote_background(index)):
+                raise TestCaseFailedError(
+                    f"{name} has background color {frame.colors[1]} at {frame.pts:.2f} s."
+                )
+            center = white_center(frame.colors[RENDERED_EMOTE_COLUMNS : 2 * RENDERED_EMOTE_COLUMNS])
+            if center is None:
+                raise TestCaseFailedError(f"{name} has no white box at {frame.pts:.2f} s.")
+            centers.append(center)
+        self.assert_greater(len(centers), 30, name)
+        return centers
 
 
 class ChatEventsTestCase(TestCase):

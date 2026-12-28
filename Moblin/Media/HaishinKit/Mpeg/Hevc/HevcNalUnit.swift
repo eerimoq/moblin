@@ -46,7 +46,6 @@ struct HevcNalUnit: NalUnit {
                 payload = .unspec
             }
         } catch {
-            // logger.debug("hevc: Failed to decode NAL unit with error: \(error)")
             return nil
         }
     }
@@ -66,7 +65,7 @@ struct HevcNalUnit: NalUnit {
 
 struct HevcNalUnitHeader {
     let type: HevcNalUnitType
-    let nuhLayerId: UInt8
+    private let nuhLayerId: UInt8
     let temporalIdPlusOne: UInt8
 
     init(reader: NalUnitReader) throws {

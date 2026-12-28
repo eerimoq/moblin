@@ -16,6 +16,7 @@ private func makeView() -> ChatLineUiView {
 @MainActor
 private func render(_ view: ChatLineUiView) -> Data? {
     view.layoutIfNeeded()
+    view.layer.displayIfNeeded()
     return UIGraphicsImageRenderer(size: view.bounds.size).pngData { context in
         view.layer.render(in: context.cgContext)
     }

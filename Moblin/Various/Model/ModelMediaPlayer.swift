@@ -76,7 +76,7 @@ extension Model {
         getCurrentMediaPlayer()?.setSeeking(on: on)
     }
 
-    func getCurrentMediaPlayer() -> MediaPlayer? {
+    private func getCurrentMediaPlayer() -> MediaPlayer? {
         guard let scene = getSelectedScene(), scene.videoSource.cameraPosition == .mediaPlayer,
               let mediaPlayerSettings = getMediaPlayer(id: scene.videoSource.mediaPlayerCameraId)
         else {

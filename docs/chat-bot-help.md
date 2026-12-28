@@ -63,5 +63,12 @@
 | !moblin reaction rain | Trigger Apple rain reaction. |
 | !moblin reaction glasses | Trigger glasses reaction. |
 | !moblin reaction sparkle | Trigger sparkle reaction. |
+| !moblin reaction pope | Trigger pope reaction. |
+| !moblin reaction pizzachef | Trigger pizza chef reaction. |
+| !moblin reaction clown | Trigger clown reaction. |
+| !moblin reaction poop | Trigger poop reaction. |
+| !moblin reaction dragon | Trigger dragon reaction. Open the mouth to breathe fire. |
+| !moblin reaction megacook | Trigger mega cook reaction. |
+| !moblin reaction swarmit | Trigger swarm it reaction. Drones named after recent chatters swarm the head. |
 | !moblin macro run \<name> | Run given macro. |
 | !moblin macro cancel \<name> | Cancel given macro. |

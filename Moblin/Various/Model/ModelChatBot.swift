@@ -111,14 +111,20 @@ extension Model {
     }
 
     private func handleChatBotMessageLocation(command: ChatBotCommand) {
-        guard command.popFirstArgument(ChatBotLocationArgument.self) == .data else {
-            return
-        }
-        switch command.popFirstArgument(ChatBotLocationDataArgument.self) {
-        case .reset:
-            handleChatBotMessageLocationDataReset(command: command)
-        case .split:
-            handleChatBotMessageLocationDataSplit(command: command)
+        switch command.popFirstArgument(ChatBotLocationArgument.self) {
+        case .on:
+            handleChatBotMessageLocationOn(command: command)
+        case .off:
+            handleChatBotMessageLocationOff(command: command)
+        case .data:
+            switch command.popFirstArgument(ChatBotLocationDataArgument.self) {
+            case .reset:
+                handleChatBotMessageLocationDataReset(command: command)
+            case .split:
+                handleChatBotMessageLocationDataSplit(command: command)
+            case nil:
+                break
+            }
         case nil:
             break
         }
@@ -164,13 +170,7 @@ extension Model {
                 return
             }
             let user = command.user() ?? "Unknown"
-            self.chatTextToSpeech.say(
-                messageId: nil,
-                user: user,
-                userId: nil,
-                message: command.rest(),
-                isRedemption: false
-            )
+            self.chatTextToSpeech.sayPrioritized(user: user, message: command.rest())
         }
     }
 
@@ -208,6 +208,26 @@ extension Model {
             for mapEffect in self.mapEffects.values {
                 mapEffect.zoomOutTemporarily()
             }
+        }
+    }
+
+    private func handleChatBotMessageLocationOn(command: ChatBotCommand) {
+        executeIfUserAllowedToUseChatBot(
+            permissions: database.chat.botCommandPermissions.location,
+            command: command
+        ) {
+            self.database.location.enabled = true
+            self.reloadLocation()
+        }
+    }
+
+    private func handleChatBotMessageLocationOff(command: ChatBotCommand) {
+        executeIfUserAllowedToUseChatBot(
+            permissions: database.chat.botCommandPermissions.location,
+            command: command
+        ) {
+            self.database.location.enabled = false
+            self.reloadLocation()
         }
     }
 
@@ -658,8 +678,7 @@ extension Model {
 
     @MainActor
     private func handleChatBotMessageReaction(command: ChatBotCommand) {
-        guard #available(iOS 17, *),
-              let reaction = command.popFirstArgument(ChatBotReactionArgument.self),
+        guard let reaction = command.popFirstArgument(ChatBotReactionArgument.self),
               let reaction = SettingsReaction(value: reaction.rawValue)
         else {
             return
@@ -672,16 +691,32 @@ extension Model {
         }
     }
 
-    @available(iOS 17, *)
     func triggerReaction(reaction: SettingsReaction) {
-        if let reaction = reaction.toSystem() {
+        if #available(iOS 17, *), let reaction = reaction.toSystem() {
             triggerAppleReaction(reaction: reaction)
         } else {
+            guard reaction.isApple() || !makeToastIfNoFaceEffectsVideoSource() else {
+                return
+            }
             switch reaction {
             case .glasses:
-                triggerGlasses()
+                reactionEffect.play(reaction: .glasses)
             case .sparkle:
-                triggerSparkle()
+                reactionEffect.play(reaction: .sparkle)
+            case .pope:
+                reactionEffect.play(reaction: .pope)
+            case .pizzaChef:
+                reactionEffect.play(reaction: .pizzaChef)
+            case .clown:
+                reactionEffect.play(reaction: .clown)
+            case .poop:
+                reactionEffect.play(reaction: .poop)
+            case .dragon:
+                reactionEffect.play(reaction: .dragon)
+            case .megaCook:
+                reactionEffect.play(reaction: .megaCook)
+            case .swarmIt:
+                reactionEffect.playSwarmIt(droneNames: chat.recentSenderNames(maximum: 10))
             default:
                 break
             }

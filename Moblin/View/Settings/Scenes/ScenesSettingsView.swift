@@ -19,12 +19,14 @@ private struct SceneItemView: View {
         NavigationLink {
             SceneSettingsView(database: model.database, scene: scene)
         } label: {
-            HStack {
-                DraggableItemPrefixView()
-                Toggle(scene.name, isOn: $scene.enabled)
-                    .onChange(of: scene.enabled) { _ in
-                        model.sceneEnabledChanged(scene: scene)
-                    }
+            Toggle(isOn: $scene.enabled) {
+                HStack {
+                    DraggableItemPrefixView()
+                        .onChange(of: scene.enabled) { _ in
+                            model.sceneEnabledChanged(scene: scene)
+                        }
+                    Text(scene.name)
+                }
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -232,14 +234,12 @@ struct ScenesSettingsView: View {
             ScenesListView(database: database)
             OpenSceneEditorButtonView(model: model)
             WidgetsSettingsView(database: database)
-            if database.showAllSettings {
-                SceneSwitching(database: database, debug: database.debug)
-                AutoSwitchersSettingsView(autoSceneSwitchers: database.autoSceneSwitchers, showSelector: true)
-                DisconnectProtectionSettingsView(database: database,
-                                                 disconnectProtection: database.disconnectProtection)
-                RemoteSceneView(selectedSceneId: database.remoteSceneId)
-                GraphicsView(database: database)
-            }
+            SceneSwitching(database: database, debug: database.debug)
+            AutoSwitchersSettingsView(autoSceneSwitchers: database.autoSceneSwitchers, showSelector: true)
+            DisconnectProtectionSettingsView(database: database,
+                                             disconnectProtection: database.disconnectProtection)
+            RemoteSceneView(selectedSceneId: database.remoteSceneId)
+            GraphicsView(database: database)
         }
         .navigationTitle("Scenes")
     }
