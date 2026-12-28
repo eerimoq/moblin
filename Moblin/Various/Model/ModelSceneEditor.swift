@@ -37,7 +37,7 @@ class SceneEditor: ObservableObject {
 
 extension Model {
     func sceneEditorPresentationChanged() {
-        sceneEditor.sceneId = nil
+        sceneEditor.sceneId = database.sceneEditorSwitchToScene ? nil : getSelectedScene()?.id
         sceneEditor.undos = []
         media.setShowCameraPreview(updateShowCameraPreview())
         setSceneEditorWidgetOutlinesEnabled(presentingSceneEditor)
@@ -62,13 +62,20 @@ extension Model {
         if scene !== sceneEditorScene() {
             sceneEditor.undos = []
         }
-        if scene.enabled {
+        if scene.enabled, database.sceneEditorSwitchToScene {
             sceneEditor.sceneId = nil
             selectScene(id: id)
         } else {
             sceneEditor.sceneId = id
         }
         updateWidgetOutlines()
+    }
+
+    func sceneEditorSwitchToSceneChanged() {
+        guard let scene = sceneEditorScene() else {
+            return
+        }
+        sceneEditorSelectScene(id: scene.id)
     }
 
     func sceneEditorToggleSceneEnabled(scene: SettingsScene) {

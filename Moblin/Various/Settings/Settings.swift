@@ -1359,6 +1359,7 @@ class Database: Codable, ObservableObject {
     var moblink: SettingsMoblink = .init()
     @Published var sceneSwitchTransition: SettingsSceneSwitchTransition = .blur
     @Published var forceSceneSwitchTransition: Bool = false
+    @Published var sceneEditorSwitchToScene: Bool = true
     @Published var alwaysAttachCameraPreview: Bool = false
     @Published var alwaysAttachPhotoShoot: Bool = false
     @Published var photoShootFlash: Bool = false
@@ -1489,6 +1490,7 @@ class Database: Codable, ObservableObject {
         case moblink
         case sceneSwitchTransition
         case forceSceneSwitchTransition
+        case sceneEditorSwitchToScene
         case alwaysAttachCameraPreview
         case alwaysAttachPhotoShoot
         case photoShootFlash
@@ -1586,6 +1588,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.moblink, moblink)
         try container.encode(.sceneSwitchTransition, sceneSwitchTransition)
         try container.encode(.forceSceneSwitchTransition, forceSceneSwitchTransition)
+        try container.encode(.sceneEditorSwitchToScene, sceneEditorSwitchToScene)
         try container.encode(.alwaysAttachCameraPreview, alwaysAttachCameraPreview)
         try container.encode(.alwaysAttachPhotoShoot, alwaysAttachPhotoShoot)
         try container.encode(.photoShootFlash, photoShootFlash)
@@ -1713,6 +1716,7 @@ class Database: Codable, ObservableObject {
             .blur
         )
         forceSceneSwitchTransition = container.decode(.forceSceneSwitchTransition, Bool.self, false)
+        sceneEditorSwitchToScene = container.decode(.sceneEditorSwitchToScene, Bool.self, true)
         alwaysAttachCameraPreview = container.decode(.alwaysAttachCameraPreview, Bool.self, false)
         alwaysAttachPhotoShoot = container.decode(.alwaysAttachPhotoShoot, Bool.self, false)
         photoShootFlash = container.decode(.photoShootFlash, Bool.self, false)

@@ -862,6 +862,19 @@ extension SceneEditorPopoverListView where Footer == EmptyView {
     }
 }
 
+private struct SceneEditorSwitchToSceneToggleView: View {
+    let model: Model
+    @ObservedObject var database: Database
+
+    var body: some View {
+        Toggle("Switch to scene", isOn: $database.sceneEditorSwitchToScene)
+            .onChange(of: database.sceneEditorSwitchToScene) { _ in
+                model.sceneEditorSwitchToSceneChanged()
+            }
+            .padding(11)
+    }
+}
+
 private struct SceneEditorScenesButtonView: View {
     let model: Model
     @ObservedObject var database: Database
@@ -875,7 +888,8 @@ private struct SceneEditorScenesButtonView: View {
             presentingScenes = true
         }
         .popover(isPresented: $presentingScenes) {
-            SceneEditorPopoverListView(title: String(localized: "Switch to scene")) {
+            SceneEditorPopoverListView(title: String(localized: "Scene")) {
+                SceneEditorSwitchToSceneToggleView(model: model, database: database)
                 ForEach(database.scenes) { scene in
                     SceneEditorPopoverRowView(image: scene.enabled ? "photo.on.rectangle" : "eye.slash",
                                               text: scene.name,
@@ -1253,11 +1267,17 @@ struct SceneEditorView: View {
                 StreamPreviewView(model: model, sceneEditor: true)
                 if let scene, !model.sceneEditorIsSceneLive(scene: scene) {
                     Color.black
-                    Text("Disabled scene")
-                        .font(.footnote)
-                        .foregroundStyle(.white)
-                        .padding(4)
-                        .frame(width: size.width, height: size.height, alignment: .bottomTrailing)
+                    Group {
+                        if scene.enabled {
+                            Text("Scene not live")
+                        } else {
+                            Text("Disabled scene")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.white)
+                    .padding(4)
+                    .frame(width: size.width, height: size.height, alignment: .bottomTrailing)
                 }
                 SceneEditorCanvasView(model: model,
                                       sceneEditor: sceneEditor,
