@@ -1,61 +1,5 @@
 import SwiftUI
 
-private struct SelectWidgetView: View {
-    @ObservedObject var createSceneWizard: CreateSceneWizard
-    @ObservedObject var widget: SettingsWidget
-
-    var body: some View {
-        Button {
-            if createSceneWizard.widgetIds.contains(widget.id) {
-                createSceneWizard.widgetIds.remove(widget.id)
-            } else {
-                createSceneWizard.widgetIds.insert(widget.id)
-            }
-        } label: {
-            HStack {
-                IconAndTextView(image: widget.image(), text: widget.name)
-                Spacer()
-                if createSceneWizard.widgetIds.contains(widget.id) {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
-                        .font(.title2)
-                }
-            }
-        }
-        .foregroundStyle(.primary)
-    }
-}
-
-private struct SelectWidgetsView: View {
-    let model: Model
-    @ObservedObject var database: Database
-    let createSceneWizard: CreateSceneWizard
-    @Binding var presentingCreateWizard: Bool
-    let onCreated: (SettingsScene) -> Void
-
-    var body: some View {
-        Form {
-            if !database.widgets.isEmpty {
-                Section {
-                    ForEach(database.widgets) { widget in
-                        SelectWidgetView(createSceneWizard: createSceneWizard, widget: widget)
-                    }
-                }
-            }
-            Section {
-                TextButtonView("Create") {
-                    presentingCreateWizard = false
-                    onCreated(model.createScene())
-                }
-            }
-        }
-        .navigationTitle("Widgets to add to the scene")
-        .toolbar {
-            CloseToolbar(presenting: $presentingCreateWizard)
-        }
-    }
-}
-
 private struct SceneWizardSettingsView: View {
     let model: Model
     @ObservedObject var database: Database
@@ -91,15 +35,7 @@ private struct SceneWizardSettingsView: View {
                         .bold()
                 }
             }
-            if nameOnly {
-                Section {
-                    TextButtonView("Create") {
-                        presentingCreateWizard = false
-                        onCreated(model.createScene())
-                    }
-                    .disabled(isValidName() != nil)
-                }
-            } else {
+            if !nameOnly {
                 WizardVideoSourcePickerView(
                     model: model,
                     onChange: onCameraChange,
@@ -108,18 +44,13 @@ private struct SceneWizardSettingsView: View {
                     },
                     selectedId: model.getCameraId(scene: createSceneWizard.scene)
                 )
-                Section {
-                    NavigationLink {
-                        SelectWidgetsView(model: model,
-                                          database: database,
-                                          createSceneWizard: createSceneWizard,
-                                          presentingCreateWizard: $presentingCreateWizard,
-                                          onCreated: onCreated)
-                    } label: {
-                        WizardNextButtonView()
-                    }
-                    .disabled(isValidName() != nil)
+            }
+            Section {
+                TextButtonView("Create") {
+                    presentingCreateWizard = false
+                    onCreated(model.createScene())
                 }
+                .disabled(isValidName() != nil)
             }
         }
         .navigationTitle("Create scene wizard")

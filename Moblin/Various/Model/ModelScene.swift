@@ -36,12 +36,10 @@ class CreateWidgetWizard: ObservableObject {
 @MainActor
 class CreateSceneWizard: ObservableObject {
     @Published var name: String = ""
-    @Published var widgetIds: Set<UUID> = []
     var scene: SettingsScene = .init(name: "")
 
     func reset() {
         name = ""
-        widgetIds = []
         scene = .init(name: "")
     }
 }
@@ -375,9 +373,6 @@ extension Model {
             createSceneWizard.name
         }
         database.scenes.append(scene)
-        for widget in database.widgets where createSceneWizard.widgetIds.contains(widget.id) {
-            appendWidgetToScene(scene: scene, widget: widget)
-        }
         return scene
     }
 
