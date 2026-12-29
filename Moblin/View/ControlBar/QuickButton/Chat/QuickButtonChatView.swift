@@ -380,7 +380,6 @@ struct PredefinedMessagesView: View {
     @ObservedObject var chat: SettingsChat
     @ObservedObject var filter: SettingsChatPredefinedMessagesFilter
     @Binding var presentingPredefinedMessages: Bool
-    @State private var messageToSend: UUID?
 
     private func filteredMessages() -> [SettingsChatPredefinedMessage] {
         guard filter.blueTag || filter.greenTag || filter.yellowTag || filter.orangeTag || filter.redTag

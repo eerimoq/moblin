@@ -79,7 +79,6 @@ private struct ChatLineLayout {
     let lines: [LayoutLine]
     let images: [ChatLineImage]
     let imageFrames: [CGRect]
-    let metrics: [ImageRunMetrics]
 }
 
 private func makeBaseFont(content: ChatLineContent, bold: Bool = false) -> UIFont {
@@ -233,8 +232,7 @@ private func makeLayout(content: ChatLineContent,
                           size: CGSize(width: ceil(content.leadingPadding + maxLineWidth), height: ceil(y)),
                           lines: lines,
                           images: images,
-                          imageFrames: imageFrames,
-                          metrics: metrics)
+                          imageFrames: imageFrames)
 }
 
 class ChatLineUiView: UIView {

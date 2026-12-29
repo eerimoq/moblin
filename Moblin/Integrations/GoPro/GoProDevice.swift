@@ -112,10 +112,6 @@ final class GoProDevice: NSObject {
         }
     }
 
-    func getBatteryPercentage() -> Int? {
-        batteryPercentage
-    }
-
     private func resetConnection() {
         operationTimeoutTimer.stop()
         wifiTimeoutTimer.stop()

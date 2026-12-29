@@ -43,10 +43,6 @@ extension Model {
         database.srtlaServer.streams.first { $0.id.uuidString == idString }
     }
 
-    func getSrtlaStream(streamId: String) -> SettingsSrtlaServerStream? {
-        database.srtlaServer.streams.first { $0.streamId == streamId }
-    }
-
     func isSrtlaStreamConnected(streamId: String) -> Bool {
         ingests.srtla?.isStreamConnected(streamId: streamId) ?? false
     }

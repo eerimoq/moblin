@@ -77,7 +77,6 @@ class HttpServerRequest {
     let path: String
     let query: [String: String]
     let version: String
-    let headers: [SettingsHttpHeader]
     let body: Data
 
     fileprivate init(
@@ -85,14 +84,12 @@ class HttpServerRequest {
         path: String,
         query: [String: String],
         version: String,
-        headers: [SettingsHttpHeader],
         body: Data
     ) {
         self.method = method
         self.path = path
         self.query = query
         self.version = version
-        self.headers = headers
         self.body = body
     }
 
@@ -239,7 +236,6 @@ private class HttpServerConnection: @unchecked Sendable {
                                     path: result.path,
                                     query: result.query,
                                     version: result.version,
-                                    headers: result.headers,
                                     body: result.data)
         guard let route = server.findRoute(request: request!) else {
             sendAndClose(status: .notFound, content: Data())
