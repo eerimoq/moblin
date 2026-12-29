@@ -48,6 +48,7 @@ struct SettingsWidgetBrowserSuite {
         let source: SettingsWidgetBrowserSource
         let url: String
         let fileName: String
+        var html: String = ""
         let expected: @Sendable (SettingsWidgetBrowser) -> URL?
     }
 
@@ -67,12 +68,51 @@ struct SettingsWidgetBrowserSuite {
                     url: "https://example.com",
                     fileName: "",
                     expected: { _ in nil }),
+        RequestCase(testDescription: "HTML",
+                    source: .html,
+                    url: "https://example.com",
+                    fileName: "site.zip",
+                    html: "<html></html>",
+                    expected: { makeBrowserFilesUrl(id: $0.id) }),
+        RequestCase(testDescription: "No HTML entered",
+                    source: .html,
+                    url: "https://example.com",
+                    fileName: "site.zip",
+                    expected: { _ in nil }),
     ])
     func request(testCase: RequestCase) {
         let browser = SettingsWidgetBrowser()
         browser.source = testCase.source
         browser.url = testCase.url
         browser.fileName = testCase.fileName
+        browser.html = testCase.html
         #expect(browser.getRequest()?.url == testCase.expected(browser))
+    }
+
+    @Test
+    func oldBrowserHasNoHtml() throws {
+        let browser = try JSONDecoder().decode(SettingsWidgetBrowser.self,
+                                               from: Data(#"{"url": "https://example.com"}"#.utf8))
+        #expect(browser.html.isEmpty)
+    }
+
+    @Test
+    func htmlRoundTrip() throws {
+        let browser = SettingsWidgetBrowser()
+        browser.source = .html
+        browser.html = "<h1>Hello</h1>"
+        let decoded = try JSONDecoder().decode(SettingsWidgetBrowser.self,
+                                               from: JSONEncoder().encode(browser))
+        #expect(decoded.source == .html)
+        #expect(decoded.html == "<h1>Hello</h1>")
+    }
+
+    @Test
+    func htmlOnlyUsedByHtmlSource() {
+        let browser = SettingsWidgetBrowser()
+        browser.html = "<h1>Hello</h1>"
+        #expect(browser.getHtml() == nil)
+        browser.source = .html
+        #expect(browser.getHtml() == "<h1>Hello</h1>")
     }
 }

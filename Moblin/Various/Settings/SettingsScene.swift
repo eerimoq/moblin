@@ -971,6 +971,7 @@ enum SettingsWidgetBrowserMode: String, Codable, CaseIterable {
 enum SettingsWidgetBrowserSource: String, Codable, CaseIterable {
     case url = "URL"
     case files = "Files"
+    case html = "HTML"
 
     func toString() -> String {
         switch self {
@@ -978,6 +979,8 @@ enum SettingsWidgetBrowserSource: String, Codable, CaseIterable {
             String(localized: "URL")
         case .files:
             String(localized: "Files")
+        case .html:
+            String("HTML")
         }
     }
 }
@@ -987,6 +990,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     @Published var source: SettingsWidgetBrowserSource = .url
     @Published var url: String = ""
     @Published var fileName: String = ""
+    @Published var html: String = ""
     @Published var width: Int = 500
     @Published var height: Int = 500
     @Published var matchSceneSize: Bool = false
@@ -1004,6 +1008,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         case source
         case url
         case fileName
+        case html
         case width
         case height
         case matchSceneSize
@@ -1022,6 +1027,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         try container.encode(.source, source)
         try container.encode(.url, url)
         try container.encode(.fileName, fileName)
+        try container.encode(.html, html)
         try container.encode(.width, width)
         try container.encode(.height, height)
         try container.encode(.matchSceneSize, matchSceneSize)
@@ -1039,6 +1045,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
         source = container.decode(.source, SettingsWidgetBrowserSource.self, .url)
         url = container.decode(.url, String.self, "")
         fileName = container.decode(.fileName, String.self, "")
+        html = container.decode(.html, String.self, "")
         width = container.decode(.width, Int.self, 500)
         height = container.decode(.height, Int.self, 500)
         matchSceneSize = container.decode(.matchSceneSize, Bool.self, false)
@@ -1067,7 +1074,16 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
                 return nil
             }
             return URLRequest(url: makeBrowserFilesUrl(id: id))
+        case .html:
+            guard !html.isEmpty else {
+                return nil
+            }
+            return URLRequest(url: makeBrowserFilesUrl(id: id))
         }
+    }
+
+    func getHtml() -> String? {
+        source == .html ? html : nil
     }
 }
 
