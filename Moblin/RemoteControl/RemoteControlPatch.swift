@@ -49,7 +49,7 @@ func remoteControlMergePatch(_ value: RemoteControlJsonValue,
 {
     switch (value, patch) {
     case let (.object(members), .object(patchMembers)):
-        mergeObject(members, patchMembers)
+        isEnumCase(members) && isEnumCase(patchMembers) ? patch : mergeObject(members, patchMembers)
     case let (.array(elements), .array(patchElements)):
         mergeArray(elements, patchElements)
     case (.null, _), (_, .null), (.bool, .bool), (.number, .number), (.string, .string):
@@ -57,6 +57,10 @@ func remoteControlMergePatch(_ value: RemoteControlJsonValue,
     default:
         nil
     }
+}
+
+private func isEnumCase(_ members: [String: RemoteControlJsonValue]) -> Bool {
+    members.count == 1 && members.values.first == .object([:])
 }
 
 private func mergeObject(_ members: [String: RemoteControlJsonValue],

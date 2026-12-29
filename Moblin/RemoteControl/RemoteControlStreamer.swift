@@ -87,6 +87,10 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetCamera() -> SettingsCamera?
     func remoteControlStreamerUpdateCamera(camera: SettingsCamera) -> Bool
     func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool
+    func remoteControlStreamerGetLocation(secrets: Bool) -> SettingsLocation?
+    func remoteControlStreamerUpdateLocation(location: SettingsLocation, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool
+    func remoteControlStreamerResetLocationData(split: Bool)
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
     func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
@@ -728,6 +732,25 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateCamera(camera: camera))
         case let .patchCamera(patch: patch):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerPatchCamera(patch: patch))
+        case let .getLocation(secrets: secrets):
+            if let location = delegate.remoteControlStreamerGetLocation(secrets: secrets) {
+                send(message: .response(id: id, result: .ok, data: .getLocation(location: location)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .updateLocation(location: location, secrets: secrets):
+            sendResultResponse(
+                id: id,
+                ok: delegate.remoteControlStreamerUpdateLocation(location: location, secrets: secrets)
+            )
+        case let .patchLocation(patch: patch, secrets: secrets):
+            sendResultResponse(
+                id: id,
+                ok: delegate.remoteControlStreamerPatchLocation(patch: patch, secrets: secrets)
+            )
+        case let .resetLocationData(split: split):
+            delegate.remoteControlStreamerResetLocationData(split: split)
+            sendResultResponse(id: id, ok: true)
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))

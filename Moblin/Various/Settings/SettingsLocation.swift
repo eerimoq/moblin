@@ -126,4 +126,16 @@ class SettingsLocation: Codable, ObservableObject {
         desiredAccuracy = container.decode(.desiredAccuracy, SettingsLocationDesiredAccuracy.self, .best)
         distanceFilter = container.decode(.distanceFilter, SettingsLocationDistanceFilter.self, .none)
     }
+
+    func copy(privacyRegions: Bool) -> SettingsLocation? {
+        guard let data = try? JSONEncoder().encode(self),
+              let copy = try? JSONDecoder().decode(SettingsLocation.self, from: data)
+        else {
+            return nil
+        }
+        if !privacyRegions {
+            copy.privacyRegions = []
+        }
+        return copy
+    }
 }

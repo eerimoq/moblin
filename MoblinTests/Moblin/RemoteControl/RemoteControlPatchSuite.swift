@@ -55,6 +55,13 @@ struct RemoteControlPatchSuite {
         MergeCase("empty patch", #"{"a":1,"b":"x"}"#, "{}", #"{"a":1,"b":"x"}"#),
         MergeCase("top level member", #"{"a":1,"b":"x"}"#, #"{"b":"y"}"#, #"{"a":1,"b":"y"}"#),
         MergeCase(
+            "enum case",
+            #"{"a":{"best":{}},"b":1}"#,
+            #"{"a":{"hundredMeters":{}}}"#,
+            #"{"a":{"hundredMeters":{}},"b":1}"#
+        ),
+        MergeCase("same enum case", #"{"a":{"best":{}}}"#, #"{"a":{"best":{}}}"#, #"{"a":{"best":{}}}"#),
+        MergeCase(
             "nested member",
             #"{"text":{"fontSize":30,"width":300},"enabled":true}"#,
             #"{"text":{"fontSize":40}}"#,

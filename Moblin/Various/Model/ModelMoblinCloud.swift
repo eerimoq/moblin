@@ -1385,6 +1385,22 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlPatchCamera(patch: patch) ?? false
     }
 
+    func remoteControlStreamerGetLocation(secrets: Bool) -> SettingsLocation? {
+        model?.remoteControlGetLocation(secrets: secrets)
+    }
+
+    func remoteControlStreamerUpdateLocation(location: SettingsLocation, secrets: Bool) -> Bool {
+        model?.remoteControlUpdateLocation(location: location, secrets: secrets) ?? false
+    }
+
+    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        model?.remoteControlPatchLocation(patch: patch, secrets: secrets) ?? false
+    }
+
+    func remoteControlStreamerResetLocationData(split: Bool) {
+        model?.remoteControlResetLocationData(split: split)
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         model?.remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets) ?? false
     }
