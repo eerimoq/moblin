@@ -374,14 +374,6 @@ extension Model {
         remoteControlAssistant?.stopStatus()
     }
 
-    private func remoteControlAssistantStartStats(filter: RemoteControlStartStatsFilter? = nil) {
-        remoteControlAssistant?.startStats(filter: filter)
-    }
-
-    private func remoteControlAssistantStopStats() {
-        remoteControlAssistant?.stopStats()
-    }
-
     func reloadRemoteControlRelay() {
         remoteControlRelay?.stop()
         remoteControlRelay = nil
