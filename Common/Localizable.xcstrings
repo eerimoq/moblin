@@ -37360,28 +37360,22 @@
     },
     "Also say messages from other channels in a shared chat session." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auch Nachrichten anderer Kanäle in einer geteilten Chat-Sitzung vorlesen."
+          }
+        },
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "4ls0 s4y m3ss4g3s fr0m 0th3r ch4nn3ls 1n 4 sh4r3d ch4t s3ss10n."
           }
         },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Läs även upp meddelanden från andra kanaler i en delad chattsession."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Decir también los mensajes de otros canales en una sesión de chat compartido."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auch Nachrichten anderer Kanäle in einer geteilten Chat-Sitzung vorlesen."
           }
         },
         "fi" : {
@@ -37396,58 +37390,10 @@
             "value" : "Lire aussi les messages d'autres chaînes dans une session de chat partagé."
           }
         },
-        "pl" : {
+        "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Czytaj też wiadomości z innych kanałów w sesji czatu współdzielonego."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Đọc cả tin nhắn từ các kênh khác trong phiên trò chuyện chung."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ook berichten van andere kanalen in een gedeelde chatsessie uitspreken."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "同时朗读共享聊天会话中其他频道的消息。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "同時朗讀共享聊天室工作階段中其他頻道的訊息。"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "同時朗讀共享聊天室工作階段中其他頻道的訊息。"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Paylaşılan sohbet oturumunda diğer kanallardan gelen mesajları da söyle."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Falar também mensagens de outros canais em uma sessão de chat compartilhado."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dizer também mensagens de outros canais numa sessão de chat partilhado."
+            "value" : "साझा चैट सत्र में अन्य चैनलों के संदेश भी बोलें।"
           }
         },
         "id" : {
@@ -37468,16 +37414,34 @@
             "value" : "共有チャットセッション内の他のチャンネルのメッセージも読み上げます。"
           }
         },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "साझा चैट सत्र में अन्य चैनलों के संदेश भी बोलें।"
-          }
-        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "공유 채팅 세션에서 다른 채널의 메시지도 읽어줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ook berichten van andere kanalen in een gedeelde chatsessie uitspreken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Czytaj też wiadomości z innych kanałów w sesji czatu współdzielonego."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falar também mensagens de outros canais em uma sessão de chat compartilhado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dizer também mensagens de outros canais numa sessão de chat partilhado."
           }
         },
         "ru" : {
@@ -37486,16 +37450,52 @@
             "value" : "Озвучивать также сообщения с других каналов в сеансе общего чата."
           }
         },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Čítať aj správy z iných kanálov v relácii zdieľaného chatu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Läs även upp meddelanden från andra kanaler i en delad chattsession."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paylaşılan sohbet oturumunda diğer kanallardan gelen mesajları da söyle."
+          }
+        },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Озвучувати також повідомлення з інших каналів у сеансі спільного чату."
           }
         },
-        "sk" : {
+        "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Čítať aj správy z iných kanálov v relácii zdieľaného chatu."
+            "value" : "Đọc cả tin nhắn từ các kênh khác trong phiên trò chuyện chung."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "同时朗读共享聊天会话中其他频道的消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "同時朗讀共享聊天室工作階段中其他頻道的訊息。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "同時朗讀共享聊天室工作階段中其他頻道的訊息。"
           }
         }
       }
@@ -130444,6 +130444,7 @@
     },
     "Get started" : {
       "comment" : "A heading for the steps to get Moblin Cloud working.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -151596,6 +151597,7 @@
     },
     "Keep the Moblin Cloud key to yourself." : {
       "comment" : "A footer for the Moblin Cloud settings that explains the importance of keeping the Moblin Cloud key to yourself.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -160233,6 +160235,18 @@
           }
         }
       }
+    },
+    "Login with Kick" : {
+      "comment" : "Text for a login button that logs in to Moblin Cloud using the Kick platform.",
+      "isCommentAutoGenerated" : true
+    },
+    "Login with the account you use at [cloud.moblin.app](https://cloud.moblin.app)." : {
+      "comment" : "A description of the login button.",
+      "isCommentAutoGenerated" : true
+    },
+    "Login with Twitch" : {
+      "comment" : "Text for a button that logs in to Moblin Cloud using Twitch.",
+      "isCommentAutoGenerated" : true
     },
     "Logout" : {
       "localizations" : {
@@ -176368,6 +176382,7 @@
     },
     "Moblin Cloud key" : {
       "comment" : "Label for the Moblin Cloud key field in the Moblin Cloud settings view.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -200352,28 +200367,22 @@
     },
     "Only at the start of the message" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nur am Anfang der Nachricht"
+          }
+        },
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "0nly 4t th3 st4rt 0f th3 m3ss4g3"
           }
         },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Endast i början av meddelandet"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Solo al principio del mensaje"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nur am Anfang der Nachricht"
           }
         },
         "fi" : {
@@ -200388,58 +200397,10 @@
             "value" : "Uniquement au début du message"
           }
         },
-        "pl" : {
+        "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tylko na początku wiadomości"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Chỉ ở đầu tin nhắn"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Alleen aan het begin van het bericht"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "仅在消息开头"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "僅在訊息開頭"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "僅在訊息開頭"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Yalnızca mesajın başında"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Somente no início da mensagem"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apenas no início da mensagem"
+            "value" : "केवल संदेश की शुरुआत में"
           }
         },
         "id" : {
@@ -200460,16 +200421,34 @@
             "value" : "メッセージの先頭のみ"
           }
         },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "केवल संदेश की शुरुआत में"
-          }
-        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "메시지 시작 부분에서만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alleen aan het begin van het bericht"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tylko na początku wiadomości"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Somente no início da mensagem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apenas no início da mensagem"
           }
         },
         "ru" : {
@@ -200478,16 +200457,52 @@
             "value" : "Только в начале сообщения"
           }
         },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Iba na začiatku správy"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Endast i början av meddelandet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yalnızca mesajın başında"
+          }
+        },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Лише на початку повідомлення"
           }
         },
-        "sk" : {
+        "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Iba na začiatku správy"
+            "value" : "Chỉ ở đầu tin nhắn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "仅在消息开头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "僅在訊息開頭"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "僅在訊息開頭"
           }
         }
       }
@@ -210885,6 +210900,7 @@
     },
     "Pick the alerts widget that shows messages and the wheel of luck widget that viewers spin." : {
       "comment" : "A description of the settings for the alerts and wheel of luck widgets.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -228485,28 +228501,22 @@
       "comment" : "Error toast title when the recording fails.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme fehlgeschlagen"
+          }
+        },
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "R3c0rd1ng f@1l3d"
           }
         },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inspelningen misslyckades"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Error de grabación"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aufnahme fehlgeschlagen"
           }
         },
         "fi" : {
@@ -228521,58 +228531,10 @@
             "value" : "Échec de l'enregistrement"
           }
         },
-        "pl" : {
+        "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nagrywanie nieudane"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ghi hình thất bại"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Opname mislukt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "录制失败"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "錄影失敗"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "錄影失敗"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kayıt başarısız"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Falha na gravação"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A gravação falhou"
+            "value" : "रिकॉर्डिंग विफल"
           }
         },
         "id" : {
@@ -228593,16 +228555,34 @@
             "value" : "録画に失敗しました"
           }
         },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "रिकॉर्डिंग विफल"
-          }
-        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "녹화 실패"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Opname mislukt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nagrywanie nieudane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falha na gravação"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A gravação falhou"
           }
         },
         "ru" : {
@@ -228611,16 +228591,52 @@
             "value" : "Ошибка записи"
           }
         },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nahrávanie zlyhalo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inspelningen misslyckades"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kayıt başarısız"
+          }
+        },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Помилка запису"
           }
         },
-        "sk" : {
+        "vi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Nahrávanie zlyhalo"
+            "value" : "Ghi hình thất bại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "录制失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "錄影失敗"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "錄影失敗"
           }
         }
       }
@@ -236873,28 +236889,22 @@
       "comment" : "The second argument is a description of the error that occurred.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neustart in %@"
+          }
+        },
         "eo" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "R3st4rt1ng 1n %@"
           }
         },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Startar om om %@"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reiniciando en %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neustart in %@"
           }
         },
         "fi" : {
@@ -236909,58 +236919,10 @@
             "value" : "Redémarrage dans %@"
           }
         },
-        "pl" : {
+        "hi" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ponowne uruchomienie za %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Khởi động lại sau %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Herstarten over %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@后重新启动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@後重新啟動"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@後重新啟動"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ içinde yeniden başlatılacak"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reiniciando em %@"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A reiniciar em %@"
+            "value" : "%@ में पुनः आरंभ होगा"
           }
         },
         "id" : {
@@ -236981,25 +236943,37 @@
             "value" : "%@後に再起動します"
           }
         },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ में पुनः आरंभ होगा"
-          }
-        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ 후 다시 시작"
           }
         },
-        "ru" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Перезапуск через %@"
+            "value" : "Herstarten over %@"
           }
         },
-        "uk" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ponowne uruchomienie za %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reiniciando em %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A reiniciar em %@"
+          }
+        },
+        "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Перезапуск через %@"
@@ -237009,6 +236983,48 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reštart o %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Startar om om %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ içinde yeniden başlatılacak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Перезапуск через %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Khởi động lại sau %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@后重新启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@後重新啟動"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@後重新啟動"
           }
         }
       }
@@ -245541,6 +245557,7 @@
     },
     "Scan the QR code in the dashboard's Moblin section, or paste your Moblin Cloud key below." : {
       "comment" : "A description of how to configure the Moblin Cloud settings.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -272788,6 +272805,7 @@
     },
     "Sign in at [cloud.moblin.app](https://cloud.moblin.app) and set up your page." : {
       "comment" : "A description of how to set up the Moblin Cloud.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -311019,6 +311037,14 @@
           }
         }
       }
+    },
+    "This account is banned from Moblin Cloud." : {
+      "comment" : "Error message displayed when the user's account is banned from Moblin Cloud.",
+      "isCommentAutoGenerated" : true
+    },
+    "This account is not allowed to log in to Moblin Cloud." : {
+      "comment" : "Error message displayed when the user's account is not allowed to log in to Moblin Cloud.",
+      "isCommentAutoGenerated" : true
     },
     "This device" : {
       "comment" : "A heading for the HTTP proxy settings for this device.",
