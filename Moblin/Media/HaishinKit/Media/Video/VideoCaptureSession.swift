@@ -437,7 +437,7 @@ final class VideoCaptureSession: NSObject, @unchecked Sendable {
                 kCGImagePropertyIPTCKeywords as String: [String(localized: "Moblin photo shoot")],
             ],
         ]
-        if #available(iOS 18, *) {
+        if #available(iOS 18, *), photoOutput.isShutterSoundSuppressionSupported {
             settings.isShutterSoundSuppressionEnabled = true
         }
         photoOutput.capturePhoto(with: settings, delegate: self)
