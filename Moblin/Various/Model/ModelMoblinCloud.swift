@@ -1118,8 +1118,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.setStealthMode(on: on)
     }
 
-    func remoteControlStreamerSetTorch(on: Bool) {
-        model?.remoteControlSetTorch(on: on)
+    func remoteControlStreamerSetTorch(on: Bool, level: Float?) {
+        model?.remoteControlSetTorch(on: on, level: level)
     }
 
     func remoteControlStreamerReloadBrowserWidgets() {

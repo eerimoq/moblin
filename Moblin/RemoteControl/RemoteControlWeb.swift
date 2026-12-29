@@ -22,7 +22,7 @@ protocol RemoteControlWebDelegate: AnyObject {
     func remoteControlWebSetDebugLogging(on: Bool)
     func remoteControlWebSetMute(on: Bool)
     func remoteControlWebSetStealthMode(on: Bool)
-    func remoteControlWebSetTorch(on: Bool)
+    func remoteControlWebSetTorch(on: Bool, level: Float?)
     func remoteControlWebReloadBrowserWidgets()
     func remoteControlWebSetSrtConnectionPrioritiesEnabled(enabled: Bool)
     func remoteControlWebSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool)
@@ -446,8 +446,8 @@ class RemoteControlWeb {
         case let .setStealthMode(on: on):
             delegate.remoteControlWebSetStealthMode(on: on)
             sendEmptyOkResponse(connection: connection, id: id)
-        case let .setTorch(on: on):
-            delegate.remoteControlWebSetTorch(on: on)
+        case let .setTorch(on: on, level: level):
+            delegate.remoteControlWebSetTorch(on: on, level: level)
             sendEmptyOkResponse(connection: connection, id: id)
         case let .setDebugLogging(on: on):
             delegate.remoteControlWebSetDebugLogging(on: on)

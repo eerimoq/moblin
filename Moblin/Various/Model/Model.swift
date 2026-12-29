@@ -3178,11 +3178,15 @@ final class Model: NSObject, ObservableObject {
     func updateTorch() {
         media.setTorchLevel(level: database.torchLevel)
         media.setTorch(on: streamOverlay.isTorchOn)
-        remoteControlStateChanged(state: .init(torchOn: streamOverlay.isTorchOn))
+        remoteControlStateChanged(state: .init(
+            torchOn: streamOverlay.isTorchOn,
+            torchLevel: database.torchLevel
+        ))
     }
 
     func setTorchLevel(level: Float) {
         media.setTorchLevel(level: level)
+        remoteControlStateChanged(state: .init(torchLevel: level))
     }
 
     func toggleMute() {

@@ -25,7 +25,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetZoomPreset(id: UUID)
     func remoteControlStreamerSetMute(on: Bool)
     func remoteControlStreamerSetStealthMode(on: Bool)
-    func remoteControlStreamerSetTorch(on: Bool)
+    func remoteControlStreamerSetTorch(on: Bool, level: Float?)
     func remoteControlStreamerReloadBrowserWidgets()
     func remoteControlStreamerSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool)
     func remoteControlStreamerSetSrtConnectionPrioritiesEnabled(enabled: Bool)
@@ -483,8 +483,8 @@ class RemoteControlStreamer {
         case let .setStealthMode(on: on):
             delegate.remoteControlStreamerSetStealthMode(on: on)
             sendEmptyOkResponse(id: id)
-        case let .setTorch(on: on):
-            delegate.remoteControlStreamerSetTorch(on: on)
+        case let .setTorch(on: on, level: level):
+            delegate.remoteControlStreamerSetTorch(on: on, level: level)
             sendEmptyOkResponse(id: id)
         case .reloadBrowserWidgets:
             delegate.remoteControlStreamerReloadBrowserWidgets()

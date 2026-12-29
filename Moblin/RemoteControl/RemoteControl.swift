@@ -31,7 +31,7 @@ enum RemoteControlRequest: Codable {
     case setZoomPreset(id: UUID)
     case setMute(on: Bool)
     case setStealthMode(on: Bool)
-    case setTorch(on: Bool)
+    case setTorch(on: Bool, level: Float?)
     case setDebugLogging(on: Bool)
     case setStream(id: UUID)
     case setScene(id: UUID)
@@ -1282,6 +1282,7 @@ struct RemoteControlState: Codable, Equatable {
     var muted: Bool?
     var stealthMode: Bool?
     var torchOn: Bool?
+    var torchLevel: Float?
     var batteryCharging: Bool?
     var filters: [RemoteControlFilter: Bool]?
     var gimbalTracking: Bool?
@@ -1400,6 +1401,14 @@ struct RemoteControlState: Codable, Equatable {
                 changes.torchOn = nil
             } else {
                 self.torchOn = torchOn
+                changed = true
+            }
+        }
+        if let torchLevel = state.torchLevel {
+            if torchLevel == self.torchLevel {
+                changes.torchLevel = nil
+            } else {
+                self.torchLevel = torchLevel
                 changed = true
             }
         }

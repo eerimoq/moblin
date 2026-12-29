@@ -115,6 +115,14 @@ struct RemoteControlSuite {
     }
 
     @Test
+    func stateChangesContainTorchLevelOnlyWhenChanged() {
+        var sent = RemoteControlState(torchOn: true, torchLevel: 1)
+        #expect(sent.applyChanges(from: .init(torchOn: true, torchLevel: 0.5)) == .init(torchLevel: 0.5))
+        #expect(sent.applyChanges(from: .init(torchLevel: 0.5)) == nil)
+        #expect(sent == .init(torchOn: true, torchLevel: 0.5))
+    }
+
+    @Test
     func stateChangesAreNilWhenNothingChanged() {
         var sent = RemoteControlState(zoomPreset: UUID(uuidString: "7E3854FA-A449-4C72-B2BF-C2246541CCE8"),
                                       zoomCamera: .init(position: .back, minX: 0.5, maxX: 15))

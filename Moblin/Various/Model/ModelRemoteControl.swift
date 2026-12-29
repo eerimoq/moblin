@@ -600,6 +600,7 @@ extension Model {
         state.stealthMode = showStealthMode
         state.previewStream = isPreviewStreaming
         state.torchOn = streamOverlay.isTorchOn
+        state.torchLevel = database.torchLevel
         state.batteryCharging = isBatteryCharging()
         state.filters = [:]
         for filter in RemoteControlFilter.allCases {
@@ -834,7 +835,10 @@ extension Model {
         setZoomX(x: x, rate: database.camera.zoom.speed)
     }
 
-    func remoteControlSetTorch(on: Bool) {
+    func remoteControlSetTorch(on: Bool, level: Float?) {
+        if let level {
+            database.torchLevel = level.clamped(to: 0.01 ... 1)
+        }
         streamOverlay.isTorchOn = on
         updateTorch()
         setQuickButton(type: .torch, isOn: on)
@@ -1029,8 +1033,8 @@ extension Model: RemoteControlStreamerDelegate {
         setStealthMode(on: on)
     }
 
-    func remoteControlStreamerSetTorch(on: Bool) {
-        remoteControlSetTorch(on: on)
+    func remoteControlStreamerSetTorch(on: Bool, level: Float?) {
+        remoteControlSetTorch(on: on, level: level)
     }
 
     func remoteControlStreamerReloadBrowserWidgets() {
@@ -1747,8 +1751,8 @@ extension Model: RemoteControlWebDelegate {
         remoteControlStreamerSetStealthMode(on: on)
     }
 
-    func remoteControlWebSetTorch(on: Bool) {
-        remoteControlStreamerSetTorch(on: on)
+    func remoteControlWebSetTorch(on: Bool, level: Float?) {
+        remoteControlStreamerSetTorch(on: on, level: level)
     }
 
     func remoteControlWebReloadBrowserWidgets() {
