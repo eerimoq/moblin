@@ -401,6 +401,7 @@ extension Model {
 
     func moblinCloudLogout() {
         database.moblinCloud.key = ""
+        database.moblinCloud.enabled = false
         reloadMoblinCloud()
     }
 
