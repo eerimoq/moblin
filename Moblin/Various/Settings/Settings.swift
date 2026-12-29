@@ -1313,14 +1313,16 @@ class Database: Codable, ObservableObject {
     @Published var scenes: [SettingsScene] = []
     @Published var widgets: [SettingsWidget] = []
     private var showToBeRemoved: SettingsShow = .init()
-    var zoom: SettingsZoom = .init()
-    @Published var tapToFocus: Bool = false
+    private var zoomToBeRemoved: SettingsZoom = .init()
+    private var tapToFocusToBeRemoved: Bool = false
     @Published var bitratePresets: [SettingsBitratePreset] = []
     var iconImage: String = plainIcon.image()
-    var videoStabilizationMode: SettingsVideoStabilizationMode = .off
+    private var videoStabilizationModeToBeRemoved: SettingsVideoStabilizationMode = .off
     var chat: SettingsChat = .init()
     var display: SettingsDisplay = .init()
     var displayMigrated: Bool = true
+    var camera: SettingsCamera = .init()
+    var cameraMigrated: Bool = true
     var mic: SettingsMic = getDefaultMic()
     var mics: SettingsMics = .init()
     var debug: SettingsDebug = .init()
@@ -1334,8 +1336,8 @@ class Database: Codable, ObservableObject {
     var remoteControl: SettingsRemoteControl = .init()
     var moblinCloud: SettingsMoblinCloud = .init()
     private var startStopRecordingConfirmationsToBeRemoved: Bool = true
-    var color: SettingsColor = .init()
-    @Published var mirrorFrontCamera: SettingsMirrorFrontCamera = .streamAndScreen
+    private var colorToBeRemoved: SettingsColor = .init()
+    private var mirrorFrontCameraToBeRemoved: SettingsMirrorFrontCamera = .streamAndScreen
     private var streamButtonColorToBeRemoved: RgbColor = defaultStreamButtonColor
     var location: SettingsLocation = .init()
     var watch: WatchSettings = .init()
@@ -1361,11 +1363,11 @@ class Database: Codable, ObservableObject {
     @Published var sceneSwitchTransition: SettingsSceneSwitchTransition = .blur
     @Published var forceSceneSwitchTransition: Bool = false
     @Published var sceneEditorSwitchToScene: Bool = true
-    @Published var alwaysAttachCameraPreview: Bool = false
-    @Published var alwaysAttachPhotoShoot: Bool = false
+    private var alwaysAttachCameraPreviewToBeRemoved: Bool = false
+    private var alwaysAttachPhotoShootToBeRemoved: Bool = false
     @Published var photoShootFlash: Bool = false
     @Published var photoShootInterval: Int = 1
-    @Published var cameraControlsEnabled: Bool = false
+    private var cameraControlsEnabledToBeRemoved: Bool = false
     private var externalDisplayContentToBeRemoved: SettingsExternalDisplayContent = .stream
     private var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
     private var cyclingPowerDevicesMigrated: Bool = false
@@ -1377,7 +1379,7 @@ class Database: Codable, ObservableObject {
     var replay: SettingsReplay = .init()
     private var portraitVideoOffsetFromTopToBeRemoved: Double = 0.0
     var autoSceneSwitchers: SettingsAutoSceneSwitchers = .init()
-    @Published var fixedHorizon: Bool = false
+    private var fixedHorizonToBeRemoved: Bool = false
     @Published var whirlpoolAngle: Float = .pi / 2
     @Published var pinchScale: Float = 0.5
     var selfieStick: SettingsSelfieStick = .init()
@@ -1419,10 +1421,10 @@ class Database: Codable, ObservableObject {
             Database.self,
             from: settings.data(using: .utf8)!
         )
-        if database.zoom.back.isEmpty {
+        if database.camera.zoom.back.isEmpty {
             addDefaultBackZoomPresets(database: database)
         }
-        if database.zoom.front.isEmpty {
+        if database.camera.zoom.front.isEmpty {
             addDefaultFrontZoomPresets(database: database)
         }
         if database.bitratePresets.isEmpty {
@@ -1452,6 +1454,8 @@ class Database: Codable, ObservableObject {
         case chat
         case display
         case displayMigrated
+        case camera
+        case cameraMigrated
         case batteryPercentage
         case mic
         case mics
@@ -1545,14 +1549,13 @@ class Database: Codable, ObservableObject {
         try container.encode(.streams, streams)
         try container.encode(.scenes, scenes)
         try container.encode(.widgets, widgets)
-        try container.encode(.zoom, zoom)
-        try container.encode(.tapToFocus, tapToFocus)
         try container.encode(.bitratePresets, bitratePresets)
         try container.encode(.iconImage, iconImage)
-        try container.encode(.videoStabilizationMode, videoStabilizationMode)
         try container.encode(.chat, chat)
         try container.encode(.display, display)
         try container.encode(.displayMigrated, displayMigrated)
+        try container.encode(.camera, camera)
+        try container.encode(.cameraMigrated, cameraMigrated)
         try container.encode(.mic, mic)
         try container.encode(.mics, mics)
         try container.encode(.debug, debug)
@@ -1560,8 +1563,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.gameControllers, gameControllers)
         try container.encode(.remoteControl, remoteControl)
         try container.encode(.moblinCloud, moblinCloud)
-        try container.encode(.color, color)
-        try container.encode(.mirrorFrontCamera, mirrorFrontCamera)
         try container.encode(.location, location)
         try container.encode(.watch, watch)
         try container.encode(.audio, audio)
@@ -1584,11 +1585,8 @@ class Database: Codable, ObservableObject {
         try container.encode(.sceneSwitchTransition, sceneSwitchTransition)
         try container.encode(.forceSceneSwitchTransition, forceSceneSwitchTransition)
         try container.encode(.sceneEditorSwitchToScene, sceneEditorSwitchToScene)
-        try container.encode(.alwaysAttachCameraPreview, alwaysAttachCameraPreview)
-        try container.encode(.alwaysAttachPhotoShoot, alwaysAttachPhotoShoot)
         try container.encode(.photoShootFlash, photoShootFlash)
         try container.encode(.photoShootInterval, photoShootInterval)
-        try container.encode(.cameraControlsEnabled, cameraControlsEnabled)
         try container.encode(.cyclingPowerDevices, cyclingPowerDevices)
         try container.encode(.cyclingPowerDevicesMigrated, cyclingPowerDevicesMigrated)
         try container.encode(.heartRateDevices, workoutDevices)
@@ -1597,7 +1595,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.goPro, goPro)
         try container.encode(.replay, replay)
         try container.encode(.autoSceneSwitchers, autoSceneSwitchers)
-        try container.encode(.fixedHorizon, fixedHorizon)
         try container.encode(.whirlpoolAngle, whirlpoolAngle)
         try container.encode(.pinchScale, pinchScale)
         try container.encode(.selfieStick, selfieStick)
@@ -1639,11 +1636,11 @@ class Database: Codable, ObservableObject {
             scene.widgets.removeAll(where: { removedWidgetIds.contains($0.widgetId) })
         }
         showToBeRemoved = container.decode(.show, SettingsShow.self, .init())
-        zoom = container.decode(.zoom, SettingsZoom.self, .init())
-        tapToFocus = container.decode(.tapToFocus, Bool.self, false)
+        zoomToBeRemoved = container.decode(.zoom, SettingsZoom.self, .init())
+        tapToFocusToBeRemoved = container.decode(.tapToFocus, Bool.self, false)
         bitratePresets = container.decode(.bitratePresets, [SettingsBitratePreset].self, [])
         iconImage = container.decode(.iconImage, String.self, plainIcon.image())
-        videoStabilizationMode = container.decode(
+        videoStabilizationModeToBeRemoved = container.decode(
             .videoStabilizationMode,
             SettingsVideoStabilizationMode.self,
             .off
@@ -1651,6 +1648,8 @@ class Database: Codable, ObservableObject {
         chat = container.decode(.chat, SettingsChat.self, .init())
         display = container.decode(.display, SettingsDisplay.self, .init())
         displayMigrated = container.decode(.displayMigrated, Bool.self, false)
+        camera = container.decode(.camera, SettingsCamera.self, .init())
+        cameraMigrated = container.decode(.cameraMigrated, Bool.self, false)
         mic = container.decode(.mic, SettingsMic.self, getDefaultMic())
         mics = container.decode(.mics, SettingsMics.self, .init())
         debug = container.decode(.debug, SettingsDebug.self, .init())
@@ -1672,9 +1671,9 @@ class Database: Codable, ObservableObject {
             Bool.self,
             true
         )
-        color = container.decode(.color, SettingsColor.self, .init())
+        colorToBeRemoved = container.decode(.color, SettingsColor.self, .init())
         let mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
-        mirrorFrontCamera = container.decode(
+        mirrorFrontCameraToBeRemoved = container.decode(
             .mirrorFrontCamera,
             SettingsMirrorFrontCamera.self,
             mirrorFrontCameraOnStream ? .streamAndScreen : .screenOnly
@@ -1716,11 +1715,11 @@ class Database: Codable, ObservableObject {
         )
         forceSceneSwitchTransition = container.decode(.forceSceneSwitchTransition, Bool.self, false)
         sceneEditorSwitchToScene = container.decode(.sceneEditorSwitchToScene, Bool.self, true)
-        alwaysAttachCameraPreview = container.decode(.alwaysAttachCameraPreview, Bool.self, false)
-        alwaysAttachPhotoShoot = container.decode(.alwaysAttachPhotoShoot, Bool.self, false)
+        alwaysAttachCameraPreviewToBeRemoved = container.decode(.alwaysAttachCameraPreview, Bool.self, false)
+        alwaysAttachPhotoShootToBeRemoved = container.decode(.alwaysAttachPhotoShoot, Bool.self, false)
         photoShootFlash = container.decode(.photoShootFlash, Bool.self, false)
         photoShootInterval = container.decode(.photoShootInterval, Int.self, 1)
-        cameraControlsEnabled = container.decode(.cameraControlsEnabled, Bool.self, false)
+        cameraControlsEnabledToBeRemoved = container.decode(.cameraControlsEnabled, Bool.self, false)
         externalDisplayContentToBeRemoved = container.decode(
             .externalDisplayContent,
             SettingsExternalDisplayContent.self,
@@ -1762,7 +1761,7 @@ class Database: Codable, ObservableObject {
             0.0
         )
         autoSceneSwitchers = container.decode(.autoSceneSwitchers, SettingsAutoSceneSwitchers.self, .init())
-        fixedHorizon = container.decode(.fixedHorizon, Bool.self, false)
+        fixedHorizonToBeRemoved = container.decode(.fixedHorizon, Bool.self, false)
         whirlpoolAngle = container.decode(.whirlpoolAngle, Float.self, .pi / 2)
         pinchScale = container.decode(.pinchScale, Float.self, 0.5)
         selfieStick = container.decode(.selfieStick, SettingsSelfieStick.self, .init())
@@ -1810,6 +1809,7 @@ class Database: Codable, ObservableObject {
         migrateWheelOfLuckSizesToLayouts()
         migrateDebugAudioSettingsToAudio()
         migrateDisplaySettingsToDisplay()
+        migrateCameraSettingsToCamera()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1831,6 +1831,22 @@ class Database: Codable, ObservableObject {
             audio.bluetoothOutputOnly = debug.bluetoothOutputOnlyToBeRemoved
             audio.bluetoothOutputOnlyMigrated = true
         }
+    }
+
+    func migrateCameraSettingsToCamera() {
+        guard !cameraMigrated else {
+            return
+        }
+        camera.zoom = zoomToBeRemoved
+        camera.tapToFocus = tapToFocusToBeRemoved
+        camera.videoStabilizationMode = videoStabilizationModeToBeRemoved
+        camera.color = colorToBeRemoved
+        camera.mirrorFrontCamera = mirrorFrontCameraToBeRemoved
+        camera.alwaysAttachCameraPreview = alwaysAttachCameraPreviewToBeRemoved
+        camera.alwaysAttachPhotoShoot = alwaysAttachPhotoShootToBeRemoved
+        camera.controlsEnabled = cameraControlsEnabledToBeRemoved
+        camera.fixedHorizon = fixedHorizonToBeRemoved
+        cameraMigrated = true
     }
 
     func migrateDisplaySettingsToDisplay() {
@@ -1962,7 +1978,7 @@ private func addDefaultScenes(database: Database) {
 }
 
 private func addDefaultZoomPresets(database: Database) {
-    database.zoom = .init()
+    database.camera.zoom = .init()
     addDefaultBackZoomPresets(database: database)
     addDefaultFrontZoomPresets(database: database)
 }
@@ -1985,17 +2001,17 @@ private func addDefaultBackZoomPresets(database: Database) {
             xs.append(x)
         }
         xs.append(2 * xs.last!)
-        database.zoom.back = []
+        database.camera.zoom.back = []
         for x in xs {
             let nameX = x < 1 ? formatOneDecimal(x) : String(Int(x))
-            database.zoom.back.append(SettingsZoomPreset(
+            database.camera.zoom.back.append(SettingsZoomPreset(
                 id: UUID(),
                 name: "\(nameX)x",
                 x: x
             ))
         }
     } else {
-        database.zoom.back = [
+        database.camera.zoom.back = [
             SettingsZoomPreset(id: UUID(), name: "0.5x", x: 0.5),
             SettingsZoomPreset(id: UUID(), name: "1x", x: 1.0),
             SettingsZoomPreset(id: UUID(), name: "2x", x: 2.0),
@@ -2006,7 +2022,7 @@ private func addDefaultBackZoomPresets(database: Database) {
 }
 
 private func addDefaultFrontZoomPresets(database: Database) {
-    database.zoom.front = [
+    database.camera.zoom.front = [
         SettingsZoomPreset(id: UUID(), name: "0.5x", x: 0.5),
         SettingsZoomPreset(id: UUID(), name: "1x", x: 1.0),
         SettingsZoomPreset(id: UUID(), name: "2x", x: 2.0),
@@ -2411,13 +2427,13 @@ private func addMissingDeepLinkQuickButtons(database: Database) {
 private func addMissingBundledLuts(database: Database) {
     var bundledLuts: [SettingsColorLut] = []
     for lut in allBundledLuts {
-        if let existingLut = database.color.bundledLuts.first(where: { $0.name == lut.name }) {
+        if let existingLut = database.camera.color.bundledLuts.first(where: { $0.name == lut.name }) {
             bundledLuts.append(existingLut)
         } else {
             bundledLuts.append(lut)
         }
     }
-    database.color.bundledLuts = bundledLuts
+    database.camera.color.bundledLuts = bundledLuts
 }
 
 private func addMissingGoPro(database: Database) {

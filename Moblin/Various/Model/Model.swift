@@ -1216,7 +1216,7 @@ final class Model: NSObject, ObservableObject {
         }
         updateFrontZoomPresets()
         updateBackZoomPresets()
-        zoom.frontPresetId = database.zoom.front[0].id
+        zoom.frontPresetId = database.camera.zoom.front[0].id
         streamPreviewView.videoGravity = .resizeAspect
         externalDisplayStreamPreviewView.videoGravity = .resizeAspect
         cameraPreviewView.backgroundColor = .black
@@ -2077,10 +2077,10 @@ final class Model: NSObject, ObservableObject {
                     break
                 }
             }
-            if database.color.diskLutsPng.contains(where: { $0.id == id }) {
+            if database.camera.color.diskLutsPng.contains(where: { $0.id == id }) {
                 used = true
             }
-            if database.color.diskLutsCube.contains(where: { $0.id == id }) {
+            if database.camera.color.diskLutsCube.contains(where: { $0.id == id }) {
                 used = true
             }
             if !used {
@@ -2922,18 +2922,18 @@ final class Model: NSObject, ObservableObject {
 
     func getVideoMirroredOnStream(device: AVCaptureDevice) -> Bool {
         if device.position == .front {
-            return database.mirrorFrontCamera == .streamAndScreen
+            return database.camera.mirrorFrontCamera == .streamAndScreen
         }
         return false
     }
 
     func isFrontCameraMirroredOnScreenOnly() -> Bool {
-        streamOverlay.isFrontCameraSelected && database.mirrorFrontCamera == .screenOnly
+        streamOverlay.isFrontCameraSelected && database.camera.mirrorFrontCamera == .screenOnly
     }
 
     private func getVideoMirroredOnScreen() -> Bool {
         if cameraPosition == .front {
-            return database.mirrorFrontCamera == .screenOnly
+            return database.camera.mirrorFrontCamera == .screenOnly
         }
         return false
     }
@@ -3029,7 +3029,7 @@ final class Model: NSObject, ObservableObject {
         let isMirrored = getVideoMirroredOnScreen()
         let devices = getBuiltinCameraDevices(scene: scene, sceneDevice: cameraDevice, resolver: resolver)
         let showCameraPreview = updateShowCameraPreview()
-        let attachCameraPreview = shouldShowCameraPreview() || database.alwaysAttachCameraPreview
+        let attachCameraPreview = shouldShowCameraPreview() || database.camera.alwaysAttachCameraPreview
         if attachCameraPreview {
             cameraPreviewView.setDevices(ids: getCameraPreviewDeviceIds(scene: scene,
                                                                         sceneDevice: cameraDevice,
@@ -3051,7 +3051,7 @@ final class Model: NSObject, ObservableObject {
             isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi(),
             forceSceneTransition: database.forceSceneSwitchTransition,
             macScreenCaptures: sceneMacScreenCaptures(scene: scene, resolver: resolver),
-            attachPhotoShoot: photoShootEnabled || database.alwaysAttachPhotoShoot
+            attachPhotoShoot: photoShootEnabled || database.camera.alwaysAttachPhotoShoot
         )
         media.attachCamera(
             params: params,
@@ -3115,7 +3115,7 @@ final class Model: NSObject, ObservableObject {
             isLandscapeStreamAndPortraitUi: isLandscapeStreamAndPortraitUi(),
             forceSceneTransition: database.forceSceneSwitchTransition,
             macScreenCaptures: sceneMacScreenCaptures(scene: scene, resolver: resolver),
-            attachPhotoShoot: photoShootEnabled || database.alwaysAttachPhotoShoot,
+            attachPhotoShoot: photoShootEnabled || database.camera.alwaysAttachPhotoShoot,
             onSuccess: {
                 self.activatePhotoShoot()
             }
@@ -3133,7 +3133,7 @@ final class Model: NSObject, ObservableObject {
         if scene.overrideVideoStabilizationMode {
             getVideoStabilization(mode: scene.videoStabilizationMode)
         } else {
-            getVideoStabilization(mode: database.videoStabilizationMode)
+            getVideoStabilization(mode: database.camera.videoStabilizationMode)
         }
     }
 

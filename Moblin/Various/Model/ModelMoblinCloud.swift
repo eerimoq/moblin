@@ -1373,6 +1373,18 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlPatchDisplay(patch: patch) ?? false
     }
 
+    func remoteControlStreamerGetCamera() -> SettingsCamera? {
+        model?.remoteControlGetCamera()
+    }
+
+    func remoteControlStreamerUpdateCamera(camera: SettingsCamera) -> Bool {
+        model?.remoteControlUpdateCamera(camera: camera) ?? false
+    }
+
+    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchCamera(patch: patch) ?? false
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         model?.remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets) ?? false
     }

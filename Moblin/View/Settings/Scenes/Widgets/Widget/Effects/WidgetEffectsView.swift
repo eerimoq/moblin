@@ -49,7 +49,7 @@ private struct EffectView: View {
                                                  anamorphicLens: effect.anamorphicLens)
                     case .lut:
                         LutEffectView(model: model,
-                                      color: model.database.color,
+                                      color: model.database.camera.color,
                                       widget: widget,
                                       effect: effect,
                                       lut: effect.lut)

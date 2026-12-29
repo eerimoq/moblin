@@ -86,7 +86,7 @@ extension Model {
             default:
                 break
             }
-            if setCameraZoomX(x: preset.x, rate: database.zoom.speed) != nil {
+            if setCameraZoomX(x: preset.x, rate: database.camera.zoom.speed) != nil {
                 setZoomXWhenInRange(x: preset.x)
                 switch getSelectedScene()?.videoSource.cameraPosition {
                 case .backTripleLowEnergy:
@@ -237,37 +237,37 @@ extension Model {
     private func findZoomPreset(id: UUID) -> SettingsZoomPreset? {
         switch cameraPosition {
         case .back:
-            database.zoom.back.first { $0.id == id }
+            database.camera.zoom.back.first { $0.id == id }
         case .front:
-            database.zoom.front.first { $0.id == id }
+            database.camera.zoom.front.first { $0.id == id }
         default:
             nil
         }
     }
 
     func backZoomPresetSettingsUpdated() {
-        if !database.zoom.back.contains(where: { $0.id == zoom.backPresetId }) {
+        if !database.camera.zoom.back.contains(where: { $0.id == zoom.backPresetId }) {
             setBackZoomPreset(presetId: noBackZoomPresetId)
         }
         updateBackZoomPresets()
     }
 
     func frontZoomPresetSettingUpdated() {
-        if !database.zoom.front.contains(where: { $0.id == zoom.frontPresetId }) {
+        if !database.camera.zoom.front.contains(where: { $0.id == zoom.frontPresetId }) {
             setFrontZoomPreset(presetId: noFrontZoomPresetId)
         }
         updateFrontZoomPresets()
     }
 
     func updateFrontZoomPresets() {
-        zoom.frontZoomPresets = database.zoom.front.filter { showPreset(preset: $0) }
+        zoom.frontZoomPresets = database.camera.zoom.front.filter { showPreset(preset: $0) }
         if cameraPosition == .front {
             activeZoomPresetsMayHaveChanged()
         }
     }
 
     func updateBackZoomPresets() {
-        zoom.backZoomPresets = database.zoom.back.filter { showPreset(preset: $0) }
+        zoom.backZoomPresets = database.camera.zoom.back.filter { showPreset(preset: $0) }
         if cameraPosition == .back {
             activeZoomPresetsMayHaveChanged()
         }
@@ -325,25 +325,25 @@ extension Model {
     }
 
     private func updateBackZoomPresetId() {
-        let preset = database.zoom.back.first(where: { $0.x == zoom.backX })
+        let preset = database.camera.zoom.back.first(where: { $0.x == zoom.backX })
         setBackZoomPreset(presetId: preset?.id ?? noBackZoomPresetId)
     }
 
     private func updateFrontZoomPresetId() {
-        let preset = database.zoom.front.first(where: { $0.x == zoom.frontX })
+        let preset = database.camera.zoom.front.first(where: { $0.x == zoom.frontX })
         setFrontZoomPreset(presetId: preset?.id ?? noFrontZoomPresetId)
     }
 
     func updateBackZoomSwitchTo() {
-        if database.zoom.switchToBack.enabled {
-            zoom.backX = database.zoom.switchToBack.x
+        if database.camera.zoom.switchToBack.enabled {
+            zoom.backX = database.camera.zoom.switchToBack.x
             updateBackZoomPresetId()
         }
     }
 
     func updateFrontZoomSwitchTo() {
-        if database.zoom.switchToFront.enabled {
-            zoom.frontX = database.zoom.switchToFront.x
+        if database.camera.zoom.switchToFront.enabled {
+            zoom.frontX = database.camera.zoom.switchToFront.x
             updateFrontZoomPresetId()
         }
     }

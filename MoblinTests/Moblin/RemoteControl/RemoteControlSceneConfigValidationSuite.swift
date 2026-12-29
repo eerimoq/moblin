@@ -422,7 +422,7 @@ struct RemoteControlSceneConfigValidationSuite {
         },
         WidgetCase("Known LUT", .image) {
             let colorLut = SettingsColorLut(type: .diskCube, name: "Lut")
-            $0.database.color.diskLutsCube = [colorLut]
+            $0.database.camera.color.diskLutsCube = [colorLut]
             let lut = effect(.lut)
             lut.lut.lut = colorLut.id
             $1.effects.append(lut)

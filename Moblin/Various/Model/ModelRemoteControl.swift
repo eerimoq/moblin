@@ -730,8 +730,8 @@ extension Model {
             moblinCloud: tips,
             tips: tips,
             zoomPresets: RemoteControlSettingsZoomPresets(
-                front: makeRemoteControlZoomPresets(presets: database.zoom.front),
-                back: makeRemoteControlZoomPresets(presets: database.zoom.back)
+                front: makeRemoteControlZoomPresets(presets: database.camera.zoom.front),
+                back: makeRemoteControlZoomPresets(presets: database.camera.zoom.back)
             )
         )
     }
@@ -831,7 +831,7 @@ extension Model {
 
     func remoteControlSetZoom(x: Float) {
         remoteControlSentState.zoom = nil
-        setZoomX(x: x, rate: database.zoom.speed)
+        setZoomX(x: x, rate: database.camera.zoom.speed)
     }
 
     func remoteControlSetTorch(on: Bool) {
@@ -1442,6 +1442,18 @@ extension Model: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
         remoteControlPatchDisplay(patch: patch)
+    }
+
+    func remoteControlStreamerGetCamera() -> SettingsCamera? {
+        remoteControlGetCamera()
+    }
+
+    func remoteControlStreamerUpdateCamera(camera: SettingsCamera) -> Bool {
+        remoteControlUpdateCamera(camera: camera)
+    }
+
+    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchCamera(patch: patch)
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {

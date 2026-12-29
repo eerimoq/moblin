@@ -159,7 +159,7 @@ private struct MenuView: View {
             }
         case .luts:
             NavigationStack {
-                QuickButtonLutsView(model: model, color: model.database.color)
+                QuickButtonLutsView(model: model, color: model.database.camera.color)
                     .navigationBarTitleDisplayMode(.inline)
             }
         case .obs:
@@ -459,7 +459,7 @@ private struct StreamOverlayTapGridView: View {
     }
 
     var body: some View {
-        if model.database.tapToFocus, let focusPoint = camera.manualFocusPoint {
+        if model.database.camera.tapToFocus, let focusPoint = camera.manualFocusPoint {
             tapToFocusIndicator(size: size, focusPoint: focusPoint)
         }
         if model.showingGrid {
@@ -543,7 +543,7 @@ struct MainView: View {
     }
 
     private func handleTapToFocus(size: CGSize, location: CGPoint) {
-        guard model.database.tapToFocus else {
+        guard model.database.camera.tapToFocus else {
             return
         }
         let x = (location.x / size.width).clamped(to: 0 ... 1)
@@ -552,7 +552,7 @@ struct MainView: View {
     }
 
     private func handleLeaveTapToFocus() {
-        guard model.database.tapToFocus else {
+        guard model.database.camera.tapToFocus else {
             return
         }
         model.setAutoFocus()
@@ -757,6 +757,7 @@ struct MainView: View {
             }, content: {
                 SceneEditorView(model: model,
                                 database: model.database,
+                                camera: model.database.camera,
                                 sceneSelector: model.sceneSelector,
                                 streamOverlay: model.streamOverlay,
                                 sceneEditor: model.sceneEditor,

@@ -2,11 +2,11 @@ import SwiftUI
 
 struct CameraControlsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var camera: SettingsCamera
 
     var body: some View {
-        Toggle("Camera controls", isOn: $database.cameraControlsEnabled)
-            .onChange(of: database.cameraControlsEnabled) { _ in
+        Toggle("Camera controls", isOn: $camera.controlsEnabled)
+            .onChange(of: camera.controlsEnabled) { _ in
                 model.setCameraControlsEnabled()
             }
     }

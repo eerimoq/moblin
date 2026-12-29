@@ -87,7 +87,7 @@ extension Model {
             audioBitrate: audioBitrate != 0 ? audioBitrate : nil,
             audioSampleRate: database.debug.audioMixer ? database.audio
                 .effectiveMixerSampleRate(codec: stream.audioCodec).rawValue : 48000,
-            hdr: database.color.space == .hlgBt2020
+            hdr: database.camera.color.space == .hlgBt2020
         )
     }
 

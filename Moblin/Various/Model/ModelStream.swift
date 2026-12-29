@@ -509,7 +509,7 @@ extension Model {
                 media.setVideoProfile(profile: kVTProfileLevel_H264_High_AutoLevel)
             }
         case .h265hevc:
-            if database.color.space == .hlgBt2020 {
+            if database.camera.color.space == .hlgBt2020 {
                 media.setVideoProfile(profile: kVTProfileLevel_HEVC_Main10_AutoLevel)
             } else {
                 media.setVideoProfile(profile: kVTProfileLevel_HEVC_Main_AutoLevel)
@@ -690,12 +690,12 @@ extension Model {
     }
 
     private func updateCameraControls() {
-        media.setCameraControls(enabled: database.cameraControlsEnabled)
+        media.setCameraControls(enabled: database.camera.controlsEnabled)
     }
 
     func setCameraControlsEnabled() {
-        cameraControlEnabled = database.cameraControlsEnabled
-        media.setCameraControls(enabled: database.cameraControlsEnabled)
+        cameraControlEnabled = database.camera.controlsEnabled
+        media.setCameraControls(enabled: database.camera.controlsEnabled)
     }
 
     func updateSrtlaPriorities() {

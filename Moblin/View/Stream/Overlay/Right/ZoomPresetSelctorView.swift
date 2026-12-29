@@ -121,7 +121,7 @@ struct StreamOverlayRightZoomPresetSelctorView: View {
             ZoomPresetView(model: model, display: model.database.display,
                            presets: presets(),
                            selectedPresetId: selectedPresetId(),
-                           selectedColor: model.database.zoom.backgroundColor.color(),
+                           selectedColor: model.database.camera.zoom.backgroundColor.color(),
                            width: width)
         }
     }
@@ -152,7 +152,7 @@ struct StreamOverlayRightZoomPresetVSelctorView: View {
         ZoomPresetVView(model: model, display: model.database.display,
                         presets: presets(),
                         selectedPresetId: selectedPresetId(),
-                        selectedColor: model.database.zoom.backgroundColor.color(),
+                        selectedColor: model.database.camera.zoom.backgroundColor.color(),
                         width: width)
     }
 }

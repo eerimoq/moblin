@@ -106,6 +106,9 @@ enum RemoteControlRequest: Codable {
     case getDisplay
     case updateDisplay(display: SettingsDisplay)
     case patchDisplay(patch: RemoteControlJsonValue)
+    case getCamera
+    case updateCamera(camera: SettingsCamera)
+    case patchCamera(patch: RemoteControlJsonValue)
     case getAlertsMediaGallery
     case getVideoSources
     case getEditorOptions
@@ -152,6 +155,7 @@ enum RemoteControlResponse: Codable {
     case getMacros(macros: [SettingsMacrosMacro])
     case getAudio(audio: SettingsAudio)
     case getDisplay(display: SettingsDisplay)
+    case getCamera(camera: SettingsCamera)
     case getAlertsMediaGallery(gallery: SettingsAlertsMediaGallery)
     case getVideoSources(videoSources: [RemoteControlVideoSource])
     case getEditorOptions(options: RemoteControlEditorOptions)

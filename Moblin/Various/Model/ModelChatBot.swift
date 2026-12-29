@@ -942,7 +942,7 @@ extension Model {
                 )
                 return
             }
-            self.setZoomX(x: x, rate: self.database.zoom.speed)
+            self.setZoomX(x: x, rate: self.database.camera.zoom.speed)
         }
     }
 

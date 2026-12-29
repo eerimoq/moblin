@@ -104,7 +104,7 @@ private struct SettingsContentView: View {
                 Label("Display", systemImage: "rectangle.inset.topright.fill")
             }
             NavigationLink {
-                CameraSettingsView(database: database, stream: model.stream, color: database.color)
+                CameraSettingsView(database: database, stream: model.stream, color: database.camera.color)
             } label: {
                 Label("Camera", systemImage: "camera")
             }

@@ -84,6 +84,9 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetDisplay() -> SettingsDisplay?
     func remoteControlStreamerUpdateDisplay(display: SettingsDisplay) -> Bool
     func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool
+    func remoteControlStreamerGetCamera() -> SettingsCamera?
+    func remoteControlStreamerUpdateCamera(camera: SettingsCamera) -> Bool
+    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
     func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
@@ -715,6 +718,16 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateDisplay(display: display))
         case let .patchDisplay(patch: patch):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerPatchDisplay(patch: patch))
+        case .getCamera:
+            if let camera = delegate.remoteControlStreamerGetCamera() {
+                send(message: .response(id: id, result: .ok, data: .getCamera(camera: camera)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .updateCamera(camera: camera):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateCamera(camera: camera))
+        case let .patchCamera(patch: patch):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerPatchCamera(patch: patch))
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))

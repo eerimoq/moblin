@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct SelfieStickDoesNotWorkView: View {
-    @ObservedObject var database: Database
+    @ObservedObject var camera: SettingsCamera
     @ObservedObject var selfieStick: SettingsSelfieStick
 
     var body: some View {
-        if database.cameraControlsEnabled, selfieStick.enabled {
+        if camera.controlsEnabled, selfieStick.enabled {
             Text("⚠️ Selfie stick button does not work with Camera controls enabled.")
         }
     }
@@ -33,7 +33,7 @@ struct SelfieStickSettingsView: View {
                                      functions: functions(),
                                      function: $selfieStick.function,
                                      functionData: $selfieStick.functionData)
-                SelfieStickDoesNotWorkView(database: model.database, selfieStick: selfieStick)
+                SelfieStickDoesNotWorkView(camera: model.database.camera, selfieStick: selfieStick)
             } header: {
                 Text("Button")
             } footer: {

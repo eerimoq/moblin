@@ -234,7 +234,7 @@ extension Model {
     }
 
     func isFixedHorizonEnabled(scene: SettingsScene) -> Bool {
-        database.fixedHorizon && scene.videoSource.cameraPosition.isBuiltin()
+        database.camera.fixedHorizon && scene.videoSource.cameraPosition.isBuiltin()
     }
 
     func resetSelectedScene(changeScene: Bool = true, attachCamera: Bool = true) {
@@ -250,7 +250,7 @@ extension Model {
             mirror: isFrontCameraMirroredOnScreenOnly()
         )
         lutEffects.removeAll()
-        for lut in database.color.allLuts() {
+        for lut in database.camera.color.allLuts() {
             let lutEffect = LutEffect()
             lutEffect.setLut(lut: lut.clone(), imageStorage: imageStorage) {
                 self.makeErrorToast(title: $0, subTitle: $1)
@@ -1399,10 +1399,10 @@ extension Model {
     private func sceneUpdatedOn(scene: SettingsScene, resolver: SceneResolver, attachCamera: Bool) {
         let resolvedScene = resolver.resolve(scene, includeRemote: true)
         var effects: [VideoEffect] = []
-        if database.color.lutEnabled, database.color.space.isAppleLog() {
+        if database.camera.color.lutEnabled, database.camera.color.space.isAppleLog() {
             effects.append(lutEffect)
         }
-        for lut in database.color.allLuts() {
+        for lut in database.camera.color.allLuts() {
             guard lut.enabled, let lutEffect = lutEffects[lut.id] else {
                 continue
             }

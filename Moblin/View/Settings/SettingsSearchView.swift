@@ -332,14 +332,14 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     }
     let cameraImage = "camera"
     builder.add(camera, [], cameraImage, searchKeywords("Video", "Lens", "Color space")) {
-        CameraSettingsView(database: database, stream: model.stream, color: database.color)
+        CameraSettingsView(database: database, stream: model.stream, color: database.camera.color)
     }
     builder.add(String(localized: "Video stabilization"),
                 [camera],
                 cameraImage,
                 searchKeywords("Mirror"))
     {
-        CameraSettingsView(database: database, stream: model.stream, color: database.color)
+        CameraSettingsView(database: database, stream: model.stream, color: database.camera.color)
     }
     builder.add(
         String(localized: "Zoom"),
@@ -347,7 +347,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
         cameraImage,
         searchKeywords("Zoom", "Presets", "Lens")
     ) {
-        ZoomSettingsView(zoom: database.zoom)
+        ZoomSettingsView(zoom: database.camera.zoom)
     }
     builder.add(String(localized: "Tap screen to focus"),
                 [camera],
@@ -360,14 +360,14 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                     "Volume",
                     "Buttons"
                 )) {
-        CameraSettingsView(database: database, stream: model.stream, color: database.color)
+        CameraSettingsView(database: database, stream: model.stream, color: database.camera.color)
     }
     builder.add(String(localized: "LUTs"),
                 [camera],
                 cameraImage,
                 searchKeywords("Color", "Grading", "Filter") + ["lut", "cube"])
     {
-        CameraSettingsLutsView(color: database.color)
+        CameraSettingsLutsView(color: database.camera.color)
     }
     if model.supportsAppleLog || model.supportsAppleLog2 {
         builder.add(String(localized: "Apple Log LUT"),
@@ -375,7 +375,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                     cameraImage,
                     searchKeywords("Color space") + ["apple log", "hdr"])
         {
-            CameraSettingsAppleLogLutView(model: model, color: database.color)
+            CameraSettingsAppleLogLutView(model: model, color: database.camera.color)
         }
     }
     let audioImage = "waveform"

@@ -183,7 +183,7 @@ extension Model {
             fonts: UIFont.familyNames.sorted().map {
                 RemoteControlFontFamily(family: $0, styles: UIFont.fontNames(forFamilyName: $0))
             },
-            luts: database.color.allLuts().map { .init(id: $0.id, name: $0.name) },
+            luts: database.camera.color.allLuts().map { .init(id: $0.id, name: $0.name) },
             scoreboardPlayers: database.scoreboardPlayers,
             webRemote: .init(
                 enabled: web.enabled,

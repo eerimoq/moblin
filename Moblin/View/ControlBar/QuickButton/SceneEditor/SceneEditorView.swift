@@ -1299,6 +1299,7 @@ private struct SceneEditorToolbarView: View {
 struct SceneEditorView: View {
     let model: Model
     @ObservedObject var database: Database
+    @ObservedObject var camera: SettingsCamera
     @ObservedObject var sceneSelector: SceneSelector
     @ObservedObject var streamOverlay: StreamOverlay
     @ObservedObject var sceneEditor: SceneEditor
@@ -1306,7 +1307,7 @@ struct SceneEditorView: View {
     @StateObject private var selection = SceneEditorSelection()
 
     private func mirror(_ scene: SettingsScene?) -> Bool {
-        guard database.mirrorFrontCamera == .screenOnly else {
+        guard camera.mirrorFrontCamera == .screenOnly else {
             return false
         }
         if let scene, !model.sceneEditorIsSceneLive(scene: scene) {

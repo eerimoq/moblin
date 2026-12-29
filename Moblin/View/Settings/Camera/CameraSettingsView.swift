@@ -195,12 +195,12 @@ struct CameraSettingsAppleLogLutView: View {
 
 private struct CameraPreviewSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var camera: SettingsCamera
 
     var body: some View {
         Section {
-            Toggle("Instant camera preview", isOn: $database.alwaysAttachCameraPreview)
-                .onChange(of: database.alwaysAttachCameraPreview) { _ in
+            Toggle("Instant camera preview", isOn: $camera.alwaysAttachCameraPreview)
+                .onChange(of: camera.alwaysAttachCameraPreview) { _ in
                     model.attachCamera()
                 }
         } footer: {
@@ -214,12 +214,12 @@ private struct CameraPreviewSettingsView: View {
 
 private struct PhotoShootSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var camera: SettingsCamera
 
     var body: some View {
         Section {
-            Toggle("Instant photo shoot", isOn: $database.alwaysAttachPhotoShoot)
-                .onChange(of: database.alwaysAttachPhotoShoot) { _ in
+            Toggle("Instant photo shoot", isOn: $camera.alwaysAttachPhotoShoot)
+                .onChange(of: camera.alwaysAttachPhotoShoot) { _ in
                     model.attachCamera()
                 }
         } footer: {
@@ -265,29 +265,29 @@ struct CameraSettingsView: View {
             }
             Section {
                 NavigationLink {
-                    ZoomSettingsView(zoom: database.zoom)
+                    ZoomSettingsView(zoom: database.camera.zoom)
                 } label: {
                     Text("Zoom")
                 }
-                VideoStabilizationSettingsView(model: model, mode: database.videoStabilizationMode)
-                FixedHorizonView(model: model, database: database)
-                MirrorFrontCameraView(model: model, database: database)
-                SelfieStickDoesNotWorkView(database: database, selfieStick: database.selfieStick)
+                VideoStabilizationSettingsView(model: model, camera: database.camera)
+                FixedHorizonView(model: model, camera: database.camera)
+                MirrorFrontCameraView(model: model, camera: database.camera)
+                SelfieStickDoesNotWorkView(camera: database.camera, selfieStick: database.selfieStick)
             }
             Section {
-                TapScreenToFocusSettingsView(model: model, database: database)
+                TapScreenToFocusSettingsView(model: model, camera: database.camera)
             } footer: {
                 Text("⚠️ Does not work well when interactive chat is enabled.")
             }
             Section {
-                CameraControlsView(model: model, database: database)
+                CameraControlsView(model: model, camera: database.camera)
             } footer: {
                 Text(
                     "⚠️ Hijacks volume buttons. You can only change volume in Control Center when enabled."
                 )
             }
-            CameraPreviewSettingsView(model: model, database: database)
-            PhotoShootSettingsView(model: model, database: database)
+            CameraPreviewSettingsView(model: model, camera: database.camera)
+            PhotoShootSettingsView(model: model, camera: database.camera)
             Section {
                 Picker("Color space", selection: $color.space) {
                     ForEach(colorSpaces(), id: \.self) {

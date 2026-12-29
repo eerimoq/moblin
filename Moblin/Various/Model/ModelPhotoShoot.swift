@@ -3,7 +3,7 @@ extension Model {
         photoShootEnabled = !photoShootEnabled
         setQuickButton(type: .photoShoot, isOn: photoShootEnabled)
         stop()
-        if database.alwaysAttachPhotoShoot {
+        if database.camera.alwaysAttachPhotoShoot {
             activatePhotoShoot()
         } else {
             attachCamera()

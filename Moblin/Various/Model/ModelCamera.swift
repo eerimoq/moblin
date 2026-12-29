@@ -484,7 +484,7 @@ extension Model {
     }
 
     func lutEnabledUpdated() {
-        if database.color.lutEnabled, database.color.space.isAppleLog() {
+        if database.camera.color.lutEnabled, database.camera.color.space.isAppleLog() {
             media.registerEffect(lutEffect)
         } else {
             media.unregisterEffect(lutEffect)
@@ -492,7 +492,7 @@ extension Model {
     }
 
     func lutUpdated() {
-        guard let lut = getLogLutById(id: database.color.lut) else {
+        guard let lut = getLogLutById(id: database.camera.color.lut) else {
             media.unregisterEffect(lutEffect)
             return
         }
@@ -504,32 +504,32 @@ extension Model {
     func addLutCube(url: URL) {
         let lut = SettingsColorLut(type: .diskCube, name: "My LUT")
         imageStorage.write(id: lut.id, url: url)
-        database.color.diskLutsCube.append(lut)
+        database.camera.color.diskLutsCube.append(lut)
         resetSelectedScene()
     }
 
     func removeLutCube(offsets: IndexSet) {
         for offset in offsets {
-            let lut = database.color.diskLutsCube[offset]
+            let lut = database.camera.color.diskLutsCube[offset]
             imageStorage.remove(id: lut.id)
         }
-        database.color.diskLutsCube.remove(atOffsets: offsets)
+        database.camera.color.diskLutsCube.remove(atOffsets: offsets)
         resetSelectedScene()
     }
 
     func addLutPng(data: Data) {
         let lut = SettingsColorLut(type: .disk, name: "My LUT")
         imageStorage.write(id: lut.id, data: data)
-        database.color.diskLutsPng.append(lut)
+        database.camera.color.diskLutsPng.append(lut)
         resetSelectedScene()
     }
 
     func removeLutPng(offsets: IndexSet) {
         for offset in offsets {
-            let lut = database.color.diskLutsPng[offset]
+            let lut = database.camera.color.diskLutsPng[offset]
             imageStorage.remove(id: lut.id)
         }
-        database.color.diskLutsPng.remove(atOffsets: offsets)
+        database.camera.color.diskLutsPng.remove(atOffsets: offsets)
         resetSelectedScene()
     }
 
@@ -538,12 +538,12 @@ extension Model {
     }
 
     func getLogLutById(id: UUID?) -> SettingsColorLut? {
-        database.color.allLuts().first { $0.id == id }
+        database.camera.color.allLuts().first { $0.id == id }
     }
 
     func updateLutsButtonState() {
         var isOn = showingPanel == .luts
-        for lut in database.color.allLuts() where lut.enabled {
+        for lut in database.camera.color.allLuts() where lut.enabled {
             isOn = true
         }
         setQuickButton(type: .luts, isOn: isOn)
@@ -558,7 +558,7 @@ extension Model {
     }
 
     func toggleCameraPreview() {
-        if database.alwaysAttachCameraPreview {
+        if database.camera.alwaysAttachCameraPreview {
             media.setShowCameraPreview(updateShowCameraPreview())
         } else {
             attachCamera()
@@ -868,7 +868,7 @@ extension Model {
     }
 
     func setColorSpace() {
-        let colorSpace: AVCaptureColorSpace = switch database.color.space {
+        let colorSpace: AVCaptureColorSpace = switch database.camera.color.space {
         case .srgb:
             .sRGB
         case .p3D65:

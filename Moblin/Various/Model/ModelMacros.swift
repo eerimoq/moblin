@@ -299,7 +299,7 @@ extension Model {
     }
 
     private func executeZoom(action: SettingsMacrosAction) -> Bool {
-        setZoomX(x: action.zoomX, rate: database.zoom.speed)
+        setZoomX(x: action.zoomX, rate: database.camera.zoom.speed)
         return true
     }
 

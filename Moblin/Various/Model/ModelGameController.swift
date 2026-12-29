@@ -176,7 +176,7 @@ extension Model {
 
     private func handleGameControllerButtonZoom(pressed: Bool, x: Float) {
         if pressed {
-            setZoomX(x: x, rate: database.zoom.speed)
+            setZoomX(x: x, rate: database.camera.zoom.speed)
         } else if let x = stopCameraZoom() {
             setZoomXWhenInRange(x: x)
         }

@@ -472,7 +472,7 @@ private func isValidEffectUpdate(_ old: SettingsVideoEffect,
         return isValidChange(old.anamorphicLens.scale, new.anamorphicLens.scale) { $0 > 0 && $0 <= 10 }
     case .lut:
         return isValidChange(old.lut.lut, new.lut.lut) { lutId in
-            lutId.map { lutId in database.color.allLuts().contains { $0.id == lutId } } ?? true
+            lutId.map { lutId in database.camera.color.allLuts().contains { $0.id == lutId } } ?? true
         }
     case .opacity:
         return isValidChange(old.opacity.opacity, new.opacity.opacity) { (0 ... 1).contains($0) }

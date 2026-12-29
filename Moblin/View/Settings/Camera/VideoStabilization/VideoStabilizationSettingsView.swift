@@ -2,17 +2,16 @@ import SwiftUI
 
 struct VideoStabilizationSettingsView: View {
     let model: Model
-    @State var mode: SettingsVideoStabilizationMode
+    @ObservedObject var camera: SettingsCamera
 
     var body: some View {
-        Picker("Video stabilization", selection: $mode) {
+        Picker("Video stabilization", selection: $camera.videoStabilizationMode) {
             ForEach(videoStabilizationModes, id: \.self) {
                 Text($0.toString())
                     .tag($0)
             }
         }
-        .onChange(of: mode) {
-            model.database.videoStabilizationMode = $0
+        .onChange(of: camera.videoStabilizationMode) { _ in
             model.attachCamera()
         }
     }
