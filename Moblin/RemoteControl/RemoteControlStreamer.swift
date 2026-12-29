@@ -81,6 +81,9 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetAudio() -> SettingsAudio?
     func remoteControlStreamerUpdateAudio(audio: SettingsAudio) -> Bool
     func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool
+    func remoteControlStreamerGetDisplay() -> SettingsDisplay?
+    func remoteControlStreamerUpdateDisplay(display: SettingsDisplay) -> Bool
+    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
     func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
@@ -702,6 +705,16 @@ class RemoteControlStreamer {
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateAudio(audio: audio))
         case let .patchAudio(patch: patch):
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerPatchAudio(patch: patch))
+        case .getDisplay:
+            if let display = delegate.remoteControlStreamerGetDisplay() {
+                send(message: .response(id: id, result: .ok, data: .getDisplay(display: display)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .updateDisplay(display: display):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerUpdateDisplay(display: display))
+        case let .patchDisplay(patch: patch):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerPatchDisplay(patch: patch))
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))

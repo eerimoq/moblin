@@ -1,18 +1,18 @@
 import SwiftUI
 
 struct LocalOverlaysZoomAndSceneControlsSettingsView: View {
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var show: SettingsShow
 
     var body: some View {
         Form {
             Section {
-                Picker("Layout", selection: $database.zoomAndSceneButtonsLayout) {
+                Picker("Layout", selection: $display.zoomAndSceneButtonsLayout) {
                     ForEach(SettingsZoomAndSceneButtonsLayout.allCases, id: \.self) {
                         Text($0.toString())
                     }
                 }
-                Toggle("Big buttons", isOn: $database.bigButtons)
+                Toggle("Big buttons", isOn: $display.zoomAndSceneBigButtons)
             } header: {
                 Text("General")
             } footer: {

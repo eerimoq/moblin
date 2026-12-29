@@ -256,7 +256,7 @@ struct ControlBarPortraitView: View {
         PagesView(model: model,
                   quickButtons: model.quickButtons,
                   pages: model.quickButtonsPages,
-                  quickButtonsSettings: model.database.quickButtonsGeneral,
+                  quickButtonsSettings: model.database.display.quickButtons,
                   height: controlBarWidth(quickButtons: quickButtons))
             .frame(height: controlBarWidth(quickButtons: quickButtons))
             .controlBarFilter(model: model)

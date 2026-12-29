@@ -146,12 +146,12 @@ struct QuickButtonsButtonSettingsView: View {
 
     private func swapButtons(firstButton: SettingsQuickButton?, secondButton: SettingsQuickButton?) {
         let database = model.database
-        guard let firstIndex = database.quickButtons.firstIndex(where: { $0.id == firstButton?.id }),
-              let secondIndex = database.quickButtons.firstIndex(where: { $0.id == secondButton?.id })
+        guard let firstIndex = database.display.buttons.firstIndex(where: { $0.id == firstButton?.id }),
+              let secondIndex = database.display.buttons.firstIndex(where: { $0.id == secondButton?.id })
         else {
             return
         }
-        database.quickButtons.swapAt(firstIndex, secondIndex)
+        database.display.buttons.swapAt(firstIndex, secondIndex)
         model.updateQuickButtonPairs()
     }
 
@@ -210,7 +210,7 @@ struct QuickButtonsButtonSettingsView: View {
                         model.quickButtonsPages.page = page
                         model.quickButtonsPages.activePage = page
                         model.updateQuickButtonPairs()
-                        model.database.objectWillChange.send()
+                        model.database.display.objectWillChange.send()
                     }
                 }
                 HStack {

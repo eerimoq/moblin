@@ -447,7 +447,7 @@ extension Model {
     }
 
     func isShowingStatusObs() -> Bool {
-        database.show.obsStatus && isObsRemoteControlConfigured()
+        database.display.show.obsStatus && isObsRemoteControlConfigured()
     }
 
     private func statusObsText() -> String {

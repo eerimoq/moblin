@@ -263,7 +263,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     }
     let displayImage = "rectangle.inset.topright.fill"
     builder.add(display, [], displayImage, searchKeywords("Screen", "User interface", "Layout") + ["ui"]) {
-        DisplaySettingsView(database: database)
+        DisplaySettingsView(display: database.display)
     }
     builder.add(String(localized: "Quick buttons"),
                 [display],
@@ -277,14 +277,14 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                 displayImage,
                 searchKeywords("Go live", "Button", "Color"))
     {
-        StreamButtonsSettingsView(database: database)
+        StreamButtonsSettingsView(display: database.display)
     }
     builder.add(String(localized: "Status"),
                 [display],
                 displayImage,
                 searchKeywords("Local overlays", "Overlay", "Info", "Big audio level meter"))
     {
-        LocalOverlaysStatusSettingsView(database: database, show: database.show)
+        LocalOverlaysStatusSettingsView(display: database.display, show: database.display.show)
     }
     builder.add(String(localized: "Zoom and scene controls"),
                 [display],
@@ -298,14 +298,14 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                     "Vertical",
                     "One row"
                 )) {
-        LocalOverlaysZoomAndSceneControlsSettingsView(database: database, show: database.show)
+        LocalOverlaysZoomAndSceneControlsSettingsView(display: database.display, show: database.display.show)
     }
     builder.add(String(localized: "Vibrate"),
                 [display],
                 displayImage,
                 searchKeywords("Haptics"))
     {
-        DisplaySettingsView(database: database)
+        DisplaySettingsView(display: database.display)
     }
     if !isMac() {
         builder.add(String(localized: "Auto rotate to portrait"),
@@ -313,7 +313,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                     displayImage,
                     searchKeywords("Rotation", "Orientation", "Portrait", "Landscape"))
         {
-            DisplaySettingsView(database: database)
+            DisplaySettingsView(display: database.display)
         }
     }
     builder.add(String(localized: "Network interface names"),
@@ -321,14 +321,14 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                 displayImage,
                 searchKeywords("Cellular", "Ethernet", "Bonding") + ["wifi"])
     {
-        LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, database: database)
+        LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, display: database.display)
     }
     builder.add(String(localized: "Low bitrate warning"),
                 [display],
                 displayImage,
                 searchKeywords("Recording confirmations"))
     {
-        DisplaySettingsView(database: database)
+        DisplaySettingsView(display: database.display)
     }
     let cameraImage = "camera"
     builder.add(camera, [], cameraImage, searchKeywords("Video", "Lens", "Color space")) {

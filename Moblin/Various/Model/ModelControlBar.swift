@@ -22,7 +22,7 @@ extension Model {
         }
         let image = downscaleControlBarBackgroundImage(image: original) ?? original
         writeControlBarBackgroundImage(image: image)
-        let quickButtons = database.quickButtonsGeneral
+        let quickButtons = database.display.quickButtons
         quickButtons.backgroundImageCropX = 0
         quickButtons.backgroundImageCropY = 0
         quickButtons.backgroundImageCropWidth = 1
@@ -61,7 +61,7 @@ extension Model {
     }
 
     func updateControlBarBackgroundImageOpacity() {
-        controlBar.backgroundImageOpacity = database.quickButtonsGeneral.backgroundImageOpacity
+        controlBar.backgroundImageOpacity = database.display.quickButtons.backgroundImageOpacity
     }
 
     func updateControlBarBackgroundImage(image: UIImage?) {
@@ -69,7 +69,7 @@ extension Model {
             controlBar.backgroundImage = nil
             return
         }
-        let quickButtons = database.quickButtonsGeneral
+        let quickButtons = database.display.quickButtons
         let x = image.size.width * quickButtons.backgroundImageCropX
         let y = image.size.height * quickButtons.backgroundImageCropY
         let width = image.size.width * quickButtons.backgroundImageCropWidth
@@ -127,7 +127,7 @@ extension Model {
         stopFilteringQuickButtons()
         quickButtonsPages.page = button.page
         quickButtonsPages.activePage = button.page
-        if database.quickButtonsGeneral.enableScroll {
+        if database.display.quickButtons.enableScroll {
             quickButtons.scrollToButtonId = button.id
         }
     }

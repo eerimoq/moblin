@@ -1,17 +1,17 @@
 import SwiftUI
 
 struct StreamButtonsSettingsView: View {
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
 
     var body: some View {
         Form {
             Section {
-                RgbColorPickerView(title: "Background", color: $database.streamButtonColorColor) {
-                    database.streamButtonColor = $0
+                RgbColorPickerView(title: "Background", color: $display.streamButtonColorColor) {
+                    display.streamButtonColor = $0
                 }
                 TextButtonView("Reset") {
-                    database.streamButtonColor = defaultStreamButtonColor
-                    database.streamButtonColorColor = database.streamButtonColor.color()
+                    display.streamButtonColor = defaultStreamButtonColor
+                    display.streamButtonColorColor = display.streamButtonColor.color()
                 }
             } header: {
                 Text("Color")

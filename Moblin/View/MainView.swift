@@ -223,7 +223,7 @@ private struct MenuView: View {
                 if let button = model.quickButtonSettingsButton {
                     QuickButtonsButtonSettingsView(model: model,
                                                    orientation: model.orientation,
-                                                   quickButtonsSettings: model.database.quickButtonsGeneral,
+                                                   quickButtonsSettings: model.database.display.quickButtons,
                                                    button: button,
                                                    showAll: true)
                         .navigationBarTitleDisplayMode(.inline)
@@ -232,7 +232,7 @@ private struct MenuView: View {
             }
         case .streamingButtonSettings:
             NavigationStack {
-                StreamButtonsSettingsView(database: model.database)
+                StreamButtonsSettingsView(display: model.database.display)
                     .navigationBarTitleDisplayMode(.inline)
             }
         case .live:
@@ -616,7 +616,7 @@ struct MainView: View {
             if model.showNavigation {
                 if #available(iOS 26, *) {
                     StreamOverlayNavigationView(model: model,
-                                                database: model.database,
+                                                display: model.database.display,
                                                 navigation: model.navigation())
                 }
             }

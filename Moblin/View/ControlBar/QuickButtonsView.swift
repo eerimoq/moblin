@@ -97,7 +97,7 @@ private struct InstantReplayView: View {
                 }
         } else {
             QuickButtonImage(model: model,
-                             quickButtonsSettings: model.database.quickButtonsGeneral,
+                             quickButtonsSettings: model.database.display.quickButtons,
                              button: button,
                              buttonSize: size)
             {
@@ -345,7 +345,7 @@ struct QuickButtonsInnerView: View {
     }
 
     private func portraitAction() {
-        model.setDisplayPortrait(portrait: !model.database.portrait)
+        model.setDisplayPortrait(portrait: !model.database.display.portrait)
         model.attachCamera()
     }
 
@@ -534,7 +534,7 @@ struct QuickButtonsInnerView: View {
                                          button: button,
                                          buttonSize: size)
                         {
-                            if model.database.startStopRecordingConfirmations {
+                            if model.database.display.startStopRecordingConfirmations {
                                 presentingRecordConfirm = true
                             } else {
                                 recordAction()

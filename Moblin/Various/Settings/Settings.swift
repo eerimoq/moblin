@@ -1312,30 +1312,31 @@ class Database: Codable, ObservableObject {
     @Published var streams: [SettingsStream] = []
     @Published var scenes: [SettingsScene] = []
     @Published var widgets: [SettingsWidget] = []
-    var show: SettingsShow = .init()
+    private var showToBeRemoved: SettingsShow = .init()
     var zoom: SettingsZoom = .init()
     @Published var tapToFocus: Bool = false
     @Published var bitratePresets: [SettingsBitratePreset] = []
     var iconImage: String = plainIcon.image()
     var videoStabilizationMode: SettingsVideoStabilizationMode = .off
     var chat: SettingsChat = .init()
+    var display: SettingsDisplay = .init()
+    var displayMigrated: Bool = true
     var mic: SettingsMic = getDefaultMic()
     var mics: SettingsMics = .init()
     var debug: SettingsDebug = .init()
-    var quickButtonsGeneral: SettingsQuickButtons = .init()
-    @Published var quickButtons: [SettingsQuickButton] = []
+    private var quickButtonsGeneralToBeRemoved: SettingsQuickButtons = .init()
+    private var quickButtonsToBeRemoved: [SettingsQuickButton] = []
     var rtmpServer: SettingsRtmpServer = .init()
-    @Published var networkInterfaceNames: [SettingsNetworkInterfaceName] = []
-    @Published var lowBitrateWarning: Bool = true
-    @Published var vibrate: Bool = false
+    private var networkInterfaceNamesToBeRemoved: [SettingsNetworkInterfaceName] = []
+    private var lowBitrateWarningToBeRemoved: Bool = true
+    private var vibrateToBeRemoved: Bool = false
     @Published var gameControllers: [SettingsGameController] = [.init()]
     var remoteControl: SettingsRemoteControl = .init()
     var moblinCloud: SettingsMoblinCloud = .init()
-    @Published var startStopRecordingConfirmations: Bool = true
+    private var startStopRecordingConfirmationsToBeRemoved: Bool = true
     var color: SettingsColor = .init()
     @Published var mirrorFrontCamera: SettingsMirrorFrontCamera = .streamAndScreen
-    var streamButtonColor: RgbColor = defaultStreamButtonColor
-    @Published var streamButtonColorColor: Color = defaultStreamButtonColor.color()
+    private var streamButtonColorToBeRemoved: RgbColor = defaultStreamButtonColor
     var location: SettingsLocation = .init()
     var watch: WatchSettings = .init()
     var audio: SettingsAudio = .init()
@@ -1345,8 +1346,8 @@ class Database: Codable, ObservableObject {
     var srtlaServer: SettingsSrtlaServer = .init()
     var mediaPlayers: SettingsMediaPlayers = .init()
     var screenCaptures: SettingsScreenCaptures = .init()
-    @Published var portrait: Bool = false
-    @Published var autoRotateToPortrait: Bool = false
+    private var portraitToBeRemoved: Bool = false
+    private var autoRotateToPortraitToBeRemoved: Bool = false
     var djiDevices: SettingsDjiDevices = .init()
     var alertsMediaGallery: SettingsAlertsMediaGallery = .init()
     var catPrinters: SettingsCatPrinters = .init()
@@ -1365,7 +1366,7 @@ class Database: Codable, ObservableObject {
     @Published var photoShootFlash: Bool = false
     @Published var photoShootInterval: Int = 1
     @Published var cameraControlsEnabled: Bool = false
-    @Published var externalDisplayContent: SettingsExternalDisplayContent = .stream
+    private var externalDisplayContentToBeRemoved: SettingsExternalDisplayContent = .stream
     private var cyclingPowerDevices: SettingsCyclingPowerDevices = .init()
     private var cyclingPowerDevicesMigrated: Bool = false
     var workoutDevices: SettingsWorkoutDevices = .init()
@@ -1374,15 +1375,15 @@ class Database: Codable, ObservableObject {
     @Published var savedWifiNetworks: [SettingsWiFi] = []
     var goPro: SettingsGoPro = .init()
     var replay: SettingsReplay = .init()
-    var portraitVideoOffsetFromTop: Double = 0.0
+    private var portraitVideoOffsetFromTopToBeRemoved: Double = 0.0
     var autoSceneSwitchers: SettingsAutoSceneSwitchers = .init()
     @Published var fixedHorizon: Bool = false
     @Published var whirlpoolAngle: Float = .pi / 2
     @Published var pinchScale: Float = 0.5
     var selfieStick: SettingsSelfieStick = .init()
-    @Published var bigButtons: Bool = false
-    @Published var zoomAndSceneButtonsLayout: SettingsZoomAndSceneButtonsLayout = .stacked
-    @Published var bigAudioLevelMeter: Bool = false
+    private var bigButtonsToBeRemoved: Bool = false
+    private var zoomAndSceneButtonsLayoutToBeRemoved: SettingsZoomAndSceneButtonsLayout = .stacked
+    private var bigAudioLevelMeterToBeRemoved: Bool = false
     var ristServer: SettingsRistServer = .init()
     var disconnectProtection: SettingsDisconnectProtection = .init()
     var rtspClient: SettingsRtspClient = .init()
@@ -1449,6 +1450,8 @@ class Database: Codable, ObservableObject {
         case iconImage
         case videoStabilizationMode
         case chat
+        case display
+        case displayMigrated
         case batteryPercentage
         case mic
         case mics
@@ -1542,29 +1545,23 @@ class Database: Codable, ObservableObject {
         try container.encode(.streams, streams)
         try container.encode(.scenes, scenes)
         try container.encode(.widgets, widgets)
-        try container.encode(.show, show)
         try container.encode(.zoom, zoom)
         try container.encode(.tapToFocus, tapToFocus)
         try container.encode(.bitratePresets, bitratePresets)
         try container.encode(.iconImage, iconImage)
         try container.encode(.videoStabilizationMode, videoStabilizationMode)
         try container.encode(.chat, chat)
+        try container.encode(.display, display)
+        try container.encode(.displayMigrated, displayMigrated)
         try container.encode(.mic, mic)
         try container.encode(.mics, mics)
         try container.encode(.debug, debug)
-        try container.encode(.quickButtons, quickButtonsGeneral)
-        try container.encode(.globalButtons, quickButtons)
         try container.encode(.rtmpServer, rtmpServer)
-        try container.encode(.networkInterfaceNames, networkInterfaceNames)
-        try container.encode(.lowBitrateWarning, lowBitrateWarning)
-        try container.encode(.vibrate, vibrate)
         try container.encode(.gameControllers, gameControllers)
         try container.encode(.remoteControl, remoteControl)
         try container.encode(.moblinCloud, moblinCloud)
-        try container.encode(.startStopRecordingConfirmations, startStopRecordingConfirmations)
         try container.encode(.color, color)
         try container.encode(.mirrorFrontCamera, mirrorFrontCamera)
-        try container.encode(.streamButtonColor, streamButtonColor)
         try container.encode(.location, location)
         try container.encode(.watch, watch)
         try container.encode(.audio, audio)
@@ -1574,8 +1571,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.srtlaServer, srtlaServer)
         try container.encode(.mediaPlayers, mediaPlayers)
         try container.encode(.screenCaptures, screenCaptures)
-        try container.encode(.portrait, portrait)
-        try container.encode(.autoRotateToPortrait, autoRotateToPortrait)
         try container.encode(.djiDevices, djiDevices)
         try container.encode(.alertsMediaGallery, alertsMediaGallery)
         try container.encode(.catPrinters, catPrinters)
@@ -1594,7 +1589,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.photoShootFlash, photoShootFlash)
         try container.encode(.photoShootInterval, photoShootInterval)
         try container.encode(.cameraControlsEnabled, cameraControlsEnabled)
-        try container.encode(.externalDisplayContent, externalDisplayContent)
         try container.encode(.cyclingPowerDevices, cyclingPowerDevices)
         try container.encode(.cyclingPowerDevicesMigrated, cyclingPowerDevicesMigrated)
         try container.encode(.heartRateDevices, workoutDevices)
@@ -1602,15 +1596,11 @@ class Database: Codable, ObservableObject {
         try container.encode(.remoteSceneId, remoteSceneId)
         try container.encode(.goPro, goPro)
         try container.encode(.replay, replay)
-        try container.encode(.portraitVideoOffsetFromTop, portraitVideoOffsetFromTop)
         try container.encode(.autoSceneSwitchers, autoSceneSwitchers)
         try container.encode(.fixedHorizon, fixedHorizon)
         try container.encode(.whirlpoolAngle, whirlpoolAngle)
         try container.encode(.pinchScale, pinchScale)
         try container.encode(.selfieStick, selfieStick)
-        try container.encode(.bigButtons, bigButtons)
-        try container.encode(.zoomAndSceneButtonsLayout, zoomAndSceneButtonsLayout)
-        try container.encode(.bigAudioLevelMeter, bigAudioLevelMeter)
         try container.encode(.ristServer, ristServer)
         try container.encode(.disconnectProtection, disconnectProtection)
         try container.encode(.rtspClient, rtspClient)
@@ -1648,7 +1638,7 @@ class Database: Codable, ObservableObject {
         for scene in scenes {
             scene.widgets.removeAll(where: { removedWidgetIds.contains($0.widgetId) })
         }
-        show = container.decode(.show, SettingsShow.self, .init())
+        showToBeRemoved = container.decode(.show, SettingsShow.self, .init())
         zoom = container.decode(.zoom, SettingsZoom.self, .init())
         tapToFocus = container.decode(.tapToFocus, Bool.self, false)
         bitratePresets = container.decode(.bitratePresets, [SettingsBitratePreset].self, [])
@@ -1659,23 +1649,29 @@ class Database: Codable, ObservableObject {
             .off
         )
         chat = container.decode(.chat, SettingsChat.self, .init())
+        display = container.decode(.display, SettingsDisplay.self, .init())
+        displayMigrated = container.decode(.displayMigrated, Bool.self, false)
         mic = container.decode(.mic, SettingsMic.self, getDefaultMic())
         mics = container.decode(.mics, SettingsMics.self, .init())
         debug = container.decode(.debug, SettingsDebug.self, .init())
-        quickButtonsGeneral = container.decode(.quickButtons, SettingsQuickButtons.self, .init())
-        quickButtons = container.decode(.globalButtons, [SettingsQuickButton].self, [])
+        quickButtonsGeneralToBeRemoved = container.decode(.quickButtons, SettingsQuickButtons.self, .init())
+        quickButtonsToBeRemoved = container.decode(.globalButtons, [SettingsQuickButton].self, [])
         rtmpServer = container.decode(.rtmpServer, SettingsRtmpServer.self, .init())
-        networkInterfaceNames = container.decode(
+        networkInterfaceNamesToBeRemoved = container.decode(
             .networkInterfaceNames,
             [SettingsNetworkInterfaceName].self,
             []
         )
-        lowBitrateWarning = container.decode(.lowBitrateWarning, Bool.self, true)
-        vibrate = container.decode(.vibrate, Bool.self, false)
+        lowBitrateWarningToBeRemoved = container.decode(.lowBitrateWarning, Bool.self, true)
+        vibrateToBeRemoved = container.decode(.vibrate, Bool.self, false)
         gameControllers = container.decode(.gameControllers, [SettingsGameController].self, [.init()])
         remoteControl = container.decode(.remoteControl, SettingsRemoteControl.self, .init())
         moblinCloud = container.decode(.moblinCloud, SettingsMoblinCloud.self, .init())
-        startStopRecordingConfirmations = container.decode(.startStopRecordingConfirmations, Bool.self, true)
+        startStopRecordingConfirmationsToBeRemoved = container.decode(
+            .startStopRecordingConfirmations,
+            Bool.self,
+            true
+        )
         color = container.decode(.color, SettingsColor.self, .init())
         let mirrorFrontCameraOnStream = container.decode(.mirrorFrontCameraOnStream, Bool.self, true)
         mirrorFrontCamera = container.decode(
@@ -1683,8 +1679,11 @@ class Database: Codable, ObservableObject {
             SettingsMirrorFrontCamera.self,
             mirrorFrontCameraOnStream ? .streamAndScreen : .screenOnly
         )
-        streamButtonColor = container.decode(.streamButtonColor, RgbColor.self, defaultStreamButtonColor)
-        streamButtonColorColor = streamButtonColor.color()
+        streamButtonColorToBeRemoved = container.decode(
+            .streamButtonColor,
+            RgbColor.self,
+            defaultStreamButtonColor
+        )
         location = container.decode(.location, SettingsLocation.self, .init())
         watch = container.decode(.watch, WatchSettings.self, .init())
         audio = container.decode(.audio, SettingsAudio.self, .init())
@@ -1694,8 +1693,8 @@ class Database: Codable, ObservableObject {
         srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         mediaPlayers = container.decode(.mediaPlayers, SettingsMediaPlayers.self, .init())
         screenCaptures = container.decode(.screenCaptures, SettingsScreenCaptures.self, .init())
-        portrait = container.decode(.portrait, Bool.self, false)
-        autoRotateToPortrait = container.decode(.autoRotateToPortrait, Bool.self, false)
+        portraitToBeRemoved = container.decode(.portrait, Bool.self, false)
+        autoRotateToPortraitToBeRemoved = container.decode(.autoRotateToPortrait, Bool.self, false)
         djiDevices = container.decode(.djiDevices, SettingsDjiDevices.self, .init())
         alertsMediaGallery = container.decode(.alertsMediaGallery, SettingsAlertsMediaGallery.self, .init())
         catPrinters = container.decode(.catPrinters, SettingsCatPrinters.self, .init())
@@ -1722,7 +1721,7 @@ class Database: Codable, ObservableObject {
         photoShootFlash = container.decode(.photoShootFlash, Bool.self, false)
         photoShootInterval = container.decode(.photoShootInterval, Int.self, 1)
         cameraControlsEnabled = container.decode(.cameraControlsEnabled, Bool.self, false)
-        externalDisplayContent = container.decode(
+        externalDisplayContentToBeRemoved = container.decode(
             .externalDisplayContent,
             SettingsExternalDisplayContent.self,
             .stream
@@ -1757,19 +1756,23 @@ class Database: Codable, ObservableObject {
         remoteSceneId = try? container.decode(UUID?.self, forKey: .remoteSceneId)
         goPro = container.decode(.goPro, SettingsGoPro.self, .init())
         replay = container.decode(.replay, SettingsReplay.self, .init())
-        portraitVideoOffsetFromTop = container.decode(.portraitVideoOffsetFromTop, Double.self, 0.0)
+        portraitVideoOffsetFromTopToBeRemoved = container.decode(
+            .portraitVideoOffsetFromTop,
+            Double.self,
+            0.0
+        )
         autoSceneSwitchers = container.decode(.autoSceneSwitchers, SettingsAutoSceneSwitchers.self, .init())
         fixedHorizon = container.decode(.fixedHorizon, Bool.self, false)
         whirlpoolAngle = container.decode(.whirlpoolAngle, Float.self, .pi / 2)
         pinchScale = container.decode(.pinchScale, Float.self, 0.5)
         selfieStick = container.decode(.selfieStick, SettingsSelfieStick.self, .init())
-        bigButtons = container.decode(.bigButtons, Bool.self, false)
-        zoomAndSceneButtonsLayout = container.decode(
+        bigButtonsToBeRemoved = container.decode(.bigButtons, Bool.self, false)
+        zoomAndSceneButtonsLayoutToBeRemoved = container.decode(
             .zoomAndSceneButtonsLayout,
             SettingsZoomAndSceneButtonsLayout.self,
             container.decode(.verticalButtons, Bool.self, false) ? .vertical : .stacked
         )
-        bigAudioLevelMeter = container.decode(.bigAudioLevelMeter, Bool.self, false)
+        bigAudioLevelMeterToBeRemoved = container.decode(.bigAudioLevelMeter, Bool.self, false)
         ristServer = container.decode(.ristServer, SettingsRistServer.self, .init())
         disconnectProtection = container.decode(
             .disconnectProtection,
@@ -1806,6 +1809,7 @@ class Database: Codable, ObservableObject {
         migratePomodoroTimerWidthsToLayouts()
         migrateWheelOfLuckSizesToLayouts()
         migrateDebugAudioSettingsToAudio()
+        migrateDisplaySettingsToDisplay()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1827,6 +1831,29 @@ class Database: Codable, ObservableObject {
             audio.bluetoothOutputOnly = debug.bluetoothOutputOnlyToBeRemoved
             audio.bluetoothOutputOnlyMigrated = true
         }
+    }
+
+    func migrateDisplaySettingsToDisplay() {
+        guard !displayMigrated else {
+            return
+        }
+        display.quickButtons = quickButtonsGeneralToBeRemoved
+        display.buttons = quickButtonsToBeRemoved
+        display.streamButtonColor = streamButtonColorToBeRemoved
+        display.streamButtonColorColor = streamButtonColorToBeRemoved.color()
+        display.show = showToBeRemoved
+        display.bigAudioLevelMeter = bigAudioLevelMeterToBeRemoved
+        display.zoomAndSceneButtonsLayout = zoomAndSceneButtonsLayoutToBeRemoved
+        display.zoomAndSceneBigButtons = bigButtonsToBeRemoved
+        display.externalDisplayContent = externalDisplayContentToBeRemoved
+        display.networkInterfaceNames = networkInterfaceNamesToBeRemoved
+        display.lowBitrateWarning = lowBitrateWarningToBeRemoved
+        display.startStopRecordingConfirmations = startStopRecordingConfirmationsToBeRemoved
+        display.vibrate = vibrateToBeRemoved
+        display.autoRotateToPortrait = autoRotateToPortraitToBeRemoved
+        display.portrait = portraitToBeRemoved
+        display.portraitVideoOffsetFromTop = portraitVideoOffsetFromTopToBeRemoved
+        displayMigrated = true
     }
 
     func migratePomodoroTimerWidthsToLayouts() {
@@ -2004,13 +2031,13 @@ private func addDefaultBitratePresets(database: Database) {
 }
 
 private func updateQuickButton(database: Database, button: SettingsQuickButton) {
-    let existingButton = database.quickButtons.first(where: { $0.type == button.type })
+    let existingButton = database.display.buttons.first(where: { $0.type == button.type })
     if let existingButton {
         existingButton.name = button.name
         existingButton.imageOn = button.imageOn
         existingButton.imageOff = button.imageOff
     } else {
-        database.quickButtons.append(button)
+        database.display.buttons.append(button)
     }
 }
 
@@ -2353,7 +2380,7 @@ private func addMissingQuickButtons(database: Database) {
     addMissingQuickButtonsPageOne(database: database)
     addMissingQuickButtonsPageTwo(database: database)
     addMissingQuickButtonsPageThree(database: database)
-    database.quickButtons = database.quickButtons.filter { button in
+    database.display.buttons = database.display.buttons.filter { button in
         if button.type == .unknown {
             return false
         }
@@ -2369,7 +2396,7 @@ private func addMissingQuickButtons(database: Database) {
 
 private func addMissingDeepLinkQuickButtons(database: Database) {
     let quickButtons = database.deepLinkCreator.quickButtons
-    for quickButton in database.quickButtons {
+    for quickButton in database.display.buttons {
         let button = DeepLinkCreatorQuickButton()
         let buttonExists = quickButtons.buttons.contains(where: { quickButton.type == $0.type })
         if !buttonExists {
@@ -2679,9 +2706,9 @@ final class Settings {
 
     private func migrateFromOlderVersions() {
         updateBundledAlertsMediaGallery(database: realDatabase)
-        let newButtons = realDatabase.quickButtons
-        if realDatabase.quickButtons.count != newButtons.count {
-            realDatabase.quickButtons = newButtons
+        let newButtons = realDatabase.display.buttons
+        if realDatabase.display.buttons.count != newButtons.count {
+            realDatabase.display.buttons = newButtons
             store()
         }
     }

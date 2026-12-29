@@ -11,14 +11,14 @@ private struct PickerItemView: View {
 
 private struct ZoomPresetView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @Binding var presets: [SettingsZoomPreset]
     @Binding var selectedPresetId: UUID
     let selectedColor: Color
     let width: CGFloat
 
     private func segmentWidth() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             zoomSegmentWidthBig
         } else {
             zoomSegmentWidth
@@ -26,7 +26,7 @@ private struct ZoomPresetView: View {
     }
 
     private func height() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             segmentHeightBig
         } else {
             segmentHeight
@@ -54,14 +54,14 @@ private struct ZoomPresetView: View {
 
 private struct ZoomPresetVView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @Binding var presets: [SettingsZoomPreset]
     @Binding var selectedPresetId: UUID
     let selectedColor: Color
     let width: CGFloat
 
     private func segmentWidth() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             zoomSegmentWidthBig
         } else {
             zoomSegmentWidth
@@ -69,7 +69,7 @@ private struct ZoomPresetVView: View {
     }
 
     private func height() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             segmentHeightBig
         } else {
             segmentHeight
@@ -118,7 +118,7 @@ struct StreamOverlayRightZoomPresetSelctorView: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 1) {
-            ZoomPresetView(model: model, database: model.database,
+            ZoomPresetView(model: model, display: model.database.display,
                            presets: presets(),
                            selectedPresetId: selectedPresetId(),
                            selectedColor: model.database.zoom.backgroundColor.color(),
@@ -149,7 +149,7 @@ struct StreamOverlayRightZoomPresetVSelctorView: View {
     }
 
     var body: some View {
-        ZoomPresetVView(model: model, database: model.database,
+        ZoomPresetVView(model: model, display: model.database.display,
                         presets: presets(),
                         selectedPresetId: selectedPresetId(),
                         selectedColor: model.database.zoom.backgroundColor.color(),

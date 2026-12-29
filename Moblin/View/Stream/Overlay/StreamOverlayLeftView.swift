@@ -268,13 +268,13 @@ struct LeftOverlayView: View {
         VStack(alignment: .leading, spacing: 1) {
             VStack(alignment: .leading, spacing: 1) {
                 if database.verboseStatuses {
-                    StatusesView(show: database.show,
+                    StatusesView(show: database.display.show,
                                  status: model.statusTopLeft,
                                  mic: model.mic,
                                  textPlacement: .afterIcon)
                 } else {
                     HStack(spacing: 1) {
-                        StatusesView(show: database.show,
+                        StatusesView(show: database.display.show,
                                      status: model.statusTopLeft,
                                      mic: model.mic,
                                      textPlacement: .hide)

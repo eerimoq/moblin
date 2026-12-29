@@ -1368,7 +1368,7 @@ extension Model {
     }
 
     private func isQuickButtonOn(type: SettingsQuickButtonType) -> Bool {
-        database.quickButtons.first(where: { $0.type == type })?.isOn ?? false
+        database.display.buttons.first(where: { $0.type == type })?.isOn ?? false
     }
 
     private func isFaceEnabled() -> Bool {

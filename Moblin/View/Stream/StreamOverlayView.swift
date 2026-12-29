@@ -176,7 +176,7 @@ struct StreamOverlayView: View {
                                     chat: model.chat,
                                     chatActivityFeed: model.chatActivityFeed,
                                     orientation: orientation,
-                                    quickButtons: model.database.quickButtonsGeneral,
+                                    quickButtons: model.database.display.quickButtons,
                                     show: model.show,
                                     fullSize: false)
                         .opacity(chatSettings.enabled ? 1 : 0)
@@ -185,7 +185,8 @@ struct StreamOverlayView: View {
                         .frame(maxWidth: orientation.isPortrait ? .infinity : 400)
                 }
                 RightOverlayBottomView(database: model.database,
-                                       show: model.database.show,
+                                       display: model.database.display,
+                                       show: model.database.display.show,
                                        streamOverlay: model.streamOverlay,
                                        zoom: model.zoom,
                                        orientation: orientation,

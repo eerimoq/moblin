@@ -63,7 +63,7 @@ enum RemoteControlAssistantPreviewUser {
 
 extension Model {
     func isShowingStatusRemoteControl() -> Bool {
-        database.show.remoteControl && isAnyRemoteControlConfigured()
+        database.display.show.remoteControl && isAnyRemoteControlConfigured()
     }
 
     private func isAnyRemoteControlConfigured() -> Bool {
@@ -512,7 +512,7 @@ extension Model {
         if !statusTopRight.djiDevicesStatus.isEmpty {
             topRight.djiDevices = RemoteControlStatusItem(message: statusTopRight.djiDevicesStatus)
         }
-        if database.show.systemMonitor {
+        if database.display.show.systemMonitor {
             topRight.systemMonitor = RemoteControlStatusItem(message: systemMonitor.format())
         }
         return topRight
@@ -1430,6 +1430,18 @@ extension Model: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
         remoteControlPatchAudio(patch: patch)
+    }
+
+    func remoteControlStreamerGetDisplay() -> SettingsDisplay? {
+        remoteControlGetDisplay()
+    }
+
+    func remoteControlStreamerUpdateDisplay(display: SettingsDisplay) -> Bool {
+        remoteControlUpdateDisplay(display: display)
+    }
+
+    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchDisplay(patch: patch)
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {

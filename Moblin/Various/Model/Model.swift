@@ -880,17 +880,17 @@ final class Model: NSObject, ObservableObject {
     }
 
     private func isPortraitUi() -> Bool {
-        stream.portrait || database.portrait || isChatPhone()
+        stream.portrait || database.display.portrait || isChatPhone()
     }
 
     func updateIsPortrait() {
-        orientation.isPortrait = isPortraitUi() || (database.autoRotateToPortrait && isDevicePortrait)
+        orientation.isPortrait = isPortraitUi() || (database.display.autoRotateToPortrait && isDevicePortrait)
     }
 
     private func orientationLock() -> UIInterfaceOrientationMask {
         if isPortraitUi() {
             .portrait
-        } else if database.autoRotateToPortrait {
+        } else if database.display.autoRotateToPortrait {
             .allButUpsideDown
         } else {
             .landscape
@@ -898,7 +898,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isLandscapeStreamAndPortraitUi() -> Bool {
-        !stream.portrait && database.portrait
+        !stream.portrait && database.display.portrait
     }
 
     var enabledScenes: [SettingsScene] {
@@ -1123,7 +1123,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     private func enabledQuickButtons(page: Int) -> [SettingsQuickButton] {
-        database.quickButtons.filter { button in
+        database.display.buttons.filter { button in
             button.enabled && button.page == page && isQuickButtonAllowed(type: button.type)
         }
     }
@@ -1152,7 +1152,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func setAllowHapticsAndSystemSoundsDuringRecording() {
-        let allow = database.vibrate || haptics.isActive
+        let allow = database.display.vibrate || haptics.isActive
         try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(allow)
     }
 
@@ -1179,7 +1179,7 @@ final class Model: NSObject, ObservableObject {
         setPhotosImageQuality()
         setHighQualityDownsampling()
         setExternalDisplayContent()
-        portraitVideoOffsetFromTop = database.portraitVideoOffsetFromTop
+        portraitVideoOffsetFromTop = database.display.portraitVideoOffsetFromTop
         loadTextWidgetStopwatches()
         quickButtonChatState.showFirstTimeChatterMessage = database.chat.showFirstTimeChatterMessage
         quickButtonChatState.showNewFollowerMessage = database.chat.showNewFollowerMessage
@@ -1194,7 +1194,7 @@ final class Model: NSObject, ObservableObject {
         show.chatPhone = isChatPhone()
         showChatLabelsForAWhile()
         updateScreenAutoOff()
-        setDisplayPortrait(portrait: database.portrait)
+        setDisplayPortrait(portrait: database.display.portrait)
         setBitrateDropFix()
         removeSdWebImageCache()
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -1318,7 +1318,7 @@ final class Model: NSObject, ObservableObject {
         autoStartBlackSharkCoolerDevices()
         twitchAuth.setOnAccessToken(onAccessToken: handleTwitchAccessToken)
         MoblinShortcuts.updateAppShortcutParameters()
-        bonding.statisticsFormatter.setNetworkInterfaceNames(database.networkInterfaceNames)
+        bonding.statisticsFormatter.setNetworkInterfaceNames(database.display.networkInterfaceNames)
         reloadTeslaVehicle()
         updateQuickButtonPairs()
         setQuickButton(type: .blurFaces, isOn: database.face.blurFaces)
@@ -1554,7 +1554,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func setExternalDisplayContent() {
-        switch database.externalDisplayContent {
+        switch database.display.externalDisplayContent {
         case .stream:
             externalDisplay.chatEnabled = false
         case .cleanStream:
@@ -1623,11 +1623,11 @@ final class Model: NSObject, ObservableObject {
                 stream.srt.connectionPriorities.priorities
                     .append(SettingsStreamSrtConnectionPriority(name: status.name))
             }
-            if !database.networkInterfaceNames.contains(where: { $0.interfaceName == status.name }) {
+            if !database.display.networkInterfaceNames.contains(where: { $0.interfaceName == status.name }) {
                 let interface = SettingsNetworkInterfaceName()
                 interface.interfaceName = status.name
                 interface.name = status.name
-                database.networkInterfaceNames.append(interface)
+                database.display.networkInterfaceNames.append(interface)
             }
         }
         moblinkIpStatusesUpdated()
@@ -1815,7 +1815,7 @@ final class Model: NSObject, ObservableObject {
         guard let externalDisplayWindow else {
             return
         }
-        switch database.externalDisplayContent {
+        switch database.display.externalDisplayContent {
         case .stream:
             externalDisplayWindow.makeKeyAndVisible()
         case .cleanStream:
@@ -1952,7 +1952,7 @@ final class Model: NSObject, ObservableObject {
         geographyManager.setLocation(location: latestKnownLocation)
         updateBitrateStatus()
         updateAdsRemainingTimer(now: now)
-        if database.show.systemMonitor {
+        if database.display.show.systemMonitor {
             resourceUsage.update(now: monotonicNow)
             systemMonitor.appCpu = resourceUsage.getAppCpuUsage()
             systemMonitor.cpu = resourceUsage.getCpuUsage()
@@ -2286,8 +2286,8 @@ final class Model: NSObject, ObservableObject {
     }
 
     func networkInterfaceNamesUpdated() {
-        media.setNetworkInterfaceNames(networkInterfaceNames: database.networkInterfaceNames)
-        bonding.statisticsFormatter.setNetworkInterfaceNames(database.networkInterfaceNames)
+        media.setNetworkInterfaceNames(networkInterfaceNames: database.display.networkInterfaceNames)
+        bonding.statisticsFormatter.setNetworkInterfaceNames(database.display.networkInterfaceNames)
     }
 
     func playAlert(alert: AlertsEffectAlert) {
@@ -2323,7 +2323,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func getQuickButton(type: SettingsQuickButtonType) -> SettingsQuickButton? {
-        database.quickButtons.first(where: { $0.type == type })
+        database.display.buttons.first(where: { $0.type == type })
     }
 
     func showQuickButtonSettings(type: SettingsQuickButtonType) {
@@ -2429,7 +2429,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func setDisplayPortrait(portrait: Bool) {
-        database.portrait = portrait
+        database.display.portrait = portrait
         updateIsPortrait()
         setQuickButton(type: .portrait, isOn: portrait)
         updateOrientationLock()
@@ -2610,7 +2610,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func setCleanExternalDisplay() {
-        media.setCleanExternalDisplay(enabled: database.externalDisplayContent == .cleanStream)
+        media.setCleanExternalDisplay(enabled: database.display.externalDisplayContent == .cleanStream)
     }
 
     func toggleLocalOverlays() {
@@ -3258,23 +3258,23 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusCamera() -> Bool {
-        database.show.cameras && !isChatPhone()
+        database.display.show.cameras && !isChatPhone()
     }
 
     func isShowingStatusMic() -> Bool {
-        database.show.microphone && !isChatPhone()
+        database.display.show.microphone && !isChatPhone()
     }
 
     func isShowingStatusAudioLevel() -> Bool {
-        database.show.audioLevel && !isChatPhone()
+        database.display.show.audioLevel && !isChatPhone()
     }
 
     func isShowingStatusEvents() -> Bool {
-        database.show.events && isEventsConfigured()
+        database.display.show.events && isEventsConfigured()
     }
 
     func isShowingStatusViewers() -> Bool {
-        database.show.viewers && !statusTopLeft.streamingPlatformStatuses.isEmpty
+        database.display.show.viewers && !statusTopLeft.streamingPlatformStatuses.isEmpty
     }
 
     private func statusStreamText() -> String {
@@ -3337,7 +3337,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusIngests() -> Bool {
-        database.show.ingests && isIngestsConfigured()
+        database.display.show.ingests && isIngestsConfigured()
     }
 
     func isIngestsConfigured() -> Bool {
@@ -3352,7 +3352,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusMoblink() -> Bool {
-        database.show.moblink && isAnyMoblinkConfigured()
+        database.display.show.moblink && isAnyMoblinkConfigured()
     }
 
     func isAnyMoblinkConfigured() -> Bool {
@@ -3360,19 +3360,19 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusDjiDevices() -> Bool {
-        database.show.djiDevices && statusTopRight.djiDevicesStatus != noValue
+        database.display.show.djiDevices && statusTopRight.djiDevicesStatus != noValue
     }
 
     func isShowingStatusBitrate() -> Bool {
-        database.show.speed && isLive
+        database.display.show.speed && isLive
     }
 
     func isShowingStatusStreamUptime() -> Bool {
-        database.show.uptime && isLive
+        database.display.show.uptime && isLive
     }
 
     func isShowingStatusBonding() -> Bool {
-        database.show.bonding && isStatusBondingActive()
+        database.display.show.bonding && isStatusBondingActive()
     }
 
     func isStatusBondingActive() -> Bool {
@@ -3380,7 +3380,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusBondingRtts() -> Bool {
-        database.show.bondingRtts && isStatusBondingRttsActive()
+        database.display.show.bondingRtts && isStatusBondingRttsActive()
     }
 
     func isStatusBondingRttsActive() -> Bool {
@@ -3392,11 +3392,11 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusCatPrinter() -> Bool {
-        database.show.catPrinter && isAnyCatPrinterConfigured()
+        database.display.show.catPrinter && isAnyCatPrinterConfigured()
     }
 
     func isShowingStatusWorkoutDevice() -> Bool {
-        database.show.workoutDevice && isAnyWorkoutDeviceConfigured()
+        database.display.show.workoutDevice && isAnyWorkoutDeviceConfigured()
     }
 
     func isShowingStatusFixedHorizon() -> Bool {
@@ -3410,7 +3410,7 @@ final class Model: NSObject, ObservableObject {
     }
 
     func isShowingStatusCpu() -> Bool {
-        database.show.systemMonitor
+        database.display.show.systemMonitor
     }
 
     func setBlurFaces(on: Bool) {

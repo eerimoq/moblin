@@ -106,21 +106,23 @@ extension Model {
             return
         }
         if let twoColumns = quickButtons.twoColumns {
-            database.quickButtonsGeneral.twoColumns = twoColumns
+            database.display.quickButtons.twoColumns = twoColumns
         }
         if let showName = quickButtons.showName {
-            database.quickButtonsGeneral.showName = showName
+            database.display.quickButtons.showName = showName
         }
         if let enableScroll = quickButtons.enableScroll {
-            database.quickButtonsGeneral.enableScroll = enableScroll
+            database.display.quickButtons.enableScroll = enableScroll
         }
         if quickButtons.disableAllButtons == true {
-            for databaseQuickButton in database.quickButtons {
+            for databaseQuickButton in database.display.buttons {
                 databaseQuickButton.enabled = false
             }
         }
         for quickButton in quickButtons.buttons ?? [] {
-            if let databaseQuickButton = database.quickButtons.first(where: { quickButton.type == $0.type }) {
+            if let databaseQuickButton = database.display.buttons
+                .first(where: { quickButton.type == $0.type })
+            {
                 if let enabled = quickButton.enabled {
                     databaseQuickButton.enabled = enabled
                 }

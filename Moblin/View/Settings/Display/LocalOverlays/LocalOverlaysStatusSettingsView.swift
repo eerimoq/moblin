@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LocalOverlaysStatusSettingsView: View {
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var show: SettingsShow
 
     var body: some View {
@@ -55,7 +55,7 @@ struct LocalOverlaysStatusSettingsView: View {
                     Image(systemName: "waveform")
                 }
                 Label {
-                    Toggle("Big audio level meter", isOn: $database.bigAudioLevelMeter)
+                    Toggle("Big audio level meter", isOn: $display.bigAudioLevelMeter)
                 } icon: {
                     Image(systemName: "waveform")
                 }

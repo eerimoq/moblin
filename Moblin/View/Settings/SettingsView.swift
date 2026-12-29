@@ -99,7 +99,7 @@ private struct SettingsContentView: View {
                 Label("Chat", systemImage: "message")
             }
             NavigationLink {
-                DisplaySettingsView(database: database)
+                DisplaySettingsView(display: database.display)
             } label: {
                 Label("Display", systemImage: "rectangle.inset.topright.fill")
             }

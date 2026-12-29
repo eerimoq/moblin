@@ -70,7 +70,7 @@ extension Model {
     }
 
     private func getSystemMonitor() -> String {
-        if database.show.systemMonitor {
+        if database.display.show.systemMonitor {
             systemMonitor.format()
         } else {
             "-% - MB"

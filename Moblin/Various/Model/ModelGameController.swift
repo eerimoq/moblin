@@ -326,6 +326,6 @@ extension Model {
     }
 
     func isShowingStatusGameController() -> Bool {
-        database.show.gameController && isGameControllerConnected()
+        database.display.show.gameController && isGameControllerConnected()
     }
 }

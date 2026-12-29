@@ -377,7 +377,7 @@ extension Model {
     }
 
     func isShowingStatusZoom() -> Bool {
-        database.show.zoom && zoom.hasZoom && !isChatPhone()
+        database.display.show.zoom && zoom.hasZoom && !isChatPhone()
     }
 
     private func showPreset(preset: SettingsZoomPreset) -> Bool {

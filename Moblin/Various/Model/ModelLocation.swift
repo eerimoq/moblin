@@ -136,7 +136,7 @@ extension Model {
     }
 
     func isShowingStatusLocation() -> Bool {
-        database.show.location && isLocationEnabled()
+        database.display.show.location && isLocationEnabled()
     }
 
     private func resetDistance() {

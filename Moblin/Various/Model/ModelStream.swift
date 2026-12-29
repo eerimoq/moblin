@@ -245,7 +245,7 @@ extension Model {
             maximumBandwidthFollowInput: srt.maximumBandwidthFollowInput,
             mpegtsPacketsPerPacket: srt.mpegtsPacketsPerPacket(),
             packetPadding: database.debug.packetPadding,
-            networkInterfaceNames: database.networkInterfaceNames,
+            networkInterfaceNames: database.display.networkInterfaceNames,
             connectionPriorities: srt.connectionPriorities,
             dnsLookupStrategy: srt.dnsLookupStrategy,
             srtlaImplementation: srt.srtlaImplementation
@@ -703,7 +703,7 @@ extension Model {
     }
 
     private func checkLowBitrate(speed: Int64, now: ContinuousClock.Instant) {
-        guard database.lowBitrateWarning, streamState == .connected else {
+        guard database.display.lowBitrateWarning, streamState == .connected else {
             return
         }
         if speed < 500_000, now > latestLowBitrateTime + .seconds(15) {
@@ -895,7 +895,7 @@ extension Model {
     }
 
     func isShowingStatusStream() -> Bool {
-        database.show.stream && isStreamConfigured() && !isChatPhone()
+        database.display.show.stream && isStreamConfigured() && !isChatPhone()
     }
 
     func updateBitrateStatus() {

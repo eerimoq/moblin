@@ -68,7 +68,7 @@ private struct QuickButtonsFilterOverlayView: View {
         if quickButtonsFilter.filtering {
             QuickButtonsFilterView(model: model,
                                    quickButtonsFilter: quickButtonsFilter,
-                                   quickButtonsSettings: model.database.quickButtonsGeneral,
+                                   quickButtonsSettings: model.database.display.quickButtons,
                                    orientation: model.orientation)
                 .background {
                     ControlBarBackgroundView(controlBar: model.controlBar)

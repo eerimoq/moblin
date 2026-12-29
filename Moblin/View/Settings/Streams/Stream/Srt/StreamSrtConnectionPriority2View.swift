@@ -31,7 +31,7 @@ private struct PriorityItemView: View {
     private func makeName() -> String {
         if priority.relayId != nil {
             priority.name
-        } else if let name = model.database.networkInterfaceNames
+        } else if let name = model.database.display.networkInterfaceNames
             .first(where: { $0.interfaceName == priority.name })?
             .name, !name.isEmpty
         {

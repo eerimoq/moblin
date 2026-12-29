@@ -23,7 +23,7 @@ struct MoblinApp: App {
                 createStreamWizard: model.createStreamWizard,
                 toast: model.toast,
                 orientation: model.orientation,
-                quickButtons: model.database.quickButtonsGeneral
+                quickButtons: model.database.display.quickButtons
             )
             .background(.black)
             .scrollIndicators(.never)

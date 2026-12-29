@@ -135,11 +135,11 @@ private struct BookmarksView: View {
 
 private struct WebBrowserSmallView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var webBrowserState: WebBrowserState
 
     private func offset(metrics _: GeometryProxy) -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             -(2 * segmentHeightBig + 10)
         } else {
             -(2 * segmentHeight + 10)
@@ -245,7 +245,7 @@ struct WebBrowserView: View {
     var body: some View {
         if webBrowserState.isSmall {
             WebBrowserSmallView(model: model,
-                                database: database,
+                                display: database.display,
                                 webBrowserState: webBrowserState)
         } else {
             WebBrowserBigView(model: model,

@@ -540,82 +540,82 @@ private struct StatusesView: View {
                               adsRemainingTimerStatus: status.adsRemainingTimerStatus,
                               textPlacement: textPlacement)
         IngestsStatusView(model: model,
-                          show: model.database.show,
+                          show: model.database.display.show,
                           ingests: model.ingests,
                           rtmpServer: model.database.rtmpServer,
                           srtlaServer: model.database.srtlaServer,
                           textPlacement: textPlacement)
         MoblinkStatusView(model: model,
-                          show: model.database.show,
+                          show: model.database.display.show,
                           moblink: model.moblink,
                           streamer: model.database.moblink.streamer,
                           relay: model.database.moblink.relay,
                           textPlacement: textPlacement)
         RemoteControlStatusView(model: model,
-                                show: model.database.show,
+                                show: model.database.display.show,
                                 remoteControlStatus: status.remoteControlStatus,
                                 remoteControlOk: status.remoteControlOk,
                                 streamer: model.database.remoteControl.streamer,
                                 assistant: model.database.remoteControl.assistant,
                                 textPlacement: textPlacement)
         MoblinCloudStatusView(model: model,
-                              show: model.database.show,
+                              show: model.database.display.show,
                               moblinCloudStatus: status.moblinCloudStatus,
                               moblinCloudOk: status.moblinCloudOk,
                               moblinCloud: model.database.moblinCloud,
                               textPlacement: textPlacement)
         DjiDevicesStatusView(model: model,
-                             show: model.database.show,
+                             show: model.database.display.show,
                              djiDevicesStatus: status.djiDevicesStatus,
                              textPlacement: textPlacement)
         GameControllersStatusView(model: model,
-                                  show: model.database.show,
+                                  show: model.database.display.show,
                                   gameControllersTotal: status.gameControllersTotal,
                                   textPlacement: textPlacement)
         BitrateStatusView(model: model,
-                          show: model.database.show,
+                          show: model.database.display.show,
                           bitrate: model.bitrate,
                           textPlacement: textPlacement)
-        BondingStatusView(show: model.database.show,
+        BondingStatusView(show: model.database.display.show,
                           bonding: model.bonding,
                           textPlacement: textPlacement)
-        ReplayStatusView(show: model.database.show,
+        ReplayStatusView(show: model.database.display.show,
                          replay: model.stream.replay,
                          textPlacement: textPlacement)
-        StreamUptimeStatusView(show: model.database.show,
+        StreamUptimeStatusView(show: model.database.display.show,
                                streamUptime: model.streamUptime,
                                textPlacement: textPlacement)
         LocationStatusView(
-            show: model.database.show,
+            show: model.database.display.show,
             location: model.database.location,
             locationStatus: status.location,
             textPlacement: textPlacement
         )
         RecordingStatusView(
-            show: model.database.show,
+            show: model.database.display.show,
             recording: model.recording,
             textPlacement: textPlacement
         )
         CatPrinterStatusView(
-            show: model.database.show,
+            show: model.database.display.show,
             catPrinterStatus: status.catPrinterStatus,
             color: catPrinterColor(),
             textPlacement: textPlacement
         )
         WorkoutDeviceStatusView(
-            show: model.database.show,
+            show: model.database.display.show,
             workoutDeviceStatus: status.workoutDeviceStatus,
             color: workoutDeviceColor(),
             textPlacement: textPlacement
         )
         FixedHorizonStatusView(
             model: model,
-            show: model.database.show,
+            show: model.database.display.show,
             fixedHorizonStatus: status.fixedHorizonStatus,
             textPlacement: textPlacement
         )
         BlackSharkCoolerDeviceStatusView(
-            show: model.database.show,
+            show: model.database.display.show,
             deviceState: status.blackSharkCoolerDeviceState,
             phoneTemp: status.blackSharkCoolerPhoneTemp,
             exhaustTemp: status.blackSharkCoolerExhaustTemp,
@@ -626,7 +626,7 @@ private struct StatusesView: View {
             textPlacement: textPlacement
         )
         CpuStatusView(model: model,
-                      show: model.database.show,
+                      show: model.database.display.show,
                       systemMonitor: model.systemMonitor,
                       textPlacement: textPlacement)
         if model.isShowingStatusAudioLevel(), textPlacement == .hide {
@@ -637,12 +637,12 @@ private struct StatusesView: View {
 
 private struct AudioView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var show: SettingsShow
 
     var body: some View {
         if model.isShowingStatusAudioLevel() {
-            AudioLevelView(model: model, big: database.bigAudioLevelMeter)
+            AudioLevelView(model: model, big: display.bigAudioLevelMeter)
                 .padding(20)
                 .contentShape(Rectangle())
                 .padding(-20)
@@ -658,15 +658,19 @@ struct RightOverlayTopView: View {
         VStack(alignment: .trailing, spacing: 1) {
             VStack(alignment: .trailing, spacing: 1) {
                 if database.verboseStatuses {
-                    AudioView(model: model, database: database, show: database.show)
+                    AudioView(model: model, display: database.display, show: database.display.show)
                     StatusesView(
-                        show: database.show,
+                        show: database.display.show,
                         status: model.statusTopRight,
                         textPlacement: .beforeIcon
                     )
                 } else {
                     HStack(spacing: 1) {
-                        StatusesView(show: database.show, status: model.statusTopRight, textPlacement: .hide)
+                        StatusesView(
+                            show: database.display.show,
+                            status: model.statusTopRight,
+                            textPlacement: .hide
+                        )
                     }
                 }
             }
@@ -841,6 +845,7 @@ private struct RightOverlayBottomHorizontalView: View {
 struct RightOverlayBottomView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var show: SettingsShow
     @ObservedObject var streamOverlay: StreamOverlay
     @ObservedObject var zoom: Zoom
@@ -848,7 +853,7 @@ struct RightOverlayBottomView: View {
     let width: CGFloat
 
     private func layout() -> SettingsZoomAndSceneButtonsLayout {
-        orientation.isPortrait ? .stacked : database.zoomAndSceneButtonsLayout
+        orientation.isPortrait ? .stacked : display.zoomAndSceneButtonsLayout
     }
 
     private func verticalScenes() -> Bool {

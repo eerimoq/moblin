@@ -326,7 +326,7 @@ extension Model {
     }
 
     func isShowingStatusChat() -> Bool {
-        database.show.chat && isChatConfigured()
+        database.display.show.chat && isChatConfigured()
     }
 
     func updateStatusChatText() {

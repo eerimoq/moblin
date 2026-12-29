@@ -252,7 +252,7 @@ struct FocusView: View {
 
 private struct ButtonsView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var camera: CameraState
     @ObservedObject var show: CameraShow
 
@@ -282,7 +282,7 @@ private struct ButtonsView: View {
     }
 
     private func height() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             segmentHeightBig
         } else {
             segmentHeight
@@ -372,7 +372,7 @@ struct StreamOverlayRightCameraSettingsControlView: View {
             case nil:
                 EmptyView()
             }
-            ButtonsView(database: model.database, camera: camera, show: show)
+            ButtonsView(display: model.database.display, camera: camera, show: show)
                 .onAppear {
                     model.startObservingFocus()
                     model.startObservingIso()

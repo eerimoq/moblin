@@ -2,12 +2,12 @@ import SwiftUI
 
 private struct SceneItemView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var scene: SettingsScene
     let width: CGFloat
 
     private func height() -> Double {
-        if database.bigButtons {
+        if display.zoomAndSceneBigButtons {
             segmentHeightBig
         } else {
             segmentHeight
@@ -70,7 +70,7 @@ struct StreamOverlayRightSceneSelectorView: View {
                 model.showSceneSettings(scene: model.enabledScenes[index])
             }
         }, content: {
-            SceneItemView(database: database, scene: $0, width: width)
+            SceneItemView(display: database.display, scene: $0, width: width)
         })
         .onChange(of: sceneSelector.sceneIndex) { tag in
             model.selectScene(id: model.enabledScenes[tag].id)
@@ -112,7 +112,7 @@ struct StreamOverlayRightSceneVSelectorView: View {
                 model.showSceneSettings(scene: model.enabledScenes[index])
             }
         }, content: {
-            SceneItemView(database: database, scene: $0, width: width)
+            SceneItemView(display: database.display, scene: $0, width: width)
         })
         .onChange(of: sceneSelector.sceneIndex) { tag in
             model.selectScene(id: model.enabledScenes[tag].id)

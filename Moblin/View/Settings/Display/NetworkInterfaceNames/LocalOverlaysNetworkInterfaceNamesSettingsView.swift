@@ -2,21 +2,21 @@ import SwiftUI
 
 struct LocalOverlaysNetworkInterfaceNamesSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
 
     private func deleteNetworkInterface(at offsets: IndexSet) {
-        database.networkInterfaceNames.remove(atOffsets: offsets)
+        display.networkInterfaceNames.remove(atOffsets: offsets)
         model.networkInterfaceNamesUpdated()
     }
 
     var body: some View {
         Form {
             Section {
-                if database.networkInterfaceNames.isEmpty {
+                if display.networkInterfaceNames.isEmpty {
                     Text("No known Ethernet network interfaces.")
                 } else {
                     List {
-                        ForEach(database.networkInterfaceNames) { interface in
+                        ForEach(display.networkInterfaceNames) { interface in
                             TextEditNavigationView(
                                 title: interface.interfaceName,
                                 value: interface.name,
@@ -26,7 +26,7 @@ struct LocalOverlaysNetworkInterfaceNamesSettingsView: View {
                                 capitalize: true
                             )
                             .contextMenuDeleteButton {
-                                if let offsets = makeOffsets(database.networkInterfaceNames, interface.id) {
+                                if let offsets = makeOffsets(display.networkInterfaceNames, interface.id) {
                                     deleteNetworkInterface(at: offsets)
                                 }
                             }

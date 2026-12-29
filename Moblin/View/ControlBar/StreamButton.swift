@@ -1,7 +1,7 @@
 import SwiftUI
 
 private struct StreamButtonText: View {
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     let text: String
 
     var body: some View {
@@ -11,7 +11,7 @@ private struct StreamButtonText: View {
             .foregroundStyle(.white)
             .frame(minWidth: 60)
             .padding(5)
-            .background(RoundedRectangle(cornerRadius: 10).fill(database.streamButtonColorColor))
+            .background(RoundedRectangle(cornerRadius: 10).fill(display.streamButtonColorColor))
     }
 }
 
@@ -21,7 +21,7 @@ private struct EndButtonView: View {
     @State private var presentingStopConfirm = false
 
     var body: some View {
-        StreamButtonText(database: model.database, text: String(localized: "End"))
+        StreamButtonText(display: model.database.display, text: String(localized: "End"))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(.white)
@@ -64,7 +64,7 @@ private struct GoLiveButtonView: View {
     @State private var presentingGoLiveConfirm = false
 
     var body: some View {
-        StreamButtonText(database: model.database, text: String(localized: "Go Live"))
+        StreamButtonText(display: model.database.display, text: String(localized: "Go Live"))
             .onTapGesture {
                 presentingGoLiveConfirm = true
             }
@@ -90,7 +90,7 @@ private struct SetupButtonView: View {
     @ObservedObject var createStreamWizard: CreateStreamWizard
 
     var body: some View {
-        StreamButtonText(database: model.database, text: String(localized: "Setup"))
+        StreamButtonText(display: model.database.display, text: String(localized: "Setup"))
             .onTapGesture {
                 model.resetWizard()
                 createStreamWizard.presentingSetup = true

@@ -25,7 +25,7 @@ private struct ButtonSettingsView: View {
         NavigationLink {
             QuickButtonsButtonSettingsView(model: model,
                                            orientation: model.orientation,
-                                           quickButtonsSettings: model.database.quickButtonsGeneral,
+                                           quickButtonsSettings: model.database.display.quickButtons,
                                            button: button,
                                            showAll: false)
                 .onAppear {
@@ -61,12 +61,12 @@ private struct ButtonsPage: Identifiable {
 
 private struct ButtonsSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @State private var filter = ""
 
     private func pages() -> [ButtonsPage] {
         (1 ... controlBarPages).compactMap { page in
-            let buttons = database.quickButtons.reversed().filter { button in
+            let buttons = display.buttons.reversed().filter { button in
                 guard button.page == page else {
                     return false
                 }
@@ -102,10 +102,10 @@ struct QuickButtonsSettingsView: View {
 
     var body: some View {
         Form {
-            AppearanceSettingsView(quickButtons: model.database.quickButtonsGeneral)
+            AppearanceSettingsView(quickButtons: model.database.display.quickButtons)
             FeatureVideosSectionView(videos: [.findQuickButtons])
             if showAll {
-                ButtonsSettingsView(model: model, database: model.database)
+                ButtonsSettingsView(model: model, display: model.database.display)
             }
         }
         .navigationTitle("Quick buttons")

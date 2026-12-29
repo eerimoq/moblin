@@ -143,15 +143,15 @@ private struct BackgroundImageSettingsView: View {
 
 private struct ExternalDisplayContentView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
 
     var body: some View {
-        Picker("External monitor content", selection: $database.externalDisplayContent) {
+        Picker("External monitor content", selection: $display.externalDisplayContent) {
             ForEach(SettingsExternalDisplayContent.allCases, id: \.self) {
                 Text($0.toString())
             }
         }
-        .onChange(of: database.externalDisplayContent) { _ in
+        .onChange(of: display.externalDisplayContent) { _ in
             model.setExternalDisplayContent()
         }
     }
@@ -159,7 +159,7 @@ private struct ExternalDisplayContentView: View {
 
 struct DisplaySettingsView: View {
     @EnvironmentObject var model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
 
     var body: some View {
         Form {
@@ -170,14 +170,14 @@ struct DisplaySettingsView: View {
                     Text("Quick buttons")
                 }
                 NavigationLink {
-                    StreamButtonsSettingsView(database: database)
+                    StreamButtonsSettingsView(display: display)
                 } label: {
                     Text("Stream button")
                 }
                 NavigationLink {
                     BackgroundImageSettingsView(
                         model: model,
-                        quickButtons: model.database.quickButtonsGeneral
+                        quickButtons: model.database.display.quickButtons
                     )
                 } label: {
                     Text("Background")
@@ -187,12 +187,12 @@ struct DisplaySettingsView: View {
             }
             Section {
                 NavigationLink {
-                    LocalOverlaysStatusSettingsView(database: database, show: database.show)
+                    LocalOverlaysStatusSettingsView(display: display, show: display.show)
                 } label: {
                     Text("Status")
                 }
                 NavigationLink {
-                    LocalOverlaysZoomAndSceneControlsSettingsView(database: database, show: database.show)
+                    LocalOverlaysZoomAndSceneControlsSettingsView(display: display, show: display.show)
                 } label: {
                     Text("Zoom and scene controls")
                 }
@@ -202,20 +202,20 @@ struct DisplaySettingsView: View {
                 Text("Local overlays do not appear on stream.")
             }
             Section {
-                ExternalDisplayContentView(model: model, database: database)
+                ExternalDisplayContentView(model: model, display: display)
                 NavigationLink {
-                    LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, database: database)
+                    LocalOverlaysNetworkInterfaceNamesSettingsView(model: model, display: display)
                 } label: {
                     Text("Network interface names")
                 }
-                Toggle("Low bitrate warning", isOn: $database.lowBitrateWarning)
-                Toggle("Recording confirmations", isOn: $database.startStopRecordingConfirmations)
+                Toggle("Low bitrate warning", isOn: $display.lowBitrateWarning)
+                Toggle("Recording confirmations", isOn: $display.startStopRecordingConfirmations)
             } header: {
                 Text("General")
             }
             Section {
-                Toggle("Vibrate", isOn: $database.vibrate)
-                    .onChange(of: database.vibrate) { _ in
+                Toggle("Vibrate", isOn: $display.vibrate)
+                    .onChange(of: display.vibrate) { _ in
                         model.setAllowHapticsAndSystemSoundsDuringRecording()
                     }
             } footer: {
@@ -233,8 +233,8 @@ struct DisplaySettingsView: View {
             }
             if !isMac() {
                 Section {
-                    Toggle("Auto rotate to portrait", isOn: $database.autoRotateToPortrait)
-                        .onChange(of: database.autoRotateToPortrait) { _ in
+                    Toggle("Auto rotate to portrait", isOn: $display.autoRotateToPortrait)
+                        .onChange(of: display.autoRotateToPortrait) { _ in
                             model.updateAutoRotateToPortrait()
                         }
                 } footer: {
@@ -244,9 +244,9 @@ struct DisplaySettingsView: View {
             if !isMac() {
                 Section {
                     Toggle(isOn: Binding(get: {
-                        database.portrait
+                        display.portrait
                     }, set: { _ in
-                        model.setDisplayPortrait(portrait: !database.portrait)
+                        model.setDisplayPortrait(portrait: !display.portrait)
                     })) {
                         Text("Portrait")
                     }
@@ -257,7 +257,7 @@ struct DisplaySettingsView: View {
                         }
                     }
                     .onChange(of: model.portraitVideoOffsetFromTop) {
-                        database.portraitVideoOffsetFromTop = $0
+                        display.portraitVideoOffsetFromTop = $0
                     }
                 } footer: {
                     VStack(alignment: .leading) {

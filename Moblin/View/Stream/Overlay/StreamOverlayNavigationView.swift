@@ -274,11 +274,11 @@ private struct MapView: View {
 @available(iOS 26, *)
 struct StreamOverlayNavigationView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var display: SettingsDisplay
     @ObservedObject var navigation: Navigation
 
     private func offset(metrics: GeometryProxy) -> Double {
-        let offset: Double = if database.bigButtons {
+        let offset: Double = if display.zoomAndSceneBigButtons {
             -(2 * segmentHeightBig + 10)
         } else {
             -(2 * segmentHeight + 10)

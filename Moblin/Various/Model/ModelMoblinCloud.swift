@@ -406,7 +406,7 @@ extension Model {
     }
 
     func isShowingStatusMoblinCloud() -> Bool {
-        database.show.moblinCloud && database.moblinCloud.enabled
+        database.display.show.moblinCloud && database.moblinCloud.enabled
     }
 
     func updateMoblinCloudStatus() {
@@ -1359,6 +1359,18 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
         model?.remoteControlPatchAudio(patch: patch) ?? false
+    }
+
+    func remoteControlStreamerGetDisplay() -> SettingsDisplay? {
+        model?.remoteControlGetDisplay()
+    }
+
+    func remoteControlStreamerUpdateDisplay(display: SettingsDisplay) -> Bool {
+        model?.remoteControlUpdateDisplay(display: display) ?? false
+    }
+
+    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchDisplay(patch: patch) ?? false
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
