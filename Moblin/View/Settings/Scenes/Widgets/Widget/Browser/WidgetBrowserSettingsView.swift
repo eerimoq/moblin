@@ -13,6 +13,11 @@ struct WidgetBrowserSettingsView: View {
         model.resetSelectedScene(changeScene: false)
     }
 
+    private func submitHtml(value: String) {
+        browser.html = value.trim()
+        model.resetSelectedScene(changeScene: false)
+    }
+
     private func submitStyleSheet(value: String) {
         browser.styleSheet = value.trim()
         model.resetSelectedScene(changeScene: false)
@@ -75,6 +80,23 @@ struct WidgetBrowserSettingsView: View {
                                        value: browser.url,
                                        onChange: isValidHttpUrl,
                                        onSubmit: submitUrl)
+            }
+            if browser.source == .html {
+                MultiLineTextFieldNavigationView(
+                    title: String("HTML"),
+                    placeholder: "<html></html>",
+                    value: browser.html,
+                    onSubmit: submitHtml,
+                    footers: [
+                        String(localized: "For example:"),
+                        "",
+                        "<html>",
+                        "  <body>",
+                        "    <h1>Hello!</h1>",
+                        "  </body>",
+                        "</html>",
+                    ]
+                )
             }
         }
         if browser.source == .files {

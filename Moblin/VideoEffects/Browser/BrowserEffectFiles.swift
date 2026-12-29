@@ -58,11 +58,30 @@ func importBrowserWebsite(from url: URL, to directory: URL) throws -> URL? {
     return findBrowserWebsiteRoot(directory: directory)
 }
 
+func loadBrowserFile(directory: URL, html: String?, path: String) -> (data: Data, mimeType: String)? {
+    if let html {
+        guard path == "/" || path == "/index.html" else {
+            return nil
+        }
+        return (Data(html.utf8), "text/html; charset=utf-8")
+    }
+    guard let file = resolveBrowserFile(directory: directory, path: path),
+          let data = try? Data(contentsOf: file)
+    else {
+        return nil
+    }
+    let mimeType = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType
+        ?? "application/octet-stream"
+    return (data, mimeType)
+}
+
 final class BrowserEffectFilesSchemeHandler: NSObject, WKURLSchemeHandler {
     private let directory: URL
+    private let html: String?
 
-    init(directory: URL) {
+    init(directory: URL, html: String?) {
         self.directory = directory
+        self.html = html
     }
 
     func webView(_: WKWebView, start task: WKURLSchemeTask) {
@@ -70,8 +89,7 @@ final class BrowserEffectFilesSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.badURL))
             return
         }
-        guard let file = resolveBrowserFile(directory: directory, path: url.path),
-              let data = try? Data(contentsOf: file)
+        guard let (data, mimeType) = loadBrowserFile(directory: directory, html: html, path: url.path)
         else {
             task.didReceive(HTTPURLResponse(url: url,
                                             statusCode: 404,
@@ -80,8 +98,6 @@ final class BrowserEffectFilesSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFinish()
             return
         }
-        let mimeType = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType
-            ?? "application/octet-stream"
         task.didReceive(HTTPURLResponse(url: url,
                                         statusCode: 200,
                                         httpVersion: "HTTP/1.1",

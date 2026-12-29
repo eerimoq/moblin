@@ -13,6 +13,8 @@ struct WidgetWizardBrowserSettingsView: View {
             isValidHttpUrl(url: browser.url) == nil
         case .files:
             !browser.fileName.isEmpty
+        case .html:
+            !browser.html.trim().isEmpty
         }
     }
 
@@ -43,6 +45,14 @@ struct WidgetWizardBrowserSettingsView: View {
                 }
             case .files:
                 WidgetBrowserFilesPickerView(model: model, browser: browser)
+            case .html:
+                Section {
+                    MultiLineTextFieldView(value: $browser.html, placeholder: "<html></html>")
+                        .disableAutocorrection(true)
+                        .textInputAutocapitalization(.never)
+                } header: {
+                    Text(String("HTML"))
+                }
             }
             WidgetWizardCreateButtonView(model: model,
                                          createWidgetWizard: createWidgetWizard,

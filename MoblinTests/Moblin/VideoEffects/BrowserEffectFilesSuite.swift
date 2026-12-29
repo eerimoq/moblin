@@ -106,4 +106,34 @@ struct BrowserEffectFilesSuite {
         let directory = fixture.directory.appending(component: "extracted")
         #expect(try importBrowserWebsite(from: page, to: directory) == directory)
     }
+
+    struct LoadHtmlCase: CustomTestStringConvertible {
+        let testDescription: String
+        let path: String
+        let expected: String?
+
+        init(_ testDescription: String, _ path: String, _ expected: String?) {
+            self.testDescription = testDescription
+            self.path = path
+            self.expected = expected
+        }
+    }
+
+    @Test(arguments: [
+        LoadHtmlCase("Root", "/", "<h1>Hello</h1>"),
+        LoadHtmlCase("Index", "/index.html", "<h1>Hello</h1>"),
+        LoadHtmlCase("File in files directory", "/style.css", nil),
+    ])
+    func loadHtml(testCase: LoadHtmlCase) {
+        let fixture = Fixture()
+        #expect(loadBrowserFile(directory: fixture.website, html: "<h1>Hello</h1>", path: testCase.path)
+            .map { String(decoding: $0.data, as: UTF8.self) } == testCase.expected)
+    }
+
+    @Test
+    func loadFileWithoutHtml() {
+        let fixture = Fixture()
+        #expect(loadBrowserFile(directory: fixture.website, html: nil, path: "/style.css")?.mimeType
+            == "text/css")
+    }
 }

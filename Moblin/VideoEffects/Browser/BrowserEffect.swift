@@ -141,7 +141,8 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = false
         configuration.mediaTypesRequiringUserActionForPlayback = []
-        configuration.setURLSchemeHandler(BrowserEffectFilesSchemeHandler(directory: filesDirectory),
+        configuration.setURLSchemeHandler(BrowserEffectFilesSchemeHandler(directory: filesDirectory,
+                                                                         html: widget.getHtml()),
                                           forURLScheme: browserFilesScheme)
         if let source = createStyleSheetSource(styleSheet: styleSheet) {
             addScript(configuration, source, .atDocumentEnd)

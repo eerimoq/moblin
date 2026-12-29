@@ -186,6 +186,7 @@ extension Model {
         applyEffectsUpdate(widget: widget, new: new, changes: &changes)
         changes.apply(&browser.source, newBrowser.source)
         changes.apply(&browser.url, newBrowser.url.trim())
+        changes.apply(&browser.html, newBrowser.html.trim())
         changes.apply(&browser.styleSheet, newBrowser.styleSheet.trim())
         changes.apply(&browser.width, newBrowser.width)
         changes.apply(&browser.height, newBrowser.height)
