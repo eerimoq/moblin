@@ -735,6 +735,7 @@ final class Model: NSObject, ObservableObject {
     var remoteControlRelay: RemoteControlRelay?
     var remoteControlWeb: RemoteControlWeb?
     var moblinCloud: MoblinCloud?
+    let moblinCloudAuth = MoblinCloudAuth()
     let moblinCloudTipEffects = MoblinCloudTipEffects()
     let moblinCloudMediaShare = MoblinCloudMediaShare()
     let moblinCloudPlaces = MoblinCloudPlaces()

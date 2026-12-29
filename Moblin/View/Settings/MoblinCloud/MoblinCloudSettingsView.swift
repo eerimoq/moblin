@@ -10,6 +10,27 @@ private struct MediaShareModeWarningView: View {
     }
 }
 
+private struct LoginButtonView: View {
+    let logo: String
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            HStack {
+                Image(logo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 30, height: 25)
+                Text(title)
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
 struct MoblinCloudSettingsView: View {
     let model: Model
     @ObservedObject var database: Database
@@ -32,108 +53,92 @@ struct MoblinCloudSettingsView: View {
                     }
                 }
             }
-            if moblinCloud.key.isEmpty {
+            Section {
+                if moblinCloud.key.isEmpty {
+                    LoginButtonView(logo: "TwitchLogo", title: "Login with Twitch") {
+                        model.moblinCloudLogin(platform: .twitch)
+                    }
+                    LoginButtonView(logo: "KickLogo", title: "Login with Kick") {
+                        model.moblinCloudLogin(platform: .kick)
+                    }
+                } else {
+                    TextButtonView("Logout") {
+                        model.moblinCloudLogout()
+                    }
+                }
+            } footer: {
+                if moblinCloud.key.isEmpty {
+                    Text("Login with the account you use at [cloud.moblin.app](https://cloud.moblin.app).")
+                }
+            }
+            if !moblinCloud.key.isEmpty {
                 Section {
-                    Label {
-                        Text("Sign in at [cloud.moblin.app](https://cloud.moblin.app) and set up your page.")
-                    } icon: {
-                        Image(systemName: "1.circle.fill")
+                    Toggle("Enabled", isOn: $moblinCloud.enabled)
+                        .onChange(of: moblinCloud.enabled) { _ in
+                            model.reloadMoblinCloud()
+                        }
+                }
+                if moblinCloud.enabled {
+                    Section {
+                        QuickButtonLivePlaceView(model: model, places: model.moblinCloudPlaces)
+                        Toggle("Add a place when going live", isOn: $moblinCloud.addPlaceWhenGoingLive)
+                        if moblinCloud.addPlaceWhenGoingLive {
+                            MoblinCloudPlaceLocationView(
+                                model: model,
+                                location: database.location,
+                                text: "⚠️ Enable Location to add a place when going live."
+                            )
+                        }
+                    } footer: {
+                        Text("""
+                        Puts the place you are at on your public map when you go live, unless your \
+                        current place is within 25 km. Needs location, and never adds a place in a \
+                        privacy region.
+                        """)
                     }
-                    Label {
-                        Text(
-                            "Scan the QR code in the dashboard's Moblin section, or paste your Moblin Cloud key below."
-                        )
-                    } icon: {
-                        Image(systemName: "2.circle.fill")
+                }
+                Section {
+                    Picker("Message", selection: $moblinCloud.alertsWidgetId) {
+                        Text("-- None --")
+                            .tag(nil as UUID?)
+                        ForEach(database.widgets.filter { $0.type == .alerts }) {
+                            Text($0.name)
+                                .tag($0.id as UUID?)
+                        }
                     }
-                    Label {
-                        Text(
-                            "Pick the alerts widget that shows messages and the wheel of luck widget that viewers spin."
-                        )
-                    } icon: {
-                        Image(systemName: "3.circle.fill")
+                    Picker("Wheel of luck", selection: $moblinCloud.wheelOfLuckWidgetId) {
+                        Text("-- None --")
+                            .tag(nil as UUID?)
+                        ForEach(database.widgets.filter { $0.type == .wheelOfLuck }) {
+                            Text($0.name)
+                                .tag($0.id as UUID?)
+                        }
+                    }
+                    .onChange(of: moblinCloud.wheelOfLuckWidgetId) { _ in
+                        model.moblinCloudSendWheelOfLuck()
+                    }
+                    Picker("Media share", selection: $moblinCloud.mediaWidgetId) {
+                        Text("-- None --")
+                            .tag(nil as UUID?)
+                        ForEach(database.widgets.filter { $0.type == .browser }) {
+                            Text($0.name)
+                                .tag($0.id as UUID?)
+                        }
+                    }
+                    .onChange(of: moblinCloud.mediaWidgetId) { _ in
+                        model.moblinCloudMediaShareWidgetUpdated()
+                    }
+                    if let id = moblinCloud.mediaWidgetId, let widget = database.findWidget(id: id) {
+                        MediaShareModeWarningView(browser: widget.browser)
                     }
                 } header: {
-                    Text("Get started")
-                }
-            }
-            Section {
-                Toggle("Enabled", isOn: $moblinCloud.enabled)
-                    .onChange(of: moblinCloud.enabled) { _ in
-                        model.reloadMoblinCloud()
-                    }
-                TextEditNavigationView(
-                    title: String(localized: "Moblin Cloud key"),
-                    value: moblinCloud.key,
-                    onSubmit: {
-                        moblinCloud.key = $0
-                        model.reloadMoblinCloud()
-                    },
-                    sensitive: true
-                )
-            } footer: {
-                Text("Keep the Moblin Cloud key to yourself.")
-            }
-            if moblinCloud.enabled {
-                Section {
-                    QuickButtonLivePlaceView(model: model, places: model.moblinCloudPlaces)
-                    Toggle("Add a place when going live", isOn: $moblinCloud.addPlaceWhenGoingLive)
-                    if moblinCloud.addPlaceWhenGoingLive {
-                        MoblinCloudPlaceLocationView(
-                            model: model,
-                            location: database.location,
-                            text: "⚠️ Enable Location to add a place when going live."
-                        )
-                    }
+                    Text("Widgets")
                 } footer: {
                     Text("""
-                    Puts the place you are at on your public map when you go live, unless your \
-                    current place is within 25 km. Needs location, and never adds a place in a \
-                    privacy region.
+                    Viewers can only spin the wheel or request videos while a widget is picked. \
+                    Create widgets in Settings → Scenes and add them to your scenes.
                     """)
                 }
-            }
-            Section {
-                Picker("Message", selection: $moblinCloud.alertsWidgetId) {
-                    Text("-- None --")
-                        .tag(nil as UUID?)
-                    ForEach(database.widgets.filter { $0.type == .alerts }) {
-                        Text($0.name)
-                            .tag($0.id as UUID?)
-                    }
-                }
-                Picker("Wheel of luck", selection: $moblinCloud.wheelOfLuckWidgetId) {
-                    Text("-- None --")
-                        .tag(nil as UUID?)
-                    ForEach(database.widgets.filter { $0.type == .wheelOfLuck }) {
-                        Text($0.name)
-                            .tag($0.id as UUID?)
-                    }
-                }
-                .onChange(of: moblinCloud.wheelOfLuckWidgetId) { _ in
-                    model.moblinCloudSendWheelOfLuck()
-                }
-                Picker("Media share", selection: $moblinCloud.mediaWidgetId) {
-                    Text("-- None --")
-                        .tag(nil as UUID?)
-                    ForEach(database.widgets.filter { $0.type == .browser }) {
-                        Text($0.name)
-                            .tag($0.id as UUID?)
-                    }
-                }
-                .onChange(of: moblinCloud.mediaWidgetId) { _ in
-                    model.moblinCloudMediaShareWidgetUpdated()
-                }
-                if let id = moblinCloud.mediaWidgetId, let widget = database.findWidget(id: id) {
-                    MediaShareModeWarningView(browser: widget.browser)
-                }
-            } header: {
-                Text("Widgets")
-            } footer: {
-                Text("""
-                Viewers can only spin the wheel or request videos while a widget is picked. \
-                Create widgets in Settings → Scenes and add them to your scenes.
-                """)
             }
             Section {
                 TextEditNavigationView(

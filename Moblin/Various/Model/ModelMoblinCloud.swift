@@ -374,6 +374,36 @@ extension Model {
         updateMoblinCloudStatus()
     }
 
+    func moblinCloudLogin(platform: MoblinCloudAuthPlatform) {
+        moblinCloudAuth.login(url: database.moblinCloud.url, platform: platform) { result in
+            switch result {
+            case let .loggedIn(key: key):
+                self.database.moblinCloud.key = key
+                self.database.moblinCloud.enabled = true
+                self.reloadMoblinCloud()
+            case .canceled:
+                break
+            case .banned:
+                self.makeErrorToast(
+                    title: String(localized: "Login failed"),
+                    subTitle: String(localized: "This account is banned from Moblin Cloud.")
+                )
+            case .refused:
+                self.makeErrorToast(
+                    title: String(localized: "Login failed"),
+                    subTitle: String(localized: "This account is not allowed to log in to Moblin Cloud.")
+                )
+            case .failed:
+                self.makeErrorToast(title: String(localized: "Login failed"))
+            }
+        }
+    }
+
+    func moblinCloudLogout() {
+        database.moblinCloud.key = ""
+        reloadMoblinCloud()
+    }
+
     func isShowingStatusMoblinCloud() -> Bool {
         database.show.moblinCloud && database.moblinCloud.enabled
     }
