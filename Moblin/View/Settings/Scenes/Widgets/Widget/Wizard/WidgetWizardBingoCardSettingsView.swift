@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardBingoCardSettingsView: View {
     let model: Model
-    let database: Database
     @ObservedObject var bingoCard: SettingsWidgetBingoCard
     let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool

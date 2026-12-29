@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardImageSettingsView: View {
     let model: Model
-    let database: Database
     let widget: SettingsWidget
     let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool

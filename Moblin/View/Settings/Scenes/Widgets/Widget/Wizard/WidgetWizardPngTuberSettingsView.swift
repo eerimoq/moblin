@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardPngTuberSettingsView: View {
     let model: Model
-    let database: Database
     @ObservedObject var pngTuber: SettingsWidgetPngTuber
     @ObservedObject var videoSources: VideoSources
     let createWidgetWizard: CreateWidgetWizard

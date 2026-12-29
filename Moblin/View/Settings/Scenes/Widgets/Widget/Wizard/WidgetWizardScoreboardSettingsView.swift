@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardScoreboardSettingsView: View {
     let model: Model
-    let database: Database
     @ObservedObject var scoreboard: SettingsWidgetScoreboard
     let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool

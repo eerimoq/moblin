@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardWheelOfLuckSettingsView: View {
     let model: Model
-    let database: Database
     @ObservedObject var wheelOfLuck: SettingsWidgetWheelOfLuck
     let createWidgetWizard: CreateWidgetWizard
     @Binding var presentingCreateWizard: Bool

@@ -120,7 +120,6 @@ struct WidgetWizardSettingsView: View {
                                                                 presentingCreateWizard: $presentingCreateWizard)
                         case .image:
                             WidgetWizardImageSettingsView(model: model,
-                                                          database: database,
                                                           widget: createWidgetWizard.widget,
                                                           createWidgetWizard: createWidgetWizard,
                                                           presentingCreateWizard: $presentingCreateWizard)
@@ -132,34 +131,29 @@ struct WidgetWizardSettingsView: View {
                                                               presentingCreateWizard: $presentingCreateWizard)
                         case .vTuber:
                             WidgetWizardVTuberSettingsView(model: model,
-                                                           database: database,
                                                            vTuber: createWidgetWizard.widget.vTuber,
                                                            videoSources: model.videoSources,
                                                            createWidgetWizard: createWidgetWizard,
                                                            presentingCreateWizard: $presentingCreateWizard)
                         case .pngTuber:
                             WidgetWizardPngTuberSettingsView(model: model,
-                                                             database: database,
                                                              pngTuber: createWidgetWizard.widget.pngTuber,
                                                              videoSources: model.videoSources,
                                                              createWidgetWizard: createWidgetWizard,
                                                              presentingCreateWizard: $presentingCreateWizard)
                         case .wheelOfLuck:
                             WidgetWizardWheelOfLuckSettingsView(model: model,
-                                                                database: database,
                                                                 wheelOfLuck: createWidgetWizard.widget
                                                                     .wheelOfLuck,
                                                                 createWidgetWizard: createWidgetWizard,
                                                                 presentingCreateWizard: $presentingCreateWizard)
                         case .bingoCard:
                             WidgetWizardBingoCardSettingsView(model: model,
-                                                              database: database,
                                                               bingoCard: createWidgetWizard.widget.bingoCard,
                                                               createWidgetWizard: createWidgetWizard,
                                                               presentingCreateWizard: $presentingCreateWizard)
                         case .scoreboard:
                             WidgetWizardScoreboardSettingsView(model: model,
-                                                               database: database,
                                                                scoreboard: createWidgetWizard.widget
                                                                    .scoreboard,
                                                                createWidgetWizard: createWidgetWizard,

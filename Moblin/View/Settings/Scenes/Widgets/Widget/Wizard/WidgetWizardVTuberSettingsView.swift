@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WidgetWizardVTuberSettingsView: View {
     let model: Model
-    let database: Database
     @ObservedObject var vTuber: SettingsWidgetVTuber
     @ObservedObject var videoSources: VideoSources
     let createWidgetWizard: CreateWidgetWizard
