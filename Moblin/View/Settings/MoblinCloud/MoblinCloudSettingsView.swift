@@ -89,6 +89,8 @@ struct MoblinCloudSettingsView: View {
                                 text: "⚠️ Enable Location to add a place when going live."
                             )
                         }
+                    } header: {
+                        Text("Travels")
                     } footer: {
                         Text("""
                         Puts the place you are at on your public map when you go live, unless your \
