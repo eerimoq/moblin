@@ -90,7 +90,7 @@ extension Model {
     }
 
     func setupAudioSession() {
-        let bluetoothOutputOnly = database.debug.bluetoothOutputOnly
+        let bluetoothOutputOnly = database.audio.bluetoothOutputOnly
         let chatPhone = isChatPhone()
         processorControlQueue.async {
             let session = AVAudioSession.sharedInstance()

@@ -1420,6 +1420,18 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlPatchMacro(id: id, patch: patch)
     }
 
+    func remoteControlStreamerGetAudio() -> SettingsAudio? {
+        remoteControlGetAudio()
+    }
+
+    func remoteControlStreamerUpdateAudio(audio: SettingsAudio) -> Bool {
+        remoteControlUpdateAudio(audio: audio)
+    }
+
+    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
+        remoteControlPatchAudio(patch: patch)
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets)
     }

@@ -1349,6 +1349,18 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlPatchMacro(id: id, patch: patch) ?? false
     }
 
+    func remoteControlStreamerGetAudio() -> SettingsAudio? {
+        model?.remoteControlGetAudio()
+    }
+
+    func remoteControlStreamerUpdateAudio(audio: SettingsAudio) -> Bool {
+        model?.remoteControlUpdateAudio(audio: audio) ?? false
+    }
+
+    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
+        model?.remoteControlPatchAudio(patch: patch) ?? false
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         model?.remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets) ?? false
     }

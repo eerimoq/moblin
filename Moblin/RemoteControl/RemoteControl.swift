@@ -100,6 +100,9 @@ enum RemoteControlRequest: Codable {
     case deleteMacro(id: UUID)
     case setMacrosOrder(ids: [UUID])
     case patchMacro(id: UUID, patch: RemoteControlJsonValue)
+    case getAudio
+    case updateAudio(audio: SettingsAudio)
+    case patchAudio(patch: RemoteControlJsonValue)
     case getAlertsMediaGallery
     case getVideoSources
     case getEditorOptions
@@ -144,6 +147,7 @@ enum RemoteControlResponse: Codable {
     case getStream(stream: SettingsStream)
     case getChat(chat: SettingsChat)
     case getMacros(macros: [SettingsMacrosMacro])
+    case getAudio(audio: SettingsAudio)
     case getAlertsMediaGallery(gallery: SettingsAlertsMediaGallery)
     case getVideoSources(videoSources: [RemoteControlVideoSource])
     case getEditorOptions(options: RemoteControlEditorOptions)

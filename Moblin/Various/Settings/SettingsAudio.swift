@@ -241,6 +241,8 @@ class SettingsAudio: Codable, ObservableObject {
     var outputToInputChannelsMap: SettingsAudioOutputToInputChannelsMap = .init()
     @Published var gainDb: Float = 0.0
     @Published var preferStereoMic: Bool = false
+    @Published var bluetoothOutputOnly: Bool = true
+    var bluetoothOutputOnlyMigrated: Bool = true
     @Published var mixerSampleRate: SettingsAudioMixerSampleRate = .hz48000
     @Published var mixerChannels: SettingsAudioMixerChannels = .mono
 
@@ -254,6 +256,8 @@ class SettingsAudio: Codable, ObservableObject {
         case audioOutputToInputChannelsMap
         case gainDb
         case preferStereoMic
+        case bluetoothOutputOnly
+        case bluetoothOutputOnlyMigrated
         case mixerSampleRate
         case mixerChannels
     }
@@ -263,6 +267,8 @@ class SettingsAudio: Codable, ObservableObject {
         try container.encode(.audioOutputToInputChannelsMap, outputToInputChannelsMap)
         try container.encode(.gainDb, gainDb)
         try container.encode(.preferStereoMic, preferStereoMic)
+        try container.encode(.bluetoothOutputOnly, bluetoothOutputOnly)
+        try container.encode(.bluetoothOutputOnlyMigrated, bluetoothOutputOnlyMigrated)
         try container.encode(.mixerSampleRate, mixerSampleRate)
         try container.encode(.mixerChannels, mixerChannels)
     }
@@ -274,6 +280,8 @@ class SettingsAudio: Codable, ObservableObject {
                                                     .init())
         gainDb = container.decode(.gainDb, Float.self, 0.0)
         preferStereoMic = container.decode(.preferStereoMic, Bool.self, false)
+        bluetoothOutputOnlyMigrated = container.decode(.bluetoothOutputOnlyMigrated, Bool.self, false)
+        bluetoothOutputOnly = container.decode(.bluetoothOutputOnly, Bool.self, true)
         mixerSampleRate = container.decode(.mixerSampleRate, SettingsAudioMixerSampleRate.self, .hz48000)
         mixerChannels = container.decode(.mixerChannels, SettingsAudioMixerChannels.self, .mono)
     }

@@ -1805,6 +1805,7 @@ class Database: Codable, ObservableObject {
         migrateChatWidgetSizesToLayouts()
         migratePomodoroTimerWidthsToLayouts()
         migrateWheelOfLuckSizesToLayouts()
+        migrateDebugAudioSettingsToAudio()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1819,6 +1820,13 @@ class Database: Codable, ObservableObject {
         let stream = streams.first(where: { $0.enabled }) ?? streams.first
         let dimensions = stream?.resolution.dimensions(portrait: stream?.portrait ?? false)
         return CGSize(width: Double(dimensions?.width ?? 1920), height: Double(dimensions?.height ?? 1080))
+    }
+
+    func migrateDebugAudioSettingsToAudio() {
+        if !audio.bluetoothOutputOnlyMigrated {
+            audio.bluetoothOutputOnly = debug.bluetoothOutputOnlyToBeRemoved
+            audio.bluetoothOutputOnlyMigrated = true
+        }
     }
 
     func migratePomodoroTimerWidthsToLayouts() {

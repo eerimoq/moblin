@@ -139,8 +139,8 @@ struct AudioSettingsView: View {
                 }
             }
             Section {
-                Toggle("Bluetooth output only", isOn: $debug.bluetoothOutputOnly)
-                    .onChange(of: debug.bluetoothOutputOnly) { _ in
+                Toggle("Bluetooth output only", isOn: $audio.bluetoothOutputOnly)
+                    .onChange(of: audio.bluetoothOutputOnly) { _ in
                         model.reloadAudioSession()
                     }
             } footer: {
