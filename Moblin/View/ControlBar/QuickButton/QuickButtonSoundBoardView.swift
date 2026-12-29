@@ -39,22 +39,9 @@ private struct SoundView: View {
     let image: String
 
     var body: some View {
-        Button {
+        BoardButtonView(image: image, title: sound.name) {
             model.playSoundBoardSound(soundId: sound.id)
-        } label: {
-            VStack(spacing: 4) {
-                Image(image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 50)
-                Text(sound.name)
-                    .font(.caption)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
     }
 }
 
@@ -73,8 +60,7 @@ struct QuickButtonSoundBoardView: View {
                         SoundView(model: model, sound: sound, image: "SoundCustom")
                     }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .boardGrid()
             }
             ShortcutSectionView {
                 NavigationLink {

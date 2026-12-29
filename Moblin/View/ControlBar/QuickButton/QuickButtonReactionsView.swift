@@ -7,26 +7,12 @@ private struct ReactionsGridView: View {
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
             ForEach(reactions, id: \.self) { reaction in
-                Button {
+                BoardButtonView(image: reaction.image(), title: reaction.toString()) {
                     model.triggerReaction(reaction: reaction)
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(reaction.image())
-                            .resizable()
-                            .scaledToFit()
-                            .frame(height: 50)
-                        Text(reaction.toString())
-                            .font(.caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
             }
         }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
+        .boardGrid()
     }
 }
 

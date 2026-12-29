@@ -1,5 +1,13 @@
 import SwiftUI
 
+extension View {
+    func boardGrid() -> some View {
+        padding(10)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+    }
+}
+
 @MainActor
 func controlBarScrollTargetBehavior(model: Model, containerWidth: Double, targetPosition: Double) -> Double {
     let spacing = 8.0
