@@ -193,7 +193,7 @@ struct KickPusherKickGift: Decodable {
 }
 
 struct KickPusherKicksGiftedEvent: Decodable {
-    var message: String
+    var message: String?
     var sender: KickPusherKickSender
     var gift: KickPusherKickGift
 }

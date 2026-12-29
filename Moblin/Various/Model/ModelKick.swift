@@ -533,8 +533,10 @@ extension Model: KickPusherDelegate {
     func kickPusherKicksGifted(event: KickPusherKicksGiftedEvent) {
         let user = event.sender.username
         let amount = countFormatter.format(event.gift.amount)
-        let text = String(localized: "sent \(event.gift.name) 💎 \(amount)")
-        let message = event.message.isEmpty ? text : "\(text) \(event.message)"
+        var message = String(localized: "sent \(event.gift.name) 💎 \(amount)")
+        if let text = event.message, !text.isEmpty {
+            message += " \(text)"
+        }
         if stream.kickToastAlerts.isKicksEnabled(amount: event.gift.amount) {
             makeToast(title: "\(user) \(message)")
         }
