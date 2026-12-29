@@ -13,13 +13,6 @@ private struct DoinkAuthToken: Decodable {
     let access_token: String
 }
 
-private func base64Url(data: Data) -> String {
-    data.base64EncodedString()
-        .replacingOccurrences(of: "+", with: "-")
-        .replacingOccurrences(of: "/", with: "_")
-        .replacingOccurrences(of: "=", with: "")
-}
-
 @MainActor
 class DoinkAuth: NSObject {
     private var session: ASWebAuthenticationSession?

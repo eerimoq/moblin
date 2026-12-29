@@ -267,6 +267,13 @@ extension Data {
     }
 }
 
+func base64Url(data: Data) -> String {
+    data.base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "=", with: "")
+}
+
 extension UnsafeMutableRawBufferPointer {
     func writeUInt16(_ value: UInt16, offset: Int) {
         self[offset + 0] = UInt8((value >> 8) & 0xFF)
