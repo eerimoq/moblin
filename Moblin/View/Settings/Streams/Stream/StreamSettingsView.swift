@@ -341,11 +341,7 @@ struct StreamSettingsView: View {
                     .disabled(stream.enabled && (model.isLive || model.isRecording))
                     .onChange(of: stream.portrait) { _ in
                         if stream.enabled {
-                            model.setCurrentStream(stream: stream)
-                            model.reloadStream()
-                            model.resetSelectedScene(changeScene: false)
-                            model.updateOrientation()
-                            model.updateOrientationLock()
+                            model.streamPortraitChanged(stream: stream)
                         }
                     }
                 }

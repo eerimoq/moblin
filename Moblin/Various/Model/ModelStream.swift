@@ -403,6 +403,14 @@ extension Model {
         updateMacScreenCaptureMics()
     }
 
+    func streamPortraitChanged(stream: SettingsStream) {
+        setCurrentStream(stream: stream)
+        reloadStream()
+        resetSelectedScene(changeScene: false)
+        updateOrientation()
+        updateOrientationLock()
+    }
+
     func reloadStreamIfEnabled(stream: SettingsStream) {
         if stream.enabled {
             reloadStream()

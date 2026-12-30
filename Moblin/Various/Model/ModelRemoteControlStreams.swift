@@ -447,11 +447,7 @@ extension Model {
             openStreamingPlatformRoomUpdated()
         }
         if effects.portrait {
-            setCurrentStream(stream: stream)
-            reloadStream()
-            resetSelectedScene(changeScene: false)
-            updateOrientation()
-            updateOrientationLock()
+            streamPortraitChanged(stream: stream)
         } else if effects.reload.changed {
             reloadStreamIfEnabled(stream: stream)
         }
