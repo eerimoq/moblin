@@ -1,9 +1,5 @@
 import Foundation
 
-private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> Bool) -> Bool {
-    old == new || isValid(new)
-}
-
 private func isValidChatBotAlias(alias: String) -> Bool {
     alias.starts(with: "!")
         && alias.count > 1
@@ -27,14 +23,10 @@ func isValidRemoteControlChatUpdate(chat: SettingsChat, new: SettingsChat) -> Bo
         && isValidChange(chat.textToSpeechPauseBetweenMessages, new.textToSpeechPauseBetweenMessages) {
             (0.5 ... 15).contains($0)
         }
-        && hasUniqueIds(new.filters.map(\.id))
-        && hasUniqueIds(new.nicknames.nicknames.map(\.id))
+        && hasUniqueRemoteControlIds(new.filters)
+        && hasUniqueRemoteControlIds(new.nicknames.nicknames)
         && new.nicknames.nicknames.allSatisfy { isValidNickname(chat, $0) }
         && isValidBotUpdate(chat, new)
-}
-
-private func hasUniqueIds(_ ids: [UUID]) -> Bool {
-    Set(ids).count == ids.count
 }
 
 private func isValidNickname(_ chat: SettingsChat, _ new: SettingsChatNickname) -> Bool {
@@ -52,9 +44,9 @@ private func isValidBotUpdate(_ chat: SettingsChat, _ new: SettingsChat) -> Bool
         }
         && zip(chat.botCommandPermissions.all(), new.botCommandPermissions.all())
         .allSatisfy { isValidPermissionsUpdate($0, $1) }
-        && hasUniqueIds(new.customCommands.map(\.id))
+        && hasUniqueRemoteControlIds(new.customCommands)
         && new.customCommands.allSatisfy { isValidCustomCommand(chat, $0) }
-        && hasUniqueIds(new.aliases.map(\.id))
+        && hasUniqueRemoteControlIds(new.aliases)
         && new.aliases.allSatisfy { isValidAlias(chat, $0) }
 }
 

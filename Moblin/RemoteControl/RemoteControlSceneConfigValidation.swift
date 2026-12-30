@@ -7,10 +7,6 @@ struct RemoteControlCameras {
     var cameraId: (SettingsVideoSource) -> CameraId = { _ in "" }
 }
 
-private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> Bool) -> Bool {
-    old == new || isValid(new)
-}
-
 private func isValidLayoutCrop(_ crop: SettingsWidgetLayoutCrop, _ widget: SettingsWidget?) -> Bool {
     if crop.isFull() {
         return true
@@ -52,19 +48,6 @@ func remoteControlAllAlerts(_ alerts: SettingsWidgetAlerts) -> [SettingsWidgetAl
     all += alerts.chatBot.commands.map(\.alert)
     all += alerts.speechToText.strings.map(\.alert)
     return all
-}
-
-func isValidRemoteControlName<T: Named & Identifiable>(_ item: T, _ items: [T], _ oldItems: [T]) -> Bool
-    where T.ID == UUID
-{
-    if oldItems.first(where: { $0.id == item.id })?.name == item.name {
-        return true
-    }
-    return !item.name.isEmpty && !items.contains { $0.id != item.id && $0.name == item.name }
-}
-
-func hasUniqueRemoteControlIds<T: Identifiable>(_ items: [T]) -> Bool where T.ID == UUID {
-    Set(items.map(\.id)).count == items.count
 }
 
 func isValidRemoteControlWidgetUpdate(widget: SettingsWidget,
@@ -327,25 +310,22 @@ private func isValidPomodoroTimerUpdate(_ pomodoroTimer: SettingsWidgetPomodoroT
                                         _ newPomodoroTimer: SettingsWidgetPomodoroTimer,
                                         _ database: Database) -> Bool
 {
-    let isValidSoundId = { (soundId: UUID?) in
-        soundId
-            .map { soundId in database.alertsMediaGallery.allSounds().contains { $0.id == soundId } } ?? true
-    }
+    let soundIds = Set(database.alertsMediaGallery.allSounds().map(\.id))
     return isValidChange(pomodoroTimer.focusDuration, newPomodoroTimer.focusDuration) {
         [1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 90, 120].contains($0)
     }
         && isValidChange(pomodoroTimer.breakDuration, newPomodoroTimer.breakDuration) {
             [1, 2, 3, 5, 7, 10, 15, 20, 25, 30].contains($0)
         }
-        && isValidChange(
+        && isValidReference(
             pomodoroTimer.focusToBreakSoundId,
             newPomodoroTimer.focusToBreakSoundId,
-            isValidSoundId
+            soundIds
         )
-        && isValidChange(
+        && isValidReference(
             pomodoroTimer.breakToFocusSoundId,
             newPomodoroTimer.breakToFocusSoundId,
-            isValidSoundId
+            soundIds
         )
 }
 
@@ -413,14 +393,10 @@ private func isValidAlertUpdate(_ old: SettingsWidgetAlertsAlert,
                   new.imageId,
                   { imageId in mediaDatabase.alertsMediaGallery.allImages().contains { $0.id == imageId } }
               ),
-              isValidChange(
+              isValidReference(
                   old.soundId,
                   new.soundId,
-                  { soundId in
-                      soundId.map { soundId in
-                          mediaDatabase.alertsMediaGallery.allSounds().contains { $0.id == soundId }
-                      } ?? true
-                  }
+                  Set(mediaDatabase.alertsMediaGallery.allSounds().map(\.id))
               )
         else {
             return false
@@ -481,9 +457,7 @@ private func isValidEffectUpdate(_ old: SettingsVideoEffect,
     case .anamorphicLens:
         return isValidChange(old.anamorphicLens.scale, new.anamorphicLens.scale) { $0 > 0 && $0 <= 10 }
     case .lut:
-        return isValidChange(old.lut.lut, new.lut.lut) { lutId in
-            lutId.map { lutId in database.camera.color.allLuts().contains { $0.id == lutId } } ?? true
-        }
+        return isValidReference(old.lut.lut, new.lut.lut, Set(database.camera.color.allLuts().map(\.id)))
     case .opacity:
         return isValidChange(old.opacity.opacity, new.opacity.opacity) { (0 ... 1).contains($0) }
     case .mask:

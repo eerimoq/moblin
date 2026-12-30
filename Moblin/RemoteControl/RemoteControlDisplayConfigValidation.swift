@@ -1,21 +1,13 @@
 import Foundation
 
-private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> Bool) -> Bool {
-    old == new || isValid(new)
-}
-
-private func hasUniqueIds(_ ids: [some Hashable]) -> Bool {
-    Set(ids).count == ids.count
-}
-
 func isValidRemoteControlDisplayUpdate(display: SettingsDisplay, new: SettingsDisplay) -> Bool {
     isValidChange(display.portraitVideoOffsetFromTop, new.portraitVideoOffsetFromTop) {
         (0 ... 1).contains($0)
     }
         && new.buttons.count == display.buttons.count
-        && hasUniqueIds(new.buttons.map(\.id))
+        && hasUniqueRemoteControlIds(new.buttons)
         && new.buttons.allSatisfy { isValidButton(display, $0) }
-        && hasUniqueIds(new.networkInterfaceNames.map(\.id))
+        && hasUniqueRemoteControlIds(new.networkInterfaceNames)
         && new.networkInterfaceNames.allSatisfy { isValidNetworkInterfaceName(display, $0) }
 }
 

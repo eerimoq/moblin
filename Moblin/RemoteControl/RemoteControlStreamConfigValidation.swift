@@ -11,14 +11,6 @@ private struct StreamLocks {
     let liveOrRecording: Bool
 }
 
-private func isValidChange<T: Equatable>(_ old: T,
-                                         _ new: T,
-                                         disabled: Bool = false,
-                                         _ isValid: (T) -> Bool = { _ in true }) -> Bool
-{
-    old == new || !disabled && isValid(new)
-}
-
 func isValidRemoteControlStreamUpdate(stream: SettingsStream,
                                       new: SettingsStream,
                                       streams: [SettingsStream],
@@ -28,7 +20,7 @@ func isValidRemoteControlStreamUpdate(stream: SettingsStream,
     let locks = StreamLocks(live: stream.enabled && state.isLive,
                             recording: stream.enabled && state.isRecording,
                             liveOrRecording: stream.enabled && (state.isLive || state.isRecording))
-    return isValidStreamName(stream, new, streams, creating)
+    return isValidRemoteControlName(new, streams, streams)
         && isValidChange(stream.url,
                          cleanUrl(url: new.url),
                          disabled: !creating && (state.isLive || state.isRecording))
@@ -71,17 +63,6 @@ func isValidRemoteControlStreamUpdate(stream: SettingsStream,
         && isValidRecordingUpdate(stream.recording, new.recording, locks)
         && isValidPreviewStreamUpdate(stream.previewStream, new.previewStream)
         && isValidReplayUpdate(stream.replay, new.replay)
-}
-
-private func isValidStreamName(_ stream: SettingsStream,
-                               _ new: SettingsStream,
-                               _ streams: [SettingsStream],
-                               _ creating: Bool) -> Bool
-{
-    if !creating, stream.name == new.name {
-        return true
-    }
-    return !new.name.isEmpty && !streams.contains { $0.id != new.id && $0.name == new.name }
 }
 
 private func isValidTwitchAlertsUpdate(_ alerts: SettingsTwitchAlerts,

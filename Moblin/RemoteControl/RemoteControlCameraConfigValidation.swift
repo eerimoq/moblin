@@ -8,14 +8,6 @@ struct RemoteControlCameraLimits {
     var isColorSpaceLocked: Bool = false
 }
 
-private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> Bool) -> Bool {
-    old == new || isValid(new)
-}
-
-private func hasUniqueIds(_ ids: [UUID]) -> Bool {
-    Set(ids).count == ids.count
-}
-
 func isValidRemoteControlCameraUpdate(camera: SettingsCamera,
                                       new: SettingsCamera,
                                       limits: RemoteControlCameraLimits) -> Bool
@@ -42,7 +34,7 @@ private func isValidPresets(_ presets: [SettingsZoomPreset],
                             _ zoomX: ClosedRange<Float>) -> Bool
 {
     !new.isEmpty
-        && hasUniqueIds(new.map(\.id))
+        && hasUniqueRemoteControlIds(new)
         && new.allSatisfy { newPreset in
             let preset = presets.first(where: { $0.id == newPreset.id })
             return preset?.x == newPreset.x || (minZoomX ... zoomX.upperBound).contains(newPreset.x)
@@ -63,6 +55,6 @@ private func isValidColor(_ color: SettingsColor, _ new: SettingsColor,
 }
 
 private func isValidDiskLuts(_ luts: [SettingsColorLut], _ new: [SettingsColorLut]) -> Bool {
-    hasUniqueIds(new.map(\.id))
+    hasUniqueRemoteControlIds(new)
         && new.allSatisfy { newLut in luts.contains { $0.id == newLut.id } }
 }

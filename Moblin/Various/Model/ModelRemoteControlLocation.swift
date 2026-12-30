@@ -2,7 +2,7 @@ import Foundation
 
 func isValidRemoteControlPrivacyRegions(_ regions: [SettingsPrivacyRegion]) -> Bool {
     regions.count <= 50
-        && Set(regions.map(\.id)).count == regions.count
+        && hasUniqueRemoteControlIds(regions)
         && regions.allSatisfy {
             (-90 ... 90).contains($0.latitude)
                 && (-180 ... 180).contains($0.longitude)

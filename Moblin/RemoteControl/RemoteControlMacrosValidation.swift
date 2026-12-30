@@ -1,13 +1,5 @@
 import Foundation
 
-private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> Bool) -> Bool {
-    old == new || isValid(new)
-}
-
-private func isValidReference(_ old: UUID?, _ new: UUID?, _ ids: Set<UUID>) -> Bool {
-    isValidChange(old, new) { $0.map { ids.contains($0) } ?? true }
-}
-
 private func isValidReferences<T>(_ old: Set<T>, _ new: Set<T>, _ ids: Set<T>) -> Bool {
     new.subtracting(old).isSubset(of: ids)
 }
