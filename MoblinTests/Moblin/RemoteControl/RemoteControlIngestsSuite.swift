@@ -169,6 +169,37 @@ struct RemoteControlIngestsSuite {
     }
 
     @Test
+    func changesAreCleaned() throws {
+        let ingests = makeIngests()
+        let new = try #require(ingests.deepCopy())
+        new.rtmpServer.streams[0].streamKey = " newRtmpKey "
+        new.srtlaServer.streams[0].streamId = " newSrtlaId "
+        new.whipServer.streams[0].streamKey = " newWhipKey "
+        new.srtClient.streams[0].url = " SRT://foo.com:4001 "
+        new.rtspClient.streams[0].url = "RTSP://foo.com/ stream2"
+        new.whepClient.streams[0].url = "HTTPS://foo.com/whep2 "
+        new.cleanChanges(old: ingests)
+        #expect(new.rtmpServer.streams.map(\.streamKey) == ["newRtmpKey", "otherRtmpKey"])
+        #expect(new.srtlaServer.streams.map(\.streamId) == ["newSrtlaId"])
+        #expect(new.whipServer.streams.map(\.streamKey) == ["newWhipKey"])
+        #expect(new.srtClient.streams.map(\.url) == ["srt://foo.com:4001"])
+        #expect(new.rtspClient.streams.map(\.url) == ["rtsp://foo.com/stream2"])
+        #expect(new.whepClient.streams.map(\.url) == ["https://foo.com/whep2"])
+        #expect(isValidRemoteControlIngestsUpdate(ingests: ingests, new: new))
+    }
+
+    @Test
+    func unchangedValuesAreNotCleaned() throws {
+        let ingests = makeIngests()
+        ingests.rtmpServer.streams[0].streamKey = " rtmpKey "
+        ingests.srtClient.streams[0].url = "SRT://foo.com:4000"
+        let new = try #require(ingests.deepCopy())
+        new.cleanChanges(old: ingests)
+        #expect(new.rtmpServer.streams[0].streamKey == " rtmpKey ")
+        #expect(new.srtClient.streams[0].url == "SRT://foo.com:4000")
+    }
+
+    @Test
     func newStreamsAreFilledIn() throws {
         let ingests = makeIngests()
         ingests.rtmpServer.streams[0].streamKey = ""

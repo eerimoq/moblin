@@ -93,6 +93,30 @@ class RemoteControlIngests: Codable {
         }
     }
 
+    func cleanChanges(old: RemoteControlIngests) {
+        for stream in rtmpServer.streams {
+            let oldStream = findItem(old.rtmpServer.streams, stream.id)
+            stream.streamKey = trimmed(stream.streamKey, oldStream?.streamKey)
+        }
+        for stream in srtlaServer.streams {
+            let oldStream = findItem(old.srtlaServer.streams, stream.id)
+            stream.streamId = trimmed(stream.streamId, oldStream?.streamId)
+        }
+        for stream in whipServer.streams {
+            let oldStream = findItem(old.whipServer.streams, stream.id)
+            stream.streamKey = trimmed(stream.streamKey, oldStream?.streamKey)
+        }
+        for stream in srtClient.streams {
+            stream.url = cleaned(stream.url, findItem(old.srtClient.streams, stream.id)?.url)
+        }
+        for stream in rtspClient.streams {
+            stream.url = cleaned(stream.url, findItem(old.rtspClient.streams, stream.id)?.url)
+        }
+        for stream in whepClient.streams {
+            stream.url = cleaned(stream.url, findItem(old.whepClient.streams, stream.id)?.url)
+        }
+    }
+
     func fillInNewStreams(old: RemoteControlIngests) {
         for stream in rtmpServer.streams where findItem(old.rtmpServer.streams, stream.id) == nil {
             stream.streamKey = filledIn(stream.streamKey)
@@ -131,6 +155,14 @@ class RemoteControlIngests: Codable {
             return ""
         }
         return String(url[..<range.upperBound])
+    }
+
+    private func trimmed(_ secret: String, _ old: String?) -> String {
+        secret == old ? secret : secret.trim()
+    }
+
+    private func cleaned(_ url: String, _ old: String?) -> String {
+        url == old ? url : cleanUrl(url: url)
     }
 
     private func filledIn(_ secret: String) -> String {

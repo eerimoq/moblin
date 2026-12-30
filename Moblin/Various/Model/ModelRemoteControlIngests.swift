@@ -67,6 +67,7 @@ extension Model {
         if !secrets {
             new.keepSecrets(from: ingests)
         }
+        new.cleanChanges(old: ingests)
         new.fillInNewStreams(old: ingests)
         guard isValidRemoteControlIngestsUpdate(ingests: ingests, new: new) else {
             return false
