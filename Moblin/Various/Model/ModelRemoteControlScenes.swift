@@ -47,7 +47,7 @@ extension Model {
         let newScene = SettingsScene(name: scene.name)
         newScene.id = scene.id
         let cameras = remoteControlCameras()
-        guard isValidRemoteControlScene(scene: scene, scenes: database.scenes + [scene], database: database),
+        guard isValidRemoteControlScene(scene: scene, database: database),
               isValidRemoteControlSceneUpdate(
                   scene: newScene,
                   new: scene,
@@ -63,17 +63,13 @@ extension Model {
     }
 
     func remoteControlUpdateScene(scene: SettingsScene) -> Bool {
-        guard let index = database.scenes.firstIndex(where: { $0.id == scene.id }) else {
+        guard let oldScene = database.findScene(id: scene.id),
+              scene.enabled || !isLastEnabledScene(scene: oldScene)
+        else {
             return false
         }
-        let oldScene = database.scenes[index]
-        guard scene.enabled || !isLastEnabledScene(scene: oldScene) else {
-            return false
-        }
-        var scenes = database.scenes
-        scenes[index] = scene
         let cameras = remoteControlCameras()
-        guard isValidRemoteControlScene(scene: scene, scenes: scenes, database: database),
+        guard isValidRemoteControlScene(scene: scene, database: database),
               isValidRemoteControlSceneUpdate(
                   scene: oldScene,
                   new: scene,
@@ -111,8 +107,8 @@ extension Model {
         }
         guard !database.widgets.contains(where: { $0.id == widget.id }),
               let newWidget = remoteControlMakeWidget(widget: widget),
-              isValidRemoteControlName(newWidget, database.widgets + [newWidget], database.widgets),
-              isValidRemoteControlWidgetScenes(widget: newWidget, sceneIds: sceneIds, database: database)
+              isValidRemoteControlName(newWidget, database.widgets, database.widgets),
+              isValidRemoteControlWidgetScenes(sceneIds: sceneIds, database: database)
         else {
             return false
         }

@@ -28,10 +28,6 @@ private func emptyScene(_ scene: SettingsScene) -> SettingsScene {
     return newScene
 }
 
-private func replacing(_ scenes: [SettingsScene], _ scene: SettingsScene) -> [SettingsScene] {
-    scenes.map { $0.id == scene.id ? scene : $0 }
-}
-
 private func sceneWidget(_ widgetId: UUID, x: Double = 0, y: Double = 0,
                          size: Double = 10) -> SettingsSceneWidget
 {
@@ -170,13 +166,11 @@ struct RemoteControlSceneConfigValidationSuite {
 
     struct WidgetScenesCase: CustomTestStringConvertible {
         let testDescription: String
-        let type: SettingsWidgetType
         let scenes: [String]
         let valid: Bool
 
-        init(_ description: String, _ type: SettingsWidgetType, _ scenes: [String], _ valid: Bool) {
+        init(_ description: String, _ scenes: [String], _ valid: Bool) {
             testDescription = description
-            self.type = type
             self.scenes = scenes
             self.valid = valid
         }
@@ -514,7 +508,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let scene = fixture.scene(name)
         let echo = modified(scene)
         #expect(isValidRemoteControlScene(scene: echo,
-                                          scenes: replacing(fixture.database.scenes, echo),
                                           database: fixture.database))
         #expect(isValidRemoteControlSceneUpdate(scene: scene,
                                                 new: echo,
@@ -530,7 +523,6 @@ struct RemoteControlSceneConfigValidationSuite {
             $0.name = "Clone"
         }
         #expect(isValidRemoteControlScene(scene: clone,
-                                          scenes: fixture.database.scenes + [clone],
                                           database: fixture.database))
         #expect(isValidRemoteControlSceneUpdate(scene: emptyScene(clone),
                                                 new: clone,
@@ -543,7 +535,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let fixture = Fixture()
         let new = SettingsScene(name: "Target")
         #expect(!isValidRemoteControlScene(scene: new,
-                                           scenes: fixture.database.scenes + [new],
                                            database: fixture.database))
     }
 
@@ -556,7 +547,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let fixture = Fixture()
         let renamed = modified(fixture.mainScene) { $0.name = name }
         #expect(isValidRemoteControlScene(scene: renamed,
-                                          scenes: replacing(fixture.database.scenes, renamed),
                                           database: fixture.database) == isValid)
     }
 
@@ -781,7 +771,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let fixture = Fixture()
         let new = modified(fixture.scene(testCase.scene)) { testCase.edit(fixture, $0) }
         #expect(!isValidRemoteControlScene(scene: new,
-                                           scenes: replacing(fixture.database.scenes, new),
                                            database: fixture.database))
     }
 
@@ -802,7 +791,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let fixture = Fixture()
         let new = modified(fixture.scene(testCase.scene)) { testCase.edit(fixture, $0) }
         #expect(isValidRemoteControlScene(scene: new,
-                                          scenes: replacing(fixture.database.scenes, new),
                                           database: fixture.database))
     }
 
@@ -811,7 +799,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let fixture = Fixture()
         let new = modified(fixture.mainScene) { $0.widgets.append(sceneWidget(fixture.mainInTarget.id)) }
         #expect(!isValidRemoteControlScene(scene: new,
-                                           scenes: replacing(fixture.database.scenes, new),
                                            database: fixture.database))
     }
 
@@ -821,7 +808,6 @@ struct RemoteControlSceneConfigValidationSuite {
         let new = SettingsScene(name: "Twice")
         new.widgets = [sceneWidget(fixture.mainText.id), sceneWidget(fixture.mainText.id)]
         #expect(!isValidRemoteControlScene(scene: new,
-                                           scenes: fixture.database.scenes + [new],
                                            database: fixture.database))
     }
 
@@ -857,18 +843,15 @@ struct RemoteControlSceneConfigValidationSuite {
     }
 
     @Test(arguments: [
-        WidgetScenesCase("No scenes", .text, [], true),
-        WidgetScenesCase("One scene", .text, ["Main"], true),
-        WidgetScenesCase("Nested scene only", .browser, ["Target"], true),
-        WidgetScenesCase("Scene and its nested scene", .text, ["Main", "Target"], true),
-        WidgetScenesCase("Same scene twice", .text, ["Target", "Target"], false),
-        WidgetScenesCase("Scene widget into scene already nesting it", .scene, ["Main"], true),
-        WidgetScenesCase("Scene widget into its own scene", .scene, ["Target"], true),
+        WidgetScenesCase("No scenes", [], true),
+        WidgetScenesCase("One scene", ["Main"], true),
+        WidgetScenesCase("Nested scene only", ["Target"], true),
+        WidgetScenesCase("Scene and its nested scene", ["Main", "Target"], true),
+        WidgetScenesCase("Same scene twice", ["Target", "Target"], false),
     ])
     func createWidgetInScenes(widgetScenesCase: WidgetScenesCase) {
         let fixture = Fixture()
         #expect(isValidRemoteControlWidgetScenes(
-            widget: fixture.makeWidget(widgetScenesCase.type),
             sceneIds: widgetScenesCase.scenes.map { fixture.scene($0).id },
             database: fixture.database
         ) == widgetScenesCase.valid)
@@ -877,8 +860,7 @@ struct RemoteControlSceneConfigValidationSuite {
     @Test
     func createWidgetInUnknownScene() {
         let fixture = Fixture()
-        #expect(!isValidRemoteControlWidgetScenes(widget: fixture.makeWidget(.text),
-                                                  sceneIds: [UUID()],
+        #expect(!isValidRemoteControlWidgetScenes(sceneIds: [UUID()],
                                                   database: fixture.database))
     }
 }

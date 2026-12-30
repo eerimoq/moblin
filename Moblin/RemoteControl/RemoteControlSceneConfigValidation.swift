@@ -153,8 +153,8 @@ func isValidRemoteControlSceneUpdate(scene: SettingsScene,
         }
 }
 
-func isValidRemoteControlScene(scene: SettingsScene, scenes: [SettingsScene], database: Database) -> Bool {
-    isValidRemoteControlName(scene, scenes, database.scenes)
+func isValidRemoteControlScene(scene: SettingsScene, database: Database) -> Bool {
+    isValidRemoteControlName(scene, database.scenes, database.scenes)
         && hasUniqueRemoteControlIds(scene.widgets)
         && !addsSameWidgetTwice(scene, database)
         && !addsSceneWidgetShowingItsScene(scene, database)
@@ -185,9 +185,7 @@ private func addsSceneWidgetShowingItsScene(_ scene: SettingsScene, _ database: 
     }
 }
 
-func isValidRemoteControlWidgetScenes(widget _: SettingsWidget, sceneIds: [UUID],
-                                      database: Database) -> Bool
-{
+func isValidRemoteControlWidgetScenes(sceneIds: [UUID], database: Database) -> Bool {
     Set(sceneIds).count == sceneIds.count && sceneIds.allSatisfy { database.findScene(id: $0) != nil }
 }
 
