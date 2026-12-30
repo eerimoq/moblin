@@ -48,12 +48,14 @@ extension Model {
         else {
             return false
         }
-        applyWidgetTypeUpdate(widget: widget, new: new, creating: creating)
-        widget.name = new.name
-        if widget.enabled != new.enabled {
-            widget.enabled = new.enabled
-            if !creating {
-                widgetEnabledChanged(widget: widget)
+        withSingleSceneUpdate {
+            applyWidgetTypeUpdate(widget: widget, new: new, creating: creating)
+            widget.name = new.name
+            if widget.enabled != new.enabled {
+                widget.enabled = new.enabled
+                if !creating {
+                    widgetEnabledChanged(widget: widget)
+                }
             }
         }
         return true
@@ -560,12 +562,14 @@ extension Model {
 
     func remoteControlApplySceneUpdate(scene: SettingsScene, new: SettingsScene, creating: Bool) {
         scene.name = new.name
-        applySceneEnabledUpdate(scene, new, creating)
-        applySceneVideoSourceUpdate(scene, new, creating)
-        applySceneQuickSwitchGroupUpdate(scene, new, creating)
-        applySceneMicUpdate(scene, new, creating)
-        applySceneBackgroundColorUpdate(scene, new, creating)
-        applySceneWidgetsUpdate(scene, new)
+        withSingleSceneUpdate {
+            applySceneEnabledUpdate(scene, new, creating)
+            applySceneVideoSourceUpdate(scene, new, creating)
+            applySceneQuickSwitchGroupUpdate(scene, new, creating)
+            applySceneMicUpdate(scene, new, creating)
+            applySceneBackgroundColorUpdate(scene, new, creating)
+            applySceneWidgetsUpdate(scene, new)
+        }
     }
 
     private func applySceneEnabledUpdate(_ scene: SettingsScene, _ new: SettingsScene, _ creating: Bool) {

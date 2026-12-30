@@ -44,6 +44,18 @@ class CreateSceneWizard: ObservableObject {
     }
 }
 
+struct PendingSceneUpdate {
+    private(set) var needed = false
+    private(set) var attachCamera = false
+    private(set) var updateRemoteScene = false
+
+    mutating func add(attachCamera: Bool, updateRemoteScene: Bool) {
+        needed = true
+        self.attachCamera = self.attachCamera || attachCamera
+        self.updateRemoteScene = self.updateRemoteScene || updateRemoteScene
+    }
+}
+
 let defaultScoreboardSize = 18.52
 
 extension Model {
@@ -327,7 +339,21 @@ extension Model {
         }
     }
 
+    func withSingleSceneUpdate(_ update: () -> Void) {
+        pendingSceneUpdate = PendingSceneUpdate()
+        update()
+        let pending = pendingSceneUpdate
+        pendingSceneUpdate = nil
+        if let pending, pending.needed {
+            sceneUpdated(attachCamera: pending.attachCamera, updateRemoteScene: pending.updateRemoteScene)
+        }
+    }
+
     func sceneUpdated(attachCamera: Bool = false, updateRemoteScene: Bool = true) {
+        guard pendingSceneUpdate == nil else {
+            pendingSceneUpdate?.add(attachCamera: attachCamera, updateRemoteScene: updateRemoteScene)
+            return
+        }
         guard let scene = getSelectedScene() else {
             sceneUpdatedOff()
             updateAudioMixer()

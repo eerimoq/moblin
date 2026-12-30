@@ -815,6 +815,7 @@ final class Model: NSObject, ObservableObject {
     var remoteSceneWidgets: [SettingsWidget] = []
     var remoteSceneData = RemoteControlRemoteSceneData(textStats: nil, location: nil)
     var remoteSceneSettingsUpdateRequested = false
+    var pendingSceneUpdate: PendingSceneUpdate?
     var remoteSceneSettingsUpdating = false
     var builtinCameraIds: [String: UUID] = [:]
     var isAppActive = true

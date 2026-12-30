@@ -116,10 +116,12 @@ extension Model {
         else {
             return false
         }
-        widgetWizardCreate(type: newWidget.type,
-                           name: newWidget.name,
-                           widget: newWidget,
-                           scenes: database.scenes.filter { sceneIds.contains($0.id) })
+        withSingleSceneUpdate {
+            widgetWizardCreate(type: newWidget.type,
+                               name: newWidget.name,
+                               widget: newWidget,
+                               scenes: database.scenes.filter { sceneIds.contains($0.id) })
+        }
         return true
     }
 
