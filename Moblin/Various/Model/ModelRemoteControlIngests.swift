@@ -9,19 +9,6 @@ private func isSame<T: Encodable>(_ value: T, _ new: T) -> Bool {
     return data == newData
 }
 
-private func updatedStreams<T: Identifiable>(_ streams: [T],
-                                             _ new: [T],
-                                             _ update: (T, T) -> Void) -> [T] where T.ID == UUID
-{
-    new.map { newStream in
-        guard let stream = streams.first(where: { $0.id == newStream.id }) else {
-            return newStream
-        }
-        update(stream, newStream)
-        return stream
-    }
-}
-
 private func running(_ client: SettingsSrtClient) -> [[String]] {
     client.streams.filter(\.enabled).map { [$0.id.uuidString, $0.url] }
 }
@@ -114,7 +101,7 @@ extension Model {
         }
         server.enabled = new.enabled
         server.port = new.port
-        server.streams = updatedStreams(server.streams, new.streams) { stream, newStream in
+        server.streams = updatedItems(server.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.streamKey = newStream.streamKey
             stream.latency = newStream.latency
@@ -137,7 +124,7 @@ extension Model {
         server.enabled = new.enabled
         server.srtPort = new.srtPort
         server.srtlaPort = new.srtlaPort
-        server.streams = updatedStreams(server.streams, new.streams) { stream, newStream in
+        server.streams = updatedItems(server.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.streamId = newStream.streamId
             stream.srtPort = newStream.srtPort
@@ -159,7 +146,7 @@ extension Model {
         }
         server.enabled = new.enabled
         server.port = new.port
-        server.streams = updatedStreams(server.streams, new.streams) { stream, newStream in
+        server.streams = updatedItems(server.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.virtualDestinationPort = newStream.virtualDestinationPort
             stream.latency = newStream.latency
@@ -181,7 +168,7 @@ extension Model {
         }
         server.enabled = new.enabled
         server.port = new.port
-        server.streams = updatedStreams(server.streams, new.streams) { stream, newStream in
+        server.streams = updatedItems(server.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.streamKey = newStream.streamKey
             stream.latency = newStream.latency
@@ -202,7 +189,7 @@ extension Model {
         if reload {
             stopSrtClient()
         }
-        client.streams = updatedStreams(client.streams, new.streams) { stream, newStream in
+        client.streams = updatedItems(client.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.url = newStream.url
             stream.enabled = newStream.enabled
@@ -222,7 +209,7 @@ extension Model {
         if reload {
             stopRtspClient()
         }
-        client.streams = updatedStreams(client.streams, new.streams) { stream, newStream in
+        client.streams = updatedItems(client.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.url = newStream.url
             stream.enabled = newStream.enabled
@@ -244,7 +231,7 @@ extension Model {
         if reload {
             stopWhepClient()
         }
-        client.streams = updatedStreams(client.streams, new.streams) { stream, newStream in
+        client.streams = updatedItems(client.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.url = newStream.url
             stream.enabled = newStream.enabled
@@ -267,7 +254,7 @@ extension Model {
         if reload {
             stopMobcamClient()
         }
-        client.streams = updatedStreams(client.streams, new.streams) { stream, newStream in
+        client.streams = updatedItems(client.streams, new.streams) { stream, newStream in
             stream.name = newStream.name
             stream.serial = newStream.serial
             stream.port = newStream.port

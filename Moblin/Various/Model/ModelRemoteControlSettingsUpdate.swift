@@ -21,6 +21,16 @@ struct ChangeTracker {
     }
 }
 
+func updatedItems<T: Identifiable>(_ items: [T], _ newItems: [T], _ update: (T, T) -> Void) -> [T] {
+    newItems.map { newItem in
+        guard let item = items.first(where: { $0.id == newItem.id }) else {
+            return newItem
+        }
+        update(item, newItem)
+        return item
+    }
+}
+
 extension Model {
     func remoteControlMakeWidget(widget: SettingsWidget) -> SettingsWidget? {
         if widget.name.isEmpty {

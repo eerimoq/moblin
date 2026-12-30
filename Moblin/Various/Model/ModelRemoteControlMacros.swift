@@ -34,12 +34,8 @@ func updateMacro(_ macro: SettingsMacrosMacro, _ new: SettingsMacrosMacro) {
     macro.repeatCount = new.repeatCount
     macro.closePanelOnRun = new.closePanelOnRun
     macro.runAtAppStart = new.runAtAppStart
-    macro.actions = new.actions.map { newAction in
-        guard let action = macro.actions.first(where: { $0.id == newAction.id }) else {
-            return newAction
-        }
+    macro.actions = updatedItems(macro.actions, new.actions) { action, newAction in
         updateMacroAction(action, newAction)
-        return action
     }
 }
 

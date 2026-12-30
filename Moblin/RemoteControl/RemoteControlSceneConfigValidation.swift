@@ -194,12 +194,8 @@ func isValidRemoteControlWidgetScenes(widget _: SettingsWidget, sceneIds: [UUID]
 func remoteControlMergeSceneWidgets(_ sceneWidgets: [SettingsSceneWidget],
                                     _ newSceneWidgets: [SettingsSceneWidget]) -> [SettingsSceneWidget]
 {
-    newSceneWidgets.map { sceneWidget in
-        guard let oldSceneWidget = sceneWidgets.first(where: { $0.id == sceneWidget.id }) else {
-            return sceneWidget
-        }
-        oldSceneWidget.layout = sceneWidget.layout
-        return oldSceneWidget
+    updatedItems(sceneWidgets, newSceneWidgets) { sceneWidget, newSceneWidget in
+        sceneWidget.layout = newSceneWidget.layout
     }
 }
 

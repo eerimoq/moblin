@@ -20,13 +20,9 @@ private func updatePermissions(_ permissions: SettingsChatBotPermissionsCommand,
 }
 
 func updateChatBotAliases(_ chat: SettingsChat, _ new: [SettingsChatBotAlias]) {
-    chat.aliases = new.map { newAlias in
-        guard let alias = chat.aliases.first(where: { $0.id == newAlias.id }) else {
-            return newAlias
-        }
+    chat.aliases = updatedItems(chat.aliases, new) { alias, newAlias in
         alias.alias = newAlias.alias
         alias.replacement = newAlias.replacement
-        return alias
     }
 }
 
@@ -202,15 +198,12 @@ extension Model {
         chat.botCommandSnapshot
             .webRemoteControlUrl = cleanUrl(url: new.botCommandSnapshot.webRemoteControlUrl)
         updateChatBotAliases(chat, new.aliases)
-        let customCommands = new.customCommands.map { newCustomCommand in
-            guard let customCommand = chat.customCommands.first(where: { $0.id == newCustomCommand.id })
-            else {
-                return newCustomCommand
-            }
+        let customCommands = updatedItems(chat.customCommands,
+                                          new.customCommands)
+        { customCommand, newCustomCommand in
             customCommand.name = newCustomCommand.name
             effects.customCommands.apply(&customCommand.formatString, newCustomCommand.formatString)
             updatePermissions(customCommand.permissions, newCustomCommand.permissions)
-            return customCommand
         }
         effects.customCommands.applyItems(&chat.customCommands, customCommands)
     }
