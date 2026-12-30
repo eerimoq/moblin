@@ -1,16 +1,5 @@
 import Foundation
 
-private func isValidChatBotAlias(alias: String) -> Bool {
-    alias.starts(with: "!")
-        && alias.count > 1
-        && !alias.starts(with: "!moblin")
-        && alias.split(separator: " ").count == 1
-}
-
-private func isValidChatBotAliasReplacement(replacement: String) -> Bool {
-    replacement.starts(with: "!moblin") && replacement.split(separator: " ").count > 1
-}
-
 func isValidRemoteControlChatUpdate(chat: SettingsChat, new: SettingsChat) -> Bool {
     isValidChange(chat.fontSize, new.fontSize) { (10 ... 50).contains($0) }
         && isValidChange(chat.bigGifScale, new.bigGifScale) { (1 ... 10).contains($0) }
@@ -69,8 +58,8 @@ private func isValidCustomCommand(_ chat: SettingsChat, _ new: SettingsChatBotCu
 
 private func isValidAlias(_ chat: SettingsChat, _ new: SettingsChatBotAlias) -> Bool {
     let alias = chat.aliases.first(where: { $0.id == new.id }) ?? SettingsChatBotAlias()
-    return isValidChange(alias.alias, new.alias) { isValidChatBotAlias(alias: $0) }
+    return isValidChange(alias.alias, new.alias) { chatBotAliasError(value: $0) == nil }
         && isValidChange(alias.replacement, new.replacement) {
-            isValidChatBotAliasReplacement(replacement: $0)
+            chatBotAliasReplacementError(value: $0) == nil
         }
 }

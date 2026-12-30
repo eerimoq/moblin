@@ -610,7 +610,7 @@ private struct ChatBotCommandsSettingsView: View {
     }
 }
 
-private func chatBotAliasError(value: String) -> String? {
+func chatBotAliasError(value: String) -> String? {
     guard !value.isEmpty else {
         return String(localized: "The alias must not be empty.")
     }
@@ -629,7 +629,7 @@ private func chatBotAliasError(value: String) -> String? {
     return nil
 }
 
-private func chatBotAliasReplacementError(value: String) -> String? {
+func chatBotAliasReplacementError(value: String) -> String? {
     guard !value.isEmpty else {
         return String(localized: "The replacement must not be empty.")
     }
