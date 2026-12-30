@@ -12,7 +12,7 @@ struct ChatSettingsAppearanceView: View {
                         Text("Size")
                         Slider(
                             value: $chat.fontSize,
-                            in: 10 ... 30,
+                            in: 10 ... 50,
                             step: 1,
                             label: {
                                 EmptyView()

@@ -110,7 +110,7 @@ struct RemoteControlChatConfigValidationSuite {
 
     @Test(arguments: [
         ChatCase("Font size too small") { $0.fontSize = 9 },
-        ChatCase("Font size too big") { $0.fontSize = 31 },
+        ChatCase("Font size too big") { $0.fontSize = 51 },
         ChatCase("Big GIF scale too small") { $0.bigGifScale = 0 },
         ChatCase("Big GIF scale too big") { $0.bigGifScale = 11 },
         ChatCase("Height too small") { $0.height = 0.1 },
@@ -163,7 +163,7 @@ struct RemoteControlChatConfigValidationSuite {
     }
 
     @Test(arguments: [
-        ChatCase("Font size at the limits") { $0.fontSize = 30 },
+        ChatCase("Font size at the limits") { $0.fontSize = 50 },
         ChatCase("Height at the lower limit") { $0.height = 0.2 },
         ChatCase("Bottom at the upper limit") { $0.bottomPoints = 200 },
         ChatCase("Rate at the upper limit") { $0.textToSpeechRate = 0.6 },

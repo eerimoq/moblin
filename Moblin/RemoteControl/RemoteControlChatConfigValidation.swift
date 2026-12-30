@@ -16,7 +16,7 @@ private func isValidChatBotAliasReplacement(replacement: String) -> Bool {
 }
 
 func isValidRemoteControlChatUpdate(chat: SettingsChat, new: SettingsChat) -> Bool {
-    isValidChange(chat.fontSize, new.fontSize) { (10 ... 30).contains($0) }
+    isValidChange(chat.fontSize, new.fontSize) { (10 ... 50).contains($0) }
         && isValidChange(chat.bigGifScale, new.bigGifScale) { (1 ... 10).contains($0) }
         && isValidChange(chat.height, new.height) { (0.2 ... 1).contains($0) }
         && isValidChange(chat.width, new.width) { (0.2 ... 1).contains($0) }
