@@ -1552,6 +1552,10 @@ class SettingsWidgetAlertsChatBotCommand: Codable, Identifiable, @unchecked Send
         imageType = container.decode(.imageType, SettingsWidgetAlertsChatBotCommandImageType.self, .file)
     }
 
+    static func cleanName(name: String) -> String {
+        name.lowercased().removeAllWhitespaces()
+    }
+
     func clone() -> SettingsWidgetAlertsChatBotCommand {
         let new = SettingsWidgetAlertsChatBotCommand()
         new.name = name

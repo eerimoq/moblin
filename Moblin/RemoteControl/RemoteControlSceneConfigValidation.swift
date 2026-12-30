@@ -371,9 +371,8 @@ private func isValidAlertsUpdate(_ alerts: SettingsWidgetAlerts,
     }
         && newAlerts.chatBot.commands.allSatisfy { command in
             let oldCommand = alerts.chatBot.commands.first { $0.id == command.id }
-            return isValidChange(oldCommand?.name, command.name) { _ in
-                !chatBotCommandName(command.name).isEmpty
-            }
+            return oldCommand?.name == command.name
+                || !SettingsWidgetAlertsChatBotCommand.cleanName(name: command.name).isEmpty
         }
         && newAlerts.speechToText.strings.allSatisfy { string in
             let oldString = alerts.speechToText.strings.first { $0.id == string.id }

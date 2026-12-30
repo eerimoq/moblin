@@ -1,11 +1,7 @@
 import SwiftUI
 
-func chatBotCommandName(_ value: String) -> String {
-    value.lowercased().removeAllWhitespaces()
-}
-
 private func chatBotCommandNameError(value: String) -> String? {
-    isValidNonEmpty(value: chatBotCommandName(value))
+    isValidNonEmpty(value: SettingsWidgetAlertsChatBotCommand.cleanName(name: value))
 }
 
 private struct ChatBotCommandView: View {
@@ -15,7 +11,7 @@ private struct ChatBotCommandView: View {
     @State var name: String
 
     private func onSubmit(value: String) {
-        command.name = chatBotCommandName(value)
+        command.name = SettingsWidgetAlertsChatBotCommand.cleanName(name: value)
         name = command.name
         model.updateAlertsSettings()
     }
@@ -74,9 +70,13 @@ private struct CreateChatBotCommandView: View {
     @Binding var presenting: Bool
     @State private var name = ""
 
+    private func cleanName() -> String {
+        SettingsWidgetAlertsChatBotCommand.cleanName(name: name)
+    }
+
     private func create() {
         let command = SettingsWidgetAlertsChatBotCommand()
-        command.name = chatBotCommandName(name)
+        command.name = cleanName()
         chatBot.commands.append(command)
         model.fixAlertMedias()
         model.updateAlertsSettings()
@@ -93,7 +93,9 @@ private struct CreateChatBotCommandView: View {
                 } header: {
                     Text("Name")
                 } footer: {
-                    Text("Trigger with chat message '!moblin alert \(chatBotCommandName(name))'")
+                    Text(
+                        "Trigger with chat message '!moblin alert \(cleanName())'"
+                    )
                 }
                 Section {
                     TextButtonView("Create") {

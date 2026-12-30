@@ -547,7 +547,7 @@ extension Model {
             }
         }
         for command in newAlerts.chatBot.commands {
-            command.name = chatBotCommandName(command.name)
+            command.name = SettingsWidgetAlertsChatBotCommand.cleanName(name: command.name)
             command.imageType = alerts.chatBot.commands.first { $0.id == command.id }?.imageType ?? .file
         }
         newAlerts.twitch.cheers = alerts.twitch.cheers
