@@ -137,6 +137,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         matchSceneSize = widget.matchSceneSize
         snapshotConfiguration = WKSnapshotConfiguration()
         snapshotConfiguration.snapshotWidth = NSNumber(value: width / scale)
+        snapshotConfiguration.afterScreenUpdates = false
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = false
