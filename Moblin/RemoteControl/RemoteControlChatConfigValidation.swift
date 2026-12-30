@@ -31,8 +31,8 @@ func isValidRemoteControlChatUpdate(chat: SettingsChat, new: SettingsChat) -> Bo
 
 private func isValidNickname(_ chat: SettingsChat, _ new: SettingsChatNickname) -> Bool {
     let nickname = chat.nicknames.nicknames.first { $0.id == new.id }
-    return isValidChange(nickname?.user, new.user) { _ in !new.user.trim().isEmpty }
-        && isValidChange(nickname?.nickname, new.nickname) { _ in !new.nickname.trim().isEmpty }
+    return (nickname?.user == new.user || !new.user.trim().isEmpty)
+        && (nickname?.nickname == new.nickname || !new.nickname.trim().isEmpty)
 }
 
 private func isValidBotUpdate(_ chat: SettingsChat, _ new: SettingsChat) -> Bool {
