@@ -51,14 +51,10 @@ func browserMatchSceneSizeLayout(_ layout: SettingsWidgetLayout,
     return layout
 }
 
-private func viewportScript(width: String) -> String {
+private func viewportScript(scale: Double) -> String {
     """
-    (() => {
-        const meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=\(width), initial-scale=1';
-        (document.head ?? document.documentElement).appendChild(meta);
-    })();
+    \(loadStringResource(name: "viewport", ext: "js"))
+    moblinSetupViewport(\(scale));
     """
 }
 
@@ -98,7 +94,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
     private let snapshotTimer = MainTimer()
     private var snapshotInProgress = false
     private var nextSnapshotTime = ContinuousClock.now
-    private let scale: Double
+    let scale: Double
     private var sceneWidget: SettingsSceneWidget?
     private let server: BrowserEffectServer
     private let speechToText: Bool
@@ -136,7 +132,6 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         height = Double(widget.height)
         matchSceneSize = widget.matchSceneSize
         snapshotConfiguration = WKSnapshotConfiguration()
-        snapshotConfiguration.snapshotWidth = NSNumber(value: width / scale)
         snapshotConfiguration.afterScreenUpdates = false
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
@@ -149,7 +144,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
             addScript(configuration, source, .atDocumentEnd)
         }
         configuration.userContentController.addUserScript(.init(
-            source: viewportScript(width: widget.matchSceneSize ? "device-width" : String(widget.width)),
+            source: viewportScript(scale: scale),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
@@ -157,7 +152,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
         configuration.setHttpProxy(endpoint: proxyServer)
         userContentController = configuration.userContentController
         server = BrowserEffectServer(configuration: configuration, moblinAccess: moblinAccess)
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: height),
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: width / scale, height: height / scale),
                             configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -240,8 +235,7 @@ final class BrowserEffect: VideoEffect, ObservableObject, @unchecked Sendable {
             sceneWidget.layout = browserUnscaledLayout(sceneWidget.layout, size, canvasSize)
             width = size.width
             height = size.height
-            webView.frame.size = size
-            snapshotConfiguration.snapshotWidth = NSNumber(value: width / scale)
+            webView.frame.size = CGSize(width: width / scale, height: height / scale)
         }
         layout = sceneWidget?.layout
         stopTakeSnapshots()

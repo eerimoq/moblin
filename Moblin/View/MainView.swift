@@ -500,8 +500,9 @@ private struct InteractiveBrowserView: View {
                 height: scale * browserSize.height
             )
             BrowserWidgetView(browser: browser)
-                .frame(width: browserSize.width, height: browserSize.height)
-                .scaleEffect(scale)
+                .frame(width: browserSize.width / browserEffect.scale,
+                       height: browserSize.height / browserEffect.scale)
+                .scaleEffect(scale * browserEffect.scale)
                 .frame(width: displaySize.width, height: displaySize.height)
                 .overlay(alignment: .bottomTrailing) {
                     if browserEffect.localOnly {
