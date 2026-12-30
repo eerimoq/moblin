@@ -1,5 +1,15 @@
 import Foundation
 
+extension CodingUserInfoKey {
+    static let remoteControl = CodingUserInfoKey(rawValue: "remoteControl")!
+}
+
+func makeRemoteControlEncoder() -> JSONEncoder {
+    let encoder = JSONEncoder()
+    encoder.userInfo[.remoteControl] = true
+    return encoder
+}
+
 enum RemoteControlJsonValue: Codable, Equatable {
     case null
     case bool(Bool)
@@ -123,7 +133,7 @@ func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonVal
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {
-    guard let data = try? JSONEncoder().encode(object) else {
+    guard let data = try? makeRemoteControlEncoder().encode(object) else {
         return nil
     }
     return try? JSONDecoder().decode(RemoteControlJsonValue.self, from: data)

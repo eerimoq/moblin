@@ -61,7 +61,6 @@ struct RemoteControlDisplayConfigValidationSuite {
         #expect(isValid { $0.buttons.reverse() })
         #expect(!isValid { $0.buttons.removeLast() })
         #expect(!isValid { $0.buttons.append(SettingsQuickButton(type: .record, imageOn: "")) })
-        #expect(!isValid { $0.buttons[1] = SettingsQuickButton(type: .mute, imageOn: "") })
         #expect(!isValid { $0.buttons[1] = $0.buttons[0] })
         #expect(!isValid { $0.buttons[1].type = .record })
     }
@@ -95,12 +94,23 @@ struct RemoteControlDisplayConfigValidationSuite {
     }
 
     @Test
+    func responseHasButtonIds() throws {
+        let message = RemoteControlMessageToAssistant.response(
+            id: 1,
+            result: .ok,
+            data: .getDisplay(display: makeDisplay())
+        )
+        let text = try message.toJson()
+        #expect(text.contains(#""id":"Torch""#))
+        #expect(text.contains(#""id":"Mute""#))
+    }
+
+    @Test
     func patchKeepsTheRest() throws {
         let display = makeDisplay()
         display.vibrate = true
-        let ids = display.buttons.map(\.id.uuidString)
         let patch = json("""
-        {"show":{"chat":false},"buttons":[{"id":"\(ids[1])","page":3},{"id":"\(ids[0])"}]}
+        {"show":{"chat":false},"buttons":[{"id":"Mute","page":3},{"id":"Torch"}]}
         """)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(patched.vibrate)
@@ -114,9 +124,15 @@ struct RemoteControlDisplayConfigValidationSuite {
     @Test
     func patchWithoutEveryButtonIsInvalid() throws {
         let display = makeDisplay()
-        let patch = json(#"{"buttons":[{"id":"\#(display.buttons[1].id.uuidString)","page":3}]}"#)
+        let patch = json(#"{"buttons":[{"id":"Mute","page":3}]}"#)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(!isValidRemoteControlDisplayUpdate(display: display, new: patched))
+    }
+
+    @Test
+    func patchCannotChangeButtonType() {
+        let patch = json(#"{"buttons":[{"id":"Torch"},{"id":"Mute","type":"Record"}]}"#)
+        #expect(remoteControlPatched(makeDisplay(), patch) == nil)
     }
 
     @Test

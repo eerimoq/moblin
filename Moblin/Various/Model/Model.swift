@@ -411,7 +411,7 @@ class GoProState: ObservableObject {
 class QuickButtons: ObservableObject {
     @Published var pairs: [[QuickButtonPair]] = Array(repeating: [], count: controlBarPages)
     @Published var selectedButtonType: SettingsQuickButtonType?
-    @Published var scrollToButtonId: UUID?
+    @Published var scrollToButtonId: SettingsQuickButtonType?
 }
 
 class QuickButtonsFilter: ObservableObject {

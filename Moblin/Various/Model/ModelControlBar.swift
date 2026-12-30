@@ -132,7 +132,7 @@ extension Model {
         }
     }
 
-    func takeQuickButtonToScrollTo(pairs: [QuickButtonPair]) -> UUID? {
+    func takeQuickButtonToScrollTo(pairs: [QuickButtonPair]) -> SettingsQuickButtonType? {
         guard let buttonId = quickButtons.scrollToButtonId,
               quickButtons.pairs.contains(pairs),
               pairs.contains(where: { $0.first.id == buttonId || $0.second?.id == buttonId })

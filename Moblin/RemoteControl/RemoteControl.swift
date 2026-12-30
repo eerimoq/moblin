@@ -1607,7 +1607,7 @@ enum RemoteControlMessageToStreamer: Codable {
 
     func toJson() -> String? {
         do {
-            return try String(bytes: JSONEncoder().encode(self), encoding: .utf8)
+            return try String(bytes: makeRemoteControlEncoder().encode(self), encoding: .utf8)
         } catch {
             return nil
         }
@@ -1631,7 +1631,7 @@ enum RemoteControlMessageToAssistant: Codable {
     case ping
 
     func toJson() throws -> String {
-        guard let encoded = try String(bytes: JSONEncoder().encode(self), encoding: .utf8) else {
+        guard let encoded = try String(bytes: makeRemoteControlEncoder().encode(self), encoding: .utf8) else {
             throw "Encode failed"
         }
         return encoded

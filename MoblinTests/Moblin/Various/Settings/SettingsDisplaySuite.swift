@@ -90,6 +90,11 @@ struct SettingsDisplaySuite {
     }
 
     @Test
+    func quickButtonIdIsNotStored() {
+        #expect(!keys(decoded(olderVersion).buttons[0]).contains("id"))
+    }
+
+    @Test
     func roundTrip() throws {
         let database = try JSONDecoder().decode(
             Database.self,

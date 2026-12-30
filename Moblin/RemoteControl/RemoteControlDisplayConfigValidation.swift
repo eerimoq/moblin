@@ -4,7 +4,7 @@ private func isValidChange<T: Equatable>(_ old: T, _ new: T, _ isValid: (T) -> B
     old == new || isValid(new)
 }
 
-private func hasUniqueIds(_ ids: [UUID]) -> Bool {
+private func hasUniqueIds(_ ids: [some Hashable]) -> Bool {
     Set(ids).count == ids.count
 }
 
@@ -23,8 +23,7 @@ private func isValidButton(_ display: SettingsDisplay, _ new: SettingsQuickButto
     guard let button = display.buttons.first(where: { $0.id == new.id }) else {
         return false
     }
-    return button.type == new.type
-        && isValidChange(button.page, new.page) { SettingsQuickButton.isValidPage(page: $0) }
+    return isValidChange(button.page, new.page) { SettingsQuickButton.isValidPage(page: $0) }
         && isValidChange(button.enabled, new.enabled) { $0 || !button.isOn }
 }
 

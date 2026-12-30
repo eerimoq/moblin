@@ -243,7 +243,6 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
         (1 ... controlBarPages).contains(page)
     }
 
-    var id: UUID = .init()
     var name: String
     var type: SettingsQuickButtonType
     var imageOn: String
@@ -253,6 +252,10 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
     var backgroundColor: RgbColor = defaultQuickButtonColor
     @Published var color: Color = defaultQuickButtonColor.color()
     @Published var page: Int
+
+    var id: SettingsQuickButtonType {
+        type
+    }
 
     init(type: SettingsQuickButtonType,
          imageOn: String,
@@ -280,7 +283,9 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(.id, id)
+        if encoder.userInfo[.remoteControl] != nil {
+            try container.encode(.id, id)
+        }
         try container.encode(.type, type)
         if Self.isOnStored(type: type) {
             try container.encode(.isOn, isOn)
@@ -292,7 +297,6 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = container.decode(.id, UUID.self, .init())
         type = container.decode(.type, SettingsQuickButtonType.self, .unknown)
         name = type.toString()
         imageOn = ""
