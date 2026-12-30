@@ -27,6 +27,19 @@ func isValidIngestLatency(value: String) -> String? {
     return nil
 }
 
+func isValidScoreboardClockMaximum(value: String) -> String? {
+    guard let maximum = Int(value) else {
+        return String(localized: "Not a number")
+    }
+    guard maximum > 0 else {
+        return String(localized: "Too small")
+    }
+    guard maximum <= 180 else {
+        return String(localized: "Too big")
+    }
+    return nil
+}
+
 func isValidRistVirtualPort(value: String) -> String? {
     if let error = isValidPort(value: value) {
         return error

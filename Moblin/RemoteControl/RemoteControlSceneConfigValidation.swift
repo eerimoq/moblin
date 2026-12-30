@@ -348,12 +348,14 @@ private func isValidScoreboardUpdate(_ scoreboard: SettingsWidgetScoreboard,
         && isValidChange(padel.awayPlayer1, newPadel.awayPlayer1, isValidPlayerId)
         && isValidChange(padel.awayPlayer2, newPadel.awayPlayer2, isValidPlayerId)
         && isValidChange(scoreboard.generic.clock.maximum, newScoreboard.generic.clock.maximum) {
-            (1 ... 180).contains($0)
+            isValidScoreboardClockMaximum(value: String($0)) == nil
         }
         && isValidChange(golf.numberOfHoles, newGolf.numberOfHoles) { [9, 18].contains($0) }
         && isValidChange(golf.pars, newGolf.pars) { $0.allSatisfy { (1 ... 9).contains($0) } }
         && isValidChange(golf.players.count, newGolf.players.count) { $0 <= 4 }
-        && isValidChange(modular.clock.maximum, newModular.clock.maximum) { (1 ... 180).contains($0) }
+        && isValidChange(modular.clock.maximum, newModular.clock.maximum) {
+            isValidScoreboardClockMaximum(value: String($0)) == nil
+        }
         && isValidChange(modular.width, newModular.width) { (100 ... 1000).contains($0) }
         && isValidChange(modular.rowHeight, newModular.rowHeight) { (10 ... 150).contains($0) }
 }

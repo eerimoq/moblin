@@ -180,19 +180,6 @@ struct WidgetScoreboardGenericSettingsView: View {
     @ObservedObject var clock: SettingsWidgetScoreboardClock
     let updated: () -> Void
 
-    private func isValidClockMaximum(value: String) -> String? {
-        guard let maximum = Int(value) else {
-            return String(localized: "Not a number")
-        }
-        guard maximum > 0 else {
-            return String(localized: "Too small")
-        }
-        guard maximum <= 180 else {
-            return String(localized: "Too big")
-        }
-        return nil
-    }
-
     private func submitClockMaximum(value: String) {
         guard let maximum = Int(value) else {
             return
@@ -227,7 +214,7 @@ struct WidgetScoreboardGenericSettingsView: View {
         Section {
             TextEditNavigationView(title: String(localized: "Maximum"),
                                    value: String(clock.maximum),
-                                   onChange: isValidClockMaximum,
+                                   onChange: isValidScoreboardClockMaximum,
                                    onSubmit: submitClockMaximum,
                                    valueFormat: formatMaximum)
                 .onChange(of: clock.maximum) { _ in
