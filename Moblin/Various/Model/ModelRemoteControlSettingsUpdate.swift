@@ -545,7 +545,7 @@ extension Model {
             }
         }
         for command in newAlerts.chatBot.commands {
-            command.name = command.name.lowercased().removeAllWhitespaces()
+            command.name = chatBotCommandName(command.name)
             command.imageType = alerts.chatBot.commands.first { $0.id == command.id }?.imageType ?? .file
         }
         newAlerts.twitch.cheers = alerts.twitch.cheers

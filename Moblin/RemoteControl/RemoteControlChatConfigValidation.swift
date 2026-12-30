@@ -29,11 +29,18 @@ func isValidRemoteControlChatUpdate(chat: SettingsChat, new: SettingsChat) -> Bo
         }
         && hasUniqueIds(new.filters.map(\.id))
         && hasUniqueIds(new.nicknames.nicknames.map(\.id))
+        && new.nicknames.nicknames.allSatisfy { isValidNickname(chat, $0) }
         && isValidBotUpdate(chat, new)
 }
 
 private func hasUniqueIds(_ ids: [UUID]) -> Bool {
     Set(ids).count == ids.count
+}
+
+private func isValidNickname(_ chat: SettingsChat, _ new: SettingsChatNickname) -> Bool {
+    let nickname = chat.nicknames.nicknames.first { $0.id == new.id }
+    return isValidChange(nickname?.user, new.user) { _ in !new.user.trim().isEmpty }
+        && isValidChange(nickname?.nickname, new.nickname) { _ in !new.nickname.trim().isEmpty }
 }
 
 private func isValidBotUpdate(_ chat: SettingsChat, _ new: SettingsChat) -> Bool {

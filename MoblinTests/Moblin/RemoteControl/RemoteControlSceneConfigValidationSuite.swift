@@ -48,6 +48,18 @@ private func timer(delta: Int) -> SettingsWidgetTextTimer {
     return timer
 }
 
+private func chatBotCommand(_ name: String) -> SettingsWidgetAlertsChatBotCommand {
+    let command = SettingsWidgetAlertsChatBotCommand()
+    command.name = name
+    return command
+}
+
+private func speechToTextString(_ text: String) -> SettingsWidgetAlertsSpeechToTextString {
+    let string = SettingsWidgetAlertsSpeechToTextString()
+    string.string = text
+    return string
+}
+
 private func effect(_ type: SettingsVideoEffectType) -> SettingsVideoEffect {
     let effect = SettingsVideoEffect()
     effect.type = type
@@ -303,6 +315,18 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Alert speech delay", .alerts) { $1.alerts.twitch.follows.textToSpeechDelay = 6 },
         WidgetCase("Alert image", .alerts) { $1.alerts.twitch.follows.imageId = UUID() },
         WidgetCase("Alert sound", .alerts) { $1.alerts.twitch.follows.soundId = UUID() },
+        WidgetCase("Chat bot command without name", .alerts) {
+            $1.alerts.chatBot.commands.append(chatBotCommand(""))
+        },
+        WidgetCase("Chat bot command with blank name", .alerts) {
+            $1.alerts.chatBot.commands.append(chatBotCommand(" "))
+        },
+        WidgetCase("Empty speech to text string", .alerts) {
+            $1.alerts.speechToText.strings.append(speechToTextString(""))
+        },
+        WidgetCase("Blank speech to text string", .alerts) {
+            $1.alerts.speechToText.strings.append(speechToTextString(" "))
+        },
         WidgetCase("AI without configuration", .alerts) { $1.alerts.aiEnabled = true },
         WidgetCase("AI base URL", .alerts) { $1.alerts.ai.baseUrl = "no url" },
         WidgetCase("Timer delta when not editable", .text) {
@@ -397,6 +421,9 @@ struct RemoteControlSceneConfigValidationSuite {
         WidgetCase("Configured AI", .alerts) {
             $1.alerts.ai.apiKey = "key"
             $1.alerts.aiEnabled = true
+        },
+        WidgetCase("Speech to text string", .alerts) {
+            $1.alerts.speechToText.strings.append(speechToTextString("hello"))
         },
         WidgetCase("Chat bot command", .alerts) {
             $1.alerts.chatBot.commands.append(SettingsWidgetAlertsChatBotCommand())

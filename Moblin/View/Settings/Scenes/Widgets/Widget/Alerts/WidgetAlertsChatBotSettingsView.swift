@@ -1,6 +1,6 @@
 import SwiftUI
 
-private func chatBotCommandName(_ value: String) -> String {
+func chatBotCommandName(_ value: String) -> String {
     value.lowercased().removeAllWhitespaces()
 }
 

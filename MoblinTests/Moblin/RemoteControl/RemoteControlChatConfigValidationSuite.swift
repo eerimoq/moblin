@@ -16,6 +16,13 @@ private func alias(_ alias: String, _ replacement: String) -> SettingsChatBotAli
     return botAlias
 }
 
+private func nickname(_ user: String, _ name: String) -> SettingsChatNickname {
+    let nickname = SettingsChatNickname()
+    nickname.user = user
+    nickname.nickname = name
+    return nickname
+}
+
 private func customCommand(_ name: String) -> SettingsChatBotCustomCommand {
     let customCommand = SettingsChatBotCustomCommand()
     customCommand.name = name
@@ -127,6 +134,10 @@ struct RemoteControlChatConfigValidationSuite {
         ChatCase("Two nicknames with the same id") {
             $0.nicknames.nicknames[1].id = $0.nicknames.nicknames[0].id
         },
+        ChatCase("New nickname without user") { $0.nicknames.nicknames.append(nickname("", "Name")) },
+        ChatCase("New nickname without nickname") { $0.nicknames.nicknames.append(nickname("user", "")) },
+        ChatCase("New nickname with blank user") { $0.nicknames.nicknames.append(nickname(" ", "Name")) },
+        ChatCase("Nickname changed to blank") { $0.nicknames.nicknames[0].nickname = " " },
         ChatCase("Two custom commands with the same id") { $0.customCommands[1].id = $0.customCommands[0].id
         },
         ChatCase("Malformed AI base URL") { $0.botCommandAi.baseUrl = "no url" },
@@ -185,6 +196,10 @@ struct RemoteControlChatConfigValidationSuite {
         ChatCase("Removed alias") { $0.aliases.removeFirst() },
         ChatCase("Reordered aliases") { $0.aliases.reverse() },
         ChatCase("Removed filter") { $0.filters.removeLast() },
+        ChatCase("New nickname") { $0.nicknames.nicknames.append(nickname("user", "Name")) },
+        ChatCase("User of a nickname with an old empty nickname") {
+            $0.nicknames.nicknames[0].user = "user"
+        },
         ChatCase("Reordered nicknames") { $0.nicknames.nicknames.reverse() },
     ])
     func validChangeIsAccepted(testCase: ChatCase) {

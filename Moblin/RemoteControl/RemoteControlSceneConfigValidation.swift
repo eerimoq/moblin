@@ -389,6 +389,16 @@ private func isValidAlertsUpdate(_ alerts: SettingsWidgetAlerts,
         }
         return isValidAlertUpdate(oldAlert, alert, database)
     }
+        && newAlerts.chatBot.commands.allSatisfy { command in
+            let oldCommand = alerts.chatBot.commands.first { $0.id == command.id }
+            return isValidChange(oldCommand?.name, command.name) { _ in
+                !chatBotCommandName(command.name).isEmpty
+            }
+        }
+        && newAlerts.speechToText.strings.allSatisfy { string in
+            let oldString = alerts.speechToText.strings.first { $0.id == string.id }
+            return isValidChange(oldString?.string, string.string) { _ in !string.string.trim().isEmpty }
+        }
         && isValidChange(alerts.aiEnabled, newAlerts.aiEnabled) { !$0 || newAlerts.ai.isConfigured() }
         && isValidChange(alerts.ai.baseUrl, newAlerts.ai.baseUrl) { isValidHttpUrl(url: $0) == nil }
 }
