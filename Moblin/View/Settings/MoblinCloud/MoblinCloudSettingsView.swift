@@ -54,19 +54,23 @@ struct MoblinCloudSettingsView: View {
             }
             Section {
                 if moblinCloud.key.isEmpty {
-                    LoginButtonView(logo: "TwitchLogo", title: "Login with Twitch") {
+                    LoginButtonView(logo: "TwitchLogo", title: "Twitch") {
                         model.moblinCloudLogin(platform: .twitch)
                     }
-                    LoginButtonView(logo: "KickLogo", title: "Login with Kick") {
+                    LoginButtonView(logo: "KickLogo", title: "Kick") {
                         model.moblinCloudLogin(platform: .kick)
                     }
-                    LoginButtonView(logo: "GoogleLogo", title: "Login with Google") {
+                    LoginButtonView(logo: "GoogleLogo", title: "Google") {
                         model.moblinCloudLogin(platform: .google)
                     }
                 } else {
                     TextButtonView("Logout") {
                         model.moblinCloudLogout()
                     }
+                }
+            } header: {
+                if moblinCloud.key.isEmpty {
+                    Text("Login")
                 }
             } footer: {
                 if moblinCloud.key.isEmpty {
