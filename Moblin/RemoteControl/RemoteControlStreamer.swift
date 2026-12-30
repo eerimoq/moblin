@@ -115,6 +115,11 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerMusic(command: RemoteControlMusicCommand,
                                     onCompleted: @escaping (RemoteControlResult, RemoteControlResponse?)
                                         -> Void)
+    func remoteControlStreamerPlatformAction(
+        platform: RemoteControlPlatform,
+        action: RemoteControlPlatformAction,
+        onCompleted: @escaping (RemoteControlPlatformActionResult) -> Void
+    )
     func remoteControlStreamerTip(
         name: String,
         message: String,
@@ -770,6 +775,10 @@ class RemoteControlStreamer {
                 id: id,
                 ok: delegate.remoteControlStreamerPatchIngests(patch: patch, secrets: secrets)
             )
+        case let .platformAction(platform: platform, action: action):
+            delegate.remoteControlStreamerPlatformAction(platform: platform, action: action) {
+                self.send(message: .response(id: id, result: .ok, data: .platformAction(result: $0)))
+            }
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))

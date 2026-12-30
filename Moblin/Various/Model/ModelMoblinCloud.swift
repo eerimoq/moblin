@@ -1325,6 +1325,18 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlPatchChat(patch: patch, secrets: secrets) ?? false
     }
 
+    func remoteControlStreamerPlatformAction(
+        platform: RemoteControlPlatform,
+        action: RemoteControlPlatformAction,
+        onCompleted: @escaping (RemoteControlPlatformActionResult) -> Void
+    ) {
+        guard let model else {
+            onCompleted(.refused)
+            return
+        }
+        model.remoteControlPlatformAction(platform: platform, action: action, onCompleted: onCompleted)
+    }
+
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
         model?.remoteControlGetMacros()
     }

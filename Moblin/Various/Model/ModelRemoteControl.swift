@@ -1400,6 +1400,14 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlPatchChat(patch: patch, secrets: secrets)
     }
 
+    func remoteControlStreamerPlatformAction(
+        platform: RemoteControlPlatform,
+        action: RemoteControlPlatformAction,
+        onCompleted: @escaping (RemoteControlPlatformActionResult) -> Void
+    ) {
+        remoteControlPlatformAction(platform: platform, action: action, onCompleted: onCompleted)
+    }
+
     func remoteControlStreamerGetMacros() -> [SettingsMacrosMacro]? {
         remoteControlGetMacros()
     }

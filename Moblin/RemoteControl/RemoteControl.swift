@@ -129,6 +129,49 @@ enum RemoteControlRequest: Codable {
     case skipMediaShare
     case showTally(message: String, background: RgbColor, foreground: RgbColor)
     case hideTally
+    case platformAction(platform: RemoteControlPlatform, action: RemoteControlPlatformAction)
+}
+
+enum RemoteControlPlatform: String, Codable {
+    case twitch
+    case kick
+}
+
+enum RemoteControlPlatformAction: Codable {
+    case createPoll(title: String, options: [String], duration: Int)
+    case createPrediction(title: String, options: [String], duration: Int)
+    case raid(channel: String)
+    case runCommercial(duration: Int)
+    case sendAnnouncement(message: String, color: String)
+    case setSlowMode(duration: Int?)
+    case setFollowersOnly(duration: Int?)
+    case setSubscribersOnly(on: Bool)
+    case setEmotesOnly(on: Bool)
+    case setShowViewCount(on: Bool)
+    case ban(user: String, reason: String?)
+    case timeout(user: String, duration: Int)
+    case unban(user: String)
+    case mod(user: String)
+    case unmod(user: String)
+    case vip(user: String)
+    case unvip(user: String)
+}
+
+enum RemoteControlPlatformActionResult: String, Codable {
+    case ok
+    case notLoggedIn
+    case refused
+
+    init(response: NetworkResponse<some Any>) {
+        switch response {
+        case .success:
+            self = .ok
+        case .authError:
+            self = .notLoggedIn
+        case .error:
+            self = .refused
+        }
+    }
 }
 
 enum RemoteControlTipKind: Codable {
@@ -169,6 +212,7 @@ enum RemoteControlResponse: Codable {
     case getVideoSources(videoSources: [RemoteControlVideoSource])
     case getEditorOptions(options: RemoteControlEditorOptions)
     case getVideoSourceSnapshot(image: Data?)
+    case platformAction(result: RemoteControlPlatformActionResult)
 }
 
 enum RemoteControlEvent: Codable {

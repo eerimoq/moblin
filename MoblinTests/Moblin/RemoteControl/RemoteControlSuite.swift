@@ -539,6 +539,38 @@ struct RemoteControlSuite {
         #expect(text == "Hello")
     }
 
+    @Test(arguments: [
+        #"{"createPoll":{"duration":60,"options":["Yes","No"],"title":"Pizza?"}}"#,
+        #"{"createPrediction":{"duration":300,"options":["Yes","No"],"title":"Win?"}}"#,
+        #"{"raid":{"channel":"erik"}}"#,
+        #"{"runCommercial":{"duration":30}}"#,
+        #"{"sendAnnouncement":{"color":"primary","message":"Hi"}}"#,
+        #"{"setSlowMode":{"duration":30}}"#,
+        #"{"setSlowMode":{}}"#,
+        #"{"setFollowersOnly":{"duration":600}}"#,
+        #"{"setSubscribersOnly":{"on":true}}"#,
+        #"{"setEmotesOnly":{"on":false}}"#,
+        #"{"setShowViewCount":{"on":true}}"#,
+        #"{"ban":{"reason":"Spam","user":"troll"}}"#,
+        #"{"ban":{"user":"troll"}}"#,
+        #"{"timeout":{"duration":60,"user":"troll"}}"#,
+        #"{"unban":{"user":"troll"}}"#,
+        #"{"mod":{"user":"friend"}}"#,
+        #"{"unmod":{"user":"friend"}}"#,
+        #"{"vip":{"user":"friend"}}"#,
+        #"{"unvip":{"user":"friend"}}"#,
+    ])
+    func platformActionRequests(action: String) throws {
+        let json = #"{"platformAction":{"action":\#(action),"platform":"twitch"}}"#
+        #expect(try encode(decode(json)) == json)
+    }
+
+    @Test
+    func platformActionResponse() throws {
+        let data = try JSONEncoder().encode(RemoteControlResponse.platformAction(result: .notLoggedIn))
+        #expect(String(bytes: data, encoding: .utf8) == #"{"platformAction":{"result":"notLoggedIn"}}"#)
+    }
+
     @Test
     func musicRequests() throws {
         #expect(try encode(.music(command: .play)) == #"{"music":{"command":{"play":{}}}}"#)
