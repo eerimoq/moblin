@@ -1476,6 +1476,18 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlResetLocationData(split: split)
     }
 
+    func remoteControlStreamerGetIngests(secrets: Bool) -> RemoteControlIngests? {
+        remoteControlGetIngests(secrets: secrets)
+    }
+
+    func remoteControlStreamerUpdateIngests(ingests: RemoteControlIngests, secrets: Bool) -> Bool {
+        remoteControlUpdateIngests(ingests: ingests, secrets: secrets)
+    }
+
+    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        remoteControlPatchIngests(patch: patch, secrets: secrets)
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets)
     }

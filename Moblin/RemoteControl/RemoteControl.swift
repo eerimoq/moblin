@@ -113,6 +113,9 @@ enum RemoteControlRequest: Codable {
     case updateLocation(location: SettingsLocation, secrets: Bool)
     case patchLocation(patch: RemoteControlJsonValue, secrets: Bool)
     case resetLocationData(split: Bool)
+    case getIngests(secrets: Bool)
+    case updateIngests(ingests: RemoteControlIngests, secrets: Bool)
+    case patchIngests(patch: RemoteControlJsonValue, secrets: Bool)
     case getAlertsMediaGallery
     case getVideoSources
     case getEditorOptions
@@ -161,6 +164,7 @@ enum RemoteControlResponse: Codable {
     case getDisplay(display: SettingsDisplay)
     case getCamera(camera: SettingsCamera)
     case getLocation(location: SettingsLocation)
+    case getIngests(ingests: RemoteControlIngests)
     case getAlertsMediaGallery(gallery: SettingsAlertsMediaGallery)
     case getVideoSources(videoSources: [RemoteControlVideoSource])
     case getEditorOptions(options: RemoteControlEditorOptions)

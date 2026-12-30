@@ -1401,6 +1401,18 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlResetLocationData(split: split)
     }
 
+    func remoteControlStreamerGetIngests(secrets: Bool) -> RemoteControlIngests? {
+        model?.remoteControlGetIngests(secrets: secrets)
+    }
+
+    func remoteControlStreamerUpdateIngests(ingests: RemoteControlIngests, secrets: Bool) -> Bool {
+        model?.remoteControlUpdateIngests(ingests: ingests, secrets: secrets) ?? false
+    }
+
+    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+        model?.remoteControlPatchIngests(patch: patch, secrets: secrets) ?? false
+    }
+
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
         model?.remoteControlCreateWidget(widget: widget, sceneIds: sceneIds, secrets: secrets) ?? false
     }

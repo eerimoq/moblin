@@ -91,6 +91,9 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerUpdateLocation(location: SettingsLocation, secrets: Bool) -> Bool
     func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool
     func remoteControlStreamerResetLocationData(split: Bool)
+    func remoteControlStreamerGetIngests(secrets: Bool) -> RemoteControlIngests?
+    func remoteControlStreamerUpdateIngests(ingests: RemoteControlIngests, secrets: Bool) -> Bool
+    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
     func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool
@@ -751,6 +754,22 @@ class RemoteControlStreamer {
         case let .resetLocationData(split: split):
             delegate.remoteControlStreamerResetLocationData(split: split)
             sendResultResponse(id: id, ok: true)
+        case let .getIngests(secrets: secrets):
+            if let ingests = delegate.remoteControlStreamerGetIngests(secrets: secrets) {
+                send(message: .response(id: id, result: .ok, data: .getIngests(ingests: ingests)))
+            } else {
+                sendResultResponse(id: id, ok: false)
+            }
+        case let .updateIngests(ingests: ingests, secrets: secrets):
+            sendResultResponse(
+                id: id,
+                ok: delegate.remoteControlStreamerUpdateIngests(ingests: ingests, secrets: secrets)
+            )
+        case let .patchIngests(patch: patch, secrets: secrets):
+            sendResultResponse(
+                id: id,
+                ok: delegate.remoteControlStreamerPatchIngests(patch: patch, secrets: secrets)
+            )
         case .getAlertsMediaGallery:
             let gallery = delegate.remoteControlStreamerGetAlertsMediaGallery()
             send(message: .response(id: id, result: .ok, data: .getAlertsMediaGallery(gallery: gallery)))
