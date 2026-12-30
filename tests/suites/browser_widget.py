@@ -717,6 +717,15 @@ class BrowserWidgetFilesZip(BrowserWidgetFilesTestCase):
         self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(480, 0))[90:])
 
 
+class BrowserWidgetViewport(BrowserWidgetPageTestCase):
+    """Page with its own viewport meta, replaced after load, is laid out in the widget size."""
+
+    def run(self):
+        recording_file = self.record_page("Viewport", 10, ["Viewport"])
+        self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(0, 0))[150:])
+        self.assert_qr_codes_found(read_qr_codes(recording_file, qr_code_crop(1520, 680))[150:])
+
+
 def tests(moblin: Moblin):
     return [
         BrowserWidgetModes(moblin),
@@ -724,6 +733,7 @@ def tests(moblin: Moblin):
         BrowserWidgetScriptTiming(moblin),
         BrowserWidgetGlobalNames(moblin),
         BrowserWidgetFlexLayout(moblin),
+        BrowserWidgetViewport(moblin),
         BrowserWidgetVideoAlert(moblin),
         BrowserWidgetBodyReplace(moblin),
         BrowserWidgetHiddenVideo(moblin),

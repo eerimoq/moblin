@@ -37,6 +37,21 @@ function moblinSetupViewport(scale) {
       }
     });
   };
+  const observeHead = () => {
+    if (document.head === null) {
+      return false;
+    }
+    scaleMetas();
+    new MutationObserver(scaleMetas).observe(document.head, { childList: true });
+    return true;
+  };
   scaleMetas();
-  new MutationObserver(scaleMetas).observe(document, { childList: true, subtree: true });
+  if (!observeHead()) {
+    const observer = new MutationObserver(() => {
+      if (observeHead()) {
+        observer.disconnect();
+      }
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  }
 }

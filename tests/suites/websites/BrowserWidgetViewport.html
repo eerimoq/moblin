@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="BrowserWidgetReport.js" data-name="Viewport"></script>
+    <script>
+      const sizeWhileParsing = `${window.innerWidth}x${window.innerHeight}`;
+    </script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+      }
+      img {
+        position: fixed;
+        width: 400px;
+        height: 400px;
+      }
+      #top-left {
+        left: 0;
+        top: 0;
+      }
+      #bottom-right {
+        right: 0;
+        bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <img id="top-left" src="BrowserWidgetHighFpsVideo.jpg" />
+    <img id="bottom-right" src="BrowserWidgetHighFpsVideo.jpg" />
+    <script>
+      function size() {
+        return `${window.innerWidth}x${window.innerHeight}`;
+      }
+
+      function replaceViewport() {
+        document.querySelector('meta[name="viewport"]').remove();
+        const meta = document.createElement("meta");
+        meta.name = "viewport";
+        meta.content = "width=device-width, initial-scale=1";
+        document.head.appendChild(meta);
+      }
+
+      window.addEventListener("load", () => {
+        const sizeWhenLoaded = size();
+        replaceViewport();
+        setTimeout(() => {
+          const sizes = [sizeWhileParsing, sizeWhenLoaded, size()];
+          if (sizes.every((size) => size === "1920x1080")) {
+            browserWidgetReport("ok");
+          } else {
+            browserWidgetReport(`error: Sizes ${sizes.join(", ")}`);
+          }
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>
