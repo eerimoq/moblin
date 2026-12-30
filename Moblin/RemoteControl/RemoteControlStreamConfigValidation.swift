@@ -8,7 +8,10 @@ struct RemoteControlStreamState {
 private struct StreamLocks {
     let live: Bool
     let recording: Bool
-    let liveOrRecording: Bool
+
+    var liveOrRecording: Bool {
+        live || recording
+    }
 }
 
 func isValidRemoteControlStreamUpdate(stream: SettingsStream,
@@ -18,8 +21,7 @@ func isValidRemoteControlStreamUpdate(stream: SettingsStream,
                                       creating: Bool) -> Bool
 {
     let locks = StreamLocks(live: stream.enabled && state.isLive,
-                            recording: stream.enabled && state.isRecording,
-                            liveOrRecording: stream.enabled && (state.isLive || state.isRecording))
+                            recording: stream.enabled && state.isRecording)
     return isValidRemoteControlName(new, streams, streams)
         && isValidChange(stream.url,
                          cleanUrl(url: new.url),
@@ -77,7 +79,9 @@ private func isValidVideoUpdate(_ stream: SettingsStream, _ new: SettingsStream,
                                 _ locks: StreamLocks) -> Bool
 {
     isValidChange(stream.resolution, new.resolution, disabled: locks.liveOrRecording)
-        && isValidChange(stream.fps, new.fps, disabled: locks.liveOrRecording) { fpss.contains($0) }
+        && isValidChange(stream.fps, new.fps, disabled: locks.liveOrRecording) {
+            SettingsStream.isValidFps(fps: $0)
+        }
         && isValidChange(stream.codec, new.codec, disabled: locks.live)
         && isValidChange(stream.h264Profile, new.h264Profile, disabled: locks.live)
         && isValidChange(stream.rateControl, new.rateControl, disabled: locks.live)
