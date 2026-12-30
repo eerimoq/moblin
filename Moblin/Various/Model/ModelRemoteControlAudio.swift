@@ -22,18 +22,20 @@ extension Model {
         else {
             return false
         }
-        var gain = ChangeTracker()
-        if gain.apply(&audio.gainDb, new.gainDb) {
+        if audio.gainDb != new.gainDb {
+            audio.gainDb = new.gainDb
             updateAudioGain()
         }
-        var bluetoothOutputOnly = ChangeTracker()
-        if bluetoothOutputOnly.apply(&audio.bluetoothOutputOnly, new.bluetoothOutputOnly) {
+        if audio.bluetoothOutputOnly != new.bluetoothOutputOnly {
+            audio.bluetoothOutputOnly = new.bluetoothOutputOnly
             reloadAudioSession()
         }
-        var preferStereoMic = ChangeTracker()
-        if preferStereoMic.apply(&audio.preferStereoMic, new.preferStereoMic), mic.current.isAudioSession() {
-            reloadAudioSession()
-            selectMicDefault(mic: mic.current)
+        if audio.preferStereoMic != new.preferStereoMic {
+            audio.preferStereoMic = new.preferStereoMic
+            if mic.current.isAudioSession() {
+                reloadAudioSession()
+                selectMicDefault(mic: mic.current)
+            }
         }
         var channels = ChangeTracker()
         channels.apply(&audio.outputToInputChannelsMap.channel1, new.outputToInputChannelsMap.channel1)
