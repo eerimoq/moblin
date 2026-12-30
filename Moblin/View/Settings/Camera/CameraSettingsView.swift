@@ -238,18 +238,7 @@ struct CameraSettingsView: View {
     @ObservedObject var color: SettingsColor
 
     private func colorSpaces() -> [SettingsColorSpace] {
-        SettingsColorSpace.allCases.filter {
-            switch $0 {
-            case .hlgBt2020:
-                model.supportsHlg
-            case .appleLog:
-                model.supportsAppleLog
-            case .appleLog2:
-                model.supportsAppleLog2
-            default:
-                true
-            }
-        }
+        model.supportedColorSpaces()
     }
 
     var body: some View {

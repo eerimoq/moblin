@@ -71,18 +71,7 @@ extension Model {
         return RemoteControlCameraLimits(
             backZoomX: backMinX ... max(backMinX, backMaxX),
             frontZoomX: frontMinX ... max(frontMinX, frontMaxX),
-            colorSpaces: SettingsColorSpace.allCases.filter {
-                switch $0 {
-                case .hlgBt2020:
-                    supportsHlg
-                case .appleLog:
-                    supportsAppleLog
-                case .appleLog2:
-                    supportsAppleLog2
-                default:
-                    true
-                }
-            },
+            colorSpaces: supportedColorSpaces(),
             videoStabilizationModes: videoStabilizationModes,
             isColorSpaceLocked: isLive || isRecording
         )

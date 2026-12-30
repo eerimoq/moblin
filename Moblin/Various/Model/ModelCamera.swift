@@ -132,6 +132,21 @@ private let backWideDualLowEnergyCamera = Camera(
 )
 
 extension Model {
+    func supportedColorSpaces() -> [SettingsColorSpace] {
+        SettingsColorSpace.allCases.filter {
+            switch $0 {
+            case .hlgBt2020:
+                supportsHlg
+            case .appleLog:
+                supportsAppleLog
+            case .appleLog2:
+                supportsAppleLog2
+            default:
+                true
+            }
+        }
+    }
+
     func setFocusPointOfInterest(focusPoint: CGPoint) {
         guard
             let device = cameraDevice, device.isFocusPointOfInterestSupported
