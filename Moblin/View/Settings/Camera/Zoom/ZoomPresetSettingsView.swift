@@ -16,7 +16,7 @@ struct ZoomPresetSettingsView: View {
             return
         }
         preset.x = x
-        preset.name = "\(formatOneDecimal(x))x".replace(".0", "")
+        preset.name = zoomPresetName(x: x)
         model.frontZoomPresetSettingUpdated()
         model.backZoomPresetSettingsUpdated()
     }

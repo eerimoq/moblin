@@ -1,6 +1,6 @@
 import Foundation
 
-private func zoomPresetName(x: Float) -> String {
+func zoomPresetName(x: Float) -> String {
     "\(formatOneDecimal(x))x".replace(".0", "")
 }
 
