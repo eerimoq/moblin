@@ -7,6 +7,7 @@ private let callbackHost = "sign-in"
 enum MoblinCloudAuthPlatform: String {
     case twitch
     case kick
+    case google
 }
 
 enum MoblinCloudAuthCallback: Equatable {

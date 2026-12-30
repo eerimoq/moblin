@@ -61,6 +61,9 @@ struct MoblinCloudSettingsView: View {
                     LoginButtonView(logo: "KickLogo", title: "Login with Kick") {
                         model.moblinCloudLogin(platform: .kick)
                     }
+                    LoginButtonView(logo: "GoogleLogo", title: "Login with Google") {
+                        model.moblinCloudLogin(platform: .google)
+                    }
                 } else {
                     TextButtonView("Logout") {
                         model.moblinCloudLogout()
