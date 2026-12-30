@@ -27,7 +27,6 @@ private struct LoginButtonView: View {
                 Text(title)
             }
         }
-        .buttonStyle(.borderless)
     }
 }
 
