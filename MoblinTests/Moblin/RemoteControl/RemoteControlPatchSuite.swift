@@ -92,6 +92,12 @@ struct RemoteControlPatchSuite {
             #"{"a":[{"id":"1","b":1,"c":2},{"id":"2","b":3,"c":5}]}"#
         ),
         MergeCase(
+            "array element without id is merged by type",
+            #"{"a":[{"type":"x","b":1,"c":2},{"type":"y","b":3,"c":4}]}"#,
+            #"{"a":[{"type":"y","c":5},{"type":"x"}]}"#,
+            #"{"a":[{"type":"y","b":3,"c":5},{"type":"x","b":1,"c":2}]}"#
+        ),
+        MergeCase(
             "array elements are reordered",
             #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#,
             #"{"a":[{"id":"2"},{"id":"1"}]}"#,
@@ -138,6 +144,16 @@ struct RemoteControlPatchSuite {
         RejectedMergeCase(
             "array element without id",
             #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"b":2}]}"#
+        ),
+        RejectedMergeCase(
+            "array element with type but without id",
+            #"{"a":[{"id":"1","type":"x"}]}"#,
+            #"{"a":[{"id":"1"},{"type":"y"}]}"#
+        ),
+        RejectedMergeCase(
+            "array element without type",
+            #"{"a":[{"type":"x","b":1}]}"#,
             #"{"a":[{"b":2}]}"#
         ),
         RejectedMergeCase(

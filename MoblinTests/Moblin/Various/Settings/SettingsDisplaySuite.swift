@@ -90,7 +90,7 @@ struct SettingsDisplaySuite {
     }
 
     @Test
-    func quickButtonIdIsNotStored() {
+    func quickButtonIdIsNotEncoded() {
         #expect(!keys(decoded(olderVersion).buttons[0]).contains("id"))
     }
 

@@ -94,23 +94,11 @@ struct RemoteControlDisplayConfigValidationSuite {
     }
 
     @Test
-    func responseHasButtonIds() throws {
-        let message = RemoteControlMessageToAssistant.response(
-            id: 1,
-            result: .ok,
-            data: .getDisplay(display: makeDisplay())
-        )
-        let text = try message.toJson()
-        #expect(text.contains(#""id":"Torch""#))
-        #expect(text.contains(#""id":"Mute""#))
-    }
-
-    @Test
     func patchKeepsTheRest() throws {
         let display = makeDisplay()
         display.vibrate = true
         let patch = json("""
-        {"show":{"chat":false},"buttons":[{"id":"Mute","page":3},{"id":"Torch"}]}
+        {"show":{"chat":false},"buttons":[{"type":"Mute","page":3},{"type":"Torch"}]}
         """)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(patched.vibrate)
@@ -124,14 +112,14 @@ struct RemoteControlDisplayConfigValidationSuite {
     @Test
     func patchWithoutEveryButtonIsInvalid() throws {
         let display = makeDisplay()
-        let patch = json(#"{"buttons":[{"id":"Mute","page":3}]}"#)
+        let patch = json(#"{"buttons":[{"type":"Mute","page":3}]}"#)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(!isValidRemoteControlDisplayUpdate(display: display, new: patched))
     }
 
     @Test
-    func patchCannotChangeButtonType() {
-        let patch = json(#"{"buttons":[{"id":"Torch"},{"id":"Mute","type":"Record"}]}"#)
+    func patchWithUnknownButtonTypeIsRejected() {
+        let patch = json(#"{"buttons":[{"type":"Torch"},{"type":"Mutte"}]}"#)
         #expect(remoteControlPatched(makeDisplay(), patch) == nil)
     }
 

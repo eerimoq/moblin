@@ -272,7 +272,6 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
     }
 
     enum CodingKeys: CodingKey {
-        case id
         case type
         case imageType
         case isOn
@@ -283,9 +282,6 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        if encoder.userInfo[.remoteControl] != nil {
-            try container.encode(.id, id)
-        }
         try container.encode(.type, type)
         if Self.isOnStored(type: type) {
             try container.encode(.isOn, isOn)

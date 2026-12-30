@@ -1,15 +1,5 @@
 import Foundation
 
-extension CodingUserInfoKey {
-    static let remoteControl = CodingUserInfoKey(rawValue: "remoteControl")!
-}
-
-func makeRemoteControlEncoder() -> JSONEncoder {
-    let encoder = JSONEncoder()
-    encoder.userInfo[.remoteControl] = true
-    return encoder
-}
-
 enum RemoteControlJsonValue: Codable, Equatable {
     case null
     case bool(Bool)
@@ -89,11 +79,13 @@ private func mergeObject(_ members: [String: RemoteControlJsonValue],
 private func mergeArray(_ elements: [RemoteControlJsonValue],
                         _ patchElements: [RemoteControlJsonValue]) -> RemoteControlJsonValue?
 {
-    let ids = elements.compactMap { elementId($0) }
-    guard !elements.isEmpty, ids.count == elements.count else {
+    guard !elements.isEmpty, let key = ["id", "type"].first(where: { key in
+        elements.allSatisfy { elementId($0, key) != nil }
+    }) else {
         return .array(patchElements)
     }
-    let patchIds = patchElements.compactMap { elementId($0) }
+    let ids = elements.compactMap { elementId($0, key) }
+    let patchIds = patchElements.compactMap { elementId($0, key) }
     guard patchIds.count == patchElements.count, Set(patchIds).count == patchIds.count else {
         return nil
     }
@@ -111,8 +103,8 @@ private func mergeArray(_ elements: [RemoteControlJsonValue],
     return .array(mergedElements)
 }
 
-private func elementId(_ element: RemoteControlJsonValue) -> String? {
-    guard case let .object(members) = element, case let .string(id) = members["id"] else {
+private func elementId(_ element: RemoteControlJsonValue, _ key: String) -> String? {
+    guard case let .object(members) = element, case let .string(id) = members[key] else {
         return nil
     }
     return id
@@ -133,7 +125,7 @@ func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonVal
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {
-    guard let data = try? makeRemoteControlEncoder().encode(object) else {
+    guard let data = try? JSONEncoder().encode(object) else {
         return nil
     }
     return try? JSONDecoder().decode(RemoteControlJsonValue.self, from: data)
