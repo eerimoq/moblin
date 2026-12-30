@@ -398,7 +398,8 @@ extension Model {
         }
         if effects.changed {
             resetSelectedScene(changeScene: false)
-        } else if cameraChanged {
+        }
+        if cameraChanged {
             videoSourceWidgetSetCamera(widget: widget, settingsCameraId: settingsCameraId)
         }
         if settings.changed {
@@ -595,13 +596,13 @@ extension Model {
         if cameraChanged {
             scene.updateCameraId(settingsCameraId: settingsCameraId)
         }
-        var changes = ChangeTracker()
-        changes.apply(&scene.mirror, new.mirror)
-        changes.apply(&scene.overrideVideoStabilizationMode, new.overrideVideoStabilizationMode)
-        changes.apply(&scene.videoStabilizationMode, new.videoStabilizationMode)
-        changes.apply(&scene.fillFrame, new.fillFrame)
-        let settingsChanged = changes.changed
-        let rotationChanged = changes.apply(&scene.videoSourceRotation, new.videoSourceRotation)
+        var settings = ChangeTracker()
+        settings.apply(&scene.mirror, new.mirror)
+        settings.apply(&scene.overrideVideoStabilizationMode, new.overrideVideoStabilizationMode)
+        settings.apply(&scene.videoStabilizationMode, new.videoStabilizationMode)
+        settings.apply(&scene.fillFrame, new.fillFrame)
+        var rotation = ChangeTracker()
+        rotation.apply(&scene.videoSourceRotation, new.videoSourceRotation)
         var faceEffects = ChangeTracker()
         faceEffects.apply(&scene.faceEffectsEnabled, new.faceEffectsEnabled)
         guard !creating else {
@@ -609,9 +610,11 @@ extension Model {
         }
         if cameraChanged {
             sceneSetCamera(scene: scene, settingsCameraId: settingsCameraId)
-        } else if settingsChanged {
+        }
+        if settings.changed {
             sceneVideoSourceSettingsChanged()
-        } else if rotationChanged {
+        }
+        if rotation.changed {
             sceneVideoSourceRotationChanged()
         }
         if faceEffects.changed {
