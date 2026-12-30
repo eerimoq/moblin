@@ -2,30 +2,30 @@ import Foundation
 
 private struct StreamUpdateEffects {
     var reload = ChangeTracker()
-    var portrait = false
+    var portrait = ChangeTracker()
     var pictureInPicture = ChangeTracker()
     var obsWebSocket = ChangeTracker()
     var location = ChangeTracker()
     var chats = ChangeTracker()
-    var lowLightBoost = false
-    var bitrate = false
-    var audioBitrate = false
+    var lowLightBoost = ChangeTracker()
+    var bitrate = ChangeTracker()
+    var audioBitrate = ChangeTracker()
     var timecodes = ChangeTracker()
     var adaptiveBitrateAlgorithm = false
     var adaptiveBitrate = ChangeTracker()
     var connectionPriorities = ChangeTracker()
-    var cleanRecordings = false
-    var cleanSnapshots = false
-    var replayEnabled = false
+    var cleanRecordings = ChangeTracker()
+    var cleanSnapshots = ChangeTracker()
+    var replayEnabled = ChangeTracker()
     var replayLayout = ChangeTracker()
-    var twitchChannelName = false
-    var twitchChannelId = false
-    var kickChannelName = false
-    var youTubeVideoIds = false
-    var soopChannelName = false
-    var soopStreamId = false
-    var openStreamingPlatformUrl = false
-    var openStreamingPlatformChannelId = false
+    var twitchChannelName = ChangeTracker()
+    var twitchChannelId = ChangeTracker()
+    var kickChannelName = ChangeTracker()
+    var youTubeVideoIds = ChangeTracker()
+    var soopChannelName = ChangeTracker()
+    var soopStreamId = ChangeTracker()
+    var openStreamingPlatformUrl = ChangeTracker()
+    var openStreamingPlatformChannelId = ChangeTracker()
 }
 
 extension Model {
@@ -114,8 +114,7 @@ extension Model {
         var effects = StreamUpdateEffects()
         stream.name = new.name
         effects.reload.apply(&stream.url, cleanUrl(url: new.url))
-        effects.portrait = stream.portrait != new.portrait
-        stream.portrait = new.portrait
+        effects.portrait.apply(&stream.portrait, new.portrait)
         effects.pictureInPicture.apply(&stream.backgroundStreaming, new.backgroundStreaming)
         effects.pictureInPicture.apply(&stream.backgroundStreamingPiP, new.backgroundStreamingPiP)
         stream.autoGoLive = new.autoGoLive
@@ -178,13 +177,11 @@ extension Model {
     {
         effects.reload.apply(&stream.resolution, new.resolution)
         effects.reload.apply(&stream.fps, new.fps)
-        effects.lowLightBoost = stream.lowLightBoost != new.lowLightBoost
-        stream.lowLightBoost = new.lowLightBoost
+        effects.lowLightBoost.apply(&stream.lowLightBoost, new.lowLightBoost)
         effects.reload.apply(&stream.codec, new.codec)
         effects.reload.apply(&stream.h264Profile, new.h264Profile)
         effects.reload.apply(&stream.rateControl, SettingsStreamRateControl.makeValid(value: new.rateControl))
-        effects.bitrate = stream.bitrate != new.bitrate
-        stream.bitrate = new.bitrate
+        effects.bitrate.apply(&stream.bitrate, new.bitrate)
         effects.reload.apply(&stream.maxKeyFrameInterval, new.maxKeyFrameInterval)
         effects.reload.apply(&stream.bFrames, new.bFrames)
         effects.reload.apply(&stream.colorRange, new.colorRange)
@@ -196,8 +193,7 @@ extension Model {
         effects.timecodes.apply(&stream.timecodesEnabled, new.timecodesEnabled)
         effects.timecodes.apply(&stream.ntpPoolAddress, new.ntpPoolAddress)
         effects.reload.apply(&stream.audioCodec, new.audioCodec)
-        effects.audioBitrate = stream.audioBitrate != new.audioBitrate
-        stream.audioBitrate = new.audioBitrate
+        effects.audioBitrate.apply(&stream.audioBitrate, new.audioBitrate)
     }
 
     private func updateStreamSrt(_ srt: SettingsStreamSrt,
@@ -214,8 +210,8 @@ extension Model {
         srt.dnsLookupStrategy = newSrt.dnsLookupStrategy
         let adaptiveBitrate = srt.adaptiveBitrate
         let newAdaptiveBitrate = newSrt.adaptiveBitrate
-        effects.adaptiveBitrateAlgorithm = adaptiveBitrate.algorithm != newAdaptiveBitrate.algorithm
-        effects.adaptiveBitrate.apply(&adaptiveBitrate.algorithm, newAdaptiveBitrate.algorithm)
+        effects.adaptiveBitrateAlgorithm = effects.adaptiveBitrate.apply(&adaptiveBitrate.algorithm,
+                                                                         newAdaptiveBitrate.algorithm)
         let fastIrl = adaptiveBitrate.fastIrlSettings
         let newFastIrl = newAdaptiveBitrate.fastIrlSettings
         effects.adaptiveBitrate.apply(&fastIrl.packetsInFlight, newFastIrl.packetsInFlight)
@@ -281,18 +277,15 @@ extension Model {
         recording.audioBitrate = newRecording.audioBitrate
         recording.autoStartRecording = newRecording.autoStartRecording
         recording.autoStopRecording = newRecording.autoStopRecording
-        effects.cleanRecordings = recording.cleanRecordings != newRecording.cleanRecordings
-        recording.cleanRecordings = newRecording.cleanRecordings
-        effects.cleanSnapshots = recording.cleanSnapshots != newRecording.cleanSnapshots
-        recording.cleanSnapshots = newRecording.cleanSnapshots
+        effects.cleanRecordings.apply(&recording.cleanRecordings, newRecording.cleanRecordings)
+        effects.cleanSnapshots.apply(&recording.cleanSnapshots, newRecording.cleanSnapshots)
     }
 
     private func updateStreamReplay(_ replay: SettingsStreamReplay,
                                     _ newReplay: SettingsStreamReplay,
                                     _ effects: inout StreamUpdateEffects)
     {
-        effects.replayEnabled = replay.enabled != newReplay.enabled
-        replay.enabled = newReplay.enabled
+        effects.replayEnabled.apply(&replay.enabled, newReplay.enabled)
         replay.transitionType = newReplay.transitionType
         replay.inStinger.transitionPoint = newReplay.inStinger.transitionPoint
         replay.outStinger.transitionPoint = newReplay.outStinger.transitionPoint
@@ -311,37 +304,27 @@ extension Model {
                                        _ new: SettingsStream,
                                        _ effects: inout StreamUpdateEffects)
     {
-        effects.twitchChannelName = stream.twitchChannelName != new.twitchChannelName
-        stream.twitchChannelName = new.twitchChannelName
-        effects.twitchChannelId = stream.twitchChannelId != new.twitchChannelId
-        stream.twitchChannelId = new.twitchChannelId
+        effects.twitchChannelName.apply(&stream.twitchChannelName, new.twitchChannelName)
+        effects.twitchChannelId.apply(&stream.twitchChannelId, new.twitchChannelId)
         updateTwitchAlerts(stream.twitchChatAlerts, new.twitchChatAlerts)
         updateTwitchAlerts(stream.twitchToastAlerts, new.twitchToastAlerts)
-        if stream.kickChannelName != new.kickChannelName {
-            effects.kickChannelName = true
-            stream.kickChannelName = new.kickChannelName
+        if effects.kickChannelName.apply(&stream.kickChannelName, new.kickChannelName) {
             stream.kickChannelId = nil
             stream.kickSlug = nil
             stream.kickChatroomChannelId = nil
         }
         updateKickAlerts(stream.kickChatAlerts, new.kickChatAlerts)
         updateKickAlerts(stream.kickToastAlerts, new.kickToastAlerts)
-        let youTubeVideoIds = new.youTubeVideoIds.removeAllWhitespaces()
-        effects.youTubeVideoIds = stream.youTubeVideoIds != youTubeVideoIds
-        stream.youTubeVideoIds = youTubeVideoIds
+        effects.youTubeVideoIds.apply(&stream.youTubeVideoIds, new.youTubeVideoIds.removeAllWhitespaces())
         stream.youTubeHandle = new.youTubeHandle
         stream.youTubeScheduleStreamTitle = new.youTubeScheduleStreamTitle
         stream.youTubeScheduleStreamVisibility = new.youTubeScheduleStreamVisibility
         stream.youTubeScheduleStreamAutoStop = new.youTubeScheduleStreamAutoStop
-        effects.soopChannelName = stream.soopChannelName != new.soopChannelName
-        stream.soopChannelName = new.soopChannelName
-        effects.soopStreamId = stream.soopStreamId != new.soopStreamId
-        stream.soopStreamId = new.soopStreamId
-        effects.openStreamingPlatformUrl = stream.openStreamingPlatformUrl != new.openStreamingPlatformUrl
-        stream.openStreamingPlatformUrl = new.openStreamingPlatformUrl
-        effects.openStreamingPlatformChannelId = stream.openStreamingPlatformChannelId != new
-            .openStreamingPlatformChannelId
-        stream.openStreamingPlatformChannelId = new.openStreamingPlatformChannelId
+        effects.soopChannelName.apply(&stream.soopChannelName, new.soopChannelName)
+        effects.soopStreamId.apply(&stream.soopStreamId, new.soopStreamId)
+        effects.openStreamingPlatformUrl.apply(&stream.openStreamingPlatformUrl, new.openStreamingPlatformUrl)
+        effects.openStreamingPlatformChannelId.apply(&stream.openStreamingPlatformChannelId,
+                                                     new.openStreamingPlatformChannelId)
     }
 
     private func updateTwitchAlerts(_ alerts: SettingsTwitchAlerts, _ newAlerts: SettingsTwitchAlerts) {
@@ -373,19 +356,19 @@ extension Model {
             updateSrtlaPriorities()
             objectWillChange.send()
         }
-        if effects.lowLightBoost {
+        if effects.lowLightBoost.changed {
             setStreamFps()
         }
-        if effects.cleanRecordings {
+        if effects.cleanRecordings.changed {
             setCleanRecordings()
         }
-        if effects.cleanSnapshots {
+        if effects.cleanSnapshots.changed {
             setCleanSnapshots()
         }
         if effects.replayLayout.changed {
             replayEffect?.setLayout(layout: stream.replay.layout)
         }
-        if effects.kickChannelName {
+        if effects.kickChannelName.changed {
             remoteControlFetchKickChannelInfo(stream: stream)
         }
         guard stream.enabled else {
@@ -403,10 +386,10 @@ extension Model {
         if effects.chats.changed {
             reloadChats()
         }
-        if effects.bitrate {
+        if effects.bitrate.changed {
             setStreamBitrate(stream: stream)
         }
-        if effects.audioBitrate {
+        if effects.audioBitrate.changed {
             setAudioStreamBitrate(stream: stream)
         }
         if effects.timecodes.changed {
@@ -419,34 +402,34 @@ extension Model {
         if effects.adaptiveBitrate.changed {
             updateAdaptiveBitrateSrt(srt: stream.srt)
         }
-        if effects.replayEnabled {
+        if effects.replayEnabled.changed {
             streamReplayEnabledUpdated()
         }
-        if effects.twitchChannelName {
+        if effects.twitchChannelName.changed {
             twitchChannelNameUpdated()
         }
-        if effects.twitchChannelId {
+        if effects.twitchChannelId.changed {
             twitchChannelIdUpdated()
         }
-        if effects.kickChannelName, stream.kickChannelName.isEmpty {
+        if effects.kickChannelName.changed, stream.kickChannelName.isEmpty {
             kickChannelNameUpdated()
         }
-        if effects.youTubeVideoIds {
+        if effects.youTubeVideoIds.changed {
             youTubeVideoIdUpdated()
         }
-        if effects.soopChannelName {
+        if effects.soopChannelName.changed {
             soopChannelNameUpdated()
         }
-        if effects.soopStreamId {
+        if effects.soopStreamId.changed {
             soopStreamIdUpdated()
         }
-        if effects.openStreamingPlatformUrl {
+        if effects.openStreamingPlatformUrl.changed {
             openStreamingPlatformUrlUpdated()
         }
-        if effects.openStreamingPlatformChannelId {
+        if effects.openStreamingPlatformChannelId.changed {
             openStreamingPlatformRoomUpdated()
         }
-        if effects.portrait {
+        if effects.portrait.changed {
             streamPortraitChanged(stream: stream)
         } else if effects.reload.changed {
             reloadStreamIfEnabled(stream: stream)
