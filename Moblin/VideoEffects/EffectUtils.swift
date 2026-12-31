@@ -38,7 +38,7 @@ final class EffectImageCgImage: EffectImage, @unchecked Sendable {
         if let metalPetalImage {
             return metalPetalImage
         }
-        metalPetalImage = MTIImage(cgImage: source)
+        metalPetalImage = MTIImage(ciImage: getCiImage(), isOpaque: false)
         return metalPetalImage!
     }
 }
