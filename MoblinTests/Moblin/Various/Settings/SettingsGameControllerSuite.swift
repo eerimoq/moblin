@@ -16,6 +16,36 @@ struct SettingsGameControllerSuite {
     }
 
     @Test
+    func onlyMembersUsedByFunctionAreEncoded() throws {
+        let key = SettingsKeyboardKey()
+        key.function = .scene
+        key.functionData.sceneId = UUID()
+        key.functionData.macroId = UUID()
+        let decoded = try JSONDecoder().decode(SettingsKeyboardKey.self, from: JSONEncoder().encode(key))
+        #expect(decoded.functionData.sceneId == key.functionData.sceneId)
+        #expect(decoded.functionData.macroId == nil)
+    }
+
+    @Test
+    func onlyMembersUsedByFunctionAreDecoded() throws {
+        let sceneId = UUID()
+        let key = try JSONDecoder().decode(
+            SettingsKeyboardKey.self,
+            from: Data(#"{"function":"Scene","sceneId":"\#(sceneId)","macroId":"\#(UUID())"}"#.utf8)
+        )
+        #expect(key.functionData.sceneId == sceneId)
+        #expect(key.functionData.macroId == nil)
+    }
+
+    @Test
+    func memberOfAnotherFunctionIsRefusedOverRemoteControl() {
+        let key = SettingsKeyboardKey()
+        key.function = .scene
+        let patch = RemoteControlJsonValue.object(["macroId": .string(UUID().uuidString)])
+        #expect(remoteControlPatched(key, patch) == nil)
+    }
+
+    @Test
     func playSoundButtonDefaultsWhenMissingFromSettings() throws {
         let button = try JSONDecoder().decode(SettingsGameControllerButton.self, from: Data("{}".utf8))
         #expect(button.functionData.soundId == nil)

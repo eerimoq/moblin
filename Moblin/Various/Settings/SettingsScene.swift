@@ -2275,7 +2275,7 @@ class SettingsWidgetWheelOfLuckOption: Codable, ObservableObject, Identifiable, 
         lhs.id == rhs.id
     }
 
-    enum CodingKeys: CodingKey {
+    enum CodingKeys: SettingsControllerFunctionCodingKeys {
         case id
         case text
         case weight
@@ -2297,13 +2297,7 @@ class SettingsWidgetWheelOfLuckOption: Codable, ObservableObject, Identifiable, 
         try container.encode(.text, text)
         try container.encode(.weight, weight)
         try container.encode(.function, function)
-        try container.encode(.sceneId, functionData.sceneId)
-        try container.encode(.widgetId, functionData.widgetId)
-        try container.encode(.gimbalPresetId, functionData.gimbalPresetId)
-        try container.encode(.gimbalMotion, functionData.gimbalMotion)
-        try container.encode(.macroId, functionData.macroId)
-        try container.encode(.streamDeckLayoutId, functionData.streamDeckLayoutId)
-        try container.encode(.soundId, functionData.soundId)
+        try functionData.encode(to: &container, function: function)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -2312,13 +2306,7 @@ class SettingsWidgetWheelOfLuckOption: Codable, ObservableObject, Identifiable, 
         text = container.decode(.text, String.self, "")
         weight = container.decode(.weight, Int.self, 1)
         function = container.decode(.function, SettingsControllerFunction.self, .unused)
-        functionData.sceneId = container.decode(.sceneId, UUID?.self, nil)
-        functionData.widgetId = container.decode(.widgetId, UUID?.self, nil)
-        functionData.gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
-        functionData.gimbalMotion = container.decode(.gimbalMotion, SettingsGimbalMotion.self, .kapow)
-        functionData.macroId = container.decode(.macroId, UUID?.self, nil)
-        functionData.streamDeckLayoutId = container.decode(.streamDeckLayoutId, UUID?.self, nil)
-        functionData.soundId = container.decode(.soundId, UUID?.self, nil)
+        functionData = .init(from: container, function: function)
     }
 }
 

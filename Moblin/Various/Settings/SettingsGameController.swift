@@ -285,6 +285,16 @@ enum SettingsControllerFunction: String, Codable, CaseIterable {
     }
 }
 
+protocol SettingsControllerFunctionCodingKeys: CodingKey {
+    static var sceneId: Self { get }
+    static var widgetId: Self { get }
+    static var gimbalPresetId: Self { get }
+    static var gimbalMotion: Self { get }
+    static var macroId: Self { get }
+    static var streamDeckLayoutId: Self { get }
+    static var soundId: Self { get }
+}
+
 struct SettingsControllerFunctionData {
     var sceneId: UUID?
     var widgetId: UUID?
@@ -293,6 +303,53 @@ struct SettingsControllerFunctionData {
     var macroId: UUID?
     var streamDeckLayoutId: UUID?
     var soundId: UUID?
+
+    init() {}
+
+    init(from container: KeyedDecodingContainer<some SettingsControllerFunctionCodingKeys>,
+         function: SettingsControllerFunction)
+    {
+        sceneId = container.decode(.sceneId, UUID?.self, nil, when: function == .scene)
+        widgetId = container.decode(.widgetId, UUID?.self, nil, when: function == .widget)
+        gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil, when: function == .gimbalPreset)
+        gimbalMotion = container.decode(
+            .gimbalMotion,
+            SettingsGimbalMotion.self,
+            .kapow,
+            when: function == .gimbalAnimate
+        )
+        macroId = container.decode(.macroId, UUID?.self, nil, when: function == .macro)
+        streamDeckLayoutId = container.decode(
+            .streamDeckLayoutId,
+            UUID?.self,
+            nil,
+            when: function == .streamDeckLayout
+        )
+        soundId = container.decode(.soundId, UUID?.self, nil, when: function == .playSound)
+    }
+
+    func encode(to container: inout KeyedEncodingContainer<some SettingsControllerFunctionCodingKeys>,
+                function: SettingsControllerFunction) throws
+    {
+        switch function {
+        case .scene:
+            try container.encode(.sceneId, sceneId)
+        case .widget:
+            try container.encode(.widgetId, widgetId)
+        case .gimbalPreset:
+            try container.encode(.gimbalPresetId, gimbalPresetId)
+        case .gimbalAnimate:
+            try container.encode(.gimbalMotion, gimbalMotion)
+        case .macro:
+            try container.encode(.macroId, macroId)
+        case .streamDeckLayout:
+            try container.encode(.streamDeckLayoutId, streamDeckLayoutId)
+        case .playSound:
+            try container.encode(.soundId, soundId)
+        default:
+            break
+        }
+    }
 }
 
 class SettingsGameControllerButton: Codable, Identifiable, ObservableObject {
@@ -304,7 +361,7 @@ class SettingsGameControllerButton: Codable, Identifiable, ObservableObject {
 
     init() {}
 
-    enum CodingKeys: CodingKey {
+    enum CodingKeys: SettingsControllerFunctionCodingKeys {
         case name
         case text
         case function
@@ -322,24 +379,7 @@ class SettingsGameControllerButton: Codable, Identifiable, ObservableObject {
         try container.encode(.name, name)
         try container.encode(.text, text)
         try container.encode(.function, function)
-        switch function {
-        case .scene:
-            try container.encode(.sceneId, functionData.sceneId)
-        case .widget:
-            try container.encode(.widgetId, functionData.widgetId)
-        case .gimbalPreset:
-            try container.encode(.gimbalPresetId, functionData.gimbalPresetId)
-        case .gimbalAnimate:
-            try container.encode(.gimbalMotion, functionData.gimbalMotion)
-        case .macro:
-            try container.encode(.macroId, functionData.macroId)
-        case .streamDeckLayout:
-            try container.encode(.streamDeckLayoutId, functionData.streamDeckLayoutId)
-        case .playSound:
-            try container.encode(.soundId, functionData.soundId)
-        default:
-            break
-        }
+        try functionData.encode(to: &container, function: function)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -347,13 +387,7 @@ class SettingsGameControllerButton: Codable, Identifiable, ObservableObject {
         name = container.decode(.name, String.self, "")
         text = container.decode(.text, String.self, "")
         function = container.decode(.function, SettingsControllerFunction.self, .unused)
-        functionData.sceneId = container.decode(.sceneId, UUID?.self, nil)
-        functionData.widgetId = container.decode(.widgetId, UUID?.self, nil)
-        functionData.gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
-        functionData.gimbalMotion = container.decode(.gimbalMotion, SettingsGimbalMotion.self, .kapow)
-        functionData.macroId = container.decode(.macroId, UUID?.self, nil)
-        functionData.streamDeckLayoutId = container.decode(.streamDeckLayoutId, UUID?.self, nil)
-        functionData.soundId = container.decode(.soundId, UUID?.self, nil)
+        functionData = .init(from: container, function: function)
     }
 }
 

@@ -11,7 +11,7 @@ class SettingsStreamDeckKey: Codable, ObservableObject, Identifiable {
 
     init() {}
 
-    enum CodingKeys: CodingKey {
+    enum CodingKeys: SettingsControllerFunctionCodingKeys {
         case id
         case text
         case color
@@ -31,13 +31,7 @@ class SettingsStreamDeckKey: Codable, ObservableObject, Identifiable {
         try container.encode(.text, text)
         try container.encode(.color, color)
         try container.encode(.function, function)
-        try container.encode(.sceneId, functionData.sceneId)
-        try container.encode(.widgetId, functionData.widgetId)
-        try container.encode(.gimbalPresetId, functionData.gimbalPresetId)
-        try container.encode(.gimbalMotion, functionData.gimbalMotion)
-        try container.encode(.macroId, functionData.macroId)
-        try container.encode(.streamDeckLayoutId, functionData.streamDeckLayoutId)
-        try container.encode(.soundId, functionData.soundId)
+        try functionData.encode(to: &container, function: function)
     }
 
     required init(from decoder: any Decoder) throws {
@@ -47,13 +41,7 @@ class SettingsStreamDeckKey: Codable, ObservableObject, Identifiable {
         color = container.decode(.color, RgbColor.self, .white)
         colorColor = color.color()
         function = container.decode(.function, SettingsControllerFunction.self, .unused)
-        functionData.sceneId = container.decode(.sceneId, UUID?.self, nil)
-        functionData.widgetId = container.decode(.widgetId, UUID?.self, nil)
-        functionData.gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
-        functionData.gimbalMotion = container.decode(.gimbalMotion, SettingsGimbalMotion.self, .kapow)
-        functionData.macroId = container.decode(.macroId, UUID?.self, nil)
-        functionData.streamDeckLayoutId = container.decode(.streamDeckLayoutId, UUID?.self, nil)
-        functionData.soundId = container.decode(.soundId, UUID?.self, nil)
+        functionData = .init(from: container, function: function)
     }
 }
 

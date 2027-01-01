@@ -5,7 +5,7 @@ class SettingsSelfieStick: Codable, ObservableObject {
     @Published var function: SettingsControllerFunction = .switchScene
     @Published var functionData: SettingsControllerFunctionData = .init()
 
-    enum CodingKeys: CodingKey {
+    enum CodingKeys: SettingsControllerFunctionCodingKeys {
         case enabled
         case function
         case sceneId
@@ -21,13 +21,7 @@ class SettingsSelfieStick: Codable, ObservableObject {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(.enabled, enabled)
         try container.encode(.function, function)
-        try container.encode(.sceneId, functionData.sceneId)
-        try container.encode(.widgetId, functionData.widgetId)
-        try container.encode(.gimbalPresetId, functionData.gimbalPresetId)
-        try container.encode(.gimbalMotion, functionData.gimbalMotion)
-        try container.encode(.macroId, functionData.macroId)
-        try container.encode(.streamDeckLayoutId, functionData.streamDeckLayoutId)
-        try container.encode(.soundId, functionData.soundId)
+        try functionData.encode(to: &container, function: function)
     }
 
     init() {}
@@ -36,12 +30,6 @@ class SettingsSelfieStick: Codable, ObservableObject {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         function = container.decode(.function, SettingsControllerFunction.self, .switchScene)
-        functionData.sceneId = container.decode(.sceneId, UUID?.self, nil)
-        functionData.widgetId = container.decode(.widgetId, UUID?.self, nil)
-        functionData.gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
-        functionData.gimbalMotion = container.decode(.gimbalMotion, SettingsGimbalMotion.self, .kapow)
-        functionData.macroId = container.decode(.macroId, UUID?.self, nil)
-        functionData.streamDeckLayoutId = container.decode(.streamDeckLayoutId, UUID?.self, nil)
-        functionData.soundId = container.decode(.soundId, UUID?.self, nil)
+        functionData = .init(from: container, function: function)
     }
 }
