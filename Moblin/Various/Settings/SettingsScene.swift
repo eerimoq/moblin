@@ -441,18 +441,25 @@ class SettingsVideoEffect: Codable, Identifiable, ObservableObject {
         removeBackground = container.decode(
             .removeBackground,
             SettingsVideoEffectRemoveBackground.self,
-            .init()
+            .init(),
+            when: type == .removeBackground
         )
-        shape = container.decode(.shape, SettingsVideoEffectShape.self, .init())
-        dewarp360 = container.decode(.dewarp360, SettingsVideoEffectDewarp360.self, .init())
+        shape = container.decode(.shape, SettingsVideoEffectShape.self, .init(), when: type == .shape)
+        dewarp360 = container.decode(
+            .dewarp360,
+            SettingsVideoEffectDewarp360.self,
+            .init(),
+            when: type == .dewarp360
+        )
         anamorphicLens = container.decode(
             .anamorphicLens,
             SettingsVideoEffectAnamorphicLens.self,
-            .init()
+            .init(),
+            when: type == .anamorphicLens
         )
-        lut = container.decode(.lut, SettingsVideoEffectLut.self, .init())
-        opacity = container.decode(.opacity, SettingsVideoEffectOpacity.self, .init())
-        mask = container.decode(.mask, SettingsVideoEffectMask.self, .init())
+        lut = container.decode(.lut, SettingsVideoEffectLut.self, .init(), when: type == .lut)
+        opacity = container.decode(.opacity, SettingsVideoEffectOpacity.self, .init(), when: type == .opacity)
+        mask = container.decode(.mask, SettingsVideoEffectMask.self, .init(), when: type == .mask)
     }
 
     @MainActor

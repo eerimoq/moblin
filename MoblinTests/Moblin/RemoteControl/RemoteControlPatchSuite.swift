@@ -262,6 +262,7 @@ struct RemoteControlPatchSuite {
         WidgetCase("unknown nested member", #"{"text":{"size":40}}"#),
         WidgetCase("member of another widget type", #"{"browser":{"url":"https://example.com"}}"#),
         WidgetCase("unknown member in a list", #"{"effects":[{"kind":"Shape"}]}"#),
+        WidgetCase("member of another effect type", #"{"effects":[{"type":"sepia","shape":{}}]}"#),
         WidgetCase("null for an unknown member", #"{"title":null}"#),
         WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
         WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
