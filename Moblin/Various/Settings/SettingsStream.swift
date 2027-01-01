@@ -1262,6 +1262,47 @@ class SettingsKickAlerts: Codable, ObservableObject {
     }
 }
 
+class SettingsVkVideoLiveAlerts: Codable, ObservableObject {
+    @Published var follows: Bool = true
+    @Published var subscriptions: Bool = true
+    @Published var rewards: Bool = true
+    @Published var raids: Bool = true
+
+    init() {}
+
+    enum CodingKeys: CodingKey {
+        case follows
+        case subscriptions
+        case rewards
+        case raids
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.follows, follows)
+        try container.encode(.subscriptions, subscriptions)
+        try container.encode(.rewards, rewards)
+        try container.encode(.raids, raids)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        follows = container.decode(.follows, Bool.self, true)
+        subscriptions = container.decode(.subscriptions, Bool.self, true)
+        rewards = container.decode(.rewards, Bool.self, true)
+        raids = container.decode(.raids, Bool.self, true)
+    }
+
+    func clone() -> SettingsVkVideoLiveAlerts {
+        let new = SettingsVkVideoLiveAlerts()
+        new.follows = follows
+        new.subscriptions = subscriptions
+        new.rewards = rewards
+        new.raids = raids
+        return new
+    }
+}
+
 class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named, @unchecked Sendable {
     static let baseName = String(localized: "My stream")
     static let defaultRealtimeIrlBaseUrl = "https://rtirl.com/api"
@@ -1310,6 +1351,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     var kickNotLoggedInCount: Int = 0
     var kickChatAlerts: SettingsKickAlerts = .init()
     var kickToastAlerts: SettingsKickAlerts = .init()
+    @Published var vkVideoLiveChannelUrl: String = ""
+    @Published var vkVideoLiveChannelNick: String = ""
+    var vkVideoLiveAccessToken: String = ""
+    @Published var vkVideoLiveLoggedIn: Bool = false
+    var vkVideoLiveChatAlerts: SettingsVkVideoLiveAlerts = .init()
+    var vkVideoLiveToastAlerts: SettingsVkVideoLiveAlerts = .init()
     @Published var youTubeAuthState: OIDAuthState?
     var youTubeWantsToBeLoggedIn: Bool = false
     var youTubeNotLoggedInCount: Int = 0
@@ -1412,6 +1459,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case kickNotLoggedInCount
         case kickChatAlerts
         case kickToastAlerts
+        case vkVideoLiveChannelUrl
+        case vkVideoLiveChannelNick
+        case vkVideoLiveAccessToken
+        case vkVideoLiveLoggedIn
+        case vkVideoLiveChatAlerts
+        case vkVideoLiveToastAlerts
         case youTubeVideoId
         case youTubeWantsToBeLoggedIn
         case youTubeNotLoggedInCount
@@ -1508,6 +1561,12 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.kickNotLoggedInCount, kickNotLoggedInCount)
         try container.encode(.kickChatAlerts, kickChatAlerts)
         try container.encode(.kickToastAlerts, kickToastAlerts)
+        try container.encode(.vkVideoLiveChannelUrl, vkVideoLiveChannelUrl)
+        try container.encode(.vkVideoLiveChannelNick, vkVideoLiveChannelNick)
+        try container.encode(.vkVideoLiveAccessToken, vkVideoLiveAccessToken)
+        try container.encode(.vkVideoLiveLoggedIn, vkVideoLiveLoggedIn)
+        try container.encode(.vkVideoLiveChatAlerts, vkVideoLiveChatAlerts)
+        try container.encode(.vkVideoLiveToastAlerts, vkVideoLiveToastAlerts)
         try container.encode(.youTubeVideoId, youTubeVideoIds)
         try container.encode(.youTubeWantsToBeLoggedIn, youTubeWantsToBeLoggedIn)
         try container.encode(.youTubeNotLoggedInCount, youTubeNotLoggedInCount)
@@ -1609,6 +1668,16 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         kickNotLoggedInCount = container.decode(.kickNotLoggedInCount, Int.self, 0)
         kickChatAlerts = container.decode(.kickChatAlerts, SettingsKickAlerts.self, .init())
         kickToastAlerts = container.decode(.kickToastAlerts, SettingsKickAlerts.self, .init())
+        vkVideoLiveChannelUrl = container.decode(.vkVideoLiveChannelUrl, String.self, "")
+        vkVideoLiveChannelNick = container.decode(.vkVideoLiveChannelNick, String.self, "")
+        vkVideoLiveAccessToken = container.decode(.vkVideoLiveAccessToken, String.self, "")
+        vkVideoLiveLoggedIn = container.decode(.vkVideoLiveLoggedIn, Bool.self, false)
+        vkVideoLiveChatAlerts = container.decode(.vkVideoLiveChatAlerts,
+                                                 SettingsVkVideoLiveAlerts.self,
+                                                 .init())
+        vkVideoLiveToastAlerts = container.decode(.vkVideoLiveToastAlerts,
+                                                  SettingsVkVideoLiveAlerts.self,
+                                                  .init())
         youTubeVideoIds = container.decode(.youTubeVideoId, String.self, "")
         youTubeWantsToBeLoggedIn = container.decode(.youTubeWantsToBeLoggedIn, Bool.self, false)
         youTubeNotLoggedInCount = container.decode(.youTubeNotLoggedInCount, Int.self, 0)
@@ -1732,6 +1801,15 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         }
         new.kickChatAlerts = kickChatAlerts.clone()
         new.kickToastAlerts = kickToastAlerts.clone()
+        new.vkVideoLiveChannelUrl = vkVideoLiveChannelUrl
+        new.vkVideoLiveChannelNick = vkVideoLiveChannelNick
+        new.vkVideoLiveAccessToken = vkVideoLiveAccessToken
+        new.vkVideoLiveLoggedIn = vkVideoLiveLoggedIn
+        new.vkVideoLiveChatAlerts = vkVideoLiveChatAlerts.clone()
+        new.vkVideoLiveToastAlerts = vkVideoLiveToastAlerts.clone()
+        if vkVideoLiveLoggedIn {
+            storeVkVideoLiveAccessTokenInKeychain(streamId: new.id, accessToken: vkVideoLiveAccessToken)
+        }
         new.youTubeAuthState = youTubeAuthState
         new.youTubeWantsToBeLoggedIn = youTubeWantsToBeLoggedIn
         new.youTubeNotLoggedInCount = youTubeNotLoggedInCount
@@ -1939,6 +2017,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         twitchAccessToken = ""
         kickAccessToken = ""
         doinkAccessToken = ""
+        vkVideoLiveAccessToken = ""
     }
 
     func removeSecrets() {
@@ -1980,6 +2059,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         twitchAccessToken = old.twitchAccessToken
         kickAccessToken = old.kickAccessToken
         doinkAccessToken = old.doinkAccessToken
+        vkVideoLiveAccessToken = old.vkVideoLiveAccessToken
     }
 
     private func secretsRemoved(url: String) -> String {
@@ -1997,6 +2077,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         twitchAccessToken = loadTwitchAccessTokenFromKeychain(streamId: id) ?? ""
         kickAccessToken = loadKickAccessTokenFromKeychain(streamId: id) ?? ""
         doinkAccessToken = loadDoinkAccessTokenFromKeychain(streamId: id) ?? ""
+        vkVideoLiveAccessToken = loadVkVideoLiveAccessTokenFromKeychain(streamId: id) ?? ""
         if let encoded = loadYouTubeAuthStateFromKeychain(streamId: id) {
             youTubeAuthState = decodeYouTubeAuthState(encoded: Data(base64Encoded: encoded))
         }

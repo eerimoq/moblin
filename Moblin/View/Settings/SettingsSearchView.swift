@@ -182,6 +182,13 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
         builder.add(String(localized: "Kick"), streamPath, streamImage, searchKeywords("Login", "Channel")) {
             StreamKickSettingsView(model: model, stream: stream)
         }
+        builder.add(String(localized: "VK Video Live"),
+                    streamPath,
+                    streamImage,
+                    searchKeywords("Login", "Channel"))
+        {
+            StreamVkVideoLiveSettingsView(stream: stream)
+        }
         builder.add(String(localized: "OBS remote control"),
                     streamPath,
                     streamImage,
