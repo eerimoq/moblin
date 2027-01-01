@@ -958,6 +958,19 @@ extension KeyedDecodingContainer {
         return value
     }
 
+    func decode<T: Decodable>(
+        _ key: KeyedDecodingContainer<K>.Key,
+        _ type: T.Type,
+        _ defaultValue: @autoclosure () -> T,
+        when isUsed: Bool
+    ) -> T {
+        guard isUsed else {
+            collectInvalidMember(key)
+            return defaultValue()
+        }
+        return decode(key, type, defaultValue())
+    }
+
     private func collectInvalidMember(_ key: KeyedDecodingContainer<K>.Key) {
         guard contains(key), let decoder = try? superDecoder(forKey: key),
               let collector = decoder.userInfo[InvalidMembersCollector.userInfoKey]

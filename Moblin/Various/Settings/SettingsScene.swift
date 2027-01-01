@@ -2850,23 +2850,58 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         name = container.decode(.name, String.self, Self.baseName)
         id = container.decode(.id, UUID.self, .init())
         type = container.decode(.type, SettingsWidgetType.self, .text)
-        text = container.decode(.text, SettingsWidgetText.self, .init())
-        browser = container.decode(.browser, SettingsWidgetBrowser.self, .init())
-        map = container.decode(.map, SettingsWidgetMap.self, .init())
-        scene = container.decode(.scene, SettingsWidgetScene.self, .init())
-        qrCode = container.decode(.qrCode, SettingsWidgetQrCode.self, .init())
-        alerts = container.decode(.alerts, SettingsWidgetAlerts.self, .init())
-        videoSource = container.decode(.videoSource, SettingsWidgetVideoSource.self, .init())
-        scoreboard = container.decode(.scoreboard, SettingsWidgetScoreboard.self, .init())
-        vTuber = container.decode(.vTuber, SettingsWidgetVTuber.self, .init())
-        pngTuber = container.decode(.pngTuber, SettingsWidgetPngTuber.self, .init())
-        snapshot = container.decode(.snapshot, SettingsWidgetSnapshot.self, .init())
-        chat = container.decode(.chat, SettingsWidgetChat.self, .init())
-        chatEmoteCombo = container.decode(.chatEmoteCombo, SettingsWidgetChatEmoteCombo.self, .init())
-        slideshow = container.decode(.slideshow, SettingsWidgetSlideshow.self, .init())
-        wheelOfLuck = container.decode(.wheelOfLuck, SettingsWidgetWheelOfLuck.self, .init())
-        bingoCard = container.decode(.bingoCard, SettingsWidgetBingoCard.self, .init())
-        pomodoroTimer = container.decode(.pomodoroTimer, SettingsWidgetPomodoroTimer.self, .init())
+        text = container.decode(.text, SettingsWidgetText.self, .init(), when: type == .text)
+        browser = container.decode(.browser, SettingsWidgetBrowser.self, .init(), when: type == .browser)
+        map = container.decode(.map, SettingsWidgetMap.self, .init(), when: type == .map)
+        scene = container.decode(.scene, SettingsWidgetScene.self, .init(), when: type == .scene)
+        qrCode = container.decode(.qrCode, SettingsWidgetQrCode.self, .init(), when: type == .qrCode)
+        alerts = container.decode(.alerts, SettingsWidgetAlerts.self, .init(), when: type == .alerts)
+        videoSource = container.decode(
+            .videoSource,
+            SettingsWidgetVideoSource.self,
+            .init(),
+            when: type == .videoSource
+        )
+        scoreboard = container.decode(
+            .scoreboard,
+            SettingsWidgetScoreboard.self,
+            .init(),
+            when: type == .scoreboard
+        )
+        vTuber = container.decode(.vTuber, SettingsWidgetVTuber.self, .init(), when: type == .vTuber)
+        pngTuber = container.decode(.pngTuber, SettingsWidgetPngTuber.self, .init(), when: type == .pngTuber)
+        snapshot = container.decode(.snapshot, SettingsWidgetSnapshot.self, .init(), when: type == .snapshot)
+        chat = container.decode(.chat, SettingsWidgetChat.self, .init(), when: type == .chat)
+        chatEmoteCombo = container.decode(
+            .chatEmoteCombo,
+            SettingsWidgetChatEmoteCombo.self,
+            .init(),
+            when: type == .chatEmoteCombo
+        )
+        slideshow = container.decode(
+            .slideshow,
+            SettingsWidgetSlideshow.self,
+            .init(),
+            when: type == .slideshow
+        )
+        wheelOfLuck = container.decode(
+            .wheelOfLuck,
+            SettingsWidgetWheelOfLuck.self,
+            .init(),
+            when: type == .wheelOfLuck
+        )
+        bingoCard = container.decode(
+            .bingoCard,
+            SettingsWidgetBingoCard.self,
+            .init(),
+            when: type == .bingoCard
+        )
+        pomodoroTimer = container.decode(
+            .pomodoroTimer,
+            SettingsWidgetPomodoroTimer.self,
+            .init(),
+            when: type == .pomodoroTimer
+        )
         enabled = container.decode(.enabled, Bool.self, true)
         effects = container.decode(.effects, [SettingsVideoEffect].self, [])
         migrateFromOlderVersions()
