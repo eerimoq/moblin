@@ -118,9 +118,11 @@ struct RemoteControlDisplayConfigValidationSuite {
     }
 
     @Test
-    func patchWithUnknownButtonTypeIsRejected() {
+    func patchWithUnknownButtonTypeIsInvalid() throws {
+        let display = makeDisplay()
         let patch = json(#"{"buttons":[{"type":"Torch"},{"type":"Mutte"}]}"#)
-        #expect(remoteControlPatched(makeDisplay(), patch) == nil)
+        let patched = try #require(remoteControlPatched(display, patch))
+        #expect(!isValidRemoteControlDisplayUpdate(display: display, new: patched))
     }
 
     @Test

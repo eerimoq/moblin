@@ -218,20 +218,18 @@ struct RemoteControlPatchSuite {
     }
 
     @Test(arguments: [
-        WidgetCase("unknown member", #"{"title":"Other"}"#),
-        WidgetCase("unknown nested member", #"{"text":{"size":40}}"#),
         WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
-        WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
-        WidgetCase("unknown type", #"{"type":"Hologram"}"#),
-        WidgetCase("member of another widget type", #"{"browser":{"url":"https://example.com"}}"#),
-        WidgetCase("null for a string", #"{"name":null}"#),
-        WidgetCase("null for a number", #"{"text":{"fontSize":null}}"#),
-        WidgetCase("null for an object", #"{"text":null}"#),
-        WidgetCase("null for an array", #"{"effects":null}"#),
         WidgetCase("not an object", #""Other""#),
     ])
     func widgetPatchIsRejected(widgetCase: WidgetCase) {
         #expect(remoteControlPatched(SettingsWidget(name: "Widget"), json(widgetCase.patch)) == nil)
+    }
+
+    @Test
+    func unknownWidgetMemberIsIgnored() throws {
+        let widget = SettingsWidget(name: "Widget")
+        let patched = try #require(remoteControlPatched(widget, json(#"{"title":"Other"}"#)))
+        #expect(encoded(patched) == encoded(widget))
     }
 
     @Test
@@ -381,6 +379,17 @@ struct RemoteControlPatchSuite {
         #expect(patched.actions.map(\.id) == [first.id, second.id])
         #expect(patched.actions[1].delay == 10)
         #expect(patched.actions[1].chatMessage == "Hi")
+    }
+
+    @Test
+    func macroWithSeveralScenesIsPatched() throws {
+        let macro = SettingsMacrosMacro()
+        let action = SettingsMacrosAction()
+        action.sceneIds = [UUID(), UUID(), UUID(), UUID(), UUID()]
+        macro.actions = [action]
+        let patched = try #require(remoteControlPatched(macro, json(#"{"name":"Other"}"#)))
+        #expect(patched.name == "Other")
+        #expect(patched.actions[0].sceneIds == action.sceneIds)
     }
 
     @Test

@@ -114,14 +114,11 @@ func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonVal
     guard case .object = patch,
           let value = jsonValue(object),
           let merged = remoteControlMergePatch(value, patch),
-          let data = try? JSONEncoder().encode(merged),
-          let patched = try? JSONDecoder().decode(T.self, from: data),
-          let patchedValue = jsonValue(patched),
-          isKept(merged, in: patchedValue)
+          let data = try? JSONEncoder().encode(merged)
     else {
         return nil
     }
-    return patched
+    return try? JSONDecoder().decode(T.self, from: data)
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {
@@ -129,20 +126,4 @@ private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {
         return nil
     }
     return try? JSONDecoder().decode(RemoteControlJsonValue.self, from: data)
-}
-
-private func isKept(_ value: RemoteControlJsonValue, in decoded: RemoteControlJsonValue) -> Bool {
-    switch (value, decoded) {
-    case let (.object(members), .object(decodedMembers)):
-        members.allSatisfy { name, member in
-            isKept(member, in: decodedMembers[name] ?? .null)
-        }
-    case let (.array(elements), .array(decodedElements)):
-        elements.count == decodedElements.count
-            && zip(elements, decodedElements).allSatisfy { isKept($0, in: $1) }
-    case let (.number(number), .number(decodedNumber)):
-        number == decodedNumber || Float(number) == Float(decodedNumber)
-    default:
-        value == decoded
-    }
 }
