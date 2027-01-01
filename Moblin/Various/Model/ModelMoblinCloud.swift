@@ -443,19 +443,21 @@ extension Model {
         widget.id == database.moblinCloud.wheelOfLuckWidgetId
     }
 
-    func remoteControlSetMoblinCloudAlertsWidget(id: UUID?) {
+    func remoteControlSetMoblinCloudAlertsWidget(id: UUID?) -> Bool {
         guard id == nil || database.widgets.contains(where: { $0.id == id && $0.type == .alerts }) else {
-            return
+            return false
         }
         database.moblinCloud.alertsWidgetId = id
+        return true
     }
 
-    func remoteControlSetMoblinCloudWheelOfLuckWidget(id: UUID?) {
+    func remoteControlSetMoblinCloudWheelOfLuckWidget(id: UUID?) -> Bool {
         guard id == nil || database.widgets.contains(where: { $0.id == id && $0.type == .wheelOfLuck }) else {
-            return
+            return false
         }
         database.moblinCloud.wheelOfLuckWidgetId = id
         moblinCloudSendWheelOfLuck()
+        return true
     }
 
     func moblinCloudSendWheelOfLuck() {
@@ -685,12 +687,13 @@ extension Model {
         return browserEffects[id]
     }
 
-    func remoteControlSetMoblinCloudMediaShareWidget(id: UUID?) {
+    func remoteControlSetMoblinCloudMediaShareWidget(id: UUID?) -> Bool {
         guard id == nil || database.widgets.contains(where: { $0.id == id && $0.type == .browser }) else {
-            return
+            return false
         }
         database.moblinCloud.mediaWidgetId = id
         moblinCloudMediaShareWidgetUpdated()
+        return true
     }
 
     func moblinCloudMediaShareEffectsReset() {
@@ -1066,8 +1069,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlSetScene(id: id) ?? false
     }
 
-    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) {
-        model?.setAutoSceneSwitcher(id: id)
+    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) -> Bool {
+        model?.remoteControlSetAutoSceneSwitcher(id: id) ?? false
     }
 
     func remoteControlStreamerSetMic(id: String) -> Bool {
@@ -1126,24 +1129,24 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.reloadBrowserWidgets()
     }
 
-    func remoteControlStreamerSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool) {
-        model?.remoteControlSetSrtConnectionPriority(id: id, priority: priority, enabled: enabled)
+    func remoteControlStreamerSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool) -> Bool {
+        model?.remoteControlSetSrtConnectionPriority(id: id, priority: priority, enabled: enabled) ?? false
     }
 
     func remoteControlStreamerSetSrtConnectionPrioritiesEnabled(enabled: Bool) {
         model?.remoteControlSetSrtConnectionPrioritiesEnabled(enabled: enabled)
     }
 
-    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) {
-        model?.remoteControlSetMoblinCloudAlertsWidget(id: id)
+    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) -> Bool {
+        model?.remoteControlSetMoblinCloudAlertsWidget(id: id) ?? false
     }
 
-    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) {
-        model?.remoteControlSetMoblinCloudWheelOfLuckWidget(id: id)
+    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) -> Bool {
+        model?.remoteControlSetMoblinCloudWheelOfLuckWidget(id: id) ?? false
     }
 
-    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) {
-        model?.remoteControlSetMoblinCloudMediaShareWidget(id: id)
+    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) -> Bool {
+        model?.remoteControlSetMoblinCloudMediaShareWidget(id: id) ?? false
     }
 
     func remoteControlStreamerSkipMoblinCloudMediaShare() {
@@ -1170,8 +1173,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.instantReplay()
     }
 
-    func remoteControlStreamerSaveReplay() {
-        _ = model?.saveReplay()
+    func remoteControlStreamerSaveReplay() -> Bool {
+        model?.saveReplay() ?? false
     }
 
     func remoteControlStreamerStartStatus(interval _: Int) {

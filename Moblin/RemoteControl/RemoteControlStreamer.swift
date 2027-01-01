@@ -11,7 +11,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetSettings() -> RemoteControlSettings
     func remoteControlStreamerSetStream(id: UUID) -> Bool
     func remoteControlStreamerSetScene(id: UUID) -> Bool
-    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?)
+    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) -> Bool
     func remoteControlStreamerSetMic(id: String) -> Bool
     func remoteControlStreamerSetTalkbackMic(id: String)
     func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool
@@ -27,7 +27,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetStealthMode(on: Bool)
     func remoteControlStreamerSetTorch(on: Bool, level: Float?)
     func remoteControlStreamerReloadBrowserWidgets()
-    func remoteControlStreamerSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool)
+    func remoteControlStreamerSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool) -> Bool
     func remoteControlStreamerSetSrtConnectionPrioritiesEnabled(enabled: Bool)
     func remoteControlStreamerTwitchEventSubNotification(message: String)
     func remoteControlStreamerChatMessages(history: Bool, messages: [RemoteControlChatMessage])
@@ -36,7 +36,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetRemoteSceneSettings(data: RemoteControlRemoteSceneSettings)
     func remoteControlStreamerSetRemoteSceneData(data: RemoteControlRemoteSceneData)
     func remoteControlStreamerInstantReplay()
-    func remoteControlStreamerSaveReplay()
+    func remoteControlStreamerSaveReplay() -> Bool
     func remoteControlStreamerStartStatus(interval: Int)
     func remoteControlStreamerStopStatus()
     func remoteControlStreamerGetScoreboardSports() -> [String]
@@ -103,9 +103,9 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerGetEditorOptions() -> RemoteControlEditorOptions
     func remoteControlStreamerSetScoreboardPlayers(players: [SettingsWidgetScoreboardPlayer]) -> Bool
     func remoteControlStreamerGetVideoSourceSnapshot(id: UUID, onCompleted: @escaping (Data?) -> Void)
-    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?)
-    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?)
-    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?)
+    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) -> Bool
+    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) -> Bool
+    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) -> Bool
     func remoteControlStreamerSkipMoblinCloudMediaShare()
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?)
     func remoteControlStreamerStopStats()
@@ -451,8 +451,8 @@ class RemoteControlStreamer {
             let ok = delegate.remoteControlStreamerSetScene(id: sceneId)
             sendResultResponse(id: id, ok: ok)
         case let .setAutoSceneSwitcher(id: autoSceneSwitcherId):
-            delegate.remoteControlStreamerSetAutoSceneSwitcher(id: autoSceneSwitcherId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetAutoSceneSwitcher(id: autoSceneSwitcherId)
+            sendResultResponse(id: id, ok: ok)
         case let .setMic(id: micId):
             let ok = delegate.remoteControlStreamerSetMic(id: micId)
             sendResultResponse(id: id, ok: ok)
@@ -498,24 +498,24 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerReloadBrowserWidgets()
             sendEmptyOkResponse(id: id)
         case let .setSrtConnectionPriority(id: priorityId, priority: priority, enabled: enabled):
-            delegate.remoteControlStreamerSetSrtConnectionPriority(
+            let ok = delegate.remoteControlStreamerSetSrtConnectionPriority(
                 id: priorityId,
                 priority: priority,
                 enabled: enabled
             )
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: ok)
         case let .setSrtConnectionPrioritiesEnabled(enabled: enabled):
             delegate.remoteControlStreamerSetSrtConnectionPrioritiesEnabled(enabled: enabled)
             sendEmptyOkResponse(id: id)
         case let .setMoblinCloudAlertsWidget(id: widgetId), let .setTipsAlertsWidget(id: widgetId):
-            delegate.remoteControlStreamerSetMoblinCloudAlertsWidget(id: widgetId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetMoblinCloudAlertsWidget(id: widgetId)
+            sendResultResponse(id: id, ok: ok)
         case let .setMoblinCloudWheelOfLuckWidget(id: widgetId), let .setTipsWheelOfLuckWidget(id: widgetId):
-            delegate.remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: widgetId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: widgetId)
+            sendResultResponse(id: id, ok: ok)
         case let .setTipsMediaShareWidget(id: widgetId):
-            delegate.remoteControlStreamerSetMoblinCloudMediaShareWidget(id: widgetId)
-            sendEmptyOkResponse(id: id)
+            let ok = delegate.remoteControlStreamerSetMoblinCloudMediaShareWidget(id: widgetId)
+            sendResultResponse(id: id, ok: ok)
         case .skipMediaShare:
             delegate.remoteControlStreamerSkipMoblinCloudMediaShare()
             sendEmptyOkResponse(id: id)
@@ -544,8 +544,7 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerInstantReplay()
             sendEmptyOkResponse(id: id)
         case .saveReplay:
-            delegate.remoteControlStreamerSaveReplay()
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSaveReplay())
         case let .startStatus(interval: interval, filter: _):
             lastSentGeneral = nil
             lastSentTopLeft = nil

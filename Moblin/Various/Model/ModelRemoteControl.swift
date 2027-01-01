@@ -849,12 +849,22 @@ extension Model {
         updateSrtlaPriorities()
     }
 
-    func remoteControlSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool) {
-        if let entry = stream.srt.connectionPriorities.priorities.first(where: { $0.id == id }) {
-            entry.priority = clampConnectionPriority(value: priority)
-            entry.enabled = enabled
-            updateSrtlaPriorities()
+    func remoteControlSetSrtConnectionPriority(id: UUID, priority: Int, enabled: Bool) -> Bool {
+        guard let entry = stream.srt.connectionPriorities.priorities.first(where: { $0.id == id }) else {
+            return false
         }
+        entry.priority = clampConnectionPriority(value: priority)
+        entry.enabled = enabled
+        updateSrtlaPriorities()
+        return true
+    }
+
+    func remoteControlSetAutoSceneSwitcher(id: UUID?) -> Bool {
+        guard id == nil || database.autoSceneSwitchers.switchers.contains(where: { $0.id == id }) else {
+            return false
+        }
+        setAutoSceneSwitcher(id: id)
+        return true
     }
 
     func remoteControlMusic(command: RemoteControlMusicCommand,
@@ -976,8 +986,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetScene(id: id)
     }
 
-    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) {
-        setAutoSceneSwitcher(id: id)
+    func remoteControlStreamerSetAutoSceneSwitcher(id: UUID?) -> Bool {
+        remoteControlSetAutoSceneSwitcher(id: id)
     }
 
     func remoteControlStreamerSetMic(id: String) -> Bool {
@@ -1045,15 +1055,15 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetSrtConnectionPrioritiesEnabled(enabled: enabled)
     }
 
-    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) {
+    func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) -> Bool {
         remoteControlSetMoblinCloudAlertsWidget(id: id)
     }
 
-    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) {
+    func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) -> Bool {
         remoteControlSetMoblinCloudWheelOfLuckWidget(id: id)
     }
 
-    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) {
+    func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) -> Bool {
         remoteControlSetMoblinCloudMediaShareWidget(id: id)
     }
 
@@ -1065,7 +1075,7 @@ extension Model: RemoteControlStreamerDelegate {
         id: UUID,
         priority: Int,
         enabled: Bool
-    ) {
+    ) -> Bool {
         remoteControlSetSrtConnectionPriority(id: id, priority: priority, enabled: enabled)
     }
 
@@ -1186,8 +1196,8 @@ extension Model: RemoteControlStreamerDelegate {
         instantReplay()
     }
 
-    func remoteControlStreamerSaveReplay() {
-        _ = saveReplay()
+    func remoteControlStreamerSaveReplay() -> Bool {
+        saveReplay()
     }
 
     func clearRemoteSceneSettingsAndData() {
