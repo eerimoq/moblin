@@ -136,20 +136,49 @@ func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonVal
     else {
         return nil
     }
-    return remoteControlDecoded(T.self, merged)
+    return decoded(T.self, merged, sent: patch)
 }
 
 func remoteControlDecoded<T: Decodable>(_ type: T.Type, _ value: RemoteControlJsonValue) -> T? {
+    decoded(type, value, sent: value)
+}
+
+private func decoded<T: Decodable>(_ type: T.Type,
+                                   _ value: RemoteControlJsonValue,
+                                   sent: RemoteControlJsonValue) -> T?
+{
     guard let data = try? JSONEncoder().encode(value) else {
         return nil
     }
     let collector = InvalidMembersCollector()
     let decoder = JSONDecoder()
     decoder.userInfo[InvalidMembersCollector.userInfoKey] = collector
-    guard let decoded = try? decoder.decode(type, from: data), collector.paths.isEmpty else {
+    guard let decoded = try? decoder.decode(type, from: data),
+          !collector.paths.contains(where: { hasMember(sent, $0[...]) })
+    else {
         return nil
     }
     return decoded
+}
+
+private func hasMember(_ value: RemoteControlJsonValue, _ path: ArraySlice<any CodingKey>) -> Bool {
+    guard let key = path.first else {
+        return true
+    }
+    switch value {
+    case let .object(members):
+        guard let member = members[key.stringValue] else {
+            return false
+        }
+        return hasMember(member, path.dropFirst())
+    case let .array(elements):
+        guard let index = key.intValue, elements.indices.contains(index) else {
+            return false
+        }
+        return hasMember(elements[index], path.dropFirst())
+    default:
+        return false
+    }
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {

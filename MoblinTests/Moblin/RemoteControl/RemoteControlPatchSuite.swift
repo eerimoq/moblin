@@ -252,6 +252,7 @@ struct RemoteControlPatchSuite {
         WidgetCase("null for an object", #"{"text":null}"#),
         WidgetCase("null for an array", #"{"effects":null}"#),
         WidgetCase("not an object", #""Other""#),
+        WidgetCase("member of neither the old nor the new type", #"{"type":"Browser","map":{}}"#),
     ])
     func widgetPatchIsRejected(widgetCase: WidgetCase) {
         #expect(remoteControlPatched(SettingsWidget(name: "Widget"), json(widgetCase.patch)) == nil)
@@ -279,6 +280,15 @@ struct RemoteControlPatchSuite {
         let widget = try #require(remoteControlDecoded(SettingsWidget.self, json(#"{"name":"Other"}"#)))
         #expect(widget.name == "Other")
         #expect(widget.type == .text)
+    }
+
+    @Test
+    func widgetMemberOfOldTypeIsDropped() throws {
+        let widget = SettingsWidget(name: "Widget")
+        let patch = #"{"type":"Browser","browser":{"url":"https://example.com"}}"#
+        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        #expect(patched.type == .browser)
+        #expect(patched.browser.url == "https://example.com")
     }
 
     @Test
