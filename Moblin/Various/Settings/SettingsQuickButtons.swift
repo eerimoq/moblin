@@ -292,7 +292,7 @@ class SettingsQuickButton: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         type = container.decode(.type, SettingsQuickButtonType.self, .unknown)
         name = type.toString()
         imageOn = ""
@@ -358,7 +358,7 @@ class SettingsQuickButtons: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         twoColumns = container.decode(.twoColumns, Bool.self, true)
         bigButtons = container.decode(.bigButtons, Bool.self, false)
         showName = container.decode(.showName, Bool.self, true)

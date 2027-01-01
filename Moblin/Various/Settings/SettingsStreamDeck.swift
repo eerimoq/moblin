@@ -41,7 +41,7 @@ class SettingsStreamDeckKey: Codable, ObservableObject, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         text = container.decode(.text, String.self, "")
         color = container.decode(.color, RgbColor.self, .white)
@@ -103,7 +103,7 @@ class SettingsStreamDeckLayout: Codable, ObservableObject, Identifiable, Named {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         model = container.decode(.model, SettingsStreamDeckModel.self, .classic)
@@ -132,7 +132,7 @@ class SettingsStreamDecks: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         layouts = container.decode(.layouts, [SettingsStreamDeckLayout].self, [])
         selectedId = container.decode(.selectedId, UUID?.self, nil)
     }

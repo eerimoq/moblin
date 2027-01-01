@@ -33,7 +33,7 @@ class SettingsSelfieStick: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         function = container.decode(.function, SettingsControllerFunction.self, .switchScene)
         functionData.sceneId = container.decode(.sceneId, UUID?.self, nil)

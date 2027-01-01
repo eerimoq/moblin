@@ -58,7 +58,7 @@ class SettingsDisplay: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         quickButtons = container.decode(.quickButtons, SettingsQuickButtons.self, .init())
         buttons = container.decode(.buttons, [SettingsQuickButton].self, [])
         streamButtonColor = container.decode(.streamButtonColor, RgbColor.self, defaultStreamButtonColor)

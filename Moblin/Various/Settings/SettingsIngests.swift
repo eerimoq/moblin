@@ -27,7 +27,7 @@ class SettingsRtmpServerStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         streamKey = container.decode(.streamKey, String.self, "")
@@ -73,7 +73,7 @@ class SettingsRtmpServer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultTcpPorts.rtmpServer)
         streams = container.decode(.streams, [SettingsRtmpServerStream].self, [])
@@ -115,7 +115,7 @@ class SettingsSrtlaServerStream: Codable, Identifiable, ObservableObject, Named 
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         streamId = container.decode(.streamId, String.self, "")
@@ -160,7 +160,7 @@ class SettingsSrtlaServer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         srtPort = container.decode(.srtPort, UInt16.self, DefaultUdpPorts.srtServer)
         srtlaPort = container.decode(.srtlaPort, UInt16.self, DefaultUdpPorts.srtlaServer)
@@ -208,7 +208,7 @@ class SettingsSrtClientStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         url = container.decode(.url, String.self, "")
@@ -235,7 +235,7 @@ class SettingsSrtClient: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [SettingsSrtClientStream].self, [])
     }
 }
@@ -266,7 +266,7 @@ class SettingsRistServerStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         virtualDestinationPort = container.decode(.virtualDestinationPort, UInt16.self, 2)
@@ -312,7 +312,7 @@ class SettingsRistServer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultUdpPorts.ristServer)
         streams = container.decode(.streams, [SettingsRistServerStream].self, [])
@@ -376,7 +376,7 @@ class SettingsRtspClientStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         url = container.decode(.url, String.self, "")
@@ -405,7 +405,7 @@ class SettingsRtspClient: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [SettingsRtspClientStream].self, [])
     }
 }
@@ -438,7 +438,7 @@ class SettingsWhipServerStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         streamKey = container.decode(.streamKey, String.self, "")
@@ -486,7 +486,7 @@ class SettingsWhipServer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultTcpPorts.whipServer)
         streams = container.decode(.streams, [SettingsWhipServerStream].self, [])
@@ -538,7 +538,7 @@ class SettingsWhepClientStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         url = container.decode(.url, String.self, "")
@@ -567,7 +567,7 @@ class SettingsWhepClient: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [SettingsWhepClientStream].self, [])
     }
 }
@@ -607,7 +607,7 @@ class SettingsMobcamClientStream: Codable, Identifiable, ObservableObject, Named
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         serial = container.decode(.serial, String.self, "")
@@ -642,7 +642,7 @@ class SettingsMobcamClientDevice: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         serial = container.decode(.serial, String.self, "")
         name = container.decode(.name, String.self, "")
     }
@@ -666,7 +666,7 @@ class SettingsMobcamClient: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [SettingsMobcamClientStream].self, [])
         knownDevices = container.decode(.knownDevices, [SettingsMobcamClientDevice].self, [])
     }

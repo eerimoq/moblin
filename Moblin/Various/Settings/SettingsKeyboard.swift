@@ -39,7 +39,7 @@ class SettingsKeyboardKey: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         key = container.decode(.key, String.self, "")
         global = container.decode(.global, Bool.self, false)
@@ -81,7 +81,7 @@ class SettingsKeyboard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         keys = container.decode(.keys, [SettingsKeyboardKey].self, [])
         globalControl = container.decode(.globalControl, Bool.self, true)
         globalOption = container.decode(.globalOption, Bool.self, true)

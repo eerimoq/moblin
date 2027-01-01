@@ -241,6 +241,8 @@ struct RemoteControlPatchSuite {
     }
 
     @Test(arguments: [
+        WidgetCase("unknown member", #"{"title":"Other"}"#),
+        WidgetCase("unknown nested member", #"{"text":{"size":40}}"#),
         WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
         WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
         WidgetCase("unknown type", #"{"type":"Hologram"}"#),
@@ -255,13 +257,18 @@ struct RemoteControlPatchSuite {
     }
 
     @Test
-    func unknownWidgetMemberIsIgnored() throws {
+    func memberOfAnotherWidgetTypeIsPatched() throws {
         let widget = SettingsWidget(name: "Widget")
-        let patched = try #require(remoteControlPatched(widget, json(#"{"title":"Other"}"#)))
-        #expect(encoded(patched) == encoded(widget))
+        let patch = json(#"{"browser":{"url":"https://example.com"}}"#)
+        let patched = try #require(remoteControlPatched(widget, patch))
+        #expect(patched.browser.url == "https://example.com")
     }
 
     @Test(arguments: [
+        WidgetCase("unknown member", #"{"title":"Other"}"#),
+        WidgetCase("unknown nested member", #"{"text":{"size":40}}"#),
+        WidgetCase("unknown member in a list", #"{"effects":[{"kind":"Shape"}]}"#),
+        WidgetCase("null for an unknown member", #"{"title":null}"#),
         WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
         WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
         WidgetCase("unknown type", #"{"type":"Hologram"}"#),

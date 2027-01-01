@@ -33,7 +33,7 @@ class SettingsRemoteControlAssistant: Codable, ObservableObject, Identifiable, N
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -63,7 +63,7 @@ class SettingsRemoteControlStreamerUrl: Codable, Identifiable, ObservableObject 
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
         url = container.decode(.url, String.self, "")
@@ -100,7 +100,7 @@ class SettingsRemoteControlStreamer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         name = container.decode(.name, String.self, "")
         url = container.decode(.url, String.self, "")
@@ -135,7 +135,7 @@ class SettingsRemoteControlServerRelay: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         baseUrl = container.decode(
             .baseUrl,
@@ -167,7 +167,7 @@ class SettingsRemoteControlWeb: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultTcpPorts.remoteControlWeb)
         deviceName = container.decode(.deviceName, String.self, "")
@@ -207,7 +207,7 @@ class SettingsRemoteControl: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         assistant = container.decode(.client, SettingsRemoteControlAssistant.self, .init())
         streamer = container.decode(.server, SettingsRemoteControlStreamer.self, .init())
         web = container.decode(.web, SettingsRemoteControlWeb.self, .init())

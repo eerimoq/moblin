@@ -28,7 +28,7 @@ class SettingsGimbalPreset: Codable, Identifiable, ObservableObject, Named, @unc
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, SettingsGimbalPreset.baseName)
         x = container.decode(.x, Float.self, 0.0)
@@ -98,7 +98,7 @@ class SettingsGimbal: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         zoomSpeed = container.decode(.zoomSpeed, Float.self, Self.zoomSpeedDefault)
         naturalZoom = container.decode(.naturalZoom, Bool.self, true)
         tracking = container.decode(.tracking, Bool.self, true)

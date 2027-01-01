@@ -63,7 +63,7 @@ class SettingsColorLut: Codable, Identifiable, ObservableObject, @unchecked Send
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         type = container.decode(.type, SettingsColorLutType.self, .bundled)
         name = container.decode(.name, String.self, "")
@@ -133,7 +133,7 @@ class SettingsColor: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         space = container.decode(.space, SettingsColorSpace.self, .srgb)
         lutEnabled = container.decode(.lutEnabled, Bool.self, true)
         lut = container.decode(.lut, UUID.self, .init())
@@ -238,7 +238,7 @@ class SettingsShow: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         chat = container.decode(.chat, Bool.self, true)
         viewers = container.decode(.viewers, Bool.self, true)
         uptime = container.decode(.uptime, Bool.self, true)
@@ -297,7 +297,7 @@ class SettingsZoomPreset: Codable, Identifiable, Equatable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
         x = container.decode(.x, Float.self, 1.0)
@@ -325,7 +325,7 @@ class SettingsZoomSwitchTo: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         level = container.decode(.level, Float.self, 1.0)
         x = container.decode(.x, Float.self, 1.0)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -363,7 +363,7 @@ class SettingsZoom: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         back = container.decode(.back, [SettingsZoomPreset].self, [])
         front = container.decode(.front, [SettingsZoomPreset].self, [])
         switchToBack = container.decode(.switchToBack, SettingsZoomSwitchTo.self, .init())
@@ -399,7 +399,7 @@ class SettingsBitratePreset: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         bitrate = container.decode(.bitrate, UInt32.self, 5_000_000)
     }
@@ -477,7 +477,7 @@ class SettingsTesla: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         vin = container.decode(.vin, String.self, "")
         privateKey = container.decode(.privateKey, String.self, "")
         enabled = container.decode(.enabled, Bool.self, true)
@@ -511,7 +511,7 @@ class SettingsMediaPlayerFile: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "My video")
     }
@@ -552,7 +552,7 @@ class SettingsMediaPlayer: Codable, Identifiable, ObservableObject, Named, @unch
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         playerId = container.decode(.playerId, String.self, "")
@@ -592,7 +592,7 @@ class SettingsMediaPlayers: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         players = container.decode(.players, [SettingsMediaPlayer].self, [])
     }
 }
@@ -633,7 +633,7 @@ class SettingsReplay: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         start = container.decode(.start, Double.self, 20.0)
         stop = container.decode(.stop, Double.self, SettingsReplay.stop)
         speed = container.decode(.speed, SettingsReplaySpeed.self, .one)
@@ -668,7 +668,7 @@ class SettingsCyclingPowerDevice: Codable, Identifiable, ObservableObject, Named
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -692,7 +692,7 @@ class SettingsCyclingPowerDevices: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         devices = container.decode(.devices, [SettingsCyclingPowerDevice].self, [])
     }
 }
@@ -730,7 +730,7 @@ class SettingsWorkoutDevice: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -757,7 +757,7 @@ class SettingsWorkoutDevices: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         devices = container.decode(.devices, [SettingsWorkoutDevice].self, [])
     }
 }
@@ -802,7 +802,7 @@ class SettingsBlackSharkCoolerDevice: Codable, Identifiable, ObservableObject, N
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -830,7 +830,7 @@ class SettingsBlackSharkCoolerDevices: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         devices = container.decode(.devices, [SettingsBlackSharkCoolerDevice].self, [])
     }
 }
@@ -856,7 +856,7 @@ class SettingsNetworkInterfaceName: Codable, Identifiable, @unchecked Sendable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         interfaceName = container.decode(.interfaceName, String.self, "")
         name = container.decode(.name, String.self, "")
@@ -936,7 +936,7 @@ class WebBrowserBookmarkSettings: Identifiable, Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         url = container.decode(.url, String.self, "https://google.com")
     }
 }
@@ -959,7 +959,7 @@ class WebBrowserSettings: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         home = container.decode(.home, String.self, "https://google.com")
         bookmarks = container.decode(.bookmarks, [WebBrowserBookmarkSettings].self, [])
     }
@@ -985,7 +985,7 @@ class SettingsAlertsMediaGalleryItem: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
     }
@@ -1042,7 +1042,7 @@ class SettingsAlertsMediaGallery: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         bundledImages = container.decode(.bundledImages,
                                          [SettingsAlertsMediaGalleryItem].self,
                                          allBundledAlertsMediaGalleryImages)
@@ -1080,7 +1080,7 @@ class SettingsDisconnectProtection: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         liveSceneId = container.decode(.liveSceneId, UUID?.self, .init())
         fallbackSceneId = container.decode(.fallbackSceneId, UUID?.self, .init())
     }
@@ -1118,7 +1118,7 @@ class SettingsWiFiAware: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         role = container.decode(.role, SettingsWiFiAwareRole.self, .sender)
     }
@@ -1169,7 +1169,7 @@ class SettingsFace: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         blurFaces = false
         blurText = false
         blurBackground = false
@@ -1243,7 +1243,7 @@ class SettingsBeauty: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         smoothnessRadius = container.decode(.smoothRadius, Float.self, 10.0)
         smoothnessStrength = container.decode(.smoothStrength, Float.self, 0.65)
@@ -1275,7 +1275,7 @@ class SettingsWiFi: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         ssid = container.decode(.ssid, String.self, "")
         password = container.decode(.password, String.self, "")
     }
@@ -1314,7 +1314,7 @@ class SettingsMoblinCloud: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         key = container.decode(.key, String.self, "")
         wheelOfLuckWidgetId = container.decode(.wheelOfLuckWidgetId, UUID?.self, nil)
@@ -1646,7 +1646,7 @@ class Database: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [SettingsStream].self, [])
         scenes = container.decode(.scenes, [SettingsScene].self, [])
         widgets = container.decode(.widgets, [SettingsWidget].self, [])

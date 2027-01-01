@@ -30,7 +30,7 @@ class DeepLinkCreatorStreamVideo: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         resolution = container.decode(
             .resolution,
             SettingsStreamResolution.self,
@@ -60,7 +60,7 @@ class DeepLinkCreatorStreamAudio: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         bitrate = container.decode(.bitrate, Int.self, 128_000)
         bitrateFloat = Float(bitrate / 1000)
     }
@@ -87,7 +87,7 @@ class DeepLinkCreatorStreamSrt: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         latency = container.decode(.latency, Int32.self, defaultSrtLatency)
         adaptiveBitrateEnabled = container.decode(.adaptiveBitrateEnabled, Bool.self, true)
         dnsLookupStrategy = container.decode(.dnsLookupStrategy, SettingsDnsLookupStrategy.self, .system)
@@ -112,7 +112,7 @@ class DeepLinkCreatorStreamObs: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         webSocketUrl = container.decode(.webSocketUrl, String.self, "")
         webSocketPassword = container.decode(.webSocketPassword, String.self, "")
     }
@@ -136,7 +136,7 @@ class DeepLinkCreatorStreamTwitch: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         channelName = container.decode(.channelName, String.self, "")
         channelId = container.decode(.channelId, String.self, "")
     }
@@ -157,7 +157,7 @@ class DeepLinkCreatorStreamKick: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         channelName = container.decode(.channelName, String.self, "")
     }
 }
@@ -205,7 +205,7 @@ class DeepLinkCreatorStream: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         url = container.decode(.url, String.self, defaultStreamUrl)
@@ -241,7 +241,7 @@ class DeepLinkCreatorQuickButton: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         type = container.decode(.type, SettingsQuickButtonType.self, .unknown)
         enabled = container.decode(.enabled, Bool.self, false)
         page = container.decode(.page, Int.self, 1)
@@ -272,7 +272,7 @@ class DeepLinkCreatorQuickButtons: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         twoColumns = container.decode(.twoColumns, Bool.self, true)
         showName = container.decode(.showName, Bool.self, true)
         enableScroll = container.decode(.enableScroll, Bool.self, true)
@@ -295,7 +295,7 @@ class DeepLinkCreatorWebBrowser: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         home = container.decode(.home, String.self, "")
     }
 }
@@ -327,7 +327,7 @@ class DeepLinkCreator: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streams = container.decode(.streams, [DeepLinkCreatorStream].self, [])
         quickButtonsEnabled = container.decode(.quickButtonsEnabled, Bool.self, false)
         quickButtons = container.decode(.quickButtons, DeepLinkCreatorQuickButtons.self, .init())

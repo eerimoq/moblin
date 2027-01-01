@@ -157,7 +157,7 @@ class SettingsMicsMic: Codable, Identifiable, Equatable, ObservableObject, @unch
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "")
         inputUid = container.decode(.inputUid, String.self, "")
         dataSourceId = container.decode(.dataSourceID, Int?.self, nil)
@@ -188,7 +188,7 @@ class SettingsMics: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         mics = container.decode(.all, [SettingsMicsMic].self, [])
         autoSwitch = container.decode(.autoSwitch, Bool.self, true)
         defaultMic = container.decode(.defaultMic, String.self, "")
@@ -274,7 +274,7 @@ class SettingsAudio: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         outputToInputChannelsMap = container.decode(.audioOutputToInputChannelsMap,
                                                     SettingsAudioOutputToInputChannelsMap.self,
                                                     .init())

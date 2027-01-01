@@ -39,7 +39,7 @@ class RemoteControlIngests: Codable {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         rtmpServer = container.decode(.rtmpServer, SettingsRtmpServer.self, .init())
         srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         srtClient = container.decode(.srtClient, SettingsSrtClient.self, .init())

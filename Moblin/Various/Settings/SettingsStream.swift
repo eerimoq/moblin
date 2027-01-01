@@ -297,7 +297,7 @@ class SettingsStreamSrtConnectionPriority: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
         priority = container.decode(.priority, Int.self, 1)
@@ -339,7 +339,7 @@ enum SettingsStreamSrtAdaptiveBitrateAlgorithm: Codable, CaseIterable {
     case customIrl
 
     init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         if container.contains(CodingKeys.belabox) {
             self = .belabox
         } else if container.contains(CodingKeys.fastIrl) {
@@ -385,7 +385,7 @@ class SettingsStreamSrtAdaptiveBitrateFastIrlSettings: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         packetsInFlight = container.decode(.packetsInFlight, Int32.self, 200)
         minimumBitrate = container.decode(.minimumBitrate, Float.self, 250)
     }
@@ -428,7 +428,7 @@ class SettingsStreamSrtAdaptiveBitrateCustomSettings: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         packetsInFlight = container.decode(.packetsInFlight, Int32.self, 200)
         pifDiffIncreaseFactor = container.decode(.pifDiffIncreaseFactor, Float.self, 100)
         rttDiffHighDecreaseFactor = container.decode(.rttDiffHighDecreaseFactor, Float.self, 0.9)
@@ -464,7 +464,7 @@ class SettingsStreamSrtAdaptiveBitrateBelaboxSettings: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         minimumBitrate = container.decode(.minimumBitrate, Float.self, 250)
     }
 
@@ -499,7 +499,7 @@ class SettingsStreamSrtAdaptiveBitrate: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         algorithm = container.decode(.algorithm, SettingsStreamSrtAdaptiveBitrateAlgorithm.self, .belabox)
         fastIrlSettings = container.decode(
             .fastIrlSettings,
@@ -574,7 +574,7 @@ class SettingsStreamSrt: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         latency = container.decode(.latency, Int32.self, defaultSrtLatency)
         maximumBandwidthFollowInput = container.decode(.maximumBandwidthFollowInput, Bool.self, true)
         overheadBandwidth = container.decode(.overheadBandwidth, Int32.self, 25)
@@ -658,7 +658,7 @@ struct SettingsHttpHeader: Codable, Equatable {
     }
 
     init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "")
         value = container.decode(.value, String.self, "")
     }
@@ -696,7 +696,7 @@ class SettingsStreamWhip: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         headers = container.decode(.headers, [SettingsHttpHeader].self, [])
         httpTransport = container.decode(.httpTransport, SettingsStreamWhipHttpTransport.self, .standard)
     }
@@ -771,7 +771,7 @@ class SettingsStreamRecording: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         overrideStream = container.decode(.overrideStream, Bool.self, false)
         resolution = container.decode(
             .resolution,
@@ -857,7 +857,7 @@ class SettingsStreamPreviewStream: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         url = container.decode(.url, String.self, "")
         resolution = container.decode(.resolution, SettingsStreamResolution.self, .r640x360)
         bitrate = container.decode(.bitrate, UInt32.self, 500_000)
@@ -951,7 +951,7 @@ class SettingsStreamReplay: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         if let fade = try? container.decode(Bool.self, forKey: .fade) {
             if fade {
@@ -1030,7 +1030,7 @@ class SettingsStreamTwitchRaidChannel: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         channelId = container.decode(.channelId, String.self, "")
         channelName = container.decode(.channelName, String.self, "")
         timestamp = container.decode(.timestamp, Date.self, .init())
@@ -1075,7 +1075,7 @@ class SettingsStreamMultiStreamingDestination: Codable, Identifiable, Observable
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, Self.baseName)
         url = container.decode(.url, String.self, defaultRtmpStreamUrl)
         enabled = container.decode(.enabled, Bool.self, false)
@@ -1105,7 +1105,7 @@ class SettingsStreamMultiStreaming: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         destinations = container.decode(.destinations, [SettingsStreamMultiStreamingDestination].self, [])
     }
 
@@ -1163,7 +1163,7 @@ class SettingsTwitchAlerts: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         follows = container.decode(.follows, Bool.self, true)
         subscriptions = container.decode(.subscriptions, Bool.self, true)
         giftSubscriptions = container.decode(.giftSubscriptions, Bool.self, true)
@@ -1235,7 +1235,7 @@ class SettingsKickAlerts: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         subscriptions = container.decode(.subscriptions, Bool.self, true)
         giftedSubscriptions = container.decode(.giftedSubscriptions, Bool.self, true)
         rewards = container.decode(.rewards, Bool.self, true)
@@ -1575,7 +1575,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "My stream")
         id = container.decode(.id, UUID.self, .init())
         enabled = container.decode(.enabled, Bool.self, false)

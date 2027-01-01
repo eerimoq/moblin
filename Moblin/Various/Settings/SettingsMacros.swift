@@ -555,7 +555,7 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         function = container.decode(.function, SettingsMacrosActionFunction?.self, nil)
         sceneId = container.decode(.sceneId, UUID?.self, nil)
@@ -658,7 +658,7 @@ class SettingsMacrosMacro: Identifiable, Codable, ObservableObject, Named {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         actions = container.decode(.actions, [SettingsMacrosAction].self, [])
@@ -694,7 +694,7 @@ class SettingsMacros: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         macros = container.decode(.macros, [SettingsMacrosMacro].self, [])
     }
 }

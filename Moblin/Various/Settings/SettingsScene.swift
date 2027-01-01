@@ -94,7 +94,7 @@ class SettingsVideoEffectRemoveBackground: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         from = container.decode(.from, RgbColor.self, defaultFromColor)
         fromColor = from.color()
         to = container.decode(.to, RgbColor.self, defaultToColor)
@@ -136,7 +136,7 @@ class SettingsVideoEffectShape: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         cornerRadius = container.decode(.cornerRadius, Float.self, 0.1)
         borderWidth = container.decode(.borderWidth, Double.self, 0)
         borderColor = container.decode(.borderColor, RgbColor.self, .init(red: 0, green: 0, blue: 0))
@@ -185,7 +185,7 @@ class SettingsVideoEffectDewarp360: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         pan = container.decode(.pan, Float.self, 0)
         tilt = container.decode(.tilt, Float.self, 0)
         zoom = container.decode(.zoom, Float.self, 1)
@@ -218,7 +218,7 @@ class SettingsVideoEffectAnamorphicLens: Codable, ObservableObject, @unchecked S
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         scale = container.decode(.scale, Double.self, 1.33)
     }
 
@@ -244,7 +244,7 @@ class SettingsVideoEffectLut: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         lut = container.decode(.lut, UUID?.self, .init())
     }
 }
@@ -264,7 +264,7 @@ class SettingsVideoEffectOpacity: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         opacity = container.decode(.opacity, Double.self, 0.5)
     }
 }
@@ -308,7 +308,7 @@ struct SettingsVideoEffectMaskEffectPoint: Codable, Equatable, Identifiable {
     }
 
     init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         x = container.decode(.x, Double.self, 50.0)
         y = container.decode(.y, Double.self, 50.0)
     }
@@ -358,7 +358,7 @@ class SettingsVideoEffectMask: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         points = container.decode(.points, [SettingsVideoEffectMaskEffectPoint].self, Self.defaultPoints)
         inverted = container.decode(.inverted, Bool.self, false)
         tension = container.decode(.tension, Double.self, Self.defaultTension)
@@ -434,7 +434,7 @@ class SettingsVideoEffect: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         enabled = container.decode(.enabled, Bool.self, true)
         type = container.decode(.type, SettingsVideoEffectType.self, .shape)
@@ -703,7 +703,7 @@ class SettingsWidgetTextTimer: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         delta = container.decode(.delta, Int.self, 5)
         endTime = container.decode(.endTime, Double.self, 0)
@@ -756,7 +756,7 @@ class SettingsWidgetTextStopwatch: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         totalElapsed = container.decode(.totalElapsed, Double.self, 0)
         running = container.decode(.running, Bool.self, false)
@@ -795,7 +795,7 @@ class SettingsWidgetTextSubtitles: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         identifier = container.decode(.identifier, String?.self, nil)
     }
 }
@@ -818,7 +818,7 @@ class SettingsWidgetTextCheckbox: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         checked = container.decode(.checked, Bool.self, false)
     }
@@ -842,7 +842,7 @@ class SettingsWidgetTextRating: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         rating = container.decode(.rating, Int.self, 0)
     }
@@ -869,7 +869,7 @@ class SettingsWidgetTextLapTimes: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         currentLapStartTime = container.decode(.currentLapStartTime, Double?.self, nil)
         lapTimes = container.decode(.lapTimes, [Double].self, [])
@@ -980,7 +980,7 @@ class SettingsWidgetText: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         formatString = container.decode(.formatString, String.self, "{shortTime}")
         backgroundColor = container.decode(
             .backgroundColor,
@@ -1116,7 +1116,7 @@ class SettingsWidgetBrowser: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         source = container.decode(.source, SettingsWidgetBrowserSource.self, .url)
         url = container.decode(.url, String.self, "")
@@ -1184,7 +1184,7 @@ class SettingsWidgetMap: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         northUp = container.decode(.northUp, Bool.self, false)
         delay = container.decode(.delay, Double.self, 0.0)
         size = container.decode(.scale, Double.self, 1000)
@@ -1214,7 +1214,7 @@ class SettingsWidgetScene: Codable, ObservableObject {
     }
 
     required init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         sceneId = container.decode(.sceneId, UUID?.self, nil)
     }
 }
@@ -1336,7 +1336,7 @@ class SettingsWidgetAlertsAlert: Codable, ObservableObject, @unchecked Sendable 
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         enabled = container.decode(.enabled, Bool.self, true)
         mediaType = container.decode(.mediaType, SettingsWidgetAlertsAlertMediaType.self, .gifAndSound)
@@ -1438,7 +1438,7 @@ class SettingsWidgetAlertsCheerBitsAlert: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         bits = container.decode(.bits, Int.self, 1)
         comparisonOperator = container.decode(.comparisonOperator,
@@ -1480,7 +1480,7 @@ class SettingsWidgetAlertsKickGiftsAlert: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         amount = container.decode(.amount, Int.self, 1)
         comparisonOperator = container.decode(.comparisonOperator,
@@ -1548,7 +1548,7 @@ class SettingsWidgetAlertsTwitch: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         follows = container.decode(.follows, SettingsWidgetAlertsAlert.self, .init())
         subscriptions = container.decode(.subscriptions, SettingsWidgetAlertsAlert.self, .init())
         raids = container.decode(.raids, SettingsWidgetAlertsAlert.self, .init())
@@ -1598,7 +1598,7 @@ class SettingsWidgetAlertsKick: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         subscriptions = container.decode(.subscriptions, SettingsWidgetAlertsAlert.self, .init())
         giftedSubscriptions = container.decode(.giftedSubscriptions, SettingsWidgetAlertsAlert.self, .init())
         hosts = container.decode(.hosts, SettingsWidgetAlertsAlert.self, .init())
@@ -1636,7 +1636,7 @@ class SettingsWidgetAlertsMoblinCloud: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         tips = container.decode(.tips, SettingsWidgetAlertsAlert.self, .init())
     }
 
@@ -1675,7 +1675,7 @@ class SettingsWidgetAlertsChatBotCommand: Codable, Identifiable, @unchecked Send
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "myname")
         alert = container.decode(.alert, SettingsWidgetAlertsAlert.self, .init())
@@ -1710,7 +1710,7 @@ class SettingsWidgetAlertsChatBot: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         commands = container.decode(.commands, [SettingsWidgetAlertsChatBotCommand].self, .init())
     }
 
@@ -1744,7 +1744,7 @@ class SettingsWidgetAlertsSpeechToTextString: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         string = container.decode(.string, String.self, "")
         alert = container.decode(.alert, SettingsWidgetAlertsAlert.self, .init())
@@ -1774,7 +1774,7 @@ class SettingsWidgetAlertsSpeechToText: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         strings = container.decode(.strings, [SettingsWidgetAlertsSpeechToTextString].self, .init())
     }
 
@@ -1802,7 +1802,7 @@ class SettingsTtsMonster: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         apiToken = container.decode(.apiToken, String.self, "")
     }
 
@@ -1853,7 +1853,7 @@ class SettingsWidgetAlerts: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         twitch = container.decode(.twitch, SettingsWidgetAlertsTwitch.self, .init())
         kick = container.decode(.kick, SettingsWidgetAlertsKick.self, .init())
         moblinCloud = container.decode(.moblinCloud, SettingsWidgetAlertsMoblinCloud.self, .init())
@@ -1975,7 +1975,7 @@ class SettingsWidgetVTuber: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         type = container.decode(.type, SettingsWidgetVTuberType.self, .vrm)
         videoSource = SettingsVideoSource(from: container, defaultCameraPosition: .none)
@@ -2037,7 +2037,7 @@ class SettingsWidgetPngTuber: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         videoSource = SettingsVideoSource(from: container, defaultCameraPosition: .none)
         modelName = container.decode(.modelName, String.self, "")
@@ -2072,7 +2072,7 @@ class SettingsWidgetSnapshot: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         showtime = container.decode(.showtime, Int.self, 5)
     }
@@ -2153,7 +2153,7 @@ class SettingsWidgetChat: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         fontSize = container.decode(.fontSize, Float.self, 19.0)
         font.family = container.decode(.fontFamily, String?.self, nil)
@@ -2226,7 +2226,7 @@ class SettingsWidgetSlideshowSlide: Codable, ObservableObject, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         widgetId = container.decode(.widgetId, UUID.self, .init())
         time = container.decode(.time, Int.self, .init())
@@ -2251,7 +2251,7 @@ class SettingsWidgetSlideshow: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         slides = container.decode(.slides, [SettingsWidgetSlideshowSlide].self, [])
     }
@@ -2300,7 +2300,7 @@ class SettingsWidgetWheelOfLuckOption: Codable, ObservableObject, Identifiable, 
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         text = container.decode(.text, String.self, "")
         weight = container.decode(.weight, Int.self, 1)
@@ -2342,7 +2342,7 @@ class SettingsWidgetWheelOfLuck: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         advanced = container.decode(.advanced, Bool.self, false)
         onlyShowWhenSpinning = container.decode(.onlyShowWhenSpinning, Bool.self, false)
         options = container.decode(.options, [SettingsWidgetWheelOfLuckOption].self, [])
@@ -2414,7 +2414,7 @@ struct SettingsBingoCardSquare: Codable, Identifiable, Equatable {
     }
 
     init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         text = container.decode(.text, String.self, "")
         checked = container.decode(.checked, Bool.self, false)
@@ -2447,7 +2447,7 @@ class SettingsWidgetBingoCard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         backgroundColor = container.decode(.backgroundColor, RgbColor.self, Self.baseBackgroundColor)
         backgroundColorColor = backgroundColor.color()
         foregroundColor = container.decode(.foregroundColor, RgbColor.self, Self.baseForegroundColor)
@@ -2626,7 +2626,7 @@ class SettingsWidgetPomodoroTimer: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         focusDuration = container.decode(.focusDuration, Int.self, 30)
         breakDuration = container.decode(.breakDuration, Int.self, 5)
         widthToBeMigrated = container.decode(.width, Double.self, 1.6)
@@ -2734,7 +2734,7 @@ class SettingsWidgetChatEmoteCombo: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         minimumCombo = container.decode(.minimumCombo, Int.self, 3)
         resetAfter = container.decode(.resetAfter, Int.self, 5)
     }
@@ -2846,7 +2846,7 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, Self.baseName)
         id = container.decode(.id, UUID.self, .init())
         type = container.decode(.type, SettingsWidgetType.self, .text)
@@ -3195,7 +3195,7 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         widgetId = container.decode(.widgetId, UUID.self, .init())
         id = container.decode(.id, UUID.self, .init())
         layout.x = container.decode(.x, Double.self, 0.0)
@@ -3600,7 +3600,7 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         cornerRadius = container.decode(.cornerRadius, Float.self, 0)
         videoSource = SettingsVideoSource(from: container, defaultCameraPosition: .none)
         cropEnabled = container.decode(.cropEnabled, Bool.self, false)
@@ -3715,7 +3715,7 @@ class SettingsWidgetScoreboardPlayer: Codable, Identifiable, ObservableObject, N
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
     }
@@ -3739,7 +3739,7 @@ class SettingsWidgetScoreboardScore: Codable, Identifiable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         home = container.decode(.home, Int.self, 0)
         away = container.decode(.away, Int.self, 0)
     }
@@ -3795,7 +3795,7 @@ class SettingsWidgetPadelScoreboard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         type = container.decode(.type, SettingsWidgetPadelScoreboardGameType.self, .doubles)
         homePlayer1 = container.decode(.homePlayer1, UUID.self, .init())
         homePlayer2 = container.decode(.homePlayer2, UUID.self, .init())
@@ -3832,7 +3832,7 @@ class SettingsWidgetGolfScoreboardPlayer: Codable, Identifiable, ObservableObjec
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "Player")
         scores = container.decode(.scores, [Int].self, Self.defaultScores)
@@ -3905,7 +3905,7 @@ class SettingsWidgetGolfScoreboard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         title = container.decode(.eventName, String.self, Self.defaultTitle)
         numberOfHoles = container.decode(.numberOfHoles, Int.self, 18)
         currentHole = container.decode(.currentHole, Int.self, 0)
@@ -3972,7 +3972,7 @@ class SettingsWidgetGenericScoreboard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         home = container.decode(.home, String.self, Self.baseName)
         away = container.decode(.away, String.self, Self.baseName)
         title = container.decode(.title, String.self, Self.baseTitle)
@@ -4009,7 +4009,7 @@ class SettingsWidgetModularScoreboardTeam: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "")
         textColor = container.decode(.textColor, RgbColor.self, .black)
         backgroundColor = container.decode(.backgroundColor, RgbColor.self, .black)
@@ -4055,7 +4055,7 @@ class SettingsWidgetScoreboardClock: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         maximum = container.decode(.maximum, Int.self, 45)
         direction = container.decode(.direction,
                                      SettingsWidgetGenericScoreboardClockDirection.self,
@@ -4169,7 +4169,7 @@ class SettingsWidgetModularScoreboard: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         home = container.decode(.home, SettingsWidgetModularScoreboardTeam.self, Self.createHomeTeam())
         away = container.decode(.away, SettingsWidgetModularScoreboardTeam.self, Self.createAwayTeam())
         title = container.decode(.title, String.self, Self.baseTitle)
@@ -4260,7 +4260,7 @@ class SettingsWidgetScoreboard: Codable, ObservableObject, @unchecked Sendable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         sport = container.decode(.type, SettingsWidgetScoreboardSport.self, .generic)
         textColor = container.decode(.textColor, RgbColor.self, Self.baseTextColor)
         primaryBackgroundColor = container.decode(.primaryBackgroundColor,
@@ -4589,7 +4589,7 @@ class SettingsScene: Codable, Identifiable, Equatable, ObservableObject, Named {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, Self.baseName)
         id = container.decode(.id, UUID.self, .init())
         enabled = container.decode(.enabled, Bool.self, true)
@@ -4682,7 +4682,7 @@ class SettingsAutoSceneSwitcherScene: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         sceneId = container.decode(.sceneId, UUID?.self, nil)
         time = container.decode(.time, Int.self, 15)
@@ -4714,7 +4714,7 @@ class SettingsAutoSceneSwitcher: Codable, Identifiable, ObservableObject, Named 
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         shuffle = container.decode(.shuffle, Bool.self, false)
@@ -4740,7 +4740,7 @@ class SettingsAutoSceneSwitchers: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         switcherId = try? container.decode(UUID?.self, forKey: .switcherId)
         switchers = container.decode(.switchers, [SettingsAutoSceneSwitcher].self, [])
     }

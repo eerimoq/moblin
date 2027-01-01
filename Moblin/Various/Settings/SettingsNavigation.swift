@@ -18,7 +18,7 @@ class SettingsNavigation: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         followUser = container.decode(.followUser, Bool.self, false)
         followHeading = container.decode(.followHeading, Bool.self, false)
     }

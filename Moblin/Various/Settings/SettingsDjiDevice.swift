@@ -264,7 +264,7 @@ class SettingsDjiDevice: Codable, Identifiable, ObservableObject, Named {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         bluetoothPeripheralName = try? container.decode(String.self, forKey: .bluetoothPeripheralName)
@@ -305,7 +305,7 @@ class SettingsDjiDevices: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         devices = container.decode(.devices, [SettingsDjiDevice].self, [])
     }
 }

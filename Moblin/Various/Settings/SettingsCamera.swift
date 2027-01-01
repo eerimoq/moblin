@@ -39,7 +39,7 @@ class SettingsCamera: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         zoom = container.decode(.zoom, SettingsZoom.self, .init())
         tapToFocus = container.decode(.tapToFocus, Bool.self, false)
         videoStabilizationMode = container.decode(

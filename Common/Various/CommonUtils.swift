@@ -903,6 +903,36 @@ final class InvalidMembersCollector {
     }
 }
 
+private struct AnyCodingKey: CodingKey {
+    var stringValue: String
+    var intValue: Int?
+
+    init?(stringValue: String) {
+        self.stringValue = stringValue
+    }
+
+    init?(intValue: Int) {
+        stringValue = String(intValue)
+        self.intValue = intValue
+    }
+}
+
+extension Decoder {
+    func settingsContainer<K: CodingKey>(keyedBy type: K.Type) throws -> KeyedDecodingContainer<K> {
+        let container = try container(keyedBy: type)
+        guard let collector = userInfo[InvalidMembersCollector.userInfoKey] as? InvalidMembersCollector else {
+            return container
+        }
+        let names = Set(container.allKeys.map(\.stringValue))
+        for key in try self.container(keyedBy: AnyCodingKey.self).allKeys
+            where !names.contains(key.stringValue)
+        {
+            collector.append(path: codingPath + [key])
+        }
+        return container
+    }
+}
+
 extension KeyedDecodingContainer {
     func decode<T: Decodable>(_ key: KeyedDecodingContainer<K>.Key,
                               _ type: T.Type,

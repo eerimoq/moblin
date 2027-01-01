@@ -343,7 +343,7 @@ class SettingsGameControllerButton: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "")
         text = container.decode(.text, String.self, "")
         function = container.decode(.function, SettingsControllerFunction.self, .unused)
@@ -478,7 +478,7 @@ class SettingsGameController: Codable, Identifiable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         buttons = container.decode(.buttons, [SettingsGameControllerButton].self, [])
         leftThumbStickFunction = container.decode(

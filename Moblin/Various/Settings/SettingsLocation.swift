@@ -113,7 +113,7 @@ class SettingsLocation: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         privacyRegions = container.decode(.privacyRegions, [SettingsPrivacyRegion].self, [])
         distance = container.decode(.distance, Double.self, 0.0)

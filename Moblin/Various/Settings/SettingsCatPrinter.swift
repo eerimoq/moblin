@@ -43,7 +43,7 @@ class SettingsCatPrinter: Codable, Identifiable, ObservableObject, Named {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
         enabled = container.decode(.enabled, Bool.self, false)
@@ -75,7 +75,7 @@ class SettingsCatPrinters: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         devices = container.decode(.devices, [SettingsCatPrinter].self, [])
         backgroundPrinting = container.decode(.backgroundPrinting, Bool.self, false)
     }

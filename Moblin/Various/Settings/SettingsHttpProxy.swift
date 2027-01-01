@@ -21,7 +21,7 @@ class SettingsHttpProxy: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         localNetwork = container.decode(.localNetwork, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultTcpPorts.httpProxy)

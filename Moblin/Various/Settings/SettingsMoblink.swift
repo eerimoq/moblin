@@ -18,7 +18,7 @@ class SettingsMoblinkStreamer: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         port = container.decode(.port, UInt16.self, DefaultTcpPorts.moblinkStreamer)
     }
@@ -48,7 +48,7 @@ class SettingsMoblinkRelay: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
         name = container.decode(.name, String.self, randomName())
         url = container.decode(.url, String.self, "") { isValidWebSocketUrl(url: $0) == nil }
@@ -77,7 +77,7 @@ class SettingsMoblink: Codable {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         streamer = container.decode(.server, SettingsMoblinkStreamer.self, .init())
         relay = container.decode(.client, SettingsMoblinkRelay.self, .init())
         password = container.decode(.password, String.self, "1234")

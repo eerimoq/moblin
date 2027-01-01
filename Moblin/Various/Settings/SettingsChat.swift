@@ -99,7 +99,7 @@ class SettingsChatFilter: Identifiable, Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         enabled = container.decode(.enabled, Bool.self, true)
         user = container.decode(.value, String.self, "")
@@ -147,7 +147,7 @@ class SettingsChatBotPermissionsCommand: Codable, ObservableObject, @unchecked S
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         moderatorsEnabled = container.decode(.moderatorsEnabled, Bool.self, true)
         subscribersEnabled = container.decode(.subscribersEnabled, Bool.self, false)
         minimumSubscriberTier = container.decode(.minimumSubscriberTier, Int.self, 1)
@@ -238,7 +238,7 @@ class SettingsChatBotPermissions: Codable {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         tts = container.decode(.tts, SettingsChatBotPermissionsCommand.self, .init())
         fix = container.decode(.fix, SettingsChatBotPermissionsCommand.self, .init())
         map = container.decode(.map, SettingsChatBotPermissionsCommand.self, .init())
@@ -292,7 +292,7 @@ class SettingsChatBotAlias: Codable, ObservableObject, Identifiable {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         alias = container.decode(.alias, String.self, "")
         replacement = container.decode(.replacement, String.self, "")
@@ -326,7 +326,7 @@ class SettingsChatBotCustomCommand: Codable, ObservableObject, Identifiable {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, "")
         formatString = container.decode(.formatString, String.self, "")
@@ -394,7 +394,7 @@ class SettingsChatBotCommandSnapshot: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         source = container.decode(.source, SettingsChatBotCommandSnapshotSource.self, .thisDevice)
         webRemoteControlUrl = container.decode(.webRemoteControlUrl, String.self, "")
         webRemoteControlMode = container.decode(
@@ -457,7 +457,7 @@ class SettingsChatPredefinedMessage: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         text = container.decode(.text, String.self, "")
         blueTag = container.decode(.blueTag, Bool.self, false)
@@ -515,7 +515,7 @@ class SettingsChatPredefinedMessagesFilter: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         redTag = container.decode(.redTag, Bool.self, false)
         greenTag = container.decode(.greenTag, Bool.self, false)
         blueTag = container.decode(.blueTag, Bool.self, false)
@@ -549,7 +549,7 @@ class SettingsChatNickname: Codable, Identifiable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         user = container.decode(.user, String.self, "")
         nickname = container.decode(.nickname, String.self, "")
@@ -575,7 +575,7 @@ class SettingsChatNicknames: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         nicknames = container.decode(.nicknames, [SettingsChatNickname].self, [])
     }
 
@@ -612,7 +612,7 @@ class SettingsOpenAi: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         baseUrl = container.decode(
             .baseUrl,
             String.self,
@@ -704,7 +704,7 @@ class SettingsVoiceElevenLabs: Codable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         name = container.decode(.name, String.self, "")
         voiceId = container.decode(.voiceId, String.self, "")
     }
@@ -734,7 +734,7 @@ class SettingsVoice: Codable, @unchecked Sendable {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         type = container.decode(.type, SettingsVoiceType.self, .apple)
         apple = container.decode(.apple, SettingsVoiceApple.self, .init())
         ttsMonster = container.decode(.ttsMonster, SettingsVoiceTtsMonster.self, .init())
@@ -757,7 +757,7 @@ class SettingsElevenLabs: Codable, ObservableObject {
     }
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         apiKey = container.decode(.apiKey, String.self, "")
     }
 }
@@ -970,7 +970,7 @@ class SettingsChat: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         fontSize = container.decode(.fontSize, Float.self, 19.0)
         font.family = container.decode(.fontFamily, String?.self, nil)
         font.style = container.decode(.fontStyle, String.self, "")

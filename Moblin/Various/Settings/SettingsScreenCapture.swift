@@ -62,7 +62,7 @@ class SettingsScreenCapture: Codable, Identifiable, ObservableObject, Named {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         name = container.decode(.name, String.self, Self.baseName)
         type = container.decode(.type, SettingsScreenCaptureType.self, .display)
@@ -125,7 +125,7 @@ class SettingsScreenCaptures: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         captures = container.decode(.captures, [SettingsScreenCapture].self, [])
     }
 }

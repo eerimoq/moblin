@@ -131,7 +131,7 @@ class SettingsDebug: Codable, ObservableObject {
     init() {}
 
     required init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         logLevel = container.decode(.logLevel, SettingsLogLevel.self, .error)
         logFilter = container.decode(.logFilter, String.self, "")
         debugLogging = container.decode(.debugLogging, Bool.self, false)
