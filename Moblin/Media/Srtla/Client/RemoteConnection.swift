@@ -61,6 +61,7 @@ class RemoteConnection: @unchecked Sendable {
     }
 
     private var keepAliveSendBaseTime = ContinuousClock.now
+    private var socketGeneration = SrtlaSocketGeneration()
     var rtt: Int = 0
     let interface: NWInterface?
     private var dataPacketsToSend: [Data] = []
@@ -139,16 +140,24 @@ class RemoteConnection: @unchecked Sendable {
         let params = NWParameters(dtls: .none)
         params.prohibitExpensivePaths = false
         params.requiredInterface = interface
-        connection = NWConnection(host: destinationHost, port: destinationPort, using: params)
-        connection!.stateUpdateHandler = handleStateUpdate(to:)
-        connection!.start(queue: srtlaClientQueue)
-        receivePackets()
+        let generation = socketGeneration.advance()
+        let connection = NWConnection(host: destinationHost, port: destinationPort, using: params)
+        self.connection = connection
+        connection.stateUpdateHandler = { [weak self] state in
+            guard let self, self.socketGeneration.isCurrent(generation) else {
+                return
+            }
+            self.handleStateUpdate(to: state)
+        }
+        connection.start(queue: srtlaClientQueue)
+        receivePackets(connection: connection, generation: generation)
         state = .socketConnecting
     }
 
     func stop(reason: String) {
         let sent = sizeFormatter.string(fromByteCount: Int64(totalDataSentByteCount))
         logger.debug("srtla: \(typeString): Stop with reason: \(reason) (\(sent) sent)")
+        _ = socketGeneration.advance()
         connection?.forceCancel()
         connection = nil
         cancelAllTimers()
@@ -314,10 +323,13 @@ class RemoteConnection: @unchecked Sendable {
         }
     }
 
-    private func receivePackets() {
-        connection?.batch {
+    private func receivePackets(connection: NWConnection, generation: UInt64) {
+        connection.batch {
             for index in 0 ..< connectionReceiveBatchSize {
-                connection?.receiveMessage { packet, _, _, error in
+                connection.receiveMessage { [weak self] packet, _, _, error in
+                    guard let self, self.socketGeneration.isCurrent(generation) else {
+                        return
+                    }
                     if let packet, !packet.isEmpty {
                         self.handlePacketFromClient(packet: packet)
                     }
@@ -328,7 +340,7 @@ class RemoteConnection: @unchecked Sendable {
                         logger.info("srtla: \(self.typeString): Receive \(error)")
                         return
                     }
-                    self.receivePackets()
+                    self.receivePackets(connection: connection, generation: generation)
                 }
             }
         }
@@ -536,5 +548,18 @@ class RemoteConnection: @unchecked Sendable {
         } else {
             handleControlPacket(packet: packet)
         }
+    }
+}
+
+struct SrtlaSocketGeneration {
+    private(set) var current: UInt64 = 0
+
+    mutating func advance() -> UInt64 {
+        current &+= 1
+        return current
+    }
+
+    func isCurrent(_ generation: UInt64) -> Bool {
+        generation == current
     }
 }

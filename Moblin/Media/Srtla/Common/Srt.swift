@@ -51,11 +51,12 @@ func processSrtNak(packet: Data, onNak: (UInt32) -> Void) {
             let upToNakSn = packet.getUInt32Be(offset: offset)
             offset += 4
             let fromNakSn = nakSn & 0x7FFF_FFFF
-            guard upToNakSn &- fromNakSn < 100_000 else {
+            let count = (upToNakSn &- fromNakSn) & 0x7FFF_FFFF
+            guard upToNakSn & 0x8000_0000 == 0, count < 100_000 else {
                 continue
             }
-            for sn in fromNakSn ... upToNakSn {
-                onNak(sn)
+            for index in 0 ... count {
+                onNak((fromNakSn &+ index) & 0x7FFF_FFFF)
             }
         } else {
             onNak(nakSn)
