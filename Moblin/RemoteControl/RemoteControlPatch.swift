@@ -79,19 +79,31 @@ private func mergeObject(_ members: [String: RemoteControlJsonValue],
 private func mergeArray(_ elements: [RemoteControlJsonValue],
                         _ patchElements: [RemoteControlJsonValue]) -> RemoteControlJsonValue?
 {
-    guard !elements.isEmpty, let key = ["id", "type"].first(where: { key in
-        elements.allSatisfy { elementId($0, key) != nil }
-    }) else {
+    guard !elements.isEmpty else {
         return .array(patchElements)
     }
-    let ids = elements.compactMap { elementId($0, key) }
-    let patchIds = patchElements.compactMap { elementId($0, key) }
-    guard patchIds.count == patchElements.count, Set(patchIds).count == patchIds.count else {
+    let ids = elements.compactMap(elementId)
+    if ids.count == elements.count {
+        return mergeArray(elements, ids, patchElements, patchElements.compactMap(elementId))
+    }
+    let types = elements.compactMap(elementType)
+    if types.count == elements.count {
+        return mergeArray(elements, types, patchElements, patchElements.compactMap(elementType))
+    }
+    return .array(patchElements)
+}
+
+private func mergeArray<T: Hashable>(_ elements: [RemoteControlJsonValue],
+                                     _ keys: [T],
+                                     _ patchElements: [RemoteControlJsonValue],
+                                     _ patchKeys: [T]) -> RemoteControlJsonValue?
+{
+    guard patchKeys.count == patchElements.count, Set(patchKeys).count == patchKeys.count else {
         return nil
     }
     var mergedElements: [RemoteControlJsonValue] = []
-    for (id, patchElement) in zip(patchIds, patchElements) {
-        guard let index = ids.firstIndex(of: id) else {
+    for (key, patchElement) in zip(patchKeys, patchElements) {
+        guard let index = keys.firstIndex(of: key) else {
             mergedElements.append(patchElement)
             continue
         }
@@ -103,11 +115,18 @@ private func mergeArray(_ elements: [RemoteControlJsonValue],
     return .array(mergedElements)
 }
 
-private func elementId(_ element: RemoteControlJsonValue, _ key: String) -> String? {
-    guard case let .object(members) = element, case let .string(id) = members[key] else {
+private func elementId(_ element: RemoteControlJsonValue) -> UUID? {
+    guard case let .object(members) = element, case let .string(id) = members["id"] else {
         return nil
     }
-    return id
+    return UUID(uuidString: id)
+}
+
+private func elementType(_ element: RemoteControlJsonValue) -> String? {
+    guard case let .object(members) = element, case let .string(type) = members["type"] else {
+        return nil
+    }
+    return type
 }
 
 func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonValue) -> T? {

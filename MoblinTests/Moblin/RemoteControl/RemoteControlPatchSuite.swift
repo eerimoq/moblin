@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 private let widgetId = "3F2B8C1E-5A4D-4E7F-9B6A-1C2D3E4F5A6B"
+private let one = "8D1F6A2C-3B4E-4C5D-8E9F-0A1B2C3D4E5F"
+private let two = "C7E5A3B1-9D8F-4B6A-A2C4-E6F8091B3D5A"
 
 private func json(_ text: String) -> RemoteControlJsonValue {
     try! JSONDecoder().decode(RemoteControlJsonValue.self, from: Data(text.utf8))
@@ -74,9 +76,9 @@ struct RemoteControlPatchSuite {
         MergeCase("object is cleared", #"{"a":{"b":1}}"#, #"{"a":null}"#, #"{"a":null}"#),
         MergeCase(
             "array element member is cleared",
-            #"{"a":[{"id":"1","b":1,"c":2}]}"#,
-            #"{"a":[{"id":"1","b":null}]}"#,
-            #"{"a":[{"id":"1","b":null,"c":2}]}"#
+            #"{"a":[{"id":"\#(one)","b":1,"c":2}]}"#,
+            #"{"a":[{"id":"\#(one)","b":null}]}"#,
+            #"{"a":[{"id":"\#(one)","b":null,"c":2}]}"#
         ),
         MergeCase("array of numbers is replaced", #"{"a":[1,2,3]}"#, #"{"a":[4]}"#, #"{"a":[4]}"#),
         MergeCase(
@@ -87,9 +89,9 @@ struct RemoteControlPatchSuite {
         ),
         MergeCase(
             "array element is merged by id",
-            #"{"a":[{"id":"1","b":1,"c":2},{"id":"2","b":3,"c":4}]}"#,
-            #"{"a":[{"id":"1"},{"id":"2","c":5}]}"#,
-            #"{"a":[{"id":"1","b":1,"c":2},{"id":"2","b":3,"c":5}]}"#
+            #"{"a":[{"id":"\#(one)","b":1,"c":2},{"id":"\#(two)","b":3,"c":4}]}"#,
+            #"{"a":[{"id":"\#(one)"},{"id":"\#(two)","c":5}]}"#,
+            #"{"a":[{"id":"\#(one)","b":1,"c":2},{"id":"\#(two)","b":3,"c":5}]}"#
         ),
         MergeCase(
             "array element without id is merged by type",
@@ -99,34 +101,45 @@ struct RemoteControlPatchSuite {
         ),
         MergeCase(
             "array elements are reordered",
-            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#,
-            #"{"a":[{"id":"2"},{"id":"1"}]}"#,
-            #"{"a":[{"id":"2","b":3},{"id":"1","b":1}]}"#
+            #"{"a":[{"id":"\#(one)","b":1},{"id":"\#(two)","b":3}]}"#,
+            #"{"a":[{"id":"\#(two)"},{"id":"\#(one)"}]}"#,
+            #"{"a":[{"id":"\#(two)","b":3},{"id":"\#(one)","b":1}]}"#
+        ),
+        MergeCase(
+            "array element is merged by lower case id",
+            #"{"a":[{"id":"\#(one)","b":1,"c":2}]}"#,
+            #"{"a":[{"id":"\#(one.lowercased())","c":5}]}"#,
+            #"{"a":[{"id":"\#(one.lowercased())","b":1,"c":5}]}"#
         ),
         MergeCase(
             "array element with unknown id is created",
-            #"{"a":[{"id":"1","b":1}]}"#,
-            #"{"a":[{"id":"1"},{"id":"2","b":3}]}"#,
-            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)"},{"id":"\#(two)","b":3}]}"#,
+            #"{"a":[{"id":"\#(one)","b":1},{"id":"\#(two)","b":3}]}"#
         ),
         MergeCase(
             "array element left out is deleted",
-            #"{"a":[{"id":"1","b":1},{"id":"2","b":3}]}"#,
-            #"{"a":[{"id":"2"}]}"#,
-            #"{"a":[{"id":"2","b":3}]}"#
+            #"{"a":[{"id":"\#(one)","b":1},{"id":"\#(two)","b":3}]}"#,
+            #"{"a":[{"id":"\#(two)"}]}"#,
+            #"{"a":[{"id":"\#(two)","b":3}]}"#
         ),
-        MergeCase("all array elements are deleted", #"{"a":[{"id":"1","b":1}]}"#, #"{"a":[]}"#, #"{"a":[]}"#),
+        MergeCase(
+            "all array elements are deleted",
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[]}"#,
+            #"{"a":[]}"#
+        ),
         MergeCase(
             "empty array gets elements",
             #"{"a":[]}"#,
-            #"{"a":[{"id":"1","b":1}]}"#,
-            #"{"a":[{"id":"1","b":1}]}"#
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)","b":1}]}"#
         ),
         MergeCase(
             "nested array element is merged by id",
-            #"{"a":[{"id":"1","b":[{"id":"2","c":1,"d":2}]}]}"#,
-            #"{"a":[{"id":"1","b":[{"id":"2","d":3}]}]}"#,
-            #"{"a":[{"id":"1","b":[{"id":"2","c":1,"d":3}]}]}"#
+            #"{"a":[{"id":"\#(one)","b":[{"id":"\#(two)","c":1,"d":2}]}]}"#,
+            #"{"a":[{"id":"\#(one)","b":[{"id":"\#(two)","d":3}]}]}"#,
+            #"{"a":[{"id":"\#(one)","b":[{"id":"\#(two)","c":1,"d":3}]}]}"#
         ),
     ])
     func patchIsMerged(mergeCase: MergeCase) {
@@ -143,13 +156,23 @@ struct RemoteControlPatchSuite {
         RejectedMergeCase("array instead of an object", #"{"a":1}"#, "[1]"),
         RejectedMergeCase(
             "array element without id",
-            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
             #"{"a":[{"b":2}]}"#
         ),
         RejectedMergeCase(
             "array element with type but without id",
-            #"{"a":[{"id":"1","type":"x"}]}"#,
-            #"{"a":[{"id":"1"},{"type":"y"}]}"#
+            #"{"a":[{"id":"\#(one)","type":"x"}]}"#,
+            #"{"a":[{"id":"\#(one)"},{"type":"y"}]}"#
+        ),
+        RejectedMergeCase(
+            "array element with id that is not a UUID",
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"1","b":2}]}"#
+        ),
+        RejectedMergeCase(
+            "same array element twice in different case",
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)"},{"id":"\#(one.lowercased())"}]}"#
         ),
         RejectedMergeCase(
             "array element without type",
@@ -158,18 +181,18 @@ struct RemoteControlPatchSuite {
         ),
         RejectedMergeCase(
             "array element that is not an object",
-            #"{"a":[{"id":"1","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
             #"{"a":[1]}"#
         ),
         RejectedMergeCase(
             "same array element twice",
-            #"{"a":[{"id":"1","b":1}]}"#,
-            #"{"a":[{"id":"1"},{"id":"1"}]}"#
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)"},{"id":"\#(one)"}]}"#
         ),
         RejectedMergeCase(
             "string for a number in an array element",
-            #"{"a":[{"id":"1","b":1}]}"#,
-            #"{"a":[{"id":"1","b":"big"}]}"#
+            #"{"a":[{"id":"\#(one)","b":1}]}"#,
+            #"{"a":[{"id":"\#(one)","b":"big"}]}"#
         ),
     ])
     func patchIsRejected(mergeCase: RejectedMergeCase) {
