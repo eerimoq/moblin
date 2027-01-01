@@ -1,82 +1,84 @@
 import Foundation
 import SwiftUI
 
-enum SettingsQuickButtonType: String, Codable, CaseIterable {
-    case unknown = "Unknown"
-    case torch = "Torch"
-    case mute = "Mute"
-    case bitrate = "Bitrate"
-    case mic = "Mic"
-    case chat = "Chat"
-    case blackScreen = "Black screen"
-    case record = "Record"
-    case image = "Image"
-    case movie = "Movie"
-    case grayScale = "Gray scale"
-    case sepia = "Sepia"
-    case triple = "Triple"
-    case twin = "Twin"
-    case pixellate = "Pixellate"
-    case stream = "Stream"
-    case grid = "Grid"
-    case cameraLevel = "Camera level"
-    case obs = "OBS"
-    case remote = "Remote"
-    case draw = "Draw"
-    case localOverlays = "Local overlays"
-    case browser = "Browser"
-    case cameraPreview = "Camera preview"
-    case fourThree = "4:3"
-    case crt = "CRT"
-    case poll = "Poll"
-    case snapshot = "Snapshot"
-    case widgets = "Widgets"
-    case luts = "LUTs"
-    case workout = "Workout"
-    case moderation = "Moderation"
-    case predefinedMessages = "Predefined messages"
-    case skipCurrentTts = "Skip current TTS"
-    case streamMarker = "Stream marker"
-    case reloadBrowserWidgets = "Reload browser widgets"
-    case interactiveChat = "Interactive chat"
-    case lockScreen = "Lock screen"
-    case djiDevices = "DJI devices"
-    case portrait = "Portrait"
-    case goPro = "GoPro"
-    case replay = "Replay"
-    case connectionPriorities = "Connection priorities"
-    case instantReplay = "Instant replay"
-    case pinch = "Pinch"
-    case whirlpool = "Whirlpool"
-    case autoSceneSwitcher = "Auto scene switcher"
-    case pauseTts = "Pause TTS"
-    case live = "Live"
-    case navigation = "Navigation"
-    case blurFaces = "Blur faces"
-    case blurText = "Blur text"
-    case privacy = "Privacy"
-    case moblinInMouth = "Moblin in mouth"
-    case beauty = "Beauty filter"
-    case cameraMan = "Camera man"
-    case videoPreview = "Video preview"
-    case interactiveBrowserWidgets = "Interactive browser widgets"
-    case macros = "Macros"
-    case gimbalTracking = "Gimbal tracking"
-    case previewStream = "Preview stream"
-    case photoShoot = "Photo shoot"
-    case sceneEditor = "Scene editor"
-    case soundBoard = "Sound board"
-    case reactions = "Reactions"
-    case widgetControls = "Widget controls"
+enum SettingsQuickButtonType: String, SettingsEnum {
+    case unknown
+    case torch
+    case mute
+    case bitrate
+    case mic
+    case chat
+    case blackScreen
+    case record
+    case image
+    case movie
+    case grayScale
+    case sepia
+    case triple
+    case twin
+    case pixellate
+    case stream
+    case grid
+    case cameraLevel
+    case obs
+    case remote
+    case draw
+    case localOverlays
+    case browser
+    case cameraPreview
+    case fourThree
+    case crt
+    case poll
+    case snapshot
+    case widgets
+    case luts
+    case workout
+    case moderation
+    case predefinedMessages
+    case skipCurrentTts
+    case streamMarker
+    case reloadBrowserWidgets
+    case interactiveChat
+    case lockScreen
+    case djiDevices
+    case portrait
+    case goPro
+    case replay
+    case connectionPriorities
+    case instantReplay
+    case pinch
+    case whirlpool
+    case autoSceneSwitcher
+    case pauseTts
+    case live
+    case navigation
+    case blurFaces
+    case blurText
+    case privacy
+    case moblinInMouth
+    case beauty
+    case cameraMan
+    case videoPreview
+    case interactiveBrowserWidgets
+    case macros
+    case gimbalTracking
+    case previewStream
+    case photoShoot
+    case sceneEditor
+    case soundBoard
+    case reactions
+    case widgetControls
+
+    static let legacyNames: [String: SettingsQuickButtonType] = [
+        "Pause chat": .chat,
+        "Glasses": .reactions,
+        "4:3": .fourThree,
+        "Beauty filter": .beauty,
+    ]
 
     init(from decoder: any Decoder) throws {
-        var value = try decoder.singleValueContainer().decode(RawValue.self)
-        if value == "Pause chat" {
-            value = "Chat"
-        } else if value == "Glasses" {
-            value = "Reactions"
-        }
-        self = SettingsQuickButtonType(rawValue: value) ?? .unknown
+        self = try SettingsQuickButtonType(name: decoder.singleValueContainer().decode(String.self)) ??
+            .unknown
     }
 
     func toString() -> String {

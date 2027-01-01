@@ -672,7 +672,7 @@ def name_widget_settings(name: str, widget_id: str):
         {
             "formatString": name,
             "fontSize": NAME_WIDGET_FONT_SIZE,
-            "horizontalAlignment": "Center",
+            "horizontalAlignment": "center",
             "widthEnabled": True,
             "width": NAME_WIDGET_WIDTH,
         },

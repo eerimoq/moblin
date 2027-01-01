@@ -19,7 +19,7 @@ class Record(TestCase):
     """Record a 10 seconds video."""
 
     def __init__(self, moblin: Moblin, video_codec: VideoCodec, resolution: Resolution, fps: int):
-        super().__init__(moblin, f"Record{video_codec.name}-{resolution}@{fps}")
+        super().__init__(moblin, f"Record{video_codec.name}-{resolution.dimensions()}@{fps}")
         self._video_codec = video_codec
         self._resolution = resolution
         self._fps = fps

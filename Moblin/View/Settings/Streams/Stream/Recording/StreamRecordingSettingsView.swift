@@ -128,7 +128,7 @@ struct StreamRecordingSettingsView: View {
             Section {
                 Picker("Video codec", selection: $recording.videoCodec) {
                     ForEach(SettingsStreamCodec.allCases, id: \.self) {
-                        Text($0.rawValue)
+                        Text($0.toString())
                     }
                 }
                 .disabled(stream.enabled && model.isRecording)

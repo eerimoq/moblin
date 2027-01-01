@@ -82,7 +82,7 @@ struct WidgetPomodoroTimerSettingsView: View {
             Picker("Focus", selection: $pomodoroTimer.focusIcon) {
                 ForEach(PomodoroFocusIcon.allCases, id: \.self) { icon in
                     HStack {
-                        Image(systemName: icon.rawValue)
+                        Image(systemName: icon.image())
                         Text(icon.toString())
                     }
                 }
@@ -90,7 +90,7 @@ struct WidgetPomodoroTimerSettingsView: View {
             Picker("Break", selection: $pomodoroTimer.breakIcon) {
                 ForEach(PomodoroBreakIcon.allCases, id: \.self) { icon in
                     HStack {
-                        Image(systemName: icon.rawValue)
+                        Image(systemName: icon.image())
                         Text(icon.toString())
                     }
                 }

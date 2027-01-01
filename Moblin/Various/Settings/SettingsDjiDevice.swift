@@ -1,8 +1,8 @@
 import Foundation
 
-enum SettingsDjiDeviceUrlType: String, Codable, CaseIterable {
-    case server = "Server"
-    case custom = "Custom"
+enum SettingsDjiDeviceUrlType: String, SettingsEnum {
+    case server
+    case custom
 
     func toString() -> String {
         switch self {
@@ -37,10 +37,27 @@ enum SettingsDjiDeviceImageStabilization: String, CaseIterable, Codable {
     }
 }
 
-enum SettingsDjiDeviceResolution: String, CaseIterable, Codable {
-    case r1080p = "1080p"
-    case r720p = "720p"
-    case r480p = "480p"
+enum SettingsDjiDeviceResolution: String, SettingsEnum {
+    case r1080p
+    case r720p
+    case r480p
+
+    static let legacyNames: [String: SettingsDjiDeviceResolution] = [
+        "1080p": .r1080p,
+        "720p": .r720p,
+        "480p": .r480p,
+    ]
+
+    func toString() -> String {
+        switch self {
+        case .r1080p:
+            "1080p"
+        case .r720p:
+            "720p"
+        case .r480p:
+            "480p"
+        }
+    }
 }
 
 enum SettingsDjiDeviceModel: String, Codable {
@@ -156,9 +173,9 @@ enum SettingsDjiDeviceModel: String, Codable {
     }
 }
 
-enum SettingsDjiDeviceVideoCodec: String, Codable, CaseIterable {
-    case h265hevc = "H.265/HEVC"
-    case h264avc = "H.264/AVC"
+enum SettingsDjiDeviceVideoCodec: String, SettingsEnum {
+    case h265hevc
+    case h264avc
 
     func toDjiCodec() -> String {
         switch self {
@@ -175,6 +192,15 @@ enum SettingsDjiDeviceVideoCodec: String, Codable, CaseIterable {
             false
         case .h265hevc:
             true
+        }
+    }
+
+    func toString() -> String {
+        switch self {
+        case .h265hevc:
+            "H.265/HEVC"
+        case .h264avc:
+            "H.264/AVC"
         }
     }
 }

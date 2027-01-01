@@ -28,7 +28,7 @@ private struct DeepLinkCreatorStreamVideoView: View {
                 }
                 Picker("Codec", selection: $video.codec) {
                     ForEach(SettingsStreamCodec.allCases, id: \.self) {
-                        Text($0.rawValue)
+                        Text($0.toString())
                     }
                 }
                 Picker("Bitrate", selection: $video.bitrate) {
@@ -129,7 +129,7 @@ private struct DeepLinkCreatorStreamSrtView: View {
                 Toggle("Adaptive bitrate", isOn: $srt.adaptiveBitrateEnabled)
                 Picker("DNS lookup strategy", selection: $srt.dnsLookupStrategy) {
                     ForEach(SettingsDnsLookupStrategy.allCases, id: \.self) { strategy in
-                        Text(strategy.rawValue)
+                        Text(strategy.toString())
                     }
                 }
                 .onChange(of: srt.dnsLookupStrategy) { strategy in

@@ -256,7 +256,7 @@ private struct GoProDeviceStreamSettingsSection: View {
         Section("Stream settings") {
             Picker("Resolution", selection: $device.resolution) {
                 ForEach(SettingsGoProLaunchLiveStreamResolution.allCases, id: \.self) {
-                    Text($0.rawValue)
+                    Text($0.toString())
                 }
             }
             .disabled(device.isStarted)

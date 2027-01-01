@@ -311,7 +311,7 @@ private struct DjiDeviceSettingsSettingsView: View {
         Section {
             Picker("Resolution", selection: $device.resolution) {
                 ForEach(SettingsDjiDeviceResolution.allCases, id: \.self) {
-                    Text($0.rawValue)
+                    Text($0.toString())
                 }
             }
             .disabled(device.isStarted)
@@ -340,7 +340,7 @@ private struct DjiDeviceSettingsSettingsView: View {
             if device.model.hasVideoCodec() {
                 Picker("Video codec", selection: $device.videoCodec) {
                     ForEach(SettingsDjiDeviceVideoCodec.allCases, id: \.self) {
-                        Text($0.rawValue)
+                        Text($0.toString())
                     }
                 }
                 .disabled(device.isStarted)

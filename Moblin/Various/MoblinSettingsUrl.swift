@@ -9,15 +9,14 @@ private struct MoblinSettingsUrlError: LocalizedError {
 }
 
 private extension KeyedDecodingContainer {
-    func decodeEnumIfPresent<T: RawRepresentable>(_: T.Type,
-                                                  forKey key: Key,
-                                                  _ message: String) throws -> T?
-        where T.RawValue == String
+    func decodeEnumIfPresent<T: SettingsEnum>(_: T.Type,
+                                              forKey key: Key,
+                                              _ message: String) throws -> T?
     {
-        guard let rawValue = try decodeIfPresent(String.self, forKey: key) else {
+        guard let name = try decodeIfPresent(String.self, forKey: key) else {
             return nil
         }
-        guard let value = T(rawValue: rawValue) else {
+        guard let value = T(name: name) else {
             throw MoblinSettingsUrlError(message: message)
         }
         return value

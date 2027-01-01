@@ -98,7 +98,7 @@ struct RemoteControlDisplayConfigValidationSuite {
         let display = makeDisplay()
         display.vibrate = true
         let patch = json("""
-        {"show":{"chat":false},"buttons":[{"type":"Mute","page":3},{"type":"Torch"}]}
+        {"show":{"chat":false},"buttons":[{"type":"mute","page":3},{"type":"torch"}]}
         """)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(patched.vibrate)
@@ -112,14 +112,14 @@ struct RemoteControlDisplayConfigValidationSuite {
     @Test
     func patchWithoutEveryButtonIsInvalid() throws {
         let display = makeDisplay()
-        let patch = json(#"{"buttons":[{"type":"Mute","page":3}]}"#)
+        let patch = json(#"{"buttons":[{"type":"mute","page":3}]}"#)
         let patched = try #require(remoteControlPatched(display, patch))
         #expect(!isValidRemoteControlDisplayUpdate(display: display, new: patched))
     }
 
     @Test
     func patchWithUnknownButtonTypeIsRejected() {
-        let patch = json(#"{"buttons":[{"type":"Torch"},{"type":"Mutte"}]}"#)
+        let patch = json(#"{"buttons":[{"type":"torch"},{"type":"Mutte"}]}"#)
         #expect(remoteControlPatched(makeDisplay(), patch) == nil)
     }
 

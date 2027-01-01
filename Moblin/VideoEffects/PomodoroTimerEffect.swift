@@ -45,9 +45,9 @@ private struct PomodoroTimerView: View {
     private func phaseIcon() -> String {
         switch settings.phase {
         case .focus:
-            settings.focusIcon.rawValue
+            settings.focusIcon.image()
         case .shortBreak:
-            settings.breakIcon.rawValue
+            settings.breakIcon.image()
         }
     }
 

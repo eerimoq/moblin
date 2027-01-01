@@ -26,9 +26,13 @@ enum SettingsGimbalMotion: Codable, CaseIterable {
     }
 }
 
-enum SettingsControllerThumbStickFunction: String, Codable, CaseIterable {
-    case unused = "Unused"
-    case gimbalPanTilt = "Gimbal pan and tilt"
+enum SettingsControllerThumbStickFunction: String, SettingsEnum {
+    case unused
+    case gimbalPanTilt
+
+    static let legacyNames: [String: SettingsControllerThumbStickFunction] = [
+        "Gimbal pan and tilt": .gimbalPanTilt,
+    ]
 
     func toString() -> String {
         switch self {
@@ -49,46 +53,50 @@ enum SettingsControllerThumbStickFunction: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsControllerFunction: String, Codable, CaseIterable {
-    case unused = "Unused"
-    case record = "Record"
-    case stream = "Stream"
-    case zoomIn = "Zoom in"
-    case zoomOut = "Zoom out"
-    case gimbalUp = "Gimbal up"
-    case gimbalDown = "Gimbal down"
-    case gimbalLeft = "Gimbal left"
-    case gimbalRight = "Gimbal right"
-    case gimbalPreset = "Gimbal preset"
-    case gimbalAnimate = "Gimbal animate"
-    case gimbalTracking = "Gimbal tracking"
-    case mute = "Mute"
-    case torch = "Torch"
-    case blackScreen = "Black screen"
-    case scene = "Scene"
-    case switchScene = "Switch scene"
-    case widget = "Widget"
-    case macro = "Macro"
-    case streamDeckLayout = "Stream deck layout"
-    case playSound = "Play sound"
-    case instantReplay = "Instant replay"
-    case stopReplay = "Stop replay"
-    case snapshot = "Snapshot"
-    case pauseTts = "Pause TTS"
-    case pixellate = "Pixellate"
-    case movie = "Movie"
-    case grayScale = "Gray scale"
-    case sepia = "Sepia"
-    case triple = "Triple"
-    case twin = "Twin"
-    case fourThree = "4:3"
-    case pinch = "Pinch"
-    case whirlpool = "Whirlpool"
-    case poll = "Poll"
-    case blurFaces = "Blur faces"
-    case privacy = "Privacy"
-    case beauty = "Beauty"
-    case cameraMan = "Camera man"
+enum SettingsControllerFunction: String, SettingsEnum {
+    case unused
+    case record
+    case stream
+    case zoomIn
+    case zoomOut
+    case gimbalUp
+    case gimbalDown
+    case gimbalLeft
+    case gimbalRight
+    case gimbalPreset
+    case gimbalAnimate
+    case gimbalTracking
+    case mute
+    case torch
+    case blackScreen
+    case scene
+    case switchScene
+    case widget
+    case macro
+    case streamDeckLayout
+    case playSound
+    case instantReplay
+    case stopReplay
+    case snapshot
+    case pauseTts
+    case pixellate
+    case movie
+    case grayScale
+    case sepia
+    case triple
+    case twin
+    case fourThree
+    case pinch
+    case whirlpool
+    case poll
+    case blurFaces
+    case privacy
+    case beauty
+    case cameraMan
+
+    static let legacyNames: [String: SettingsControllerFunction] = [
+        "4:3": .fourThree,
+    ]
 
     func toString() -> String {
         switch self {

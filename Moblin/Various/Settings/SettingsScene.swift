@@ -269,10 +269,10 @@ class SettingsVideoEffectOpacity: Codable, ObservableObject {
     }
 }
 
-enum SettingsMaskBackgroundType: String, Codable, CaseIterable {
-    case transparent = "Transparent"
-    case solid = "Solid"
-    case checkerboard = "Checkerboard"
+enum SettingsMaskBackgroundType: String, SettingsEnum {
+    case transparent
+    case solid
+    case checkerboard
 
     func toString() -> String {
         switch self {
@@ -528,11 +528,11 @@ struct SettingsFont: Equatable {
     }
 }
 
-enum SettingsFontDesign: String, Codable, CaseIterable {
-    case `default` = "Default"
-    case serif = "Serif"
-    case rounded = "Rounded"
-    case monospaced = "Monospaced"
+enum SettingsFontDesign: String, SettingsEnum {
+    case `default`
+    case serif
+    case rounded
+    case monospaced
 
     func toString() -> String {
         switch self {
@@ -574,10 +574,10 @@ enum SettingsFontDesign: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsFontWeight: String, Codable, CaseIterable {
-    case regular = "Regular"
-    case light = "Light"
-    case bold = "Bold"
+enum SettingsFontWeight: String, SettingsEnum {
+    case regular
+    case light
+    case bold
 
     func toString() -> String {
         switch self {
@@ -613,10 +613,10 @@ enum SettingsFontWeight: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsHorizontalAlignment: String, Codable, CaseIterable {
-    case leading = "Leading"
-    case trailing = "Trailing"
-    case center = "Center"
+enum SettingsHorizontalAlignment: String, SettingsEnum {
+    case leading
+    case trailing
+    case center
 
     func toString() -> String {
         switch self {
@@ -641,21 +641,21 @@ enum SettingsHorizontalAlignment: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsVerticalAlignment: String, Codable, CaseIterable {
-    case top = "Top"
-    case bottom = "Bottom"
+enum SettingsVerticalAlignment: String, SettingsEnum {
+    case top
+    case bottom
 }
 
-enum SettingsAlignment: String, Codable, CaseIterable {
-    case topLeft = "TopLeft"
-    case topRight = "TopRight"
-    case bottomLeft = "BottomLeft"
-    case bottomRight = "BottomRight"
-    case topCenter = "TopCenter"
-    case bottomCenter = "BottomCenter"
-    case leftCenter = "LeftCenter"
-    case rightCenter = "RightCenter"
-    case center = "Center"
+enum SettingsAlignment: String, SettingsEnum {
+    case topLeft
+    case topRight
+    case bottomLeft
+    case bottomRight
+    case topCenter
+    case bottomCenter
+    case leftCenter
+    case rightCenter
+    case center
 
     func isLeft() -> Bool {
         self == .topLeft || self == .bottomLeft || self == .leftCenter
@@ -968,10 +968,10 @@ enum SettingsWidgetBrowserMode: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsWidgetBrowserSource: String, Codable, CaseIterable {
-    case url = "URL"
-    case files = "Files"
-    case html = "HTML"
+enum SettingsWidgetBrowserSource: String, SettingsEnum {
+    case url
+    case files
+    case html
 
     func toString() -> String {
         switch self {
@@ -1153,9 +1153,9 @@ class SettingsWidgetQrCode: Codable {
     }
 }
 
-enum SettingsWidgetAlertPositionType: String, Codable, CaseIterable {
-    case scene = "Scene"
-    case face = "Face"
+enum SettingsWidgetAlertPositionType: String, SettingsEnum {
+    case scene
+    case face
 
     func toString() -> String {
         switch self {
@@ -1325,18 +1325,29 @@ class SettingsWidgetAlertsAlert: Codable, ObservableObject, @unchecked Sendable 
     }
 }
 
-enum SettingsWidgetAlertsCheerBitsAlertOperator: String, Codable, CaseIterable {
-    case equal = "="
-    case greaterEqual = ">="
+enum SettingsWidgetAlertsCheerBitsAlertOperator: String, SettingsEnum {
+    case equal
+    case greaterEqual
+
+    static let legacyNames: [String: SettingsWidgetAlertsCheerBitsAlertOperator] = [
+        "=": .equal,
+        ">=": .greaterEqual,
+    ]
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsWidgetAlertsCheerBitsAlertOperator(rawValue: decoder.singleValueContainer()
-            .decode(RawValue.self)) ??
-            .equal
+        self = try SettingsWidgetAlertsCheerBitsAlertOperator(name: decoder.singleValueContainer()
+            .decode(String.self)) ?? .equal
+    }
+
+    func toString() -> String {
+        switch self {
+        case .equal:
+            "="
+        case .greaterEqual:
+            ">="
+        }
     }
 }
-
-let cheerBitsAlertOperators = SettingsWidgetAlertsCheerBitsAlertOperator.allCases.map(\.rawValue)
 
 class SettingsWidgetAlertsCheerBitsAlert: Codable, Identifiable {
     var id: UUID = .init()
@@ -1517,8 +1528,8 @@ class SettingsWidgetAlertsMoblinCloud: Codable, ObservableObject {
     }
 }
 
-enum SettingsWidgetAlertsChatBotCommandImageType: String, Codable, CaseIterable {
-    case file = "File"
+enum SettingsWidgetAlertsChatBotCommandImageType: String, SettingsEnum {
+    case file
 }
 
 class SettingsWidgetAlertsChatBotCommand: Codable, Identifiable, @unchecked Sendable {
@@ -1732,10 +1743,14 @@ class SettingsWidgetAlerts: Codable, ObservableObject {
     }
 }
 
-enum SettingsSceneSwitchTransition: String, Codable, CaseIterable {
-    case blur = "Blur"
-    case freeze = "Freeze"
-    case blurAndZoom = "Blur & zoom"
+enum SettingsSceneSwitchTransition: String, SettingsEnum {
+    case blur
+    case freeze
+    case blurAndZoom
+
+    static let legacyNames: [String: SettingsSceneSwitchTransition] = [
+        "Blur & zoom": .blurAndZoom,
+    ]
 
     func toString() -> String {
         switch self {
@@ -1765,9 +1780,9 @@ struct SettingsSensitivity: Codable, Equatable {
     var eyes: Double = 1
 }
 
-enum SettingsWidgetVTuberType: String, Codable {
-    case vrm = "VRM"
-    case live2D = "Live2D"
+enum SettingsWidgetVTuberType: String, SettingsEnum {
+    case vrm
+    case live2D
 }
 
 class SettingsWidgetVTuber: Codable, ObservableObject {
@@ -2303,22 +2318,35 @@ class SettingsWidgetBingoCard: Codable, ObservableObject {
     }
 }
 
-enum PomodoroPhase: String, Codable {
-    case focus = "Focus"
-    case shortBreak = "Break"
+enum PomodoroPhase: String, SettingsEnum {
+    case focus
+    case shortBreak
+
+    static let legacyNames: [String: PomodoroPhase] = [
+        "Break": .shortBreak,
+    ]
 }
 
-enum PomodoroFocusIcon: String, Codable, CaseIterable {
-    case sun = "sun.max"
-    case bolt = "bolt.circle"
-    case cap = "graduationcap"
-    case book = "text.book.closed"
-    case play = "arrowtriangle.right.circle"
-    case brain = "brain.head.profile"
+enum PomodoroFocusIcon: String, SettingsEnum {
+    case sun
+    case bolt
+    case cap
+    case book
+    case play
+    case brain
     case pencil
     case flame
     case timer
     case target
+
+    static let legacyNames: [String: PomodoroFocusIcon] = [
+        "sun.max": .sun,
+        "bolt.circle": .bolt,
+        "graduationcap": .cap,
+        "text.book.closed": .book,
+        "arrowtriangle.right.circle": .play,
+        "brain.head.profile": .brain,
+    ]
 
     func toString() -> String {
         switch self {
@@ -2344,16 +2372,50 @@ enum PomodoroFocusIcon: String, Codable, CaseIterable {
             String(localized: "Target")
         }
     }
+
+    func image() -> String {
+        switch self {
+        case .sun:
+            "sun.max"
+        case .bolt:
+            "bolt.circle"
+        case .cap:
+            "graduationcap"
+        case .book:
+            "text.book.closed"
+        case .play:
+            "arrowtriangle.right.circle"
+        case .brain:
+            "brain.head.profile"
+        case .pencil:
+            "pencil"
+        case .flame:
+            "flame"
+        case .timer:
+            "timer"
+        case .target:
+            "target"
+        }
+    }
 }
 
-enum PomodoroBreakIcon: String, Codable, CaseIterable {
-    case cup = "cup.and.saucer"
-    case dance = "figure.dance"
-    case walk = "figure.walk"
-    case music = "music.note"
+enum PomodoroBreakIcon: String, SettingsEnum {
+    case cup
+    case dance
+    case walk
+    case music
     case leaf
-    case game = "gamecontroller"
-    case fork = "fork.knife"
+    case game
+    case fork
+
+    static let legacyNames: [String: PomodoroBreakIcon] = [
+        "cup.and.saucer": .cup,
+        "figure.dance": .dance,
+        "figure.walk": .walk,
+        "music.note": .music,
+        "gamecontroller": .game,
+        "fork.knife": .fork,
+    ]
 
     func toString() -> String {
         switch self {
@@ -2371,6 +2433,25 @@ enum PomodoroBreakIcon: String, Codable, CaseIterable {
             String(localized: "Controller")
         case .fork:
             String(localized: "Fork and knife")
+        }
+    }
+
+    func image() -> String {
+        switch self {
+        case .cup:
+            "cup.and.saucer"
+        case .dance:
+            "figure.dance"
+        case .walk:
+            "figure.walk"
+        case .music:
+            "music.note"
+        case .leaf:
+            "leaf"
+        case .game:
+            "gamecontroller"
+        case .fork:
+            "fork.knife"
         }
     }
 }
@@ -3045,28 +3126,34 @@ class SettingsSceneWidget: Codable, Identifiable, Equatable, ObservableObject, @
     }
 }
 
-enum SettingsSceneCameraPosition: String, Codable, CaseIterable {
-    case back = "Back"
-    case front = "Front"
-    case rtmp = "RTMP"
-    case external = "External"
-    case srtla = "SRT(LA)"
-    case srtClient = "SRT client"
-    case rist = "RIST"
-    case rtsp = "RTSP"
-    case whip = "WHIP"
-    case whep = "WHEP"
-    case mobcam = "Mobcam"
-    case mediaPlayer = "Media player"
-    case screenCapture = "Screen capture"
-    case backTripleLowEnergy = "Back triple"
-    case backDualLowEnergy = "Back dual"
-    case backWideDualLowEnergy = "Back wide dual"
-    case none = "None"
+enum SettingsSceneCameraPosition: String, SettingsEnum {
+    case back
+    case front
+    case rtmp
+    case external
+    case srtla
+    case srtClient
+    case rist
+    case rtsp
+    case whip
+    case whep
+    case mobcam
+    case mediaPlayer
+    case screenCapture
+    case backTripleLowEnergy
+    case backDualLowEnergy
+    case backWideDualLowEnergy
+    case none
+
+    static let legacyNames: [String: SettingsSceneCameraPosition] = [
+        "Back triple": .backTripleLowEnergy,
+        "Back dual": .backDualLowEnergy,
+        "Back wide dual": .backWideDualLowEnergy,
+    ]
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsSceneCameraPosition(rawValue: decoder.singleValueContainer()
-            .decode(RawValue.self)) ?? .back
+        self = try SettingsSceneCameraPosition(name: decoder.singleValueContainer().decode(String.self)) ??
+            .back
     }
 
     func isBuiltin() -> Bool {
@@ -3548,9 +3635,14 @@ class SettingsWidgetScoreboardScore: Codable, Identifiable {
     var away: Int = 0
 }
 
-enum SettingsWidgetPadelScoreboardGameType: String, Codable, CaseIterable {
-    case doubles = "Double"
-    case singles = "Single"
+enum SettingsWidgetPadelScoreboardGameType: String, SettingsEnum {
+    case doubles
+    case singles
+
+    static let legacyNames: [String: SettingsWidgetPadelScoreboardGameType] = [
+        "Double": .doubles,
+        "Single": .singles,
+    ]
 
     func toString() -> String {
         switch self {
@@ -4130,25 +4222,25 @@ class SettingsWidgetScoreboard: Codable, ObservableObject, @unchecked Sendable {
     }
 }
 
-enum SettingsWidgetType: String, Codable, CaseIterable {
-    case text = "Text"
-    case browser = "Browser"
-    case videoSource = "Video source"
-    case image = "Image"
-    case alerts = "Alerts"
-    case map = "Map"
-    case snapshot = "Snapshot"
-    case chat = "Chat"
-    case chatEmoteCombo = "Chat emote combo"
-    case scene = "Scene"
-    case slideshow = "Slideshow"
-    case vTuber = "VTuber"
-    case pngTuber = "PNGTuber"
-    case qrCode = "QR code"
-    case scoreboard = "Scoreboard"
-    case wheelOfLuck = "Wheel of luck"
-    case bingoCard = "Bingo card"
-    case pomodoroTimer = "Pomodoro timer"
+enum SettingsWidgetType: String, SettingsEnum {
+    case text
+    case browser
+    case videoSource
+    case image
+    case alerts
+    case map
+    case snapshot
+    case chat
+    case chatEmoteCombo
+    case scene
+    case slideshow
+    case vTuber
+    case pngTuber
+    case qrCode
+    case scoreboard
+    case wheelOfLuck
+    case bingoCard
+    case pomodoroTimer
 
     func toString() -> String {
         switch self {
@@ -4282,10 +4374,10 @@ enum SettingsWidgetType: String, Codable, CaseIterable {
     }
 }
 
-enum SettingsSceneMicMode: String, Codable, CaseIterable {
-    case auto = "Auto"
-    case on = "On"
-    case off = "Off"
+enum SettingsSceneMicMode: String, SettingsEnum {
+    case auto
+    case on
+    case off
 
     func toString() -> String {
         switch self {

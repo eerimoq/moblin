@@ -69,7 +69,7 @@ private struct CodecSettingsView: View {
         Section {
             Picker("Codec", selection: $stream.codec) {
                 ForEach(SettingsStreamCodec.allCases, id: \.self) {
-                    Text($0.rawValue)
+                    Text($0.toString())
                 }
             }
             .onChange(of: stream.codec) { _ in
@@ -79,7 +79,7 @@ private struct CodecSettingsView: View {
             if stream.codec == .h264avc {
                 Picker("Profile", selection: $stream.h264Profile) {
                     ForEach(SettingsStreamH264Profile.allCases, id: \.self) {
-                        Text($0.rawValue)
+                        Text($0.toString())
                     }
                 }
                 .onChange(of: stream.h264Profile) { _ in
