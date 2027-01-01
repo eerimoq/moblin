@@ -470,6 +470,16 @@ struct RemoteControlPatchSuite {
     }
 
     @Test
+    func slideWithoutWidgetIsKept() throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.type = .slideshow
+        widget.slideshow.slides = [SettingsWidgetSlideshowSlide()]
+        let patched = try #require(remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
+        #expect(patched.name == "Other")
+        #expect(patched.slideshow.slides.map(\.widgetId) == [nil])
+    }
+
+    @Test
     func macroActionOptionalMemberIsCleared() throws {
         let macro = SettingsMacrosMacro()
         let action = SettingsMacrosAction()

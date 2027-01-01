@@ -2235,7 +2235,7 @@ class SettingsWidgetSlideshowSlide: Codable, ObservableObject, Identifiable {
     required init(from decoder: any Decoder) throws {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
-        widgetId = container.decode(.widgetId, UUID.self, .init())
+        widgetId = container.decode(.widgetId, UUID?.self, nil)
         time = container.decode(.time, Int.self, .init())
     }
 }
