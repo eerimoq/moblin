@@ -894,12 +894,25 @@ extension KeyedEncodingContainer {
     }
 }
 
+final class InvalidMembersCollector {
+    static let userInfoKey = CodingUserInfoKey(rawValue: "invalidMembersCollector")!
+    private(set) var paths: [[any CodingKey]] = []
+
+    func append(path: [any CodingKey]) {
+        paths.append(path)
+    }
+}
+
 extension KeyedDecodingContainer {
     func decode<T: Decodable>(_ key: KeyedDecodingContainer<K>.Key,
                               _ type: T.Type,
                               _ defaultValue: @autoclosure () -> T) -> T
     {
-        (try? decode(type, forKey: key)) ?? defaultValue()
+        guard let value = try? decode(type, forKey: key) else {
+            collectInvalidMember(key)
+            return defaultValue()
+        }
+        return value
     }
 
     func decode<T: Decodable>(
@@ -909,8 +922,19 @@ extension KeyedDecodingContainer {
         _ isValid: (T) -> Bool
     ) -> T {
         guard let value = try? decode(type, forKey: key), isValid(value) else {
+            collectInvalidMember(key)
             return defaultValue()
         }
         return value
+    }
+
+    private func collectInvalidMember(_ key: KeyedDecodingContainer<K>.Key) {
+        guard contains(key), let decoder = try? superDecoder(forKey: key),
+              let collector = decoder.userInfo[InvalidMembersCollector.userInfoKey]
+              as? InvalidMembersCollector
+        else {
+            return
+        }
+        collector.append(path: codingPath + [key])
     }
 }

@@ -242,6 +242,12 @@ struct RemoteControlPatchSuite {
 
     @Test(arguments: [
         WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
+        WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
+        WidgetCase("unknown type", #"{"type":"Hologram"}"#),
+        WidgetCase("null for a string", #"{"name":null}"#),
+        WidgetCase("null for a number", #"{"text":{"fontSize":null}}"#),
+        WidgetCase("null for an object", #"{"text":null}"#),
+        WidgetCase("null for an array", #"{"effects":null}"#),
         WidgetCase("not an object", #""Other""#),
     ])
     func widgetPatchIsRejected(widgetCase: WidgetCase) {

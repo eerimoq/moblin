@@ -94,8 +94,9 @@ struct RemoteControlLocationSuite {
     }
 
     @Test
-    func patchWithAWrongTypeIsRefused() throws {
+    func patchWithAnInvalidValueIsRefused() throws {
         let location = try #require(makeLocation().copy(privacyRegions: false))
+        #expect(remoteControlPatched(location, json(#"{"distanceFilter":{"oneMile":{}}}"#)) == nil)
         #expect(remoteControlPatched(location, json(#"{"enabled":"yes"}"#)) == nil)
     }
 

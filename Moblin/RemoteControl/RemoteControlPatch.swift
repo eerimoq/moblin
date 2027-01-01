@@ -137,7 +137,13 @@ func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonVal
     else {
         return nil
     }
-    return try? JSONDecoder().decode(T.self, from: data)
+    let collector = InvalidMembersCollector()
+    let decoder = JSONDecoder()
+    decoder.userInfo[InvalidMembersCollector.userInfoKey] = collector
+    guard let patched = try? decoder.decode(T.self, from: data), collector.paths.isEmpty else {
+        return nil
+    }
+    return patched
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {

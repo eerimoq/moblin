@@ -241,8 +241,9 @@ struct RemoteControlIngestsSuite {
     }
 
     @Test
-    func patchWithAWrongTypeIsRefused() {
+    func patchWithAnInvalidValueIsRefused() {
         let ingests = makeIngests()
+        #expect(remoteControlPatched(ingests, json(#"{"rtmpServer":{"port":70000}}"#)) == nil)
         #expect(remoteControlPatched(ingests, json(#"{"rtmpServer":{"enabled":"yes"}}"#)) == nil)
     }
 
