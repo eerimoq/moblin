@@ -16,6 +16,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetTalkbackMic(id: String)
     func remoteControlStreamerSetBitratePreset(id: UUID) -> Bool
     func remoteControlStreamerSetRecord(on: Bool)
+    func remoteControlStreamerSetMediaPlayerPlaying(on: Bool) -> Bool
     func remoteControlStreamerSetLive(on: Bool)
     func remoteControlStreamerShowTally(message: String, background: RgbColor, foreground: RgbColor)
     func remoteControlStreamerHideTally()
@@ -626,6 +627,8 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerMusic(command: command) { result, response in
                 self.send(message: .response(id: id, result: result, data: response))
             }
+        case let .setMediaPlayerPlaying(on: on):
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSetMediaPlayerPlaying(on: on))
         case let .tip(name: name, message: message, kind: kind, requestId: requestId):
             delegate.remoteControlStreamerTip(name: name, message: message, kind: kind, requestId: requestId)
             sendEmptyOkResponse(id: id)

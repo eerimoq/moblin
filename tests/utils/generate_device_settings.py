@@ -25,6 +25,7 @@ class SceneName(StrEnum):
 class CameraPosition(StrEnum):
     BACK = "Back"
     FRONT = "Front"
+    MEDIA_PLAYER = "Media player"
     NONE = "None"
     RIST = "RIST"
     RTMP = "RTMP"

@@ -18,6 +18,14 @@ extension Model {
         removeUnusedMediaPlayerFiles()
     }
 
+    func reloadMediaPlayers() {
+        for player in mediaPlayers.values {
+            player.unload()
+        }
+        mediaPlayers.removeAll()
+        initMediaPlayers()
+    }
+
     private func removeUnusedMediaPlayerFiles() {
         for mediaId in mediaStorage.ids() {
             var found = false
@@ -49,15 +57,20 @@ extension Model {
     }
 
     func mediaPlayerTogglePlaying() {
+        _ = setMediaPlayerPlaying(on: !mediaPlayerPlayer.playing)
+    }
+
+    func setMediaPlayerPlaying(on: Bool) -> Bool {
         guard let mediaPlayer = getCurrentMediaPlayer() else {
-            return
+            return false
         }
-        if mediaPlayerPlayer.playing {
-            mediaPlayer.pause()
-        } else {
+        if on {
             mediaPlayer.play()
+        } else {
+            mediaPlayer.pause()
         }
-        mediaPlayerPlayer.playing = !mediaPlayerPlayer.playing
+        mediaPlayerPlayer.playing = on
+        return true
     }
 
     func mediaPlayerNext() {

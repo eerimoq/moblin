@@ -1095,6 +1095,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlSetRecord(on: on)
     }
 
+    func remoteControlStreamerSetMediaPlayerPlaying(on _: Bool) -> Bool {
+        false
+    }
+
     func remoteControlStreamerSetLive(on: Bool) {
         model?.remoteControlSetLive(on: on)
     }
