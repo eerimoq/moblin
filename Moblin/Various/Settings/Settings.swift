@@ -78,16 +78,12 @@ class SettingsColorLut: Codable, Identifiable, ObservableObject, @unchecked Send
     }
 }
 
-enum SettingsColorSpace: String, SettingsEnum {
-    case srgb
-    case p3D65
-    case hlgBt2020
-    case appleLog
-    case appleLog2
-
-    static let legacyNames: [String: SettingsColorSpace] = [
-        "Standard RGB": .srgb,
-    ]
+enum SettingsColorSpace: String, Codable, CaseIterable {
+    case srgb = "Standard RGB"
+    case p3D65 = "P3 D65"
+    case hlgBt2020 = "HLG BT2020"
+    case appleLog = "Apple Log"
+    case appleLog2 = "Apple Log 2"
 
     func isAppleLog() -> Bool {
         switch self {
@@ -95,21 +91,6 @@ enum SettingsColorSpace: String, SettingsEnum {
             true
         default:
             false
-        }
-    }
-
-    func toString() -> String {
-        switch self {
-        case .srgb:
-            "Standard RGB"
-        case .p3D65:
-            "P3 D65"
-        case .hlgBt2020:
-            "HLG BT2020"
-        case .appleLog:
-            "Apple Log"
-        case .appleLog2:
-            "Apple Log 2"
         }
     }
 }
@@ -424,11 +405,11 @@ class SettingsBitratePreset: Codable, Identifiable, ObservableObject {
     }
 }
 
-enum SettingsVideoStabilizationMode: String, SettingsEnum {
-    case off
-    case standard
-    case cinematic
-    case cinematicExtendedEnhanced
+enum SettingsVideoStabilizationMode: String, Codable, CaseIterable {
+    case off = "Off"
+    case standard = "Standard"
+    case cinematic = "Cinematic"
+    case cinematicExtendedEnhanced = "Cinematic extended enhanced"
 
     func toString() -> String {
         switch self {
@@ -444,10 +425,10 @@ enum SettingsVideoStabilizationMode: String, SettingsEnum {
     }
 }
 
-enum SettingsMirrorFrontCamera: String, SettingsEnum {
-    case streamAndScreen
-    case screenOnly
-    case off
+enum SettingsMirrorFrontCamera: String, Codable, CaseIterable {
+    case streamAndScreen = "Stream and screen"
+    case screenOnly = "Screen only"
+    case off = "Off"
 
     func toString() -> String {
         switch self {
@@ -505,24 +486,11 @@ class SettingsTesla: Codable, ObservableObject {
     }
 }
 
-enum SettingsDnsLookupStrategy: String, SettingsEnum {
-    case system
-    case ipv4
-    case ipv6
-    case ipv4AndIpv6
-
-    func toString() -> String {
-        switch self {
-        case .system:
-            "System"
-        case .ipv4:
-            "IPv4"
-        case .ipv6:
-            "IPv6"
-        case .ipv4AndIpv6:
-            "IPv4 and IPv6"
-        }
-    }
+enum SettingsDnsLookupStrategy: String, Codable, CaseIterable {
+    case system = "System"
+    case ipv4 = "IPv4"
+    case ipv6 = "IPv6"
+    case ipv4AndIpv6 = "IPv4 and IPv6"
 }
 
 class SettingsMediaPlayerFile: Codable, Identifiable, ObservableObject {
@@ -629,14 +597,9 @@ class SettingsMediaPlayers: Codable, ObservableObject {
     }
 }
 
-enum SettingsReplaySpeed: String, SettingsEnum {
-    case oneHalf
-    case one
-
-    static let legacyNames: [String: SettingsReplaySpeed] = [
-        "0.5x": .oneHalf,
-        "1x": .one,
-    ]
+enum SettingsReplaySpeed: String, Codable, CaseIterable {
+    case oneHalf = "0.5x"
+    case one = "1x"
 
     func toNumber() -> Double {
         switch self {
@@ -644,15 +607,6 @@ enum SettingsReplaySpeed: String, SettingsEnum {
             0.5
         case .one:
             1.0
-        }
-    }
-
-    func toString() -> String {
-        switch self {
-        case .oneHalf:
-            "0.5x"
-        case .one:
-            "1x"
         }
     }
 }
@@ -887,11 +841,11 @@ class SettingsNetworkInterfaceName: Codable, Identifiable, @unchecked Sendable {
     var name: String = ""
 }
 
-enum SettingsExternalDisplayContent: String, SettingsEnum {
-    case stream
-    case cleanStream
-    case chat
-    case mirror
+enum SettingsExternalDisplayContent: String, Codable, CaseIterable {
+    case stream = "Stream"
+    case cleanStream = "Clean stream"
+    case chat = "Chat"
+    case mirror = "Mirror"
 
     func toString() -> String {
         switch self {
@@ -907,12 +861,12 @@ enum SettingsExternalDisplayContent: String, SettingsEnum {
     }
 }
 
-enum SettingsZoomAndSceneButtonsLayout: String, SettingsEnum {
-    case stacked
-    case oneRow
-    case verticalZoom
-    case verticalScenes
-    case vertical
+enum SettingsZoomAndSceneButtonsLayout: String, Codable, CaseIterable {
+    case stacked = "Stacked"
+    case oneRow = "One row"
+    case verticalZoom = "Vertical zoom"
+    case verticalScenes = "Vertical scenes"
+    case vertical = "Vertical"
 
     func toString() -> String {
         switch self {

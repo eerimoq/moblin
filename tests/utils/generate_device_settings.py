@@ -23,57 +23,57 @@ class SceneName(StrEnum):
 
 
 class CameraPosition(StrEnum):
-    BACK = "back"
-    FRONT = "front"
-    NONE = "none"
-    RIST = "rist"
-    RTMP = "rtmp"
-    RTSP = "rtsp"
-    SCREEN_CAPTURE = "screenCapture"
-    SRTLA = "srtla"
-    SRT_CLIENT = "srtClient"
-    WHEP = "whep"
-    WHIP = "whip"
+    BACK = "Back"
+    FRONT = "Front"
+    NONE = "None"
+    RIST = "RIST"
+    RTMP = "RTMP"
+    RTSP = "RTSP"
+    SCREEN_CAPTURE = "Screen capture"
+    SRTLA = "SRT(LA)"
+    SRT_CLIENT = "SRT client"
+    WHEP = "WHEP"
+    WHIP = "WHIP"
 
 
 class WidgetType(StrEnum):
-    ALERTS = "alerts"
-    BINGO_CARD = "bingoCard"
-    BROWSER = "browser"
-    CHAT = "chat"
-    CHAT_EMOTE_COMBO = "chatEmoteCombo"
-    IMAGE = "image"
-    MAP = "map"
-    PNG_TUBER = "pngTuber"
-    POMODORO_TIMER = "pomodoroTimer"
-    QR_CODE = "qrCode"
-    SCENE = "scene"
-    SCOREBOARD = "scoreboard"
-    SLIDESHOW = "slideshow"
-    SNAPSHOT = "snapshot"
-    TEXT = "text"
-    VIDEO_SOURCE = "videoSource"
-    V_TUBER = "vTuber"
-    WHEEL_OF_LUCK = "wheelOfLuck"
+    ALERTS = "Alerts"
+    BINGO_CARD = "Bingo card"
+    BROWSER = "Browser"
+    CHAT = "Chat"
+    CHAT_EMOTE_COMBO = "Chat emote combo"
+    IMAGE = "Image"
+    MAP = "Map"
+    PNG_TUBER = "PNGTuber"
+    POMODORO_TIMER = "Pomodoro timer"
+    QR_CODE = "QR code"
+    SCENE = "Scene"
+    SCOREBOARD = "Scoreboard"
+    SLIDESHOW = "Slideshow"
+    SNAPSHOT = "Snapshot"
+    TEXT = "Text"
+    VIDEO_SOURCE = "Video source"
+    V_TUBER = "VTuber"
+    WHEEL_OF_LUCK = "Wheel of luck"
 
 
 class VTuberType(StrEnum):
-    LIVE_2D = "live2D"
-    VRM = "vrm"
+    LIVE_2D = "Live2D"
+    VRM = "VRM"
 
 
 class Alignment(StrEnum):
-    BOTTOM_LEFT = "bottomLeft"
-    BOTTOM_RIGHT = "bottomRight"
-    CENTER = "center"
-    TOP_CENTER = "topCenter"
-    TOP_LEFT = "topLeft"
-    TOP_RIGHT = "topRight"
+    BOTTOM_LEFT = "BottomLeft"
+    BOTTOM_RIGHT = "BottomRight"
+    CENTER = "Center"
+    TOP_CENTER = "TopCenter"
+    TOP_LEFT = "TopLeft"
+    TOP_RIGHT = "TopRight"
 
 
 class BrowserSource(StrEnum):
-    FILES = "files"
-    URL = "url"
+    FILES = "Files"
+    URL = "URL"
 
 
 class BrowserMode(StrEnum):
@@ -83,29 +83,29 @@ class BrowserMode(StrEnum):
 
 
 class VideoCodec(StrEnum):
-    H264 = "h264avc"
-    H265 = "h265hevc"
+    H264 = "H.264/AVC"
+    H265 = "H.265/HEVC"
 
 
 class AudioCodec(StrEnum):
-    AAC = "aac"
-    OPUS = "opus"
+    AAC = "AAC"
+    OPUS = "OPUS"
 
 
 class ColorRange(StrEnum):
-    FULL = "full"
-    LIMITED = "limited"
+    FULL = "Full"
+    LIMITED = "Limited"
 
 
 class BitrateRateControl(StrEnum):
-    ABR = "abr"
-    CBR = "cbr"
-    VBR = "vbr"
+    ABR = "ABR"
+    CBR = "CBR"
+    VBR = "VBR"
 
 
 class SrtlaImplementation(StrEnum):
-    CLASSIC = "classic"
-    EXPERIMENTAL = "experimental"
+    CLASSIC = "Classic"
+    EXPERIMENTAL = "Experimental"
 
 
 class VideoEffectType(StrEnum):
@@ -114,10 +114,10 @@ class VideoEffectType(StrEnum):
 
 
 class ColorSpace(StrEnum):
-    SRGB = "srgb"
-    P3_D65 = "p3D65"
-    HLG_BT2020 = "hlgBt2020"
-    APPLE_LOG = "appleLog"
+    SRGB = "Standard RGB"
+    P3_D65 = "P3 D65"
+    HLG_BT2020 = "HLG BT2020"
+    APPLE_LOG = "Apple Log"
 
 
 class ColorLutType(StrEnum):
@@ -131,51 +131,51 @@ class GraphicsImplementation(StrEnum):
 
 
 class VideoStabilizationMode(StrEnum):
-    OFF = "off"
-    STANDARD = "standard"
-    CINEMATIC = "cinematic"
-    CINEMATIC_EXTENDED_ENHANCED = "cinematicExtendedEnhanced"
+    OFF = "Off"
+    STANDARD = "Standard"
+    CINEMATIC = "Cinematic"
+    CINEMATIC_EXTENDED_ENHANCED = "Cinematic extended enhanced"
 
 
 class DjiDeviceUrlType(StrEnum):
-    SERVER = "server"
-    CUSTOM = "custom"
+    SERVER = "Server"
+    CUSTOM = "Custom"
 
 
 class DjiDeviceResolution(StrEnum):
-    R1080P = "r1080p"
-    R720P = "r720p"
-    R480P = "r480p"
+    R1080P = "1080p"
+    R720P = "720p"
+    R480P = "480p"
 
 
 class MacroActionFunction(StrEnum):
-    SCENE = "scene"
-    MUTE = "mute"
-    DELAY = "delay"
-    MACRO = "macro"
-    IF = "ifCondition"
-    WAIT_FOR_EVENT = "waitForEvent"
+    SCENE = "Scene"
+    MUTE = "Mute"
+    DELAY = "Delay"
+    MACRO = "Macro"
+    IF = "If"
+    WAIT_FOR_EVENT = "Wait for event"
 
 
 class MacroEvent(StrEnum):
-    TWITCH_FOLLOW = "twitchFollow"
-    TWITCH_SUBSCRIPTION = "twitchSubscription"
-    TWITCH_GIFT_SUBSCRIPTION = "twitchGiftSubscription"
-    TWITCH_RESUBSCRIPTION = "twitchResubscription"
-    TWITCH_REWARD = "twitchReward"
-    TWITCH_RAID = "twitchRaid"
-    TWITCH_CHEER = "twitchCheer"
-    TWITCH_WATCH_STREAK = "twitchWatchStreak"
-    KICK_SUBSCRIPTION = "kickSubscription"
-    KICK_GIFT_SUBSCRIPTIONS = "kickGiftSubscriptions"
-    KICK_REWARD = "kickReward"
+    TWITCH_FOLLOW = "Twitch follow"
+    TWITCH_SUBSCRIPTION = "Twitch subscription"
+    TWITCH_GIFT_SUBSCRIPTION = "Twitch gift subscription"
+    TWITCH_RESUBSCRIPTION = "Twitch resubscription"
+    TWITCH_REWARD = "Twitch reward"
+    TWITCH_RAID = "Twitch raid"
+    TWITCH_CHEER = "Twitch cheer"
+    TWITCH_WATCH_STREAK = "Twitch watch streak"
+    KICK_SUBSCRIPTION = "Kick subscription"
+    KICK_GIFT_SUBSCRIPTIONS = "Kick gift subscriptions"
+    KICK_REWARD = "Kick reward"
     KICK_HOST = "Kick host"
-    KICK_KICKS = "kickKicks"
-    STREAM_STARTED = "goLive"
-    STREAM_STOPPED = "end"
-    RECORDING_STARTED = "startRecording"
-    RECORDING_STOPPED = "stopRecording"
-    SCENE_SWITCHED = "switchScene"
+    KICK_KICKS = "Kick kicks"
+    STREAM_STARTED = "Stream started"
+    STREAM_STOPPED = "Stream stopped"
+    RECORDING_STARTED = "Recording started"
+    RECORDING_STOPPED = "Recording stopped"
+    SCENE_SWITCHED = "Scene switched"
 
 
 class MacroRepeatMode(StrEnum):
@@ -185,30 +185,27 @@ class MacroRepeatMode(StrEnum):
 
 
 class MacroIfComparison(StrEnum):
-    EQUAL = "equal"
-    NOT_EQUAL = "notEqual"
-    LESS_THAN = "lessThan"
-    LESS_EQUAL = "lessEqual"
-    GREATER_THAN = "greaterThan"
-    GREATER_EQUAL = "greaterEqual"
-    CONTAINS = "contains"
+    EQUAL = "="
+    NOT_EQUAL = "!="
+    LESS_THAN = "<"
+    LESS_EQUAL = "<="
+    GREATER_THAN = ">"
+    GREATER_EQUAL = ">="
+    CONTAINS = "Contains"
 
 
 class QuickButtonType(StrEnum):
-    CAMERA_PREVIEW = "cameraPreview"
+    CAMERA_PREVIEW = "Camera preview"
 
 
 class Resolution(StrEnum):
-    FULL_HD = "r1920x1080"
-    QUAD_HD_4_3 = "r1920x1440"
-    QUAD_HD = "r2560x1440"
-    ULTRA_HD = "r3840x2160"
-
-    def dimensions(self) -> str:
-        return self.removeprefix("r")
+    FULL_HD = "1920x1080"
+    QUAD_HD_4_3 = "1920x1440"
+    QUAD_HD = "2560x1440"
+    ULTRA_HD = "3840x2160"
 
     def size(self) -> tuple[int, int]:
-        width, height = self.dimensions().split("x")
+        width, height = self.split("x")
         return int(width), int(height)
 
 
@@ -461,7 +458,7 @@ def base_settings(config: Config, remote_control_port: int):
         "location": {"enabled": True},
         "verboseStatuses": True,
         "bigAudioLevelMeter": True,
-        "debug": {"logLevel": "debug"},
+        "debug": {"logLevel": "Debug"},
         "show": {"stream": True, "cpu": True, "microphone": True, "cameras": True},
         "chat": {"timestampColorEnabled": True, "animatedEmotes": True},
     }

@@ -657,8 +657,8 @@ class MicMixTestCase(TestCase):
                         "cameraPosition": CameraPosition.SRTLA,
                         "srtlaCameraId": self._mics[0].stream_id,
                         "micModes": {
-                            "builtIn": "off",
-                            **{mic_id(mic.stream_id): "on" for mic in self._mics[1:]},
+                            "builtIn": "Off",
+                            **{mic_id(mic.stream_id): "On" for mic in self._mics[1:]},
                         },
                     }
                 ],
@@ -682,9 +682,9 @@ class MicMixTestCase(TestCase):
             },
             "audio": {
                 "mixerSampleRate": self._sample_rate,
-                "mixerChannels": "mono" if self._channels == 1 else "stereo",
+                "mixerChannels": "Mono" if self._channels == 1 else "Stereo",
             },
-            "debug": {"logLevel": "debug", "audioMixer": True},
+            "debug": {"logLevel": "Debug", "audioMixer": True},
         }
 
     def _create_tone_streams(self) -> list[FfmpegToneTestStream]:
@@ -960,7 +960,7 @@ class MicMixSceneSwitch(MicMixTestCase):
             **scene_settings,
             "cameraPosition": CameraPosition.SRTLA,
             "srtlaCameraId": mic.stream_id,
-            "micModes": {"builtIn": "off"},
+            "micModes": {"builtIn": "Off"},
         }
 
     def _select_scene(self, name: SceneName, mic: ToneMic):
@@ -1019,7 +1019,7 @@ class MicMixBuiltIn(MicMixTestCase):
     def _measure_mixed_offsets(self, delay: float) -> Offsets:
         built_in_mic = self._built_in_mic
         overrides = settings_overrides(self.moblin)
-        overrides["scenes"][0]["micModes"] = {mic_id(mic.stream_id): "on" for mic in self._mics}
+        overrides["scenes"][0]["micModes"] = {mic_id(mic.stream_id): "On" for mic in self._mics}
         overrides["scenes"][0]["overrideBuiltInMic"] = True
         overrides["scenes"][0]["builtInMicId"] = built_in_mic["id"]
         self.moblin.import_settings(

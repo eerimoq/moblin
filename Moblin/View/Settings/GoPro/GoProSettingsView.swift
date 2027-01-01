@@ -12,7 +12,7 @@ private struct GoProLaunchLiveStreamSection: View {
             Toggle("HERO 12/13", isOn: $launchLiveStream.isHero12Or13)
             Picker("Resolution", selection: $launchLiveStream.resolution) {
                 ForEach(SettingsGoProLaunchLiveStreamResolution.allCases, id: \.self) { resolution in
-                    Text(resolution.toString())
+                    Text(resolution.rawValue)
                 }
             }
         }

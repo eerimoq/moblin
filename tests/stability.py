@@ -33,7 +33,7 @@ def parse_stream_protocol(value: str) -> StreamProtocol:
 
 def parse_video_bitrate_control(value: str) -> BitrateRateControl:
     try:
-        return BitrateRateControl(value.strip().lower())
+        return BitrateRateControl(value.strip().upper())
     except ValueError:
         choices = ", ".join(BitrateRateControl)
         raise argparse.ArgumentTypeError(f"'{value}' is not one of {choices}") from None

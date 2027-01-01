@@ -334,13 +334,13 @@ class SettingsChatBotCustomCommand: Codable, ObservableObject, Identifiable {
     }
 }
 
-enum SettingsChatBotCommandSnapshotSource: String, SettingsEnum {
-    case thisDevice
-    case webRemoteControl
+enum SettingsChatBotCommandSnapshotSource: String, Codable, CaseIterable {
+    case thisDevice = "This device"
+    case webRemoteControl = "Web remote control"
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsChatBotCommandSnapshotSource(name: decoder.singleValueContainer()
-            .decode(String.self)) ?? .thisDevice
+        self = try SettingsChatBotCommandSnapshotSource(rawValue: decoder.singleValueContainer()
+            .decode(RawValue.self)) ?? .thisDevice
     }
 
     func toString() -> String {

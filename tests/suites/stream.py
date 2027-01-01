@@ -140,7 +140,7 @@ class StreamSrtToFfmpeg(StreamTestCase):
     """SRT stream from Moblin to ffmpeg for a few seconds."""
 
     def __init__(self, moblin: Moblin, resolution: Resolution, fps: int):
-        super().__init__(moblin, f"StreamSrtToFfmpeg-{resolution.dimensions()}@{fps}")
+        super().__init__(moblin, f"StreamSrtToFfmpeg-{resolution}@{fps}")
         self._resolution = resolution
         self._fps = fps
 
@@ -184,7 +184,7 @@ class StreamSrtToFfmpegEncrypted(StreamTestCase):
     def setup(self):
         self.import_stream_settings(
             url=self.moblin.tester_srt_publish_url("test", self.PASSPHRASE),
-            srt={"adaptiveBitrateEnabled": False, "implementation": "official"},
+            srt={"adaptiveBitrateEnabled": False, "implementation": "Official"},
             bitrate=5_000_000,
         )
 
@@ -397,7 +397,7 @@ class StreamSrtlaBondingLossyConnectionToSelf(StreamSrtlaBondingTestCase):
     """SRTLA stream with adaptive bitrate over two connections, where one suddenly loses most packets."""
 
     def __init__(self, moblin: Moblin, implementation: SrtlaImplementation):
-        super().__init__(moblin, f"StreamSrtlaBondingLossyConnectionToSelf{implementation.name.title()}")
+        super().__init__(moblin, f"StreamSrtlaBondingLossyConnectionToSelf{implementation}")
         self._implementation = implementation
 
     def setup(self):

@@ -156,32 +156,27 @@ enum SettingsReaction: Codable, CaseIterable {
     }
 }
 
-enum SettingsMacrosActionFunction: String, SettingsEnum {
-    case scene
-    case zoom
-    case filters
-    case reaction
-    case enableDisableScenes
-    case record
-    case snapshot
-    case mute
-    case torch
-    case autoSceneSwitcher
-    case djiDevices
-    case gimbalPreset
-    case sendChatMessage
-    case notification
-    case playSound
-    case sendTwitchShoutout
-    case delay
-    case waitForEvent
-    case ifCondition
-    case macro
-
-    static let legacyNames: [String: SettingsMacrosActionFunction] = [
-        "Move to gimbal preset": .gimbalPreset,
-        "If": .ifCondition,
-    ]
+enum SettingsMacrosActionFunction: String, CaseIterable, Codable {
+    case scene = "Scene"
+    case zoom = "Zoom"
+    case filters = "Filters"
+    case reaction = "Reaction"
+    case enableDisableScenes = "Enable/disable scenes"
+    case record = "Record"
+    case snapshot = "Snapshot"
+    case mute = "Mute"
+    case torch = "Torch"
+    case autoSceneSwitcher = "Auto scene switcher"
+    case djiDevices = "DJI devices"
+    case gimbalPreset = "Move to gimbal preset"
+    case sendChatMessage = "Send chat message"
+    case notification = "Notification"
+    case playSound = "Play sound"
+    case sendTwitchShoutout = "Send Twitch shoutout"
+    case delay = "Delay"
+    case waitForEvent = "Wait for event"
+    case ifCondition = "If"
+    case macro = "Macro"
 
     func toString() -> String {
         switch self {
@@ -229,33 +224,25 @@ enum SettingsMacrosActionFunction: String, SettingsEnum {
     }
 }
 
-enum SettingsMacrosEvent: String, SettingsEnum {
-    case twitchFollow
-    case twitchSubscription
-    case twitchGiftSubscription
-    case twitchResubscription
-    case twitchReward
-    case twitchRaid
-    case twitchCheer
-    case twitchWatchStreak
-    case kickSubscription
-    case kickGiftSubscriptions
-    case kickReward
-    case kickRaid
-    case kickKicks
-    case goLive
-    case end
-    case startRecording
-    case stopRecording
-    case switchScene
-
-    static let legacyNames: [String: SettingsMacrosEvent] = [
-        "Stream started": .goLive,
-        "Stream stopped": .end,
-        "Recording started": .startRecording,
-        "Recording stopped": .stopRecording,
-        "Scene switched": .switchScene,
-    ]
+enum SettingsMacrosEvent: String, Codable, CaseIterable {
+    case twitchFollow = "Twitch follow"
+    case twitchSubscription = "Twitch subscription"
+    case twitchGiftSubscription = "Twitch gift subscription"
+    case twitchResubscription = "Twitch resubscription"
+    case twitchReward = "Twitch reward"
+    case twitchRaid = "Twitch raid"
+    case twitchCheer = "Twitch cheer"
+    case twitchWatchStreak = "Twitch watch streak"
+    case kickSubscription = "Kick subscription"
+    case kickGiftSubscriptions = "Kick gift subscriptions"
+    case kickReward = "Kick reward"
+    case kickRaid = "Kick raid"
+    case kickKicks = "Kick kicks"
+    case goLive = "Stream started"
+    case end = "Stream stopped"
+    case startRecording = "Recording started"
+    case stopRecording = "Recording stopped"
+    case switchScene = "Scene switched"
 
     func toString() -> String {
         switch self {
@@ -421,40 +408,21 @@ struct MacroEvent {
     var variables: [MacroVariable: String] = [:]
 }
 
-enum SettingsMacrosActionIfComparison: String, SettingsEnum {
-    case equal
-    case notEqual
-    case lessThan
-    case lessEqual
-    case greaterThan
-    case greaterEqual
-    case contains
-
-    static let legacyNames: [String: SettingsMacrosActionIfComparison] = [
-        "=": .equal,
-        "!=": .notEqual,
-        "<": .lessThan,
-        "<=": .lessEqual,
-        ">": .greaterThan,
-        ">=": .greaterEqual,
-    ]
+enum SettingsMacrosActionIfComparison: String, CaseIterable, Codable {
+    case equal = "="
+    case notEqual = "!="
+    case lessThan = "<"
+    case lessEqual = "<="
+    case greaterThan = ">"
+    case greaterEqual = ">="
+    case contains = "Contains"
 
     func toString() -> String {
         switch self {
-        case .equal:
-            "="
-        case .notEqual:
-            "!="
-        case .lessThan:
-            "<"
-        case .lessEqual:
-            "<="
-        case .greaterThan:
-            ">"
-        case .greaterEqual:
-            ">="
         case .contains:
             String(localized: "Contains")
+        default:
+            rawValue
         }
     }
 

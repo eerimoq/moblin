@@ -187,8 +187,8 @@ private struct TwitchCheerView: View {
                                    },
                                    keyboardType: .numbersAndPunctuation)
             Picker("Comparison", selection: $comparisonOperator) {
-                ForEach(SettingsWidgetAlertsCheerBitsAlertOperator.allCases, id: \.rawValue) {
-                    Text($0.toString())
+                ForEach(cheerBitsAlertOperators, id: \.self) {
+                    Text($0)
                 }
             }
             .onChange(of: comparisonOperator) { _ in

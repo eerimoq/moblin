@@ -74,34 +74,17 @@ class SettingsGoProRtmpUrl: Codable, Identifiable, ObservableObject, Named {
     }
 }
 
-enum SettingsGoProLaunchLiveStreamResolution: String, SettingsEnum {
-    case r1080p
-    case r720p
-    case r480p
-
-    static let legacyNames: [String: SettingsGoProLaunchLiveStreamResolution] = [
-        "1080p": .r1080p,
-        "720p": .r720p,
-        "480p": .r480p,
-    ]
-
-    func toString() -> String {
-        switch self {
-        case .r1080p:
-            "1080p"
-        case .r720p:
-            "720p"
-        case .r480p:
-            "480p"
-        }
-    }
+enum SettingsGoProLaunchLiveStreamResolution: String, CaseIterable, Codable {
+    case r1080p = "1080p"
+    case r720p = "720p"
+    case r480p = "480p"
 }
 
-enum SettingsGoProLens: String, SettingsEnum {
-    case auto
-    case wide
-    case linear
-    case superView
+enum SettingsGoProLens: String, CaseIterable, Codable {
+    case auto = "Auto"
+    case wide = "Wide"
+    case linear = "Linear"
+    case superView = "SuperView"
 
     func toString() -> String {
         switch self {

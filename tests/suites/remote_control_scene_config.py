@@ -387,7 +387,7 @@ class RemoteControlSceneConfigWhileRecording(TestCase):
                         {"id": STREAM_4_ID, "name": "4", "streamKey": "4"},
                     ],
                 },
-                "sceneSwitchTransition": "freeze",
+                "sceneSwitchTransition": "Freeze",
                 "forceSceneSwitchTransition": True,
             }
         )
@@ -920,7 +920,7 @@ class RemoteControlSceneConfigRendering(TestCase):
             ),
             RenderStep(
                 "Align text widget bottom right",
-                self.update_scene(RENDER_SCENE_ID, set_layout(x=0, y=0, alignment="bottomRight")),
+                self.update_scene(RENDER_SCENE_ID, set_layout(x=0, y=0, alignment="BottomRight")),
                 [self.pixel_at(1910, 1040, "white", is_white), self.black_at(10, 310)],
             ),
             RenderStep(

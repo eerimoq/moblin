@@ -1,13 +1,14 @@
 import Foundation
 
-enum SettingsMic: String, SettingsEnum {
-    case bottom
-    case front
-    case back
-    case top
+enum SettingsMic: String, Codable, CaseIterable {
+    case bottom = "Bottom"
+    case front = "Front"
+    case back = "Back"
+    case top = "Top"
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsMic(name: decoder.singleValueContainer().decode(String.self)) ?? getDefaultMic()
+        self = try SettingsMic(rawValue: decoder.singleValueContainer().decode(RawValue.self)) ??
+            getDefaultMic()
     }
 }
 
@@ -213,9 +214,9 @@ enum SettingsAudioMixerSampleRate: Int, Codable, CaseIterable {
     }
 }
 
-enum SettingsAudioMixerChannels: String, SettingsEnum {
-    case mono
-    case stereo
+enum SettingsAudioMixerChannels: String, Codable, CaseIterable {
+    case mono = "Mono"
+    case stereo = "Stereo"
 
     func toString() -> String {
         switch self {

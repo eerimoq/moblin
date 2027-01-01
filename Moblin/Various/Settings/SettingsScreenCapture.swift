@@ -1,13 +1,13 @@
 import Foundation
 
-enum SettingsScreenCaptureType: String, SettingsEnum {
-    case display
-    case application
-    case window
+enum SettingsScreenCaptureType: String, Codable, CaseIterable {
+    case display = "Display"
+    case application = "Application"
+    case window = "Window"
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsScreenCaptureType(name: decoder.singleValueContainer().decode(String.self)) ??
-            .display
+        self = try SettingsScreenCaptureType(rawValue: decoder.singleValueContainer()
+            .decode(RawValue.self)) ?? .display
     }
 
     func toString() -> String {

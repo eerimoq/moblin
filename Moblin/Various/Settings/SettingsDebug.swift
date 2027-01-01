@@ -1,10 +1,10 @@
 import AVFoundation
 import SwiftUI
 
-enum SettingsLogLevel: String, SettingsEnum {
-    case error
-    case info
-    case debug
+enum SettingsLogLevel: String, Codable, CaseIterable {
+    case error = "Error"
+    case info = "Info"
+    case debug = "Debug"
 }
 
 class SettingsDebug: Codable, ObservableObject {

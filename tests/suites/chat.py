@@ -258,7 +258,7 @@ class ChatBotSnapshotFromWebRemoteControl(TestCase):
                 "chat": {
                     "botEnabled": True,
                     "botCommandSnapshot": {
-                        "source": "webRemoteControl",
+                        "source": "Web remote control",
                         "webRemoteControlUrl": f"http://{self.moblin.ip_address}:{WEB_REMOTE_CONTROL_PORT}",
                     },
                 },

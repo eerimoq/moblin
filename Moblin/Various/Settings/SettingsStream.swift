@@ -1,12 +1,13 @@
 import AppAuthCore
 import AVFoundation
 
-enum SettingsStreamCodec: String, SettingsEnum {
-    case h265hevc
-    case h264avc
+enum SettingsStreamCodec: String, Codable, CaseIterable {
+    case h265hevc = "H.265/HEVC"
+    case h264avc = "H.264/AVC"
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsStreamCodec(name: decoder.singleValueContainer().decode(String.self)) ?? .h264avc
+        self = try SettingsStreamCodec(rawValue: decoder.singleValueContainer().decode(RawValue.self)) ??
+            .h264avc
     }
 
     func shortString() -> String {
@@ -17,37 +18,17 @@ enum SettingsStreamCodec: String, SettingsEnum {
             "H.264"
         }
     }
-
-    func toString() -> String {
-        switch self {
-        case .h265hevc:
-            "H.265/HEVC"
-        case .h264avc:
-            "H.264/AVC"
-        }
-    }
 }
 
-enum SettingsStreamH264Profile: String, SettingsEnum {
-    case baseline
-    case main
-    case high
-
-    func toString() -> String {
-        switch self {
-        case .baseline:
-            "Baseline"
-        case .main:
-            "Main"
-        case .high:
-            "High"
-        }
-    }
+enum SettingsStreamH264Profile: String, Codable, CaseIterable {
+    case baseline = "Baseline"
+    case main = "Main"
+    case high = "High"
 }
 
-enum SettingsStreamColorRange: String, SettingsEnum {
-    case full
-    case limited
+enum SettingsStreamColorRange: String, Codable, CaseIterable {
+    case full = "Full"
+    case limited = "Limited"
 
     func toString() -> String {
         switch self {
@@ -68,10 +49,10 @@ enum SettingsStreamColorRange: String, SettingsEnum {
     }
 }
 
-enum SettingsStreamRateControl: String, SettingsEnum {
-    case abr
-    case cbr
-    case vbr
+enum SettingsStreamRateControl: String, Codable, CaseIterable {
+    case abr = "ABR"
+    case cbr = "CBR"
+    case vbr = "VBR"
 
     func toString() -> String {
         switch self {
@@ -120,34 +101,19 @@ enum SettingsStreamRateControl: String, SettingsEnum {
     }
 }
 
-enum SettingsStreamResolution: String, SettingsEnum {
-    case r4032x3024
-    case r3840x2160
-    case r2560x1440
-    case r1920x1440
-    case r1920x1080
-    case r1664x936
-    case r1280x720
-    case r1024x768
-    case r960x540
-    case r854x480
-    case r640x360
-    case r426x240
-
-    static let legacyNames: [String: SettingsStreamResolution] = [
-        "4032x3024": .r4032x3024,
-        "3840x2160": .r3840x2160,
-        "2560x1440": .r2560x1440,
-        "1920x1440": .r1920x1440,
-        "1920x1080": .r1920x1080,
-        "1664x936": .r1664x936,
-        "1280x720": .r1280x720,
-        "1024x768": .r1024x768,
-        "960x540": .r960x540,
-        "854x480": .r854x480,
-        "640x360": .r640x360,
-        "426x240": .r426x240,
-    ]
+enum SettingsStreamResolution: String, Codable, CaseIterable {
+    case r4032x3024 = "4032x3024"
+    case r3840x2160 = "3840x2160"
+    case r2560x1440 = "2560x1440"
+    case r1920x1440 = "1920x1440"
+    case r1920x1080 = "1920x1080"
+    case r1664x936 = "1664x936"
+    case r1280x720 = "1280x720"
+    case r1024x768 = "1024x768"
+    case r960x540 = "960x540"
+    case r854x480 = "854x480"
+    case r640x360 = "640x360"
+    case r426x240 = "426x240"
 
     static func > (lhs: SettingsStreamResolution, rhs: SettingsStreamResolution) -> Bool {
         lhs.dimensions(portrait: false).width > rhs.dimensions(portrait: false).width
@@ -218,9 +184,9 @@ enum SettingsStreamResolution: String, SettingsEnum {
 
 let fpss = [120, 100, 60, 50, 30, 25, 15]
 
-enum SettingsStreamSrtImplementation: String, SettingsEnum {
-    case moblin
-    case official
+enum SettingsStreamSrtImplementation: String, Codable, CaseIterable {
+    case moblin = "Moblin"
+    case official = "Official"
 
     func toString() -> String {
         switch self {
@@ -232,9 +198,9 @@ enum SettingsStreamSrtImplementation: String, SettingsEnum {
     }
 }
 
-enum SettingsStreamSrtlaImplementation: String, SettingsEnum {
-    case classic
-    case experimental
+enum SettingsStreamSrtlaImplementation: String, Codable, CaseIterable {
+    case classic = "Classic"
+    case experimental = "Experimental"
 
     func toString() -> String {
         switch self {
@@ -246,9 +212,9 @@ enum SettingsStreamSrtlaImplementation: String, SettingsEnum {
     }
 }
 
-enum SettingsStreamAudioCodec: String, SettingsEnum {
-    case aac
-    case opus
+enum SettingsStreamAudioCodec: String, Codable, CaseIterable {
+    case aac = "AAC"
+    case opus = "OPUS"
 
     func toEncoder() -> AudioEncoderSettings.Format {
         switch self {
@@ -278,30 +244,16 @@ enum SettingsStreamAudioCodec: String, SettingsEnum {
     }
 }
 
-enum SettingsStreamProtocol: String, SettingsEnum {
-    case rtmp
-    case srt
-    case rist
-    case whip
-    case mobcam
+enum SettingsStreamProtocol: String, Codable {
+    case rtmp = "RTMP"
+    case srt = "SRT"
+    case rist = "RIST"
+    case whip = "WHIP"
+    case mobcam = "Mobcam"
 
     init(from decoder: any Decoder) throws {
-        self = try SettingsStreamProtocol(name: decoder.singleValueContainer().decode(String.self)) ?? .rtmp
-    }
-
-    func toString() -> String {
-        switch self {
-        case .rtmp:
-            "RTMP"
-        case .srt:
-            "SRT"
-        case .rist:
-            "RIST"
-        case .whip:
-            "WHIP"
-        case .mobcam:
-            "Mobcam"
-        }
+        self = try SettingsStreamProtocol(rawValue: decoder.singleValueContainer().decode(RawValue.self)) ??
+            .rtmp
     }
 }
 
@@ -1886,7 +1838,7 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         } else if getProtocol() == .rtmp, isRtmps() {
             "RTMPS"
         } else {
-            getProtocol().toString()
+            getProtocol().rawValue
         }
     }
 

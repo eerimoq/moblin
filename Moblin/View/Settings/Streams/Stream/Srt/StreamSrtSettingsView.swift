@@ -119,7 +119,7 @@ struct StreamSrtSettingsView: View {
             Section {
                 Picker("DNS lookup strategy", selection: $srt.dnsLookupStrategy) {
                     ForEach(SettingsDnsLookupStrategy.allCases, id: \.self) {
-                        Text($0.toString())
+                        Text($0.rawValue)
                     }
                 }
                 .disabled(stream.enabled && model.isLive)

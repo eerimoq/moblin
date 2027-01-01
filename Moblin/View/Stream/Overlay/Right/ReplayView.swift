@@ -87,7 +87,7 @@ private struct ReplayControlsSpeedPicker: View {
             selectedItem: $replay.speed,
             backgroundColor: .clear
         ) {
-            Text($0.toString())
+            Text($0.rawValue)
                 .font(.subheadline)
                 .frame(height: 35)
         }

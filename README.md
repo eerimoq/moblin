@@ -371,7 +371,7 @@ Privacy policy: https://eerimoq.github.io/moblin/privacy-policy/en.html
 An example creating a new stream is
 
 ```
-moblin://?{"streams":[{"name":"BELABOX%20UK","url":"srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid","video":{"codec":"h265hevc"},"audio":{"codec":"opus","bitrate":128000},"obs":{"webSocketUrl":"ws://123.22.32.112:5465","webSocketPassword":"foobar"}}]}
+moblin://?{"streams":[{"name":"BELABOX%20UK","url":"srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid","video":{"codec":"H.265/HEVC"},"audio":{"codec":"OPUS","bitrate":128000},"obs":{"webSocketUrl":"ws://123.22.32.112:5465","webSocketPassword":"foobar"}}]}
 ```
 
 where the URL decoded pretty printed JSON blob is
@@ -383,10 +383,10 @@ where the URL decoded pretty printed JSON blob is
       "name": "BELABOX UK",
       "url": "srtla://uk.srt.belabox.net:5000?streamid=9812098rh9hf8942hid",
       "video": {
-        "codec": "h265hevc"
+        "codec": "H.265/HEVC"
       },
       "audio": {
-        "codec": "opus",
+        "codec": "OPUS",
         "bitrate": 128000
       },
       "obs": {
@@ -403,7 +403,7 @@ where the URL decoded pretty printed JSON blob is
 An example with only two quick buttons enabled is
 
 ```
-moblin://?{"quickButtons":{"twoColumns":false,"showName":true,"enableScroll":true,"disableAllButtons":true,"buttons":[{"type":"mute","enabled":true},{"type":"draw","enabled":true}]}}
+moblin://?{"quickButtons":{"twoColumns":false,"showName":true,"enableScroll":true,"disableAllButtons":true,"buttons":[{"type":"Mute","enabled":true},{"type":"Draw","enabled":true}]}}
 ```
 
 where the URL decoded pretty printed JSON blob is
@@ -417,11 +417,11 @@ where the URL decoded pretty printed JSON blob is
     "disableAllButtons": true,
     "buttons": [
       {
-        "type": "mute",
+        "type": "Mute",
         "enabled": true
       },
       {
-        "type": "draw",
+        "type": "Draw",
         "enabled": true
       }
     ]

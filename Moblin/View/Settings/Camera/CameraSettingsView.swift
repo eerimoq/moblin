@@ -280,7 +280,7 @@ struct CameraSettingsView: View {
             Section {
                 Picker("Color space", selection: $color.space) {
                     ForEach(colorSpaces(), id: \.self) {
-                        Text($0.toString())
+                        Text($0.rawValue)
                     }
                 }
                 .onChange(of: color.space) { _ in
