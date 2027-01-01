@@ -859,6 +859,14 @@ extension Model {
         return true
     }
 
+    func remoteControlMoveToGimbalPreset(id: UUID) -> Bool {
+        guard database.gimbal.presets.contains(where: { $0.id == id }) else {
+            return false
+        }
+        moveToGimbalPreset(id: id)
+        return true
+    }
+
     func remoteControlSetAutoSceneSwitcher(id: UUID?) -> Bool {
         guard id == nil || database.autoSceneSwitchers.switchers.contains(where: { $0.id == id }) else {
             return false
@@ -1031,7 +1039,7 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetZoom(x: x)
     }
 
-    func remoteControlStreamerSetZoomPreset(id: UUID) {
+    func remoteControlStreamerSetZoomPreset(id: UUID) -> Bool {
         setZoomPreset(id: id)
     }
 
@@ -1067,8 +1075,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetMoblinCloudMediaShareWidget(id: id)
     }
 
-    func remoteControlStreamerSkipMoblinCloudMediaShare() {
-        moblinCloudMediaShareEnded(reason: .skipped)
+    func remoteControlStreamerSkipMoblinCloudMediaShare() -> Bool {
+        remoteControlSkipMoblinCloudMediaShare()
     }
 
     func remoteControlStreamerSetSrtConnectionPriority(
@@ -1192,7 +1200,7 @@ extension Model: RemoteControlStreamerDelegate {
         }
     }
 
-    func remoteControlStreamerInstantReplay() {
+    func remoteControlStreamerInstantReplay() -> Bool {
         instantReplay()
     }
 
@@ -1324,8 +1332,8 @@ extension Model: RemoteControlStreamerDelegate {
         handleRemoteControlTriggerReaction(reaction: reaction)
     }
 
-    func remoteControlStreamerMoveToGimbalPreset(id: UUID) {
-        moveToGimbalPreset(id: id)
+    func remoteControlStreamerMoveToGimbalPreset(id: UUID) -> Bool {
+        remoteControlMoveToGimbalPreset(id: id)
     }
 
     func remoteControlStreamerSetGimbalTracking(on: Bool) {

@@ -76,7 +76,8 @@ class Zoom: ObservableObject {
 }
 
 extension Model {
-    func setZoomPreset(id: UUID) {
+    @discardableResult
+    func setZoomPreset(id: UUID) -> Bool {
         if let preset = findZoomPreset(id: id) {
             switch cameraPosition {
             case .back:
@@ -99,8 +100,10 @@ extension Model {
                     break
                 }
             }
+            return true
         } else {
             clearZoomPresetId()
+            return false
         }
     }
 

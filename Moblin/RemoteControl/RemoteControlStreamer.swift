@@ -22,7 +22,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetPreviewStream(on: Bool)
     func remoteControlStreamerSetDebugLogging(on: Bool)
     func remoteControlStreamerSetZoom(x: Float)
-    func remoteControlStreamerSetZoomPreset(id: UUID)
+    func remoteControlStreamerSetZoomPreset(id: UUID) -> Bool
     func remoteControlStreamerSetMute(on: Bool)
     func remoteControlStreamerSetStealthMode(on: Bool)
     func remoteControlStreamerSetTorch(on: Bool, level: Float?)
@@ -35,7 +35,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerStopPreview()
     func remoteControlStreamerSetRemoteSceneSettings(data: RemoteControlRemoteSceneSettings)
     func remoteControlStreamerSetRemoteSceneData(data: RemoteControlRemoteSceneData)
-    func remoteControlStreamerInstantReplay()
+    func remoteControlStreamerInstantReplay() -> Bool
     func remoteControlStreamerSaveReplay() -> Bool
     func remoteControlStreamerStartStatus(interval: Int)
     func remoteControlStreamerStopStatus()
@@ -52,7 +52,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
                                    onCompleted: @escaping (Int, [SettingsHttpHeader], Data) -> Void)
     func remoteControlStreamerSetFilter(filter: RemoteControlFilter, on: Bool)
     func remoteControlStreamerTriggerReaction(reaction: RemoteControlReaction)
-    func remoteControlStreamerMoveToGimbalPreset(id: UUID)
+    func remoteControlStreamerMoveToGimbalPreset(id: UUID) -> Bool
     func remoteControlStreamerSetGimbalTracking(on: Bool)
     func remoteControlStreamerSetGimbalMovement(x: Float, y: Float)
     func remoteControlStreamerAnimateGimbal(motion: SettingsGimbalMotion)
@@ -106,7 +106,7 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerSetMoblinCloudAlertsWidget(id: UUID?) -> Bool
     func remoteControlStreamerSetMoblinCloudWheelOfLuckWidget(id: UUID?) -> Bool
     func remoteControlStreamerSetMoblinCloudMediaShareWidget(id: UUID?) -> Bool
-    func remoteControlStreamerSkipMoblinCloudMediaShare()
+    func remoteControlStreamerSkipMoblinCloudMediaShare() -> Bool
     func remoteControlStreamerStartStats(filter: RemoteControlStartStatsFilter?)
     func remoteControlStreamerStopStats()
     func remoteControlStreamerStartMacro(id: UUID) -> Bool
@@ -483,8 +483,7 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerSetZoom(x: x)
             sendEmptyOkResponse(id: id)
         case let .setZoomPreset(id: presetId):
-            delegate.remoteControlStreamerSetZoomPreset(id: presetId)
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSetZoomPreset(id: presetId))
         case let .setMute(on: on):
             delegate.remoteControlStreamerSetMute(on: on)
             sendEmptyOkResponse(id: id)
@@ -517,8 +516,7 @@ class RemoteControlStreamer {
             let ok = delegate.remoteControlStreamerSetMoblinCloudMediaShareWidget(id: widgetId)
             sendResultResponse(id: id, ok: ok)
         case .skipMediaShare:
-            delegate.remoteControlStreamerSkipMoblinCloudMediaShare()
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerSkipMoblinCloudMediaShare())
         case let .twitchEventSubNotification(message: message):
             delegate.remoteControlStreamerTwitchEventSubNotification(message: message)
             sendEmptyOkResponse(id: id)
@@ -541,8 +539,7 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerSetRemoteSceneData(data: data)
             sendEmptyOkResponse(id: id)
         case .instantReplay:
-            delegate.remoteControlStreamerInstantReplay()
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerInstantReplay())
         case .saveReplay:
             sendResultResponse(id: id, ok: delegate.remoteControlStreamerSaveReplay())
         case let .startStatus(interval: interval, filter: _):
@@ -589,8 +586,7 @@ class RemoteControlStreamer {
             delegate.remoteControlStreamerTriggerReaction(reaction: reaction)
             sendEmptyOkResponse(id: id)
         case let .moveToGimbalPreset(id: presetId):
-            delegate.remoteControlStreamerMoveToGimbalPreset(id: presetId)
-            sendEmptyOkResponse(id: id)
+            sendResultResponse(id: id, ok: delegate.remoteControlStreamerMoveToGimbalPreset(id: presetId))
         case let .setGimbalTracking(on: on):
             delegate.remoteControlStreamerSetGimbalTracking(on: on)
             sendEmptyOkResponse(id: id)
@@ -794,6 +790,10 @@ class RemoteControlStreamer {
             )
         case let .getVideoSourceSnapshot(id: widgetId):
             delegate.remoteControlStreamerGetVideoSourceSnapshot(id: widgetId) { image in
+                guard let image else {
+                    self.sendResultResponse(id: id, ok: false)
+                    return
+                }
                 self.send(message: .response(
                     id: id,
                     result: .ok,

@@ -762,6 +762,14 @@ extension Model {
         }
     }
 
+    func remoteControlSkipMoblinCloudMediaShare() -> Bool {
+        guard moblinCloudMediaShare.media != nil else {
+            return false
+        }
+        moblinCloudMediaShareEnded(reason: .skipped)
+        return true
+    }
+
     func moblinCloudMediaShareEnded(reason: RemoteControlMediaShareEndedReason) {
         guard let media = moblinCloudMediaShare.media else {
             return
@@ -1109,8 +1117,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlSetZoom(x: x)
     }
 
-    func remoteControlStreamerSetZoomPreset(id: UUID) {
-        model?.setZoomPreset(id: id)
+    func remoteControlStreamerSetZoomPreset(id: UUID) -> Bool {
+        model?.setZoomPreset(id: id) ?? false
     }
 
     func remoteControlStreamerSetMute(on: Bool) {
@@ -1149,8 +1157,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlSetMoblinCloudMediaShareWidget(id: id) ?? false
     }
 
-    func remoteControlStreamerSkipMoblinCloudMediaShare() {
-        model?.moblinCloudMediaShareEnded(reason: .skipped)
+    func remoteControlStreamerSkipMoblinCloudMediaShare() -> Bool {
+        model?.remoteControlSkipMoblinCloudMediaShare() ?? false
     }
 
     func remoteControlStreamerTwitchEventSubNotification(message _: String) {}
@@ -1169,8 +1177,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
 
     func remoteControlStreamerSetRemoteSceneData(data _: RemoteControlRemoteSceneData) {}
 
-    func remoteControlStreamerInstantReplay() {
-        model?.instantReplay()
+    func remoteControlStreamerInstantReplay() -> Bool {
+        model?.instantReplay() ?? false
     }
 
     func remoteControlStreamerSaveReplay() -> Bool {
@@ -1220,7 +1228,9 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.handleRemoteControlTriggerReaction(reaction: reaction)
     }
 
-    func remoteControlStreamerMoveToGimbalPreset(id _: UUID) {}
+    func remoteControlStreamerMoveToGimbalPreset(id _: UUID) -> Bool {
+        false
+    }
 
     func remoteControlStreamerSetGimbalTracking(on: Bool) {
         model?.setGimbalTracking(on: on)

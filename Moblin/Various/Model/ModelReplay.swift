@@ -73,9 +73,10 @@ extension Model {
         database.replay.speed = replay.speed ?? .one
     }
 
-    func instantReplay(start: Double? = nil, delay: Int? = nil) {
+    @discardableResult
+    func instantReplay(start: Double? = nil, delay: Int? = nil) -> Bool {
         guard replay.instantReplayCountdown == 0 else {
-            return
+            return false
         }
         let delay = delay ?? stream.replay.postTriggerDelay
         let savingStarted = saveReplay(start: start, delay: delay) { video in
@@ -90,6 +91,7 @@ extension Model {
             replay.instantReplayCountdown = delay + 1
             instantReplayCountdownTick()
         }
+        return savingStarted
     }
 
     private func instantReplayCountdownTick() {
