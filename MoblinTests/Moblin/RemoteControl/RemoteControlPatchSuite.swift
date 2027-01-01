@@ -261,6 +261,24 @@ struct RemoteControlPatchSuite {
         #expect(encoded(patched) == encoded(widget))
     }
 
+    @Test(arguments: [
+        WidgetCase("string for a number", #"{"text":{"fontSize":"big"}}"#),
+        WidgetCase("fraction for an integer", #"{"text":{"fontSize":40.5}}"#),
+        WidgetCase("unknown type", #"{"type":"Hologram"}"#),
+        WidgetCase("null for a string", #"{"name":null}"#),
+        WidgetCase("not an object", #""Other""#),
+    ])
+    func widgetIsNotDecoded(widgetCase: WidgetCase) {
+        #expect(remoteControlDecoded(SettingsWidget.self, json(widgetCase.patch)) == nil)
+    }
+
+    @Test
+    func widgetWithoutEveryMemberIsDecoded() throws {
+        let widget = try #require(remoteControlDecoded(SettingsWidget.self, json(#"{"name":"Other"}"#)))
+        #expect(widget.name == "Other")
+        #expect(widget.type == .text)
+    }
+
     @Test
     func patchWidgetRequestDecodes() throws {
         let request = try JSONDecoder().decode(

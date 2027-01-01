@@ -112,12 +112,13 @@ struct RemoteControlLocationSuite {
         }
         #expect(secrets)
         #expect(throws: (any Error).self) { try decoded(#"{"getLocation":{}}"#) }
-        guard case let .updateLocation(location: location, secrets: false) =
+        guard case let .updateLocation(location: value, secrets: false) =
             try decoded(#"{"updateLocation":{"location":{"enabled":true},"secrets":false}}"#)
         else {
             Issue.record("Not updateLocation")
             return
         }
+        let location = try #require(remoteControlDecoded(SettingsLocation.self, value))
         #expect(location.enabled)
         #expect(location.desiredAccuracy == .best)
         guard case let .patchLocation(patch: patch, secrets: true) =

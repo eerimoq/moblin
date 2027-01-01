@@ -132,18 +132,24 @@ private func elementType(_ element: RemoteControlJsonValue) -> String? {
 func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonValue) -> T? {
     guard case .object = patch,
           let value = jsonValue(object),
-          let merged = remoteControlMergePatch(value, patch),
-          let data = try? JSONEncoder().encode(merged)
+          let merged = remoteControlMergePatch(value, patch)
     else {
+        return nil
+    }
+    return remoteControlDecoded(T.self, merged)
+}
+
+func remoteControlDecoded<T: Decodable>(_ type: T.Type, _ value: RemoteControlJsonValue) -> T? {
+    guard let data = try? JSONEncoder().encode(value) else {
         return nil
     }
     let collector = InvalidMembersCollector()
     let decoder = JSONDecoder()
     decoder.userInfo[InvalidMembersCollector.userInfoKey] = collector
-    guard let patched = try? decoder.decode(T.self, from: data), collector.paths.isEmpty else {
+    guard let decoded = try? decoder.decode(type, from: data), collector.paths.isEmpty else {
         return nil
     }
-    return patched
+    return decoded
 }
 
 private func jsonValue(_ object: some Encodable) -> RemoteControlJsonValue? {

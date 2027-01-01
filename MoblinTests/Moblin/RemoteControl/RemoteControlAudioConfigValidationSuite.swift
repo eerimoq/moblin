@@ -84,11 +84,12 @@ struct RemoteControlAudioConfigValidationSuite {
             Issue.record("Not getAudio")
             return
         }
-        guard case let .updateAudio(audio: audio) = try decoded(#"{"updateAudio":{"audio":{"gainDb":3}}}"#)
+        guard case let .updateAudio(audio: value) = try decoded(#"{"updateAudio":{"audio":{"gainDb":3}}}"#)
         else {
             Issue.record("Not updateAudio")
             return
         }
+        let audio = try #require(remoteControlDecoded(SettingsAudio.self, value))
         #expect(audio.gainDb == 3)
         #expect(audio.bluetoothOutputOnly)
         guard case let .patchAudio(patch: patch) = try decoded(#"{"patchAudio":{"patch":{"gainDb":3}}}"#)

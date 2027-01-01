@@ -134,12 +134,13 @@ struct RemoteControlDisplayConfigValidationSuite {
             Issue.record("Not getDisplay")
             return
         }
-        guard case let .updateDisplay(display: display) =
+        guard case let .updateDisplay(display: value) =
             try decoded(#"{"updateDisplay":{"display":{"vibrate":true}}}"#)
         else {
             Issue.record("Not updateDisplay")
             return
         }
+        let display = try #require(remoteControlDecoded(SettingsDisplay.self, value))
         #expect(display.vibrate)
         #expect(display.lowBitrateWarning)
         guard case let .patchDisplay(patch: patch) =

@@ -161,12 +161,13 @@ struct RemoteControlCameraConfigValidationSuite {
             Issue.record("Not getCamera")
             return
         }
-        guard case let .updateCamera(camera: camera) =
+        guard case let .updateCamera(camera: value) =
             try decoded(#"{"updateCamera":{"camera":{"tapToFocus":true}}}"#)
         else {
             Issue.record("Not updateCamera")
             return
         }
+        let camera = try #require(remoteControlDecoded(SettingsCamera.self, value))
         #expect(camera.tapToFocus)
         #expect(camera.mirrorFrontCamera == .streamAndScreen)
         guard case let .patchCamera(patch: patch) =

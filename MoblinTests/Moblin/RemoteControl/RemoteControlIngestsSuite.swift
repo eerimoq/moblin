@@ -248,6 +248,12 @@ struct RemoteControlIngestsSuite {
     }
 
     @Test
+    func updateWithAnInvalidValueIsRefused() {
+        let ingests = json(#"{"rtmpServer":{"port":70000}}"#)
+        #expect(remoteControlDecoded(RemoteControlIngests.self, ingests) == nil)
+    }
+
+    @Test
     func requestsDecode() throws {
         func decoded(_ text: String) throws -> RemoteControlRequest {
             try JSONDecoder().decode(RemoteControlRequest.self, from: Data(text.utf8))
@@ -257,12 +263,13 @@ struct RemoteControlIngestsSuite {
             return
         }
         #expect(throws: (any Error).self) { try decoded(#"{"getIngests":{}}"#) }
-        guard case let .updateIngests(ingests: ingests, secrets: false) =
+        guard case let .updateIngests(ingests: value, secrets: false) =
             try decoded(#"{"updateIngests":{"ingests":{"rtmpServer":{"enabled":true}},"secrets":false}}"#)
         else {
             Issue.record("Not updateIngests")
             return
         }
+        let ingests = try #require(remoteControlDecoded(RemoteControlIngests.self, value))
         #expect(ingests.rtmpServer.enabled)
         #expect(ingests.rtmpServer.port == 1935)
         #expect(ingests.mobcamClient == nil)

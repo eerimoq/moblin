@@ -20,12 +20,13 @@ struct RemoteControlSuite {
             return
         }
         #expect(id.uuidString == streamId && !secrets)
-        guard case let .updateStream(stream: stream, secrets: secrets) = try decode(
+        guard case let .updateStream(stream: value, secrets: secrets) = try decode(
             #"{"updateStream":{"stream":{"id":"\#(streamId)","name":"Kick"},"secrets":true}}"#
         ) else {
             Issue.record("Not updateStream")
             return
         }
+        let stream = try #require(remoteControlDecoded(SettingsStream.self, value))
         #expect(stream.id.uuidString == streamId && stream.name == "Kick" && secrets)
         guard case .createStream(stream: _, secrets: false) = try decode(
             #"{"createStream":{"stream":{"id":"\#(streamId)"},"secrets":false}}"#
@@ -983,19 +984,21 @@ struct RemoteControlSuite {
 
     @Test
     func macroRequestsDecode() throws {
-        guard case let .createMacro(macro: macro) = try decode(
+        guard case let .createMacro(macro: created) = try decode(
             #"{"createMacro":{"macro":{"id":"\#(streamId)","name":"Intro"}}}"#
         ) else {
             Issue.record("Not createMacro")
             return
         }
+        var macro = try #require(remoteControlDecoded(SettingsMacrosMacro.self, created))
         #expect(macro.id.uuidString == streamId && macro.name == "Intro")
-        guard case let .updateMacro(macro: macro) = try decode(
+        guard case let .updateMacro(macro: updated) = try decode(
             #"{"updateMacro":{"macro":{"id":"\#(streamId)","name":"Outro"}}}"#
         ) else {
             Issue.record("Not updateMacro")
             return
         }
+        macro = try #require(remoteControlDecoded(SettingsMacrosMacro.self, updated))
         #expect(macro.id.uuidString == streamId && macro.name == "Outro")
         guard case let .deleteMacro(id: id) = try decode(#"{"deleteMacro":{"id":"\#(streamId)"}}"#) else {
             Issue.record("Not deleteMacro")
