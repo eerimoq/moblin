@@ -430,20 +430,21 @@ struct RemoteControlPatchSuite {
         let first = SettingsMacrosAction()
         first.function = .delay
         let second = SettingsMacrosAction()
-        second.function = .delay
-        second.chatMessage = "Hi"
+        second.function = .ifCondition
+        second.ifValue = "Hi"
         macro.actions = [first, second]
-        let patch = #"{"actions":[{"id":"\#(first.id)"},{"id":"\#(second.id)","delay":10}]}"#
+        let patch = #"{"actions":[{"id":"\#(first.id)"},{"id":"\#(second.id)","ifRunCount":10}]}"#
         let patched = try #require(remoteControlPatched(macro, json(patch)))
         #expect(patched.actions.map(\.id) == [first.id, second.id])
-        #expect(patched.actions[1].delay == 10)
-        #expect(patched.actions[1].chatMessage == "Hi")
+        #expect(patched.actions[1].ifRunCount == 10)
+        #expect(patched.actions[1].ifValue == "Hi")
     }
 
     @Test
     func macroWithSeveralScenesIsPatched() throws {
         let macro = SettingsMacrosMacro()
         let action = SettingsMacrosAction()
+        action.function = .enableDisableScenes
         action.sceneIds = [UUID(), UUID(), UUID(), UUID(), UUID()]
         macro.actions = [action]
         let patched = try #require(remoteControlPatched(macro, json(#"{"name":"Other"}"#)))
@@ -493,15 +494,40 @@ struct RemoteControlPatchSuite {
     func macroActionOptionalMemberIsCleared() throws {
         let macro = SettingsMacrosMacro()
         let action = SettingsMacrosAction()
-        action.function = .delay
-        action.sceneId = UUID()
+        action.function = .waitForEvent
+        action.eventSceneId = UUID()
+        action.eventText = "Hi"
+        macro.actions = [action]
+        let patch = #"{"actions":[{"id":"\#(action.id)","eventSceneId":null}]}"#
+        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        #expect(patched.actions[0].eventSceneId == nil)
+        #expect(patched.actions[0].function == .waitForEvent)
+        #expect(patched.actions[0].eventText == "Hi")
+    }
+
+    @Test
+    func macroActionFunctionIsChanged() throws {
+        let macro = SettingsMacrosMacro()
+        let action = SettingsMacrosAction()
+        action.function = .sendChatMessage
         action.chatMessage = "Hi"
         macro.actions = [action]
-        let patch = #"{"actions":[{"id":"\#(action.id)","sceneId":null}]}"#
+        let patch = #"{"actions":[{"id":"\#(action.id)","function":"Zoom","zoomX":2}]}"#
         let patched = try #require(remoteControlPatched(macro, json(patch)))
-        #expect(patched.actions[0].sceneId == nil)
-        #expect(patched.actions[0].function == .delay)
-        #expect(patched.actions[0].chatMessage == "Hi")
+        #expect(patched.actions[0].function == .zoom)
+        #expect(patched.actions[0].zoomX == 2)
+        #expect(patched.actions[0].chatMessage == "")
+    }
+
+    @Test(arguments: [
+        WidgetCase("member of another function", #"{"delay":5}"#),
+        WidgetCase("member of the old function", #"{"function":"Zoom","chatMessage":"Hi"}"#),
+        WidgetCase("member of neither function", #"{"function":"Zoom","delay":5}"#),
+    ])
+    func macroActionPatchIsRejected(widgetCase: WidgetCase) {
+        let action = SettingsMacrosAction()
+        action.function = .sendChatMessage
+        #expect(remoteControlPatched(action, json(widgetCase.patch)) == nil)
     }
 
     @Test

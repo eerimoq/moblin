@@ -50,6 +50,28 @@ struct SettingsMacrosSuite {
     }
 
     @Test
+    func onlyMembersUsedByFunctionAreEncoded() throws {
+        let action = SettingsMacrosAction()
+        action.function = .sendChatMessage
+        action.chatMessage = "Hi"
+        action.delay = 10
+        let decoded = try JSONDecoder().decode(SettingsMacrosAction.self,
+                                               from: JSONEncoder().encode(action))
+        #expect(decoded.chatMessage == "Hi")
+        #expect(decoded.delay == 3)
+    }
+
+    @Test
+    func onlyMembersUsedByFunctionAreDecoded() throws {
+        let action = try JSONDecoder().decode(
+            SettingsMacrosAction.self,
+            from: Data(#"{"function":"Send chat message","chatMessage":"Hi","delay":10}"#.utf8)
+        )
+        #expect(action.chatMessage == "Hi")
+        #expect(action.delay == 3)
+    }
+
+    @Test
     func ifActionSurvivesEncodeAndDecode() throws {
         let action = SettingsMacrosAction()
         action.function = .ifCondition

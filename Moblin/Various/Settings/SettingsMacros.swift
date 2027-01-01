@@ -528,60 +528,112 @@ class SettingsMacrosAction: Identifiable, Codable, ObservableObject {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(.id, id)
         try container.encode(.function, function)
-        try container.encode(.sceneId, sceneId)
-        try container.encode(.sceneIds, sceneIds)
-        try container.encode(.autoSceneSwitcherId, autoSceneSwitcherId)
-        try container.encode(.zoomX, zoomX)
-        try container.encode(.gimbalPresetId, gimbalPresetId)
-        try container.encode(.chatMessage, chatMessage)
-        try container.encode(.notificationMessage, notificationMessage)
-        try container.encode(.soundId, soundId)
-        try container.encode(.delay, delay)
-        try container.encode(.macroId, macroId)
-        try container.encode(.djiDevices, djiDevices)
-        try container.encode(.filters, filters)
-        try container.encode(.record, record)
-        try container.encode(.mute, mute)
-        try container.encode(.torch, torch)
-        try container.encode(.reaction, reaction)
-        try container.encode(.ifValue, ifValue)
-        try container.encode(.ifComparison, ifComparison)
-        try container.encode(.ifOtherValue, ifOtherValue)
-        try container.encode(.ifRunCount, ifRunCount)
-        try container.encode(.event, event)
-        try container.encode(.eventMinimumAmount, eventMinimumAmount)
-        try container.encode(.eventText, eventText)
-        try container.encode(.eventSceneId, eventSceneId)
+        switch function {
+        case .scene:
+            try container.encode(.sceneId, sceneId)
+        case .zoom:
+            try container.encode(.zoomX, zoomX)
+        case .filters:
+            try container.encode(.filters, filters)
+        case .reaction:
+            try container.encode(.reaction, reaction)
+        case .enableDisableScenes:
+            try container.encode(.sceneIds, sceneIds)
+        case .record:
+            try container.encode(.record, record)
+        case .mute:
+            try container.encode(.mute, mute)
+        case .torch:
+            try container.encode(.torch, torch)
+        case .autoSceneSwitcher:
+            try container.encode(.autoSceneSwitcherId, autoSceneSwitcherId)
+        case .djiDevices:
+            try container.encode(.djiDevices, djiDevices)
+        case .gimbalPreset:
+            try container.encode(.gimbalPresetId, gimbalPresetId)
+        case .sendChatMessage:
+            try container.encode(.chatMessage, chatMessage)
+        case .notification:
+            try container.encode(.notificationMessage, notificationMessage)
+        case .playSound:
+            try container.encode(.soundId, soundId)
+        case .delay:
+            try container.encode(.delay, delay)
+        case .waitForEvent:
+            try container.encode(.event, event)
+            try container.encode(.eventMinimumAmount, eventMinimumAmount)
+            try container.encode(.eventText, eventText)
+            try container.encode(.eventSceneId, eventSceneId)
+        case .ifCondition:
+            try container.encode(.ifValue, ifValue)
+            try container.encode(.ifComparison, ifComparison)
+            try container.encode(.ifOtherValue, ifOtherValue)
+            try container.encode(.ifRunCount, ifRunCount)
+        case .macro:
+            try container.encode(.macroId, macroId)
+        case .snapshot, .sendTwitchShoutout, nil:
+            break
+        }
     }
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         id = container.decode(.id, UUID.self, .init())
         function = container.decode(.function, SettingsMacrosActionFunction?.self, nil)
-        sceneId = container.decode(.sceneId, UUID?.self, nil)
-        sceneIds = container.decode(.sceneIds, Set<UUID>.self, [])
-        autoSceneSwitcherId = container.decode(.autoSceneSwitcherId, UUID?.self, nil)
-        zoomX = container.decode(.zoomX, Float.self, 1)
-        gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil)
-        chatMessage = container.decode(.chatMessage, String.self, "")
-        notificationMessage = container.decode(.notificationMessage, String.self, "")
-        soundId = container.decode(.soundId, UUID?.self, nil)
-        delay = container.decode(.delay, Double.self, 3)
-        macroId = container.decode(.macroId, UUID?.self, nil)
-        djiDevices = container.decode(.djiDevices, Set<UUID>.self, [])
-        filters = container.decode(.filters, Set<SettingsQuickButtonType>.self, [])
-        record = container.decode(.record, Bool.self, true)
-        mute = container.decode(.mute, Bool.self, true)
-        torch = container.decode(.torch, Bool.self, true)
-        reaction = container.decode(.reaction, SettingsReaction.self, .fireworks)
-        ifValue = container.decode(.ifValue, String.self, "")
-        ifComparison = container.decode(.ifComparison, SettingsMacrosActionIfComparison.self, .equal)
-        ifOtherValue = container.decode(.ifOtherValue, String.self, "")
-        ifRunCount = container.decode(.ifRunCount, Int.self, 1)
-        event = container.decode(.event, SettingsMacrosEvent.self, .twitchFollow)
-        eventMinimumAmount = container.decode(.eventMinimumAmount, Int.self, 0)
-        eventText = container.decode(.eventText, String.self, "")
-        eventSceneId = container.decode(.eventSceneId, UUID?.self, nil)
+        sceneId = container.decode(.sceneId, UUID?.self, nil, when: function == .scene)
+        zoomX = container.decode(.zoomX, Float.self, 1, when: function == .zoom)
+        filters = container.decode(
+            .filters,
+            Set<SettingsQuickButtonType>.self,
+            [],
+            when: function == .filters
+        )
+        reaction = container.decode(.reaction, SettingsReaction.self, .fireworks, when: function == .reaction)
+        sceneIds = container.decode(.sceneIds, Set<UUID>.self, [], when: function == .enableDisableScenes)
+        record = container.decode(.record, Bool.self, true, when: function == .record)
+        mute = container.decode(.mute, Bool.self, true, when: function == .mute)
+        torch = container.decode(.torch, Bool.self, true, when: function == .torch)
+        autoSceneSwitcherId = container.decode(
+            .autoSceneSwitcherId,
+            UUID?.self,
+            nil,
+            when: function == .autoSceneSwitcher
+        )
+        djiDevices = container.decode(.djiDevices, Set<UUID>.self, [], when: function == .djiDevices)
+        gimbalPresetId = container.decode(.gimbalPresetId, UUID?.self, nil, when: function == .gimbalPreset)
+        chatMessage = container.decode(.chatMessage, String.self, "", when: function == .sendChatMessage)
+        notificationMessage = container.decode(
+            .notificationMessage,
+            String.self,
+            "",
+            when: function == .notification
+        )
+        soundId = container.decode(.soundId, UUID?.self, nil, when: function == .playSound)
+        delay = container.decode(.delay, Double.self, 3, when: function == .delay)
+        event = container.decode(
+            .event,
+            SettingsMacrosEvent.self,
+            .twitchFollow,
+            when: function == .waitForEvent
+        )
+        eventMinimumAmount = container.decode(
+            .eventMinimumAmount,
+            Int.self,
+            0,
+            when: function == .waitForEvent
+        )
+        eventText = container.decode(.eventText, String.self, "", when: function == .waitForEvent)
+        eventSceneId = container.decode(.eventSceneId, UUID?.self, nil, when: function == .waitForEvent)
+        ifValue = container.decode(.ifValue, String.self, "", when: function == .ifCondition)
+        ifComparison = container.decode(
+            .ifComparison,
+            SettingsMacrosActionIfComparison.self,
+            .equal,
+            when: function == .ifCondition
+        )
+        ifOtherValue = container.decode(.ifOtherValue, String.self, "", when: function == .ifCondition)
+        ifRunCount = container.decode(.ifRunCount, Int.self, 1, when: function == .ifCondition)
+        macroId = container.decode(.macroId, UUID?.self, nil, when: function == .macro)
     }
 
     func matches(event: MacroEvent) -> Bool {

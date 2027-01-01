@@ -54,9 +54,14 @@ struct RemoteControlMacrosValidationSuite {
             database.djiDevices.devices = [device]
             let dangling = action(.scene)
             dangling.sceneId = deletedSceneId
-            dangling.sceneIds = [deletedSceneId]
-            dangling.delay = 0
-            database.macros.macros = [macro("Intro", [dangling, action(.delay)]), macro("Loop")]
+            let danglingScenes = action(.enableDisableScenes)
+            danglingScenes.sceneIds = [deletedSceneId]
+            let tooShortDelay = action(.delay)
+            tooShortDelay.delay = 0
+            database.macros.macros = [
+                macro("Intro", [dangling, action(.delay), danglingScenes, tooShortDelay]),
+                macro("Loop"),
+            ]
         }
     }
 
@@ -125,7 +130,7 @@ struct RemoteControlMacrosValidationSuite {
         MacrosCase("Actions to run at the upper limit") { $0.macros[0].actions[1].ifRunCount = 10 },
         MacrosCase("Kept unknown scene and delay out of range") { $0.macros[0].actions[0].function = .delay },
         MacrosCase("Unknown scene enabled kept while another is added") {
-            $0.macros[0].actions[0].sceneIds.insert(sceneId)
+            $0.macros[0].actions[2].sceneIds.insert(sceneId)
         },
         MacrosCase("Scene") { $0.macros[0].actions[1].sceneId = sceneId },
         MacrosCase("No scene") { $0.macros[0].actions[0].sceneId = nil },
@@ -163,12 +168,12 @@ struct RemoteControlMacrosValidationSuite {
         #expect(encoded(intro) == encoded(new[0]))
     }
 
-    @Test
-    func everyActionFieldIsUpdated() {
+    @Test(arguments: SettingsMacrosActionFunction.allCases)
+    func everyActionFieldIsUpdated(function: SettingsMacrosActionFunction) {
         let action = SettingsMacrosAction()
         let new = SettingsMacrosAction()
         new.id = action.id
-        new.function = .waitForEvent
+        new.function = function
         new.sceneId = UUID()
         new.sceneIds = [UUID()]
         new.autoSceneSwitcherId = UUID()
