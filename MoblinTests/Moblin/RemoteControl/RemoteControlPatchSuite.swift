@@ -393,6 +393,34 @@ struct RemoteControlPatchSuite {
     }
 
     @Test
+    func newAlertWithoutEveryMemberKeepsTheOthers() throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.type = .alerts
+        let first = SettingsWidgetAlertsCheerBitsAlert()
+        first.bits = 100
+        let second = SettingsWidgetAlertsCheerBitsAlert()
+        second.bits = 500
+        widget.alerts.twitch.cheerBits = [first, second]
+        let patch = """
+        {"alerts":{"twitch":{"cheerBits":[{"id":"\(first.id)"},{"id":"\(second.id)"},
+        {"id":"\(widgetId)","bits":1000}]}}}
+        """
+        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        #expect(patched.alerts.twitch.cheerBits.map(\.bits) == [100, 500, 1000])
+        #expect(patched.alerts.twitch.cheerBits[2].comparisonOperator == .greaterEqual)
+    }
+
+    @Test
+    func squareWithoutEveryMemberKeepsTheOthers() throws {
+        let widget = SettingsWidget(name: "Widget")
+        widget.type = .bingoCard
+        let patch = #"{"bingoCard":{"squares":[{"text":"First","checked":true},{"text":"Second"}]}}"#
+        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        #expect(patched.bingoCard.squares.map(\.text) == ["First", "Second"])
+        #expect(patched.bingoCard.squares.map(\.checked) == [true, false])
+    }
+
+    @Test
     func macroActionOptionalMemberIsCleared() throws {
         let macro = SettingsMacrosMacro()
         let action = SettingsMacrosAction()

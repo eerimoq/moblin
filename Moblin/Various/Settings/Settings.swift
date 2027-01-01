@@ -839,6 +839,28 @@ class SettingsNetworkInterfaceName: Codable, Identifiable, @unchecked Sendable {
     var id: UUID = .init()
     var interfaceName: String = ""
     var name: String = ""
+
+    enum CodingKeys: CodingKey {
+        case id
+        case interfaceName
+        case name
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.interfaceName, interfaceName)
+        try container.encode(.name, name)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        interfaceName = container.decode(.interfaceName, String.self, "")
+        name = container.decode(.name, String.self, "")
+    }
 }
 
 enum SettingsExternalDisplayContent: String, Codable, CaseIterable {

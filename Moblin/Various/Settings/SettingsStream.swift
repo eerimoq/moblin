@@ -640,6 +640,28 @@ class SettingsStreamRist: Codable {
 struct SettingsHttpHeader: Codable, Equatable {
     var name: String = ""
     var value: String = ""
+
+    init(name: String = "", value: String = "") {
+        self.name = name
+        self.value = value
+    }
+
+    enum CodingKeys: CodingKey {
+        case name
+        case value
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.name, name)
+        try container.encode(.value, value)
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = container.decode(.name, String.self, "")
+        value = container.decode(.value, String.self, "")
+    }
 }
 
 enum SettingsStreamWhipHttpTransport: Codable, CaseIterable {

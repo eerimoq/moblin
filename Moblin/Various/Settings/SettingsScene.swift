@@ -782,22 +782,98 @@ class SettingsWidgetTextStopwatch: Codable, Identifiable, ObservableObject {
 
 class SettingsWidgetTextSubtitles: Codable {
     var identifier: String?
+
+    enum CodingKeys: CodingKey {
+        case identifier
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.identifier, identifier)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        identifier = container.decode(.identifier, String?.self, nil)
+    }
 }
 
 class SettingsWidgetTextCheckbox: Codable, Identifiable {
     var id: UUID = .init()
     var checked: Bool = false
+
+    enum CodingKeys: CodingKey {
+        case id
+        case checked
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.checked, checked)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        checked = container.decode(.checked, Bool.self, false)
+    }
 }
 
 class SettingsWidgetTextRating: Codable, Identifiable {
     var id: UUID = .init()
     var rating: Int = 0
+
+    enum CodingKeys: CodingKey {
+        case id
+        case rating
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.rating, rating)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        rating = container.decode(.rating, Int.self, 0)
+    }
 }
 
 class SettingsWidgetTextLapTimes: Codable, Identifiable {
     var id: UUID = .init()
     var currentLapStartTime: Double?
     var lapTimes: [Double] = []
+
+    enum CodingKeys: CodingKey {
+        case id
+        case currentLapStartTime
+        case lapTimes
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.currentLapStartTime, currentLapStartTime)
+        try container.encode(.lapTimes, lapTimes)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        currentLapStartTime = container.decode(.currentLapStartTime, Double?.self, nil)
+        lapTimes = container.decode(.lapTimes, [Double].self, [])
+    }
 }
 
 class SettingsWidgetText: Codable, ObservableObject {
@@ -1344,6 +1420,33 @@ class SettingsWidgetAlertsCheerBitsAlert: Codable, Identifiable {
     var comparisonOperator: SettingsWidgetAlertsCheerBitsAlertOperator = .greaterEqual
     var alert: SettingsWidgetAlertsAlert = .init()
 
+    enum CodingKeys: CodingKey {
+        case id
+        case bits
+        case comparisonOperator
+        case alert
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.bits, bits)
+        try container.encode(.comparisonOperator, comparisonOperator)
+        try container.encode(.alert, alert)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        bits = container.decode(.bits, Int.self, 1)
+        comparisonOperator = container.decode(.comparisonOperator,
+                                              SettingsWidgetAlertsCheerBitsAlertOperator.self,
+                                              .greaterEqual)
+        alert = container.decode(.alert, SettingsWidgetAlertsAlert.self, .init())
+    }
+
     func clone() -> SettingsWidgetAlertsCheerBitsAlert {
         let new = SettingsWidgetAlertsCheerBitsAlert()
         new.bits = bits
@@ -1358,6 +1461,33 @@ class SettingsWidgetAlertsKickGiftsAlert: Codable, Identifiable {
     var amount: Int = 1
     var comparisonOperator: SettingsWidgetAlertsCheerBitsAlertOperator = .greaterEqual
     var alert: SettingsWidgetAlertsAlert = .init()
+
+    enum CodingKeys: CodingKey {
+        case id
+        case amount
+        case comparisonOperator
+        case alert
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.amount, amount)
+        try container.encode(.comparisonOperator, comparisonOperator)
+        try container.encode(.alert, alert)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        amount = container.decode(.amount, Int.self, 1)
+        comparisonOperator = container.decode(.comparisonOperator,
+                                              SettingsWidgetAlertsCheerBitsAlertOperator.self,
+                                              .greaterEqual)
+        alert = container.decode(.alert, SettingsWidgetAlertsAlert.self, .init())
+    }
 
     func clone() -> SettingsWidgetAlertsKickGiftsAlert {
         let new = SettingsWidgetAlertsKickGiftsAlert()
@@ -1597,6 +1727,28 @@ class SettingsWidgetAlertsSpeechToTextString: Codable, Identifiable {
     var id: UUID = .init()
     var string: String = ""
     var alert: SettingsWidgetAlertsAlert = .init()
+
+    enum CodingKeys: CodingKey {
+        case id
+        case string
+        case alert
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.string, string)
+        try container.encode(.alert, alert)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        string = container.decode(.string, String.self, "")
+        alert = container.decode(.alert, SettingsWidgetAlertsAlert.self, .init())
+    }
 
     func clone() -> SettingsWidgetAlertsSpeechToTextString {
         let new = SettingsWidgetAlertsSpeechToTextString()
@@ -2241,6 +2393,32 @@ struct SettingsBingoCardSquare: Codable, Identifiable, Equatable {
     var id: UUID = .init()
     var text: String
     var checked: Bool
+
+    init(id: UUID = .init(), text: String, checked: Bool) {
+        self.id = id
+        self.text = text
+        self.checked = checked
+    }
+
+    enum CodingKeys: CodingKey {
+        case id
+        case text
+        case checked
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.text, text)
+        try container.encode(.checked, checked)
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        text = container.decode(.text, String.self, "")
+        checked = container.decode(.checked, Bool.self, false)
+    }
 }
 
 class SettingsWidgetBingoCard: Codable, ObservableObject {
@@ -3546,6 +3724,25 @@ class SettingsWidgetScoreboardPlayer: Codable, Identifiable, ObservableObject, N
 class SettingsWidgetScoreboardScore: Codable, Identifiable {
     var home: Int = 0
     var away: Int = 0
+
+    enum CodingKeys: CodingKey {
+        case home
+        case away
+    }
+
+    init() {}
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.home, home)
+        try container.encode(.away, away)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        home = container.decode(.home, Int.self, 0)
+        away = container.decode(.away, Int.self, 0)
+    }
 }
 
 enum SettingsWidgetPadelScoreboardGameType: String, Codable, CaseIterable {
