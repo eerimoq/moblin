@@ -1359,17 +1359,8 @@ class SettingsWidgetAlertsAlert: Codable, ObservableObject, @unchecked Sendable 
         textToSpeechEnabled = container.decode(.textToSpeechEnabled, Bool.self, true)
         textToSpeechDelay = container.decode(.textToSpeechDelay, Double.self, 1.5)
         textToSpeechLanguageVoices = container.decode(.textToSpeechLanguageVoices,
-                                                      [String: SettingsVoice].self,
-                                                      .init())
-        for (languageCode, voice) in container.decode(
-            .textToSpeechLanguageVoices,
-            [String: String].self,
-            .init()
-        ) {
-            let settingsVoice = SettingsVoice()
-            settingsVoice.apple.voice = voice
-            textToSpeechLanguageVoices[languageCode] = settingsVoice
-        }
+                                                      [String: SettingsVoice?].self,
+                                                      .init()).compactMapValues { $0 }
         positionType = container.decode(.positionType, SettingsWidgetAlertPositionType.self, .scene)
         facePosition = container.decode(.facePosition, SettingsWidgetAlertFacePosition.self, .init())
     }

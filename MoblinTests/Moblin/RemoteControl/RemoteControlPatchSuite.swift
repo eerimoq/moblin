@@ -572,4 +572,34 @@ struct RemoteControlPatchSuite {
         #expect(id.uuidString == widgetId)
         #expect(patch == json(#"{"name":"Other"}"#))
     }
+
+    @Test
+    func textToSpeechVoiceIsSet() throws {
+        let patch = json(
+            #"{"textToSpeechLanguageVoices":{"sv":{"type":"apple","apple":{"voice":"Alva"}}}}"#
+        )
+        let chat = try #require(try remoteControlPatched(SettingsChat(), patch))
+        #expect(chat.textToSpeechLanguageVoices["sv"]?.apple.voice == "Alva")
+        let alert = try #require(try remoteControlPatched(SettingsWidgetAlertsAlert(), patch))
+        #expect(alert.textToSpeechLanguageVoices["sv"]?.apple.voice == "Alva")
+    }
+
+    @Test
+    func textToSpeechVoiceIsRemovedWithNull() throws {
+        let patch = json(#"{"textToSpeechLanguageVoices":{"sv":null,"de":null}}"#)
+        let chat = SettingsChat()
+        chat.textToSpeechLanguageVoices = ["sv": SettingsVoice(), "en": SettingsVoice()]
+        let patchedChat = try #require(try remoteControlPatched(chat, patch))
+        #expect(Array(patchedChat.textToSpeechLanguageVoices.keys) == ["en"])
+        let alert = SettingsWidgetAlertsAlert()
+        alert.textToSpeechLanguageVoices = ["sv": SettingsVoice(), "en": SettingsVoice()]
+        let patchedAlert = try #require(try remoteControlPatched(alert, patch))
+        #expect(Array(patchedAlert.textToSpeechLanguageVoices.keys) == ["en"])
+    }
+
+    @Test
+    func nullForAllTextToSpeechVoicesIsRefused() {
+        let patch = json(#"{"textToSpeechLanguageVoices":null}"#)
+        #expect((try? remoteControlPatched(SettingsChat(), patch)) == nil)
+    }
 }

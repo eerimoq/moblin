@@ -1020,17 +1020,8 @@ class SettingsChat: Codable, ObservableObject {
         textToSpeechRate = container.decode(.textToSpeechRate, Float.self, 0.4)
         textToSpeechSayVolume = container.decode(.textToSpeechSayVolume, Float.self, 0.6)
         textToSpeechLanguageVoices = container.decode(.textToSpeechLanguageVoices,
-                                                      [String: SettingsVoice].self,
-                                                      .init())
-        for (languageCode, voice) in container.decode(
-            .textToSpeechLanguageVoices,
-            [String: String].self,
-            .init()
-        ) {
-            let settingsVoice = SettingsVoice()
-            settingsVoice.apple.voice = voice
-            textToSpeechLanguageVoices[languageCode] = settingsVoice
-        }
+                                                      [String: SettingsVoice?].self,
+                                                      .init()).compactMapValues { $0 }
         textToSpeechSubscribersOnly = container.decode(.textToSpeechSubscribersOnly, Bool.self, false)
         textToSpeechSharedChat = container.decode(.textToSpeechSharedChat, Bool.self, true)
         textToSpeechFilter = container.decode(.textToSpeechFilter, Bool.self, true)
