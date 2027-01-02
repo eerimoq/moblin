@@ -181,7 +181,6 @@ class SettingsRemoteControl: Codable, ObservableObject {
     var password: String = randomHumanString()
     @Published var streamers: [SettingsRemoteControlAssistant] = []
     @Published var selectedStreamer: UUID?
-    private var hasMigratedAssistant: Bool = true
 
     enum CodingKeys: CodingKey {
         case client
@@ -190,7 +189,6 @@ class SettingsRemoteControl: Codable, ObservableObject {
         case password
         case streamers
         case selectedStreamer
-        case hasMigratedAssistant
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -201,7 +199,6 @@ class SettingsRemoteControl: Codable, ObservableObject {
         try container.encode(.password, password)
         try container.encode(.streamers, streamers)
         try container.encode(.selectedStreamer, selectedStreamer)
-        try container.encode(.hasMigratedAssistant, hasMigratedAssistant)
     }
 
     init() {}
@@ -214,19 +211,6 @@ class SettingsRemoteControl: Codable, ObservableObject {
         password = container.decode(.password, String.self, randomHumanString())
         streamers = container.decode(.streamers, [SettingsRemoteControlAssistant].self, [])
         selectedStreamer = container.decode(.selectedStreamer, UUID?.self, nil)
-        hasMigratedAssistant = container.decode(.hasMigratedAssistant, Bool.self, false)
-        if !hasMigratedAssistant {
-            let streamer = SettingsRemoteControlAssistant()
-            streamer.name = "Streamer"
-            streamer.enabled = assistant.enabled
-            streamer.port = assistant.port
-            streamer.relay.enabled = assistant.relay.enabled
-            streamer.relay.baseUrl = assistant.relay.baseUrl
-            streamer.relay.bridgeId = assistant.relay.bridgeId
-            streamers.append(streamer)
-            selectedStreamer = streamer.id
-            hasMigratedAssistant = true
-        }
     }
 
     func getSelectedStreamerName() -> String? {
