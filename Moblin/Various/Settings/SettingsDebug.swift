@@ -1,18 +1,10 @@
 import AVFoundation
 import SwiftUI
 
-enum SettingsLogLevel: String, Codable, CaseIterable {
-    case error = "Error"
-    case info = "Info"
-    case debug = "Debug"
-}
-
 class SettingsDebug: Codable, ObservableObject {
     private static let builtinAudioAndVideoDelayDefault: Double = 0.07
-    private var logLevel: SettingsLogLevel = .error
     @Published var logFilter: String = ""
     @Published var debugLogging: Bool = false
-    private var debugLoggingMigrated: Bool = false
     @Published var debugOverlay: Bool = false
     @Published var cameraSwitchRemoveBlackish: Float = 0.3
     var bluetoothOutputOnlyToBeRemoved: Bool = true
@@ -45,10 +37,8 @@ class SettingsDebug: Codable, ObservableObject {
     @Published var audioMixer: Bool = false
 
     enum CodingKeys: CodingKey {
-        case logLevel
         case logFilter
         case debugLogging
-        case debugLoggingMigrated
         case srtOverlay
         case cameraSwitchRemoveBlackish
         case bluetoothOutputOnly
@@ -90,10 +80,8 @@ class SettingsDebug: Codable, ObservableObject {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(.logLevel, logLevel)
         try container.encode(.logFilter, logFilter)
         try container.encode(.debugLogging, debugLogging)
-        try container.encode(.debugLoggingMigrated, debugLoggingMigrated)
         try container.encode(.srtOverlay, debugOverlay)
         try container.encode(.cameraSwitchRemoveBlackish, cameraSwitchRemoveBlackish)
         try container.encode(.maximumLogLines, maximumLogLines)
@@ -129,14 +117,8 @@ class SettingsDebug: Codable, ObservableObject {
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
-        logLevel = container.decode(.logLevel, SettingsLogLevel.self, .error)
         logFilter = container.decode(.logFilter, String.self, "")
         debugLogging = container.decode(.debugLogging, Bool.self, false)
-        debugLoggingMigrated = container.decode(.debugLoggingMigrated, Bool.self, false)
-        if !debugLoggingMigrated {
-            debugLogging = logLevel == .debug
-            debugLoggingMigrated = true
-        }
         debugOverlay = container.decode(.srtOverlay, Bool.self, false)
         cameraSwitchRemoveBlackish = container.decode(.cameraSwitchRemoveBlackish, Float.self, 0.3)
         bluetoothOutputOnlyToBeRemoved = container.decode(.bluetoothOutputOnly, Bool.self, true)

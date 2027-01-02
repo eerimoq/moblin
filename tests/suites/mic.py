@@ -684,7 +684,7 @@ class MicMixTestCase(TestCase):
                 "mixerSampleRate": self._sample_rate,
                 "mixerChannels": "Mono" if self._channels == 1 else "Stereo",
             },
-            "debug": {"logLevel": "Debug", "audioMixer": True},
+            "debug": {"debugLogging": True, "audioMixer": True},
         }
 
     def _create_tone_streams(self) -> list[FfmpegToneTestStream]:

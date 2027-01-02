@@ -305,7 +305,7 @@ class ColorsCameraPassThrough(ColorsTestCase):
     def setup(self):
         overrides: dict = {}
         if self._builtin_delay is not None:
-            overrides["debug"] = {"logLevel": "Debug", "builtinAudioAndVideoDelay": self._builtin_delay}
+            overrides["debug"] = {"debugLogging": True, "builtinAudioAndVideoDelay": self._builtin_delay}
         self.import_settings(
             [{"name": SceneName.FRONT, "cameraPosition": CameraPosition.FRONT, "enabled": True}],
             **overrides,
