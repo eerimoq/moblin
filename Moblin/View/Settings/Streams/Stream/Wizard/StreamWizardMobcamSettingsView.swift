@@ -25,6 +25,7 @@ struct StreamWizardMobcamSettingsView: View {
             } header: {
                 Text("Configure OBS on your computer")
             }
+            MobcamLowestLatencyView()
             Section {
                 NavigationLink {
                     StreamWizardGeneralSettingsView(model: model, createStreamWizard: createStreamWizard)
