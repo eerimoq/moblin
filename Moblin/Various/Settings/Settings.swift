@@ -2767,10 +2767,5 @@ final class Settings {
 
     private func migrateFromOlderVersions() {
         updateBundledAlertsMediaGallery(database: realDatabase)
-        let newButtons = realDatabase.display.buttons
-        if realDatabase.display.buttons.count != newButtons.count {
-            realDatabase.display.buttons = newButtons
-            store()
-        }
     }
 }
