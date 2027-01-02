@@ -1290,7 +1290,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
     @Published var url: String = defaultStreamUrl
     @Published var twitchChannelName: String = ""
     var twitchChannelId: String = ""
-    private var twitchShowFollows: Bool?
     var twitchChatAlerts: SettingsTwitchAlerts = .init()
     var twitchToastAlerts: SettingsTwitchAlerts = .init()
     var twitchAccessToken: String = ""
@@ -1392,7 +1391,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         case url
         case twitchChannelName
         case twitchChannelId
-        case twitchShowFollows
         case twitchChatAlerts
         case twitchToastAlerts
         case twitchAccessToken
@@ -1488,7 +1486,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         try container.encode(.url, url)
         try container.encode(.twitchChannelName, twitchChannelName)
         try container.encode(.twitchChannelId, twitchChannelId)
-        try container.encode(.twitchShowFollows, twitchShowFollows)
         try container.encode(.twitchAccessToken, twitchAccessToken)
         try container.encode(.twitchLoggedIn, twitchLoggedIn)
         try container.encode(.twitchWantsToBeLoggedIn, twitchWantsToBeLoggedIn)
@@ -1582,7 +1579,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         url = container.decode(.url, String.self, defaultStreamUrl)
         twitchChannelName = container.decode(.twitchChannelName, String.self, "")
         twitchChannelId = container.decode(.twitchChannelId, String.self, "")
-        twitchShowFollows = container.decode(.twitchShowFollows, Bool?.self, nil)
         twitchAccessToken = container.decode(.twitchAccessToken, String.self, "")
         twitchLoggedIn = container.decode(.twitchLoggedIn, Bool.self, false)
         twitchWantsToBeLoggedIn = container.decode(.twitchWantsToBeLoggedIn, Bool.self, twitchLoggedIn)
@@ -1594,11 +1590,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
                                                [])
         twitchChatAlerts = container.decode(.twitchChatAlerts, SettingsTwitchAlerts.self, .init())
         twitchToastAlerts = container.decode(.twitchToastAlerts, SettingsTwitchAlerts.self, .init())
-        if let twitchShowFollows {
-            twitchChatAlerts.follows = twitchShowFollows
-            twitchToastAlerts.follows = twitchShowFollows
-        }
-        twitchShowFollows = nil
         kickChannelName = container.decode(.kickChannelName, String.self, "")
         kickChannelId = container.decode(.kickChannelId, String?.self, nil)
         kickChatroomChannelId = container.decode(.kickChatroomChannelId, String?.self, nil)
@@ -1706,7 +1697,6 @@ class SettingsStream: Codable, Identifiable, Equatable, ObservableObject, Named,
         new.url = url
         new.twitchChannelName = twitchChannelName
         new.twitchChannelId = twitchChannelId
-        new.twitchShowFollows = twitchShowFollows
         new.twitchRewards = twitchRewards
         new.twitchRaidsSent = twitchRaidsSent.map { $0.clone() }
         new.twitchRaidsReceived = twitchRaidsReceived.map { $0.clone() }
