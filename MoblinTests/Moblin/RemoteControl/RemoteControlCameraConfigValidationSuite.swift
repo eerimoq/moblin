@@ -135,7 +135,7 @@ struct RemoteControlCameraConfigValidationSuite {
     @Test
     func patchKeepsWhatItDoesNotName() throws {
         let camera = makeCamera()
-        let patched = try #require(remoteControlPatched(camera, json(#"{"zoom":{"speed":3}}"#)))
+        let patched = try #require(try remoteControlPatched(camera, json(#"{"zoom":{"speed":3}}"#)))
         #expect(patched.zoom.speed == 3)
         #expect(patched.zoom.back.map(\.id) == camera.zoom.back.map(\.id))
         #expect(patched.color.lut == camera.color.lut)
@@ -147,7 +147,7 @@ struct RemoteControlCameraConfigValidationSuite {
         let camera = makeCamera()
         let ids = camera.zoom.back.map(\.id)
         let patch = json(#"{"zoom":{"back":[{"id":"\#(ids[0])","x":4},{"id":"\#(ids[1])"}]}}"#)
-        let patched = try #require(remoteControlPatched(camera, patch))
+        let patched = try #require(try remoteControlPatched(camera, patch))
         #expect(patched.zoom.back.map(\.x) == [4, 20])
         #expect(patched.zoom.back.map(\.name) == ["1x", "20x"])
     }
@@ -167,7 +167,7 @@ struct RemoteControlCameraConfigValidationSuite {
             Issue.record("Not updateCamera")
             return
         }
-        let camera = try #require(remoteControlDecoded(SettingsCamera.self, value))
+        let camera = try #require(try remoteControlDecoded(SettingsCamera.self, value))
         #expect(camera.tapToFocus)
         #expect(camera.mirrorFrontCamera == .streamAndScreen)
         guard case let .patchCamera(patch: patch) =

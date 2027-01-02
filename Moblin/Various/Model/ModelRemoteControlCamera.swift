@@ -30,8 +30,8 @@ extension Model {
         database.camera
     }
 
-    func remoteControlPatchCamera(patch: RemoteControlJsonValue) -> Bool {
-        guard let patched = remoteControlPatched(database.camera, patch) else {
+    func remoteControlPatchCamera(patch: RemoteControlJsonValue) throws -> Bool {
+        guard let patched = try remoteControlPatched(database.camera, patch) else {
             return false
         }
         return remoteControlUpdateCamera(camera: patched)

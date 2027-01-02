@@ -57,7 +57,7 @@ struct RemoteControlLocationSuite {
         let location = try #require(makeLocation().copy(privacyRegions: true))
         let id = location.privacyRegions[0].id
         let patch = json(#"{"privacyRegions":[{"id":"\#(id.uuidString)","latitude":59.3}]}"#)
-        let patched = try #require(remoteControlPatched(location, patch))
+        let patched = try #require(try remoteControlPatched(location, patch))
         #expect(patched.privacyRegions.count == 1)
         #expect(patched.privacyRegions[0].latitude == 59.3)
         #expect(patched.privacyRegions[0].longitude == 11.9)
@@ -86,7 +86,7 @@ struct RemoteControlLocationSuite {
     func patchKeepsWhatItDoesNotName() throws {
         let location = try #require(makeLocation().copy(privacyRegions: false))
         let patch = json(#"{"desiredAccuracy":{"hundredMeters":{}},"resetWhenGoingLive":true}"#)
-        let patched = try #require(remoteControlPatched(location, patch))
+        let patched = try #require(try remoteControlPatched(location, patch))
         #expect(patched.desiredAccuracy == .hundredMeters)
         #expect(patched.resetWhenGoingLive)
         #expect(patched.enabled)
@@ -96,8 +96,8 @@ struct RemoteControlLocationSuite {
     @Test
     func patchWithAnInvalidValueIsRefused() throws {
         let location = try #require(makeLocation().copy(privacyRegions: false))
-        #expect(remoteControlPatched(location, json(#"{"distanceFilter":{"oneMile":{}}}"#)) == nil)
-        #expect(remoteControlPatched(location, json(#"{"enabled":"yes"}"#)) == nil)
+        #expect((try? remoteControlPatched(location, json(#"{"distanceFilter":{"oneMile":{}}}"#))) == nil)
+        #expect((try? remoteControlPatched(location, json(#"{"enabled":"yes"}"#))) == nil)
     }
 
     @Test
@@ -118,7 +118,7 @@ struct RemoteControlLocationSuite {
             Issue.record("Not updateLocation")
             return
         }
-        let location = try #require(remoteControlDecoded(SettingsLocation.self, value))
+        let location = try #require(try remoteControlDecoded(SettingsLocation.self, value))
         #expect(location.enabled)
         #expect(location.desiredAccuracy == .best)
         guard case let .patchLocation(patch: patch, secrets: true) =

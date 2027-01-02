@@ -5,8 +5,8 @@ extension Model {
         database.audio
     }
 
-    func remoteControlPatchAudio(patch: RemoteControlJsonValue) -> Bool {
-        guard let patched = remoteControlPatched(database.audio, patch) else {
+    func remoteControlPatchAudio(patch: RemoteControlJsonValue) throws -> Bool {
+        guard let patched = try remoteControlPatched(database.audio, patch) else {
             return false
         }
         return remoteControlUpdateAudio(audio: patched)

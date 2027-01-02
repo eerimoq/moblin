@@ -83,9 +83,9 @@ extension Model {
         return true
     }
 
-    func remoteControlPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+    func remoteControlPatchScene(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
         guard let scene = database.findScene(id: id),
-              let patched = remoteControlPatched(scene, patch),
+              let patched = try remoteControlPatched(scene, patch),
               patched.id == id
         else {
             return false
@@ -136,9 +136,9 @@ extension Model {
         return true
     }
 
-    func remoteControlPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+    func remoteControlPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
         guard let widget = database.findWidget(id: id),
-              let patched = remoteControlPatched(widget, patch),
+              let patched = try remoteControlPatched(widget, patch),
               patched.id == id
         else {
             return false

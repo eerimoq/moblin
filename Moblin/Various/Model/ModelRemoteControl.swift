@@ -920,7 +920,7 @@ extension Model {
         }
         statusMusic { status in
             guard !failed else {
-                onCompleted(.error, nil)
+                onCompleted(.error(message: nil), nil)
                 return
             }
             onCompleted(.ok, .music(status: RemoteControlMusicStatus(
@@ -1378,8 +1378,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateScene(scene: scene)
     }
 
-    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchScene(id: id, patch: patch)
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
+        try remoteControlPatchScene(id: id, patch: patch)
     }
 
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool {
@@ -1398,8 +1398,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateStream(stream: stream, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        remoteControlPatchStream(id: id, patch: patch, secrets: secrets)
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue,
+                                          secrets: Bool) throws -> Bool
+    {
+        try remoteControlPatchStream(id: id, patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
@@ -1414,8 +1416,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateChat(chat: chat, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        remoteControlPatchChat(patch: patch, secrets: secrets)
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try remoteControlPatchChat(patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerPlatformAction(
@@ -1446,8 +1448,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlSetMacrosOrder(ids: ids)
     }
 
-    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchMacro(id: id, patch: patch)
+    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
+        try remoteControlPatchMacro(id: id, patch: patch)
     }
 
     func remoteControlStreamerGetAudio() -> SettingsAudio? {
@@ -1458,8 +1460,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateAudio(audio: audio)
     }
 
-    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchAudio(patch: patch)
+    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) throws -> Bool {
+        try remoteControlPatchAudio(patch: patch)
     }
 
     func remoteControlStreamerGetDisplay() -> SettingsDisplay? {
@@ -1470,8 +1472,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateDisplay(display: display)
     }
 
-    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchDisplay(patch: patch)
+    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) throws -> Bool {
+        try remoteControlPatchDisplay(patch: patch)
     }
 
     func remoteControlStreamerGetCamera() -> SettingsCamera? {
@@ -1482,8 +1484,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateCamera(camera: camera)
     }
 
-    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool {
-        remoteControlPatchCamera(patch: patch)
+    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) throws -> Bool {
+        try remoteControlPatchCamera(patch: patch)
     }
 
     func remoteControlStreamerGetLocation(secrets: Bool) -> SettingsLocation? {
@@ -1494,8 +1496,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateLocation(location: location, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        remoteControlPatchLocation(patch: patch, secrets: secrets)
+    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try remoteControlPatchLocation(patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerResetLocationData(split: Bool) {
@@ -1510,8 +1512,8 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateIngests(ingests: ingests, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        remoteControlPatchIngests(patch: patch, secrets: secrets)
+    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try remoteControlPatchIngests(patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
@@ -1522,8 +1524,10 @@ extension Model: RemoteControlStreamerDelegate {
         remoteControlUpdateWidget(widget: widget, secrets: secrets)
     }
 
-    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        remoteControlPatchWidget(id: id, patch: patch, secrets: secrets)
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue,
+                                          secrets: Bool) throws -> Bool
+    {
+        try remoteControlPatchWidget(id: id, patch: patch, secrets: secrets)
     }
 
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {

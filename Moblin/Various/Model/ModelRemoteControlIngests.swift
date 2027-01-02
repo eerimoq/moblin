@@ -42,8 +42,8 @@ extension Model {
         return copy
     }
 
-    func remoteControlPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        guard let patched = remoteControlPatched(remoteControlIngests(), patch) else {
+    func remoteControlPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        guard let patched = try remoteControlPatched(remoteControlIngests(), patch) else {
             return false
         }
         return remoteControlUpdateIngests(ingests: patched, secrets: secrets)

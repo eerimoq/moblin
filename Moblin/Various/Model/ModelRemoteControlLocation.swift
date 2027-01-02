@@ -26,9 +26,9 @@ extension Model {
         database.location.copy(privacyRegions: secrets)
     }
 
-    func remoteControlPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+    func remoteControlPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
         guard let location = database.location.copy(privacyRegions: secrets),
-              let patched = remoteControlPatched(location, patch)
+              let patched = try remoteControlPatched(location, patch)
         else {
             return false
         }

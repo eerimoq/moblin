@@ -98,9 +98,9 @@ extension Model {
         return true
     }
 
-    func remoteControlPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
+    func remoteControlPatchMacro(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
         guard let macro = database.macros.macros.first(where: { $0.id == id }),
-              let patched = remoteControlPatched(macro, patch),
+              let patched = try remoteControlPatched(macro, patch),
               patched.id == id
         else {
             return false

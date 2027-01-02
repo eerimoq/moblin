@@ -1267,7 +1267,7 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
                                         -> Void)
     {
         guard let model else {
-            onCompleted(.error, nil)
+            onCompleted(.error(message: nil), nil)
             return
         }
         model.remoteControlMusic(command: command, onCompleted: onCompleted)
@@ -1298,8 +1298,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateScene(scene: scene) ?? false
     }
 
-    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchScene(id: id, patch: patch) ?? false
+    func remoteControlStreamerPatchScene(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
+        try model?.remoteControlPatchScene(id: id, patch: patch) ?? false
     }
 
     func remoteControlStreamerDeleteScene(id: UUID) -> Bool {
@@ -1318,8 +1318,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateStream(stream: stream, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        model?.remoteControlPatchStream(id: id, patch: patch, secrets: secrets) ?? false
+    func remoteControlStreamerPatchStream(id: UUID, patch: RemoteControlJsonValue,
+                                          secrets: Bool) throws -> Bool
+    {
+        try model?.remoteControlPatchStream(id: id, patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerDeleteStream(id: UUID) -> Bool {
@@ -1334,8 +1336,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateChat(chat: chat, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        model?.remoteControlPatchChat(patch: patch, secrets: secrets) ?? false
+    func remoteControlStreamerPatchChat(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try model?.remoteControlPatchChat(patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerPlatformAction(
@@ -1370,8 +1372,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlSetMacrosOrder(ids: ids) ?? false
     }
 
-    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchMacro(id: id, patch: patch) ?? false
+    func remoteControlStreamerPatchMacro(id: UUID, patch: RemoteControlJsonValue) throws -> Bool {
+        try model?.remoteControlPatchMacro(id: id, patch: patch) ?? false
     }
 
     func remoteControlStreamerGetAudio() -> SettingsAudio? {
@@ -1382,8 +1384,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateAudio(audio: audio) ?? false
     }
 
-    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchAudio(patch: patch) ?? false
+    func remoteControlStreamerPatchAudio(patch: RemoteControlJsonValue) throws -> Bool {
+        try model?.remoteControlPatchAudio(patch: patch) ?? false
     }
 
     func remoteControlStreamerGetDisplay() -> SettingsDisplay? {
@@ -1394,8 +1396,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateDisplay(display: display) ?? false
     }
 
-    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchDisplay(patch: patch) ?? false
+    func remoteControlStreamerPatchDisplay(patch: RemoteControlJsonValue) throws -> Bool {
+        try model?.remoteControlPatchDisplay(patch: patch) ?? false
     }
 
     func remoteControlStreamerGetCamera() -> SettingsCamera? {
@@ -1406,8 +1408,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateCamera(camera: camera) ?? false
     }
 
-    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) -> Bool {
-        model?.remoteControlPatchCamera(patch: patch) ?? false
+    func remoteControlStreamerPatchCamera(patch: RemoteControlJsonValue) throws -> Bool {
+        try model?.remoteControlPatchCamera(patch: patch) ?? false
     }
 
     func remoteControlStreamerGetLocation(secrets: Bool) -> SettingsLocation? {
@@ -1418,8 +1420,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateLocation(location: location, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        model?.remoteControlPatchLocation(patch: patch, secrets: secrets) ?? false
+    func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try model?.remoteControlPatchLocation(patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerResetLocationData(split: Bool) {
@@ -1434,8 +1436,8 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateIngests(ingests: ingests, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        model?.remoteControlPatchIngests(patch: patch, secrets: secrets) ?? false
+    func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
+        try model?.remoteControlPatchIngests(patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool {
@@ -1446,8 +1448,10 @@ extension MoblinCloud: RemoteControlStreamerDelegate {
         model?.remoteControlUpdateWidget(widget: widget, secrets: secrets) ?? false
     }
 
-    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
-        model?.remoteControlPatchWidget(id: id, patch: patch, secrets: secrets) ?? false
+    func remoteControlStreamerPatchWidget(id: UUID, patch: RemoteControlJsonValue,
+                                          secrets: Bool) throws -> Bool
+    {
+        try model?.remoteControlPatchWidget(id: id, patch: patch, secrets: secrets) ?? false
     }
 
     func remoteControlStreamerDeleteWidget(id: UUID) -> Bool {

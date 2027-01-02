@@ -68,7 +68,7 @@ struct RemoteControlAudioConfigValidationSuite {
         let audio = SettingsAudio()
         audio.preferStereoMic = true
         let patch = json(#"{"gainDb":6,"audioOutputToInputChannelsMap":{"channel2":-1}}"#)
-        let patched = try #require(remoteControlPatched(audio, patch))
+        let patched = try #require(try remoteControlPatched(audio, patch))
         #expect(patched.gainDb == 6)
         #expect(patched.preferStereoMic)
         #expect(patched.outputToInputChannelsMap.channel1 == 0)
@@ -89,7 +89,7 @@ struct RemoteControlAudioConfigValidationSuite {
             Issue.record("Not updateAudio")
             return
         }
-        let audio = try #require(remoteControlDecoded(SettingsAudio.self, value))
+        let audio = try #require(try remoteControlDecoded(SettingsAudio.self, value))
         #expect(audio.gainDb == 3)
         #expect(audio.bluetoothOutputOnly)
         guard case let .patchAudio(patch: patch) = try decoded(#"{"patchAudio":{"patch":{"gainDb":3}}}"#)

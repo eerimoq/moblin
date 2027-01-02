@@ -203,7 +203,7 @@ struct RemoteControlPatchSuite {
     func emptyPatchKeepsWidget(type: SettingsWidgetType) throws {
         let widget = SettingsWidget(name: "Widget")
         widget.type = type
-        let patched = try #require(remoteControlPatched(widget, json("{}")))
+        let patched = try #require(try remoteControlPatched(widget, json("{}")))
         #expect(encoded(patched) == encoded(widget))
     }
 
@@ -211,7 +211,7 @@ struct RemoteControlPatchSuite {
     func nestedWidgetMemberIsPatched() throws {
         let widget = SettingsWidget(name: "Widget")
         widget.text.formatString = "Hello"
-        let patched = try #require(remoteControlPatched(widget, json(#"{"text":{"fontSize":40}}"#)))
+        let patched = try #require(try remoteControlPatched(widget, json(#"{"text":{"fontSize":40}}"#)))
         #expect(patched.text.fontSize == 40)
         #expect(patched.text.formatString == "Hello")
         #expect(patched.id == widget.id)
@@ -222,7 +222,7 @@ struct RemoteControlPatchSuite {
         let widget = SettingsWidget(name: "Widget")
         widget.type = .alerts
         widget.alerts.ai.apiKey = "secret"
-        let patched = try #require(remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
+        let patched = try #require(try remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
         #expect(patched.name == "Other")
         #expect(patched.alerts.ai.apiKey == "secret")
     }
@@ -235,7 +235,7 @@ struct RemoteControlPatchSuite {
         second.enabled = true
         widget.effects = [first, second]
         let patch = #"{"effects":[{"id":"\#(second.id)","enabled":false},{"id":"\#(first.id)"}]}"#
-        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        let patched = try #require(try remoteControlPatched(widget, json(patch)))
         #expect(patched.effects.map(\.id) == [second.id, first.id])
         #expect(!patched.effects[0].enabled)
     }
@@ -255,7 +255,27 @@ struct RemoteControlPatchSuite {
         WidgetCase("member of neither the old nor the new type", #"{"type":"Browser","map":{}}"#),
     ])
     func widgetPatchIsRejected(widgetCase: WidgetCase) {
-        #expect(remoteControlPatched(SettingsWidget(name: "Widget"), json(widgetCase.patch)) == nil)
+        #expect((try? remoteControlPatched(SettingsWidget(name: "Widget"), json(widgetCase.patch))) == nil)
+    }
+
+    @Test(arguments: [
+        WidgetCase("title", #"{"title":"Other"}"#),
+        WidgetCase("browser.name", #"{"type":"Browser","browser":{"name":"Flags"}}"#),
+        WidgetCase("browser", #"{"browser":{"url":"https://example.com"}}"#),
+        WidgetCase("text.fontSize", #"{"text":{"fontSize":"big"}}"#),
+        WidgetCase("effects.0.kind", #"{"effects":[{"kind":"Shape"}]}"#),
+    ])
+    func refusedFieldsAreNamed(widgetCase: WidgetCase) {
+        #expect(throws: "Unknown field or invalid value: \(widgetCase.testDescription).") {
+            try remoteControlDecoded(SettingsWidget.self, json(widgetCase.patch))
+        }
+    }
+
+    @Test
+    func refusedFieldsOfAPatchAreNamed() {
+        #expect(throws: "Unknown field or invalid value: text.size.") {
+            try remoteControlPatched(SettingsWidget(name: "Widget"), json(#"{"text":{"size":40}}"#))
+        }
     }
 
     @Test(arguments: [
@@ -272,12 +292,12 @@ struct RemoteControlPatchSuite {
         WidgetCase("not an object", #""Other""#),
     ])
     func widgetIsNotDecoded(widgetCase: WidgetCase) {
-        #expect(remoteControlDecoded(SettingsWidget.self, json(widgetCase.patch)) == nil)
+        #expect((try? remoteControlDecoded(SettingsWidget.self, json(widgetCase.patch))) == nil)
     }
 
     @Test
     func widgetWithoutEveryMemberIsDecoded() throws {
-        let widget = try #require(remoteControlDecoded(SettingsWidget.self, json(#"{"name":"Other"}"#)))
+        let widget = try #require(try remoteControlDecoded(SettingsWidget.self, json(#"{"name":"Other"}"#)))
         #expect(widget.name == "Other")
         #expect(widget.type == .text)
     }
@@ -286,7 +306,7 @@ struct RemoteControlPatchSuite {
     func widgetMemberOfOldTypeIsDropped() throws {
         let widget = SettingsWidget(name: "Widget")
         let patch = #"{"type":"Browser","browser":{"url":"https://example.com"}}"#
-        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        let patched = try #require(try remoteControlPatched(widget, json(patch)))
         #expect(patched.type == .browser)
         #expect(patched.browser.url == "https://example.com")
     }
@@ -313,7 +333,7 @@ struct RemoteControlPatchSuite {
     func emptyPatchKeepsScene() throws {
         let scene = SettingsScene(name: "Scene")
         scene.widgets = [SettingsSceneWidget(widgetId: UUID())]
-        let patched = try #require(remoteControlPatched(scene, json("{}")))
+        let patched = try #require(try remoteControlPatched(scene, json("{}")))
         #expect(encoded(patched) == encoded(scene))
     }
 
@@ -325,7 +345,7 @@ struct RemoteControlPatchSuite {
         second.layout.y = 20
         scene.widgets = [first, second]
         let patch = #"{"widgets":[{"id":"\#(first.id)"},{"id":"\#(second.id)","x":10}]}"#
-        let patched = try #require(remoteControlPatched(scene, json(patch)))
+        let patched = try #require(try remoteControlPatched(scene, json(patch)))
         #expect(patched.widgets.map(\.id) == [first.id, second.id])
         #expect(patched.widgets[1].widgetId == second.widgetId)
         #expect(patched.widgets[1].layout.x == 10)
@@ -349,7 +369,7 @@ struct RemoteControlPatchSuite {
     @Test
     func emptyPatchKeepsStream() throws {
         let stream = SettingsStream(name: "Stream")
-        let patched = try #require(remoteControlPatched(stream, json("{}")))
+        let patched = try #require(try remoteControlPatched(stream, json("{}")))
         #expect(encoded(patched) == encoded(stream))
     }
 
@@ -358,7 +378,7 @@ struct RemoteControlPatchSuite {
         let stream = SettingsStream(name: "Stream")
         stream.url = "srt://example.com:5000"
         stream.srt.overheadBandwidth = 30
-        let patched = try #require(remoteControlPatched(stream, json(#"{"srt":{"latency":2500}}"#)))
+        let patched = try #require(try remoteControlPatched(stream, json(#"{"srt":{"latency":2500}}"#)))
         #expect(patched.srt.latency == 2500)
         #expect(patched.srt.overheadBandwidth == 30)
         #expect(patched.url == "srt://example.com:5000")
@@ -384,7 +404,7 @@ struct RemoteControlPatchSuite {
     @Test
     func emptyPatchKeepsChat() throws {
         let chat = SettingsChat()
-        let patched = try #require(remoteControlPatched(chat, json("{}")))
+        let patched = try #require(try remoteControlPatched(chat, json("{}")))
         #expect(encoded(patched) == encoded(chat))
     }
 
@@ -396,7 +416,7 @@ struct RemoteControlPatchSuite {
         nickname.nickname = "Old"
         chat.nicknames.nicknames = [nickname]
         let patch = #"{"fontSize":25.5,"nicknames":{"nicknames":[{"id":"\#(nickname.id)","nickname":"New"}]}}"#
-        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        let patched = try #require(try remoteControlPatched(chat, json(patch)))
         #expect(patched.fontSize == 25.5)
         #expect(patched.nicknames.nicknames.map(\.user) == ["user"])
         #expect(patched.nicknames.nicknames.map(\.nickname) == ["New"])
@@ -420,7 +440,7 @@ struct RemoteControlPatchSuite {
     func emptyPatchKeepsMacro() throws {
         let macro = SettingsMacrosMacro()
         macro.actions = [SettingsMacrosAction()]
-        let patched = try #require(remoteControlPatched(macro, json("{}")))
+        let patched = try #require(try remoteControlPatched(macro, json("{}")))
         #expect(encoded(patched) == encoded(macro))
     }
 
@@ -434,7 +454,7 @@ struct RemoteControlPatchSuite {
         second.ifValue = "Hi"
         macro.actions = [first, second]
         let patch = #"{"actions":[{"id":"\#(first.id)"},{"id":"\#(second.id)","ifRunCount":10}]}"#
-        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        let patched = try #require(try remoteControlPatched(macro, json(patch)))
         #expect(patched.actions.map(\.id) == [first.id, second.id])
         #expect(patched.actions[1].ifRunCount == 10)
         #expect(patched.actions[1].ifValue == "Hi")
@@ -447,7 +467,7 @@ struct RemoteControlPatchSuite {
         action.function = .enableDisableScenes
         action.sceneIds = [UUID(), UUID(), UUID(), UUID(), UUID()]
         macro.actions = [action]
-        let patched = try #require(remoteControlPatched(macro, json(#"{"name":"Other"}"#)))
+        let patched = try #require(try remoteControlPatched(macro, json(#"{"name":"Other"}"#)))
         #expect(patched.name == "Other")
         #expect(patched.actions[0].sceneIds == action.sceneIds)
     }
@@ -465,7 +485,7 @@ struct RemoteControlPatchSuite {
         {"alerts":{"twitch":{"cheerBits":[{"id":"\(first.id)"},{"id":"\(second.id)"},
         {"id":"\(widgetId)","bits":1000}]}}}
         """
-        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        let patched = try #require(try remoteControlPatched(widget, json(patch)))
         #expect(patched.alerts.twitch.cheerBits.map(\.bits) == [100, 500, 1000])
         #expect(patched.alerts.twitch.cheerBits[2].comparisonOperator == .greaterEqual)
     }
@@ -475,7 +495,7 @@ struct RemoteControlPatchSuite {
         let widget = SettingsWidget(name: "Widget")
         widget.type = .bingoCard
         let patch = #"{"bingoCard":{"squares":[{"text":"First","checked":true},{"text":"Second"}]}}"#
-        let patched = try #require(remoteControlPatched(widget, json(patch)))
+        let patched = try #require(try remoteControlPatched(widget, json(patch)))
         #expect(patched.bingoCard.squares.map(\.text) == ["First", "Second"])
         #expect(patched.bingoCard.squares.map(\.checked) == [true, false])
     }
@@ -485,7 +505,7 @@ struct RemoteControlPatchSuite {
         let widget = SettingsWidget(name: "Widget")
         widget.type = .slideshow
         widget.slideshow.slides = [SettingsWidgetSlideshowSlide()]
-        let patched = try #require(remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
+        let patched = try #require(try remoteControlPatched(widget, json(#"{"name":"Other"}"#)))
         #expect(patched.name == "Other")
         #expect(patched.slideshow.slides.map(\.widgetId) == [nil])
     }
@@ -499,7 +519,7 @@ struct RemoteControlPatchSuite {
         action.eventText = "Hi"
         macro.actions = [action]
         let patch = #"{"actions":[{"id":"\#(action.id)","eventSceneId":null}]}"#
-        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        let patched = try #require(try remoteControlPatched(macro, json(patch)))
         #expect(patched.actions[0].eventSceneId == nil)
         #expect(patched.actions[0].function == .waitForEvent)
         #expect(patched.actions[0].eventText == "Hi")
@@ -513,7 +533,7 @@ struct RemoteControlPatchSuite {
         action.chatMessage = "Hi"
         macro.actions = [action]
         let patch = #"{"actions":[{"id":"\#(action.id)","function":"Zoom","zoomX":2}]}"#
-        let patched = try #require(remoteControlPatched(macro, json(patch)))
+        let patched = try #require(try remoteControlPatched(macro, json(patch)))
         #expect(patched.actions[0].function == .zoom)
         #expect(patched.actions[0].zoomX == 2)
         #expect(patched.actions[0].chatMessage == "")
@@ -527,7 +547,7 @@ struct RemoteControlPatchSuite {
     func macroActionPatchIsRejected(widgetCase: WidgetCase) {
         let action = SettingsMacrosAction()
         action.function = .sendChatMessage
-        #expect(remoteControlPatched(action, json(widgetCase.patch)) == nil)
+        #expect((try? remoteControlPatched(action, json(widgetCase.patch))) == nil)
     }
 
     @Test
@@ -535,7 +555,7 @@ struct RemoteControlPatchSuite {
         let chat = SettingsChat()
         chat.textToSpeechDefaultLanguage = "en"
         let patch = #"{"textToSpeechDefaultLanguage":null}"#
-        let patched = try #require(remoteControlPatched(chat, json(patch)))
+        let patched = try #require(try remoteControlPatched(chat, json(patch)))
         #expect(patched.textToSpeechDefaultLanguage == nil)
     }
 

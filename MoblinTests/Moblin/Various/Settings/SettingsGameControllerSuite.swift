@@ -42,7 +42,7 @@ struct SettingsGameControllerSuite {
         let key = SettingsKeyboardKey()
         key.function = .scene
         let patch = RemoteControlJsonValue.object(["macroId": .string(UUID().uuidString)])
-        #expect(remoteControlPatched(key, patch) == nil)
+        #expect((try? remoteControlPatched(key, patch)) == nil)
     }
 
     @Test

@@ -40,8 +40,8 @@ extension Model {
         database.display
     }
 
-    func remoteControlPatchDisplay(patch: RemoteControlJsonValue) -> Bool {
-        guard let patched = remoteControlPatched(database.display, patch) else {
+    func remoteControlPatchDisplay(patch: RemoteControlJsonValue) throws -> Bool {
+        guard let patched = try remoteControlPatched(database.display, patch) else {
             return false
         }
         return remoteControlUpdateDisplay(display: patched)

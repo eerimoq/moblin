@@ -222,7 +222,7 @@ struct RemoteControlIngestsSuite {
         let patch = json("""
         {"rtmpServer":{"enabled":true,"streams":[{"id":"\(ids[0])","latency":500},{"id":"\(ids[1])"}]}}
         """)
-        let patched = try #require(remoteControlPatched(ingests, patch))
+        let patched = try #require(try remoteControlPatched(ingests, patch))
         #expect(patched.rtmpServer.enabled)
         #expect(patched.rtmpServer.streams.map(\.latency) == [500, 2000])
         #expect(patched.rtmpServer.streams.map(\.streamKey) == ["rtmpKey", "otherRtmpKey"])
@@ -235,7 +235,7 @@ struct RemoteControlIngestsSuite {
         let ingests = makeIngests()
         let id = ingests.srtlaServer.streams[0].id.uuidString
         let patch = json(#"{"srtlaServer":{"streams":[{"id":"\#(id)","srtPort":null}]}}"#)
-        let patched = try #require(remoteControlPatched(ingests, patch))
+        let patched = try #require(try remoteControlPatched(ingests, patch))
         #expect(patched.srtlaServer.streams[0].srtPort == nil)
         #expect(patched.srtlaServer.streams[0].streamId == "srtlaId")
     }
@@ -243,15 +243,15 @@ struct RemoteControlIngestsSuite {
     @Test
     func patchWithAnInvalidValueIsRefused() {
         let ingests = makeIngests()
-        #expect(remoteControlPatched(ingests, json(#"{"rtmpServer":{"port":70000}}"#)) == nil)
-        #expect(remoteControlPatched(ingests, json(#"{"bogus":true}"#)) == nil)
-        #expect(remoteControlPatched(ingests, json(#"{"rtmpServer":{"enabled":"yes"}}"#)) == nil)
+        #expect((try? remoteControlPatched(ingests, json(#"{"rtmpServer":{"port":70000}}"#))) == nil)
+        #expect((try? remoteControlPatched(ingests, json(#"{"bogus":true}"#))) == nil)
+        #expect((try? remoteControlPatched(ingests, json(#"{"rtmpServer":{"enabled":"yes"}}"#))) == nil)
     }
 
     @Test
     func updateWithAnInvalidValueIsRefused() {
         let ingests = json(#"{"rtmpServer":{"port":70000}}"#)
-        #expect(remoteControlDecoded(RemoteControlIngests.self, ingests) == nil)
+        #expect((try? remoteControlDecoded(RemoteControlIngests.self, ingests)) == nil)
     }
 
     @Test
@@ -270,7 +270,7 @@ struct RemoteControlIngestsSuite {
             Issue.record("Not updateIngests")
             return
         }
-        let ingests = try #require(remoteControlDecoded(RemoteControlIngests.self, value))
+        let ingests = try #require(try remoteControlDecoded(RemoteControlIngests.self, value))
         #expect(ingests.rtmpServer.enabled)
         #expect(ingests.rtmpServer.port == 1935)
         #expect(ingests.mobcamClient == nil)

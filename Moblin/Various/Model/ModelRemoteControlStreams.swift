@@ -81,9 +81,9 @@ extension Model {
         return remoteControlApplyStreamUpdate(stream: oldStream, new: stream, creating: false)
     }
 
-    func remoteControlPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) -> Bool {
+    func remoteControlPatchStream(id: UUID, patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
         guard let stream = findStream(id: id),
-              let patched = remoteControlPatched(stream, patch),
+              let patched = try remoteControlPatched(stream, patch),
               patched.id == id
         else {
             return false

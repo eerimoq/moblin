@@ -1643,7 +1643,7 @@ enum RemoteControlResult: Codable {
     case unknownRequest
     case notIdentified
     case alreadyIdentified
-    case error
+    case error(message: String?)
 }
 
 enum RemoteControlMessageToStreamer: Codable {

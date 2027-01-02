@@ -129,23 +129,23 @@ private func elementType(_ element: RemoteControlJsonValue) -> String? {
     return type
 }
 
-func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonValue) -> T? {
+func remoteControlPatched<T: Codable>(_ object: T, _ patch: RemoteControlJsonValue) throws -> T? {
     guard case .object = patch,
           let value = jsonValue(object),
           let merged = remoteControlMergePatch(value, patch)
     else {
         return nil
     }
-    return decoded(T.self, merged, sent: patch)
+    return try decoded(T.self, merged, sent: patch)
 }
 
-func remoteControlDecoded<T: Decodable>(_ type: T.Type, _ value: RemoteControlJsonValue) -> T? {
-    decoded(type, value, sent: value)
+func remoteControlDecoded<T: Decodable>(_ type: T.Type, _ value: RemoteControlJsonValue) throws -> T? {
+    try decoded(type, value, sent: value)
 }
 
 private func decoded<T: Decodable>(_ type: T.Type,
                                    _ value: RemoteControlJsonValue,
-                                   sent: RemoteControlJsonValue) -> T?
+                                   sent: RemoteControlJsonValue) throws -> T?
 {
     guard let data = try? JSONEncoder().encode(value) else {
         return nil
@@ -153,12 +153,16 @@ private func decoded<T: Decodable>(_ type: T.Type,
     let collector = InvalidMembersCollector()
     let decoder = JSONDecoder()
     decoder.userInfo[InvalidMembersCollector.userInfoKey] = collector
-    guard let decoded = try? decoder.decode(type, from: data),
-          !collector.paths.contains(where: { hasMember(sent, $0[...]) })
-    else {
-        return nil
+    let decoded = try? decoder.decode(type, from: data)
+    let refused = collector.paths.filter { hasMember(sent, $0[...]) }
+    guard refused.isEmpty else {
+        throw "Unknown field or invalid value: \(refused.map(fieldName).joined(separator: ", "))."
     }
     return decoded
+}
+
+private func fieldName(_ path: [any CodingKey]) -> String {
+    path.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")
 }
 
 private func hasMember(_ value: RemoteControlJsonValue, _ path: ArraySlice<any CodingKey>) -> Bool {
