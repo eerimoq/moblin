@@ -1,7 +1,7 @@
 #include "User.xcconfig"
 
-MARKETING_VERSION = 41.3.0
-CURRENT_PROJECT_VERSION = 635
+MARKETING_VERSION = 41.4.0
+CURRENT_PROJECT_VERSION = 680
 
 // Dynamic actor isolation checks are assertions. Keep them in Debug, drop them in Release.
 OTHER_SWIFT_FLAGS[config=Release] = $(inherited) -disable-dynamic-actor-isolation
