@@ -922,7 +922,6 @@ class SettingsStreamReplay: Codable, ObservableObject {
 
     enum CodingKeys: CodingKey {
         case enabled
-        case fade
         case transitionType
         case inStinger
         case outStinger
@@ -953,15 +952,7 @@ class SettingsStreamReplay: Codable, ObservableObject {
     required init(from decoder: any Decoder) throws {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
         enabled = container.decode(.enabled, Bool.self, false)
-        if let fade = try? container.decode(Bool.self, forKey: .fade) {
-            if fade {
-                transitionType = .fade
-            } else {
-                transitionType = .none
-            }
-        } else {
-            transitionType = container.decode(.transitionType, SettingsStreamReplayTransitionType.self, .fade)
-        }
+        transitionType = container.decode(.transitionType, SettingsStreamReplayTransitionType.self, .fade)
         inStinger = container.decode(.inStinger, SettingsStreamReplayStinger.self, .init())
         outStinger = container.decode(.outStinger, SettingsStreamReplayStinger.self, .init())
         postTriggerDelay = container.decode(.postTriggerDelay, Int.self, 3)
