@@ -1402,7 +1402,6 @@ class Database: Codable, ObservableObject {
     @Published var scoreboardPlayers: [SettingsWidgetScoreboardPlayer] = .init()
     var keyboard: SettingsKeyboard = .init()
     var tesla: SettingsTesla = .init()
-    private var srtlaRelay: SettingsMoblink = .init()
     @Published var pixellateStrength: Float = 0.3
     var moblink: SettingsMoblink = .init()
     @Published var sceneSwitchTransition: SettingsSceneSwitchTransition = .blur
@@ -1537,7 +1536,6 @@ class Database: Codable, ObservableObject {
         case scoreboardPlayers
         case keyboard
         case tesla
-        case srtlaRelay
         case pixellateStrength
         case moblink
         case sceneSwitchTransition
@@ -1624,7 +1622,6 @@ class Database: Codable, ObservableObject {
         try container.encode(.scoreboardPlayers, scoreboardPlayers)
         try container.encode(.keyboard, keyboard)
         try container.encode(.tesla, tesla)
-        try container.encode(.srtlaRelay, srtlaRelay)
         try container.encode(.pixellateStrength, pixellateStrength)
         try container.encode(.moblink, moblink)
         try container.encode(.sceneSwitchTransition, sceneSwitchTransition)
@@ -1750,9 +1747,8 @@ class Database: Codable, ObservableObject {
         )
         keyboard = container.decode(.keyboard, SettingsKeyboard.self, .init())
         tesla = container.decode(.tesla, SettingsTesla.self, .init())
-        srtlaRelay = container.decode(.srtlaRelay, SettingsMoblink.self, .init())
         pixellateStrength = container.decode(.pixellateStrength, Float.self, 0.3)
-        moblink = container.decode(.moblink, SettingsMoblink.self, srtlaRelay)
+        moblink = container.decode(.moblink, SettingsMoblink.self, .init())
         sceneSwitchTransition = container.decode(
             .sceneSwitchTransition,
             SettingsSceneSwitchTransition.self,
