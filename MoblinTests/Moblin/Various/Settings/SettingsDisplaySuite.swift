@@ -78,15 +78,48 @@ struct SettingsDisplaySuite {
     }
 
     @Test
-    func olderVersionIsNotWritten() throws {
-        let database = try JSONDecoder().decode(
-            Database.self,
-            from: #require(olderVersion.data(using: .utf8))
+    func changesAreWrittenForOlderVersions() throws {
+        let database = try JSONDecoder().decode(Database.self, from: Data(olderVersion.utf8))
+        let display = database.display
+        display.quickButtons.twoColumns = true
+        display.buttons[0].page = 3
+        display.streamButtonColor = RgbColor(red: 4, green: 5, blue: 6)
+        display.show.chat = true
+        display.bigAudioLevelMeter = false
+        display.zoomAndSceneButtonsLayout = .stacked
+        display.zoomAndSceneBigButtons = false
+        display.externalDisplayContent = .stream
+        display.networkInterfaceNames[0].name = "Modem 2"
+        display.lowBitrateWarning = true
+        display.startStopRecordingConfirmations = true
+        display.vibrate = false
+        display.autoRotateToPortrait = false
+        display.portrait = false
+        display.portraitVideoOffsetFromTop = 0.25
+        var written = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(database)) as? [String: Any]
         )
-        #expect(keys(database).isDisjoint(with: keys(database.display).union([
-            "globalButtons",
-            "bigButtons",
-        ])))
+        written["display"] = nil
+        written["displayMigrated"] = nil
+        let decoded = try JSONDecoder().decode(
+            Database.self,
+            from: JSONSerialization.data(withJSONObject: written)
+        ).display
+        #expect(decoded.quickButtons.twoColumns)
+        #expect(decoded.buttons.map(\.page) == [3])
+        #expect(decoded.streamButtonColor == RgbColor(red: 4, green: 5, blue: 6))
+        #expect(decoded.show.chat)
+        #expect(!decoded.bigAudioLevelMeter)
+        #expect(decoded.zoomAndSceneButtonsLayout == .stacked)
+        #expect(!decoded.zoomAndSceneBigButtons)
+        #expect(decoded.externalDisplayContent == .stream)
+        #expect(decoded.networkInterfaceNames.map(\.name) == ["Modem 2"])
+        #expect(decoded.lowBitrateWarning)
+        #expect(decoded.startStopRecordingConfirmations)
+        #expect(!decoded.vibrate)
+        #expect(!decoded.autoRotateToPortrait)
+        #expect(!decoded.portrait)
+        #expect(decoded.portraitVideoOffsetFromTop == 0.25)
     }
 
     @Test
