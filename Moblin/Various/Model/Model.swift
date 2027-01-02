@@ -801,6 +801,7 @@ final class Model: NSObject, ObservableObject {
     var averageSpeedStartTime: ContinuousClock.Instant = .now
     var averageSpeedStartDistance = 0.0
     let replaysStorage = ReplaysStorage()
+    let settingsBackups = SettingsBackupsStorage()
     var replaySettings: ReplaySettings?
     var replayFrameExtractor: ReplayFrameExtractor?
     var replayVideo: ReplayBufferFile?
@@ -872,6 +873,7 @@ final class Model: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        createSettingsBackupIfNeeded()
         settings.load()
         streamingHistory.load()
         replaysStorage.load()
@@ -1686,6 +1688,7 @@ final class Model: NSObject, ObservableObject {
             maybeEnableScreenPreview()
             startPeriodicTimers()
         case .off:
+            createSettingsBackupIfNeeded()
             enterForegroundCount += 1
             showChatLabelsForAWhile()
             if !makeBuyIconsToastIfNeeded() {

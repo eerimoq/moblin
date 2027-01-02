@@ -642,12 +642,12 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
     builder.add(String(localized: "HTTP proxy"), [debug], "ladybug", ["http"]) {
         HttpProxySettingsView(model: model, status: model.statusOther, httpProxy: database.httpProxy)
     }
-    builder.add(String(localized: "Import and export settings"),
-                [],
-                "gearshape",
-                searchKeywords("Backup", "Restore", "Export"))
-    {
+    let importExport = String(localized: "Import and export settings")
+    builder.add(importExport, [], "gearshape", searchKeywords("Backup", "Restore", "Export")) {
         ImportExportSettingsView(model: model)
+    }
+    builder.add(String(localized: "Backups"), [importExport], "gearshape", searchKeywords("Restore")) {
+        SettingsBackupsView(model: model)
     }
     builder.add(String(localized: "Deep link creator"),
                 [],

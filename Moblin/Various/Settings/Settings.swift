@@ -2716,6 +2716,15 @@ final class Settings {
         }
     }
 
+    func stored() -> String {
+        storage.get()
+    }
+
+    func restore(settings: String) throws {
+        try tryLoadAndMigrate(settings: settings)
+        store()
+    }
+
     func exportToFile(onCompleted: @MainActor @escaping (URL?) -> Void) {
         store()
         let settingsJson = [UInt8](storage.get().utf8)

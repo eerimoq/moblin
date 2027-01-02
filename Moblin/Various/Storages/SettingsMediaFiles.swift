@@ -25,6 +25,10 @@ struct SettingsMediaFiles {
         fileNames.map { root.appending(component: $0) }.filter { $0.exists() }
     }
 
+    func items() -> [URL] {
+        files() + directories.map { root.appending(component: $0) }.filter { $0.exists() }
+    }
+
     func removeFiles() {
         for file in files() {
             file.remove()

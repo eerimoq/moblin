@@ -29,6 +29,13 @@ struct ImportExportSettingsView: View {
                     """)
                 }
             }
+            Section {
+                NavigationLink {
+                    SettingsBackupsView(model: model)
+                } label: {
+                    Text("Backups")
+                }
+            }
         }
         .navigationTitle("Import and export settings")
     }

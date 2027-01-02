@@ -59,6 +59,36 @@ extension Model {
         settings.exportToFile(onCompleted: completion)
     }
 
+    func createSettingsBackupIfNeeded() {
+        settingsBackups.createIfNeeded(settings: settings.stored())
+    }
+
+    func restoreSettingsBackup(backup: SettingsBackup, completion: @escaping @MainActor () -> Void) {
+        cleanupBeforeSettingsReplaced()
+        let settings: String
+        do {
+            settings = try settingsBackups.validSettings(backup: backup)
+        } catch {
+            completion()
+            restoreFailed(message: error.localizedDescription)
+            return
+        }
+        DispatchQueue.global().async { [settingsBackups] in
+            let result = Result { try settingsBackups.restoreMedia(backup: backup) }
+            DispatchQueue.main.async {
+                completion()
+                do {
+                    try result.get()
+                    try self.settings.restore(settings: settings)
+                    self.reloadAfterSettingsReplaced()
+                    self.makeToast(title: String(localized: "Settings restored"))
+                } catch {
+                    self.restoreFailed(message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
     func resetSettings() {
         cleanupBeforeSettingsReplaced()
         settings.reset()
@@ -111,5 +141,9 @@ extension Model {
 
     private func importFailed(message: String) {
         makeErrorToast(title: String(localized: "Import settings failed"), subTitle: message)
+    }
+
+    private func restoreFailed(message: String) {
+        makeErrorToast(title: String(localized: "Restore settings failed"), subTitle: message)
     }
 }
