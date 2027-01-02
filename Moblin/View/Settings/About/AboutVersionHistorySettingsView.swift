@@ -8,6 +8,13 @@ struct Version {
 
 // swiftlint:disable line_length
 private let versions = [
+    Version(version: "41.4.0", date: "2027-01-02", changes: [
+        "• Fix Kicks gifts without a message. 🧑‍🏭 iChrisIRL",
+        "• Show how to get the lowest latency with Mobcam.",
+        "• Accept text to speech voices in remote control changes.",
+        "• Remove old database migrations.",
+        "• Add scenes and widgets lists to Settings -> Scenes. 💡 xcopy94",
+    ]),
     Version(version: "41.3.0", date: "2027-01-02", changes: [
         "• Only use Cellular, WiFi and Ethernet in RIST bonding. 💡 Murrito",
         "• Allow browser widget without URL.",
