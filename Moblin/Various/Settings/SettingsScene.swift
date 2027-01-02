@@ -2890,39 +2890,6 @@ class SettingsWidget: Codable, Identifiable, Equatable, ObservableObject, Named,
         )
         enabled = container.decode(.enabled, Bool.self, true)
         effects = container.decode(.effects, [SettingsVideoEffect].self, [])
-        migrateFromOlderVersions()
-    }
-
-    private func migrateFromOlderVersions() {
-        if type == .videoSource, !effects.contains(where: { $0.type == .shape }) {
-            let shape = SettingsVideoEffectShape()
-            shape.cornerRadius = 0
-            var updated = false
-            if videoSource.cornerRadius != 0 || videoSource.borderWidth != 0 {
-                shape.cornerRadius = videoSource.cornerRadius
-                shape.borderWidth = videoSource.borderWidth
-                shape.borderColor = videoSource.borderColor
-                shape.borderColorColor = videoSource.borderColorColor
-                updated = true
-                videoSource.cornerRadius = 0
-                videoSource.borderWidth = 0
-            }
-            if videoSource.cropEnabled, !videoSource.trackFaceEnabled {
-                shape.cropEnabled = videoSource.cropEnabled
-                shape.cropX = videoSource.cropX
-                shape.cropY = videoSource.cropY
-                shape.cropWidth = videoSource.cropWidth
-                shape.cropHeight = videoSource.cropHeight
-                updated = true
-                videoSource.cropEnabled = false
-            }
-            if updated {
-                let effect = SettingsVideoEffect()
-                effect.type = .shape
-                effect.shape = shape
-                effects.append(effect)
-            }
-        }
     }
 
     func removeSecrets() {
@@ -3551,24 +3518,14 @@ struct SettingsVideoSource {
 }
 
 class SettingsWidgetVideoSource: Codable, ObservableObject {
-    @Published var cornerRadius: Float = 0
     @Published var videoSource: SettingsVideoSource = .init()
-    var cropEnabled: Bool = false
-    var cropX: Double = 0.25
-    var cropY: Double = 0.0
-    var cropWidth: Double = 0.5
-    var cropHeight: Double = 1.0
     @Published var rotation: Double = 0.0
     @Published var trackFaceEnabled: Bool = false
     @Published var trackFaceZoom: Double = 0.75
     @Published var faceEffectsEnabled: Bool = false
     @Published var mirror: Bool = false
-    @Published var borderWidth: Double = 0
-    var borderColor: RgbColor = .init(red: 0, green: 0, blue: 0)
-    @Published var borderColorColor: Color = .clear
 
     enum CodingKeys: SettingsVideoSourceCodingKeys {
-        case cornerRadius
         case cameraPosition
         case backCameraId
         case frontCameraId
@@ -3584,59 +3541,33 @@ class SettingsWidgetVideoSource: Codable, ObservableObject {
         case screenCaptureCameraId
         case externalCameraId
         case externalCameraName
-        case cropEnabled
-        case cropX
-        case cropY
-        case cropWidth
-        case cropHeight
         case rotation
         case trackFaceEnabled
         case trackFaceZoom
         case faceEffectsEnabled
         case mirror
-        case borderWidth
-        case borderColor
     }
 
-    init() {
-        borderColorColor = borderColor.color()
-    }
+    init() {}
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(.cornerRadius, cornerRadius)
         try videoSource.encode(to: &container)
-        try container.encode(.cropEnabled, cropEnabled)
-        try container.encode(.cropX, cropX)
-        try container.encode(.cropY, cropY)
-        try container.encode(.cropWidth, cropWidth)
-        try container.encode(.cropHeight, cropHeight)
         try container.encode(.rotation, rotation)
         try container.encode(.trackFaceEnabled, trackFaceEnabled)
         try container.encode(.trackFaceZoom, trackFaceZoom)
         try container.encode(.faceEffectsEnabled, faceEffectsEnabled)
         try container.encode(.mirror, mirror)
-        try container.encode(.borderWidth, borderWidth)
-        try container.encode(.borderColor, borderColor)
     }
 
     required init(from decoder: any Decoder) throws {
         let container = try decoder.settingsContainer(keyedBy: CodingKeys.self)
-        cornerRadius = container.decode(.cornerRadius, Float.self, 0)
         videoSource = SettingsVideoSource(from: container, defaultCameraPosition: .none)
-        cropEnabled = container.decode(.cropEnabled, Bool.self, false)
-        cropX = container.decode(.cropX, Double.self, 0.25)
-        cropY = container.decode(.cropY, Double.self, 0.0)
-        cropWidth = container.decode(.cropWidth, Double.self, 0.5)
-        cropHeight = container.decode(.cropHeight, Double.self, 1.0)
         rotation = container.decode(.rotation, Double.self, 0.0)
         trackFaceEnabled = container.decode(.trackFaceEnabled, Bool.self, false)
         trackFaceZoom = container.decode(.trackFaceZoom, Double.self, 0.75)
         faceEffectsEnabled = container.decode(.faceEffectsEnabled, Bool.self, false)
         mirror = container.decode(.mirror, Bool.self, false)
-        borderWidth = container.decode(.borderWidth, Double.self, 0)
-        borderColor = container.decode(.borderColor, RgbColor.self, .init(red: 0, green: 0, blue: 0))
-        borderColorColor = borderColor.color()
     }
 
     func toEffectSettings() -> VideoSourceEffectSettings {
