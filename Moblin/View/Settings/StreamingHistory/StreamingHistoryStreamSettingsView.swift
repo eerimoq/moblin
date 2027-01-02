@@ -27,7 +27,7 @@ private struct StreamingHistoryStreamSettingsDeviceHealthView: View {
                 Image(systemName: "flame")
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
-                    .foregroundStyle(stream.highestThermalState!.toProcessInfo().color())
+                    .foregroundStyle(stream.highestThermalState.toProcessInfo().color())
                     .background(.black)
                     .cornerRadius(3)
                     .overlay(

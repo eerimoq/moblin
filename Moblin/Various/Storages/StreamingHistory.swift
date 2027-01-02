@@ -47,16 +47,51 @@ class StreamingHistoryStream: Identifiable, Codable {
     var startTime: Date = .init()
     var stopTime: Date = .init()
     var totalBytes: UInt64 = 0
-    var highestThermalState: ThermalState? = .nominal
-    var lowestBatteryLevel: Double? = 1.0
-    var highestBitrate: Int64? = Int64.min
+    var highestThermalState: ThermalState = .nominal
+    var lowestBatteryLevel: Double = 1.0
+    var highestBitrate: Int64 = .min
 
     init(settings: SettingsStream) {
         self.settings = settings
     }
 
+    enum CodingKeys: CodingKey {
+        case id
+        case settings
+        case startTime
+        case stopTime
+        case totalBytes
+        case highestThermalState
+        case lowestBatteryLevel
+        case highestBitrate
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(.id, id)
+        try container.encode(.settings, settings)
+        try container.encode(.startTime, startTime)
+        try container.encode(.stopTime, stopTime)
+        try container.encode(.totalBytes, totalBytes)
+        try container.encode(.highestThermalState, highestThermalState)
+        try container.encode(.lowestBatteryLevel, lowestBatteryLevel)
+        try container.encode(.highestBitrate, highestBitrate)
+    }
+
+    required init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decode(.id, UUID.self, .init())
+        settings = try container.decode(SettingsStream.self, forKey: .settings)
+        startTime = container.decode(.startTime, Date.self, .init())
+        stopTime = container.decode(.stopTime, Date.self, .init())
+        totalBytes = container.decode(.totalBytes, UInt64.self, 0)
+        highestThermalState = container.decode(.highestThermalState, ThermalState.self, .nominal)
+        lowestBatteryLevel = container.decode(.lowestBatteryLevel, Double.self, 1.0)
+        highestBitrate = container.decode(.highestBitrate, Int64.self, .min)
+    }
+
     func updateBitrate(bitrate: Int64) {
-        if bitrate > highestBitrate! {
+        if bitrate > highestBitrate {
             highestBitrate = bitrate
         }
     }
@@ -67,23 +102,23 @@ class StreamingHistoryStream: Identifiable, Codable {
     }
 
     func highestBitrateString() -> String {
-        formatBytesPerSecond(speed: highestBitrate!)
+        formatBytesPerSecond(speed: highestBitrate)
     }
 
     func updateHighestThermalState(thermalState: ThermalState) {
-        if thermalState > highestThermalState! {
+        if thermalState > highestThermalState {
             highestThermalState = thermalState
         }
     }
 
     func updateLowestBatteryLevel(level: Double) {
-        if level < lowestBatteryLevel! {
+        if level < lowestBatteryLevel {
             lowestBatteryLevel = level
         }
     }
 
     func lowestBatteryPercentageString() -> String {
-        "\(Int(100 * lowestBatteryLevel!))%"
+        "\(Int(100 * lowestBatteryLevel))%"
     }
 
     func duration() -> Duration {
@@ -144,16 +179,15 @@ final class StreamingHistory {
 
     func load() {
         do {
-            try tryLoadAndMigrate(settings: storage.get())
+            try tryLoad(settings: storage.get())
         } catch {
             logger.info("streaming-history: Failed to load with error \(error). Using default.")
             realDatabase = StreamingHistoryDatabase()
         }
     }
 
-    private func tryLoadAndMigrate(settings: String) throws {
+    private func tryLoad(settings: String) throws {
         realDatabase = try StreamingHistoryDatabase.fromString(settings: settings)
-        migrateFromOlderVersions()
     }
 
     func store() {
@@ -161,21 +195,6 @@ final class StreamingHistory {
             try storage.set(realDatabase.toString())
         } catch {
             logger.info("streaming-history: Failed to store.")
-        }
-    }
-
-    private func migrateFromOlderVersions() {
-        for stream in database.streams where stream.highestThermalState == nil {
-            stream.highestThermalState = .nominal
-            store()
-        }
-        for stream in database.streams where stream.lowestBatteryLevel == nil {
-            stream.lowestBatteryLevel = 1.0
-            store()
-        }
-        for stream in database.streams where stream.highestBitrate == nil {
-            stream.highestBitrate = Int64.min
-            store()
         }
     }
 
