@@ -71,9 +71,7 @@ enum SettingsQuickButtonType: String, Codable, CaseIterable {
 
     init(from decoder: any Decoder) throws {
         var value = try decoder.singleValueContainer().decode(RawValue.self)
-        if value == "Pause chat" {
-            value = "Chat"
-        } else if value == "Glasses" {
+        if value == "Glasses" {
             value = "Reactions"
         }
         self = SettingsQuickButtonType(rawValue: value) ?? .unknown
