@@ -527,3 +527,7 @@ class SettingsGameController: Codable, Identifiable, ObservableObject {
         )
     }
 }
+
+class SettingsGameControllers: ObservableObject {
+    @Published var controllers: [SettingsGameController] = [.init()]
+}

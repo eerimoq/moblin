@@ -83,7 +83,7 @@ struct IngestsShortcutView: View {
 
     var body: some View {
         NavigationLink {
-            IngestsSettingsView(model: model, database: model.database)
+            IngestsSettingsView(model: model, database: model.database, ingests: model.database.ingests)
         } label: {
             Label("Ingests", systemImage: "server.rack")
         }

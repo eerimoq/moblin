@@ -3,11 +3,11 @@ import Foundation
 
 extension Model {
     func whipServerEnabled() -> Bool {
-        database.whipServer.enabled
+        database.ingests.whipServer.enabled
     }
 
     func updateWhipVideoSources() {
-        videoSources.whip = database.whipServer.streams.map { stream in
+        videoSources.whip = database.ingests.whipServer.streams.map { stream in
             Camera(id: stream.id.uuidString, name: stream.camera())
         }
     }
@@ -18,13 +18,13 @@ extension Model {
     }
 
     func getWhipStream(id: UUID) -> SettingsWhipServerStream? {
-        database.whipServer.streams.first { stream in
+        database.ingests.whipServer.streams.first { stream in
             stream.id == id
         }
     }
 
     func getWhipStream(idString: String) -> SettingsWhipServerStream? {
-        database.whipServer.streams.first { stream in
+        database.ingests.whipServer.streams.first { stream in
             idString == stream.id.uuidString
         }
     }
@@ -34,7 +34,7 @@ extension Model {
     }
 
     private func stopAllWhipStreams() {
-        for stream in database.whipServer.streams {
+        for stream in database.ingests.whipServer.streams {
             stopWhipServerStream(stream: stream, showToast: false)
         }
     }
@@ -77,9 +77,9 @@ extension Model {
 
     func reloadWhipServer() {
         stopWhipServer()
-        if database.whipServer.enabled {
-            ingests.whip = WhipServer(settings: database.whipServer.clone(),
-                                      softwareDecoding: database.ingestsSoftwareVideoDecoding,
+        if database.ingests.whipServer.enabled {
+            ingests.whip = WhipServer(settings: database.ingests.whipServer.clone(),
+                                      softwareDecoding: database.ingests.softwareVideoDecoding,
                                       colorRange: stream.colorRange,
                                       delegate: self)
             ingests.whip?.start()

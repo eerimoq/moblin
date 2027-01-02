@@ -412,7 +412,7 @@ struct DjiDeviceSettingsView: View {
             DjiDeviceRtmpSettingsView(
                 device: device,
                 status: model.statusOther,
-                rtmpServer: model.database.rtmpServer
+                rtmpServer: model.database.ingests.rtmpServer
             )
             DjiDeviceSettingsSettingsView(device: device)
             DjiDeviceAutoRestartSettingsView(device: device)

@@ -1,6 +1,6 @@
 import Foundation
 
-private func isSame<T: Encodable>(_ value: T, _ new: T) -> Bool {
+func isSame<T: Encodable>(_ value: T, _ new: T) -> Bool {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
     guard let data = try? encoder.encode(value), let newData = try? encoder.encode(new) else {
@@ -32,31 +32,33 @@ private func running(_ client: SettingsMobcamClient) -> [[String]] {
 }
 
 extension Model {
-    func remoteControlGetIngests(secrets: Bool) -> RemoteControlIngests? {
-        guard let copy = remoteControlIngests().deepCopy() else {
-            return nil
-        }
+    func remoteControlGetIngests(secrets: Bool) -> SettingsIngests? {
+        let copy = remoteControlIngests()
         if !secrets {
-            copy.removeSecrets()
+            copy?.removeSecrets()
         }
         return copy
     }
 
     func remoteControlPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool {
-        guard let patched = try remoteControlPatched(remoteControlIngests(), patch) else {
+        guard let ingests = remoteControlIngests(),
+              let patched = try remoteControlPatched(ingests, patch)
+        else {
             return false
         }
         return remoteControlUpdateIngests(ingests: patched, secrets: secrets)
     }
 
-    func remoteControlUpdateIngests(ingests new: RemoteControlIngests, secrets: Bool) -> Bool {
-        let ingests = remoteControlIngests()
+    func remoteControlUpdateIngests(ingests new: SettingsIngests, secrets: Bool) -> Bool {
+        guard let ingests = remoteControlIngests() else {
+            return false
+        }
         if !secrets {
             new.keepSecrets(from: ingests)
         }
         new.cleanChanges(old: ingests)
-        new.fillInNewStreams(old: ingests)
-        guard isValidRemoteControlIngestsUpdate(ingests: ingests, new: new) else {
+        new.makeUpMissingSecrets(old: ingests)
+        guard isValidRemoteControlIngestsUpdate(ingests: ingests, new: new, isMac: isMac()) else {
             return false
         }
         updateIngestsRtmpServer(new.rtmpServer)
@@ -66,32 +68,20 @@ extension Model {
         updateIngestsRtspClient(new.rtspClient)
         updateIngestsWhipServer(new.whipServer)
         updateIngestsWhepClient(new.whepClient)
-        if let mobcamClient = new.mobcamClient {
-            updateIngestsMobcamClient(mobcamClient)
-        }
-        if database.ingestsSoftwareVideoDecoding != new.softwareVideoDecoding {
-            database.ingestsSoftwareVideoDecoding = new.softwareVideoDecoding
+        updateIngestsMobcamClient(new.mobcamClient)
+        if database.ingests.softwareVideoDecoding != new.softwareVideoDecoding {
+            database.ingests.softwareVideoDecoding = new.softwareVideoDecoding
             reloadIngests()
         }
         return true
     }
 
-    private func remoteControlIngests() -> RemoteControlIngests {
-        let ingests = RemoteControlIngests()
-        ingests.rtmpServer = database.rtmpServer
-        ingests.srtlaServer = database.srtlaServer
-        ingests.srtClient = database.srtClient
-        ingests.ristServer = database.ristServer
-        ingests.rtspClient = database.rtspClient
-        ingests.whipServer = database.whipServer
-        ingests.whepClient = database.whepClient
-        ingests.mobcamClient = isMac() ? database.mobcamClient : nil
-        ingests.softwareVideoDecoding = database.ingestsSoftwareVideoDecoding
-        return ingests
+    private func remoteControlIngests() -> SettingsIngests? {
+        database.ingests.deepCopy()
     }
 
     private func updateIngestsRtmpServer(_ new: SettingsRtmpServer) {
-        let server = database.rtmpServer
+        let server = database.ingests.rtmpServer
         guard !isSame(server, new) else {
             return
         }
@@ -113,7 +103,7 @@ extension Model {
     }
 
     private func updateIngestsSrtlaServer(_ new: SettingsSrtlaServer) {
-        let server = database.srtlaServer
+        let server = database.ingests.srtlaServer
         guard !isSame(server, new) else {
             return
         }
@@ -136,7 +126,7 @@ extension Model {
     }
 
     private func updateIngestsRistServer(_ new: SettingsRistServer) {
-        let server = database.ristServer
+        let server = database.ingests.ristServer
         guard !isSame(server, new) else {
             return
         }
@@ -158,7 +148,7 @@ extension Model {
     }
 
     private func updateIngestsWhipServer(_ new: SettingsWhipServer) {
-        let server = database.whipServer
+        let server = database.ingests.whipServer
         guard !isSame(server, new) else {
             return
         }
@@ -181,7 +171,7 @@ extension Model {
     }
 
     private func updateIngestsSrtClient(_ new: SettingsSrtClient) {
-        let client = database.srtClient
+        let client = database.ingests.srtClient
         guard !isSame(client, new) else {
             return
         }
@@ -201,7 +191,7 @@ extension Model {
     }
 
     private func updateIngestsRtspClient(_ new: SettingsRtspClient) {
-        let client = database.rtspClient
+        let client = database.ingests.rtspClient
         guard !isSame(client, new) else {
             return
         }
@@ -223,7 +213,7 @@ extension Model {
     }
 
     private func updateIngestsWhepClient(_ new: SettingsWhepClient) {
-        let client = database.whepClient
+        let client = database.ingests.whepClient
         guard !isSame(client, new) else {
             return
         }
@@ -245,7 +235,7 @@ extension Model {
     }
 
     private func updateIngestsMobcamClient(_ new: SettingsMobcamClient) {
-        let client = database.mobcamClient
+        let client = database.ingests.mobcamClient
         new.knownDevices = client.knownDevices
         guard !isSame(client, new) else {
             return

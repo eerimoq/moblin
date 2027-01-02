@@ -6,7 +6,7 @@ extension Model {
         guard isMac() else {
             return []
         }
-        return database.mobcamClient.streams
+        return database.ingests.mobcamClient.streams
     }
 
     func updateMobcamVideoSources() {
@@ -21,13 +21,13 @@ extension Model {
     }
 
     func getMobcamStream(id: UUID) -> SettingsMobcamClientStream? {
-        database.mobcamClient.streams.first { stream in
+        database.ingests.mobcamClient.streams.first { stream in
             stream.id == id
         }
     }
 
     func getMobcamStream(idString: String) -> SettingsMobcamClientStream? {
-        database.mobcamClient.streams.first { stream in
+        database.ingests.mobcamClient.streams.first { stream in
             idString == stream.id.uuidString
         }
     }
@@ -39,7 +39,7 @@ extension Model {
                                             serial: stream.serial,
                                             port: stream.port,
                                             latency: stream.latencySeconds(),
-                                            softwareDecoding: database.ingestsSoftwareVideoDecoding,
+                                            softwareDecoding: database.ingests.softwareVideoDecoding,
                                             colorRange: self.stream.colorRange,
                                             delegate: self)
             client.start()
@@ -58,7 +58,7 @@ extension Model {
         guard let stream = getMobcamStream(id: cameraId) else {
             return
         }
-        database.mobcamClient.rememberDevice(serial: serial, name: deviceName)
+        database.ingests.mobcamClient.rememberDevice(serial: serial, name: deviceName)
         let camera = stream.camera()
         makeToast(title: String(localized: "\(camera) connected"))
         media.addBufferedVideo(cameraId: cameraId, name: camera, latency: stream.latencySeconds())

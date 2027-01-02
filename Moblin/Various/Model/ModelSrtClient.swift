@@ -3,7 +3,7 @@ import Foundation
 
 extension Model {
     func updateSrtClientVideoSources() {
-        videoSources.srtClient = database.srtClient.streams.map { stream in
+        videoSources.srtClient = database.ingests.srtClient.streams.map { stream in
             Camera(id: stream.id.uuidString, name: stream.camera())
         }
     }
@@ -14,26 +14,26 @@ extension Model {
     }
 
     func getSrtClientStream(id: UUID) -> SettingsSrtClientStream? {
-        database.srtClient.streams.first { stream in
+        database.ingests.srtClient.streams.first { stream in
             stream.id == id
         }
     }
 
     func getSrtClientStream(idString: String) -> SettingsSrtClientStream? {
-        database.srtClient.streams.first { stream in
+        database.ingests.srtClient.streams.first { stream in
             stream.id.uuidString == idString
         }
     }
 
     func reloadSrtClient() {
         stopSrtClient()
-        for stream in database.srtClient.streams where stream.enabled {
+        for stream in database.ingests.srtClient.streams where stream.enabled {
             guard let url = URL(string: stream.url) else {
                 continue
             }
             let client = SrtClient(cameraId: stream.id,
                                    url: url,
-                                   softwareDecoding: database.ingestsSoftwareVideoDecoding,
+                                   softwareDecoding: database.ingests.softwareVideoDecoding,
                                    colorRange: self.stream.colorRange,
                                    delegate: self)
             client.start()

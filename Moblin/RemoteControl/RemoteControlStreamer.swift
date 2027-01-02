@@ -92,8 +92,8 @@ protocol RemoteControlStreamerDelegate: AnyObject {
     func remoteControlStreamerUpdateLocation(location: SettingsLocation, secrets: Bool) -> Bool
     func remoteControlStreamerPatchLocation(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool
     func remoteControlStreamerResetLocationData(split: Bool)
-    func remoteControlStreamerGetIngests(secrets: Bool) -> RemoteControlIngests?
-    func remoteControlStreamerUpdateIngests(ingests: RemoteControlIngests, secrets: Bool) -> Bool
+    func remoteControlStreamerGetIngests(secrets: Bool) -> SettingsIngests?
+    func remoteControlStreamerUpdateIngests(ingests: SettingsIngests, secrets: Bool) -> Bool
     func remoteControlStreamerPatchIngests(patch: RemoteControlJsonValue, secrets: Bool) throws -> Bool
     func remoteControlStreamerCreateWidget(widget: SettingsWidget, sceneIds: [UUID], secrets: Bool) -> Bool
     func remoteControlStreamerUpdateWidget(widget: SettingsWidget, secrets: Bool) -> Bool
@@ -791,7 +791,7 @@ class RemoteControlStreamer {
                 sendResultResponse(id: id, ok: false)
             }
         case let .updateIngests(ingests: ingests, secrets: secrets):
-            sendResultResponse(id: id, RemoteControlIngests.self, ingests) {
+            sendResultResponse(id: id, SettingsIngests.self, ingests) {
                 delegate.remoteControlStreamerUpdateIngests(ingests: $0, secrets: secrets)
             }
         case let .patchIngests(patch: patch, secrets: secrets):

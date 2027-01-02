@@ -318,7 +318,7 @@ private struct GoProBleDeviceSettingsView: View {
             GoProDeviceRtmpSection(
                 device: device,
                 status: model.statusOther,
-                rtmpServer: model.database.rtmpServer
+                rtmpServer: model.database.ingests.rtmpServer
             )
             GoProDeviceStreamSettingsSection(device: device)
             Section {

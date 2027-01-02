@@ -27,18 +27,18 @@ extension Database {
     func udpPortsInUseError(ports: [UInt16], owner: UdpPortOwner) -> String? {
         var usedPorts: [UInt16] = []
         if owner != .srt {
-            usedPorts += [srtlaServer.srtPort]
+            usedPorts += [ingests.srtlaServer.srtPort]
         }
-        for stream in srtlaServer.streams where owner != .srtStream(id: stream.id) {
+        for stream in ingests.srtlaServer.streams where owner != .srtStream(id: stream.id) {
             if let port = stream.srtPort {
                 usedPorts.append(port)
             }
         }
         if owner != .srtla {
-            usedPorts += [srtlaServer.srtlaPort, srtlaServer.srtlaSrtPort()]
+            usedPorts += [ingests.srtlaServer.srtlaPort, ingests.srtlaServer.srtlaSrtPort()]
         }
         if owner != .rist {
-            usedPorts.append(ristServer.port)
+            usedPorts.append(ingests.ristServer.port)
         }
         guard Set(ports).isDisjoint(with: usedPorts) else {
             return String(localized: "Already in use")

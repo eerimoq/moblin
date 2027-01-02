@@ -202,7 +202,7 @@ extension Model {
 
     private func getGameControllerIndex(_ gameController: GCController) -> Int? {
         guard let index = gameControllers.firstIndex(of: gameController),
-              index < database.gameControllers.count
+              index < database.gameControllers.controllers.count
         else {
             return nil
         }
@@ -217,7 +217,8 @@ extension Model {
     ) {
         guard let index = getGameControllerIndex(gameController),
               let name = button.sfSymbolsName,
-              let button = database.gameControllers[index].buttons.first(where: { $0.name == name })
+              let button = database.gameControllers.controllers[index].buttons
+                  .first(where: { $0.name == name })
         else {
             return
         }
@@ -291,14 +292,14 @@ extension Model {
             guard let index = self.getGameControllerIndex(gameController) else {
                 return
             }
-            let function = self.database.gameControllers[index].leftThumbStickFunction
+            let function = self.database.gameControllers.controllers[index].leftThumbStickFunction
             self.handleGameControllerThumbStick(function: function, xValue: xValue, yValue: yValue)
         }
         gamepad.rightThumbstick.valueChangedHandler = { _, xValue, yValue in
             guard let index = self.getGameControllerIndex(gameController) else {
                 return
             }
-            let function = self.database.gameControllers[index].rightThumbStickFunction
+            let function = self.database.gameControllers.controllers[index].rightThumbStickFunction
             self.handleGameControllerThumbStick(function: function, xValue: xValue, yValue: yValue)
         }
         if let index = gameControllers.firstIndex(of: nil) {

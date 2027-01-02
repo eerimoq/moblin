@@ -24,7 +24,7 @@ private func isValidStreamUrl(_ old: String?, _ new: String, _ allowedSchemes: [
     old == new || isValidUrl(url: new, allowedSchemes: allowedSchemes) == nil
 }
 
-private func udpPorts(_ ingests: RemoteControlIngests) -> [UInt16] {
+private func udpPorts(_ ingests: SettingsIngests) -> [UInt16] {
     [
         ingests.srtlaServer.srtPort,
         ingests.srtlaServer.srtlaPort,
@@ -33,7 +33,7 @@ private func udpPorts(_ ingests: RemoteControlIngests) -> [UInt16] {
     ] + ingests.srtlaServer.streams.compactMap(\.srtPort)
 }
 
-private func isValidUdpPorts(_ ingests: RemoteControlIngests, _ new: RemoteControlIngests) -> Bool {
+private func isValidUdpPorts(_ ingests: SettingsIngests, _ new: SettingsIngests) -> Bool {
     guard new.srtlaServer.srtlaPort < UInt16.max else {
         return false
     }
@@ -93,16 +93,19 @@ private func isValidWhepClient(_ client: SettingsWhepClient, _ new: SettingsWhep
     }
 }
 
-private func isValidMobcamClient(_ client: SettingsMobcamClient?, _ new: SettingsMobcamClient?) -> Bool {
-    guard let client, let new else {
-        return client == nil && new == nil
+private func isValidMobcamClient(_ client: SettingsMobcamClient,
+                                 _ new: SettingsMobcamClient,
+                                 _ isMac: Bool) -> Bool
+{
+    guard isMac else {
+        return isSame(client.streams, new.streams)
     }
     return isValidStreams(client.streams, new.streams) { stream, newStream in
         newStream.port > 0 && isValidLatency(stream?.latency, newStream.latency)
     }
 }
 
-func isValidRemoteControlIngestsUpdate(ingests: RemoteControlIngests, new: RemoteControlIngests) -> Bool {
+func isValidRemoteControlIngestsUpdate(ingests: SettingsIngests, new: SettingsIngests, isMac: Bool) -> Bool {
     isValidUdpPorts(ingests, new)
         && isValidRtmpServer(ingests.rtmpServer, new.rtmpServer)
         && isValidSrtlaServer(ingests.srtlaServer, new.srtlaServer)
@@ -111,5 +114,5 @@ func isValidRemoteControlIngestsUpdate(ingests: RemoteControlIngests, new: Remot
         && isValidRtspClient(ingests.rtspClient, new.rtspClient)
         && isValidWhipServer(ingests.whipServer, new.whipServer)
         && isValidWhepClient(ingests.whepClient, new.whepClient)
-        && isValidMobcamClient(ingests.mobcamClient, new.mobcamClient)
+        && isValidMobcamClient(ingests.mobcamClient, new.mobcamClient, isMac)
 }

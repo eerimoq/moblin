@@ -3,7 +3,7 @@ import Foundation
 
 extension Model {
     func updateWhepVideoSources() {
-        videoSources.whep = database.whepClient.streams.map { stream in
+        videoSources.whep = database.ingests.whepClient.streams.map { stream in
             Camera(id: stream.id.uuidString, name: stream.camera())
         }
     }
@@ -14,20 +14,20 @@ extension Model {
     }
 
     func getWhepStream(id: UUID) -> SettingsWhepClientStream? {
-        database.whepClient.streams.first { stream in
+        database.ingests.whepClient.streams.first { stream in
             stream.id == id
         }
     }
 
     func getWhepStream(idString: String) -> SettingsWhepClientStream? {
-        database.whepClient.streams.first { stream in
+        database.ingests.whepClient.streams.first { stream in
             idString == stream.id.uuidString
         }
     }
 
     func reloadWhepClient() {
         stopWhepClient()
-        for stream in database.whepClient.streams where stream.enabled {
+        for stream in database.ingests.whepClient.streams where stream.enabled {
             guard let url = URL(string: stream.url) else {
                 continue
             }
@@ -35,7 +35,7 @@ extension Model {
                                     url: url,
                                     latency: stream.latencySeconds(),
                                     syncTimestamps: stream.syncTimestamps,
-                                    softwareDecoding: database.ingestsSoftwareVideoDecoding,
+                                    softwareDecoding: database.ingests.softwareVideoDecoding,
                                     colorRange: self.stream.colorRange,
                                     delegate: self)
             client.start()
@@ -48,7 +48,7 @@ extension Model {
             client.stop()
         }
         ingests.whep = []
-        for stream in database.whepClient.streams {
+        for stream in database.ingests.whepClient.streams {
             media.removeBufferedVideo(cameraId: stream.id)
             media.removeBufferedAudio(cameraId: stream.id)
         }

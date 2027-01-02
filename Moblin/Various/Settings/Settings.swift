@@ -1368,16 +1368,18 @@ class Database: Codable, ObservableObject {
     var displayMigrated: Bool = true
     var camera: SettingsCamera = .init()
     var cameraMigrated: Bool = true
+    var ingests: SettingsIngests = .init()
+    var ingestsMigrated: Bool = true
     var mic: SettingsMic = getDefaultMic()
     var mics: SettingsMics = .init()
     var debug: SettingsDebug = .init()
     private var quickButtonsGeneralToBeRemoved: SettingsQuickButtons = .init()
     private var quickButtonsToBeRemoved: [SettingsQuickButton] = []
-    var rtmpServer: SettingsRtmpServer = .init()
+    private var rtmpServerToBeRemoved: SettingsRtmpServer = .init()
     private var networkInterfaceNamesToBeRemoved: [SettingsNetworkInterfaceName] = []
     private var lowBitrateWarningToBeRemoved: Bool = true
     private var vibrateToBeRemoved: Bool = false
-    @Published var gameControllers: [SettingsGameController] = [.init()]
+    var gameControllers: SettingsGameControllers = .init()
     var remoteControl: SettingsRemoteControl = .init()
     var moblinCloud: SettingsMoblinCloud = .init()
     private var startStopRecordingConfirmationsToBeRemoved: Bool = true
@@ -1390,7 +1392,7 @@ class Database: Codable, ObservableObject {
     var macros: SettingsMacros = .init()
     var webBrowser: WebBrowserSettings = .init()
     var deepLinkCreator: DeepLinkCreator = .init()
-    var srtlaServer: SettingsSrtlaServer = .init()
+    private var srtlaServerToBeRemoved: SettingsSrtlaServer = .init()
     var mediaPlayers: SettingsMediaPlayers = .init()
     var screenCaptures: SettingsScreenCaptures = .init()
     private var portraitToBeRemoved: Bool = false
@@ -1430,13 +1432,13 @@ class Database: Codable, ObservableObject {
     private var bigButtonsToBeRemoved: Bool = false
     private var zoomAndSceneButtonsLayoutToBeRemoved: SettingsZoomAndSceneButtonsLayout = .stacked
     private var bigAudioLevelMeterToBeRemoved: Bool = false
-    var ristServer: SettingsRistServer = .init()
+    private var ristServerToBeRemoved: SettingsRistServer = .init()
     var disconnectProtection: SettingsDisconnectProtection = .init()
-    var rtspClient: SettingsRtspClient = .init()
-    var srtClient: SettingsSrtClient = .init()
-    var whipServer: SettingsWhipServer = .init()
-    var whepClient: SettingsWhepClient = .init()
-    var mobcamClient: SettingsMobcamClient = .init()
+    private var rtspClientToBeRemoved: SettingsRtspClient = .init()
+    private var srtClientToBeRemoved: SettingsSrtClient = .init()
+    private var whipServerToBeRemoved: SettingsWhipServer = .init()
+    private var whepClientToBeRemoved: SettingsWhepClient = .init()
+    private var mobcamClientToBeRemoved: SettingsMobcamClient = .init()
     var navigation: SettingsNavigation = .init()
     var wiFiAware: SettingsWiFiAware = .init()
     var face: SettingsFace = .init()
@@ -1446,7 +1448,7 @@ class Database: Codable, ObservableObject {
     var streamDecks: SettingsStreamDecks = .init()
     @Published var graphicsImplementation: SettingsGraphicsImplementation = .coreImage
     @Published var graphicsHighQualityDownsampling: Bool = false
-    @Published var ingestsSoftwareVideoDecoding: Bool = false
+    private var ingestsSoftwareVideoDecodingToBeRemoved: Bool = false
     @Published var torchLevel: Float = 1.0
     @Published var appMode: SettingsAppMode = .streaming
     var httpProxy: SettingsHttpProxy = .init()
@@ -1500,6 +1502,8 @@ class Database: Codable, ObservableObject {
         case displayMigrated
         case camera
         case cameraMigrated
+        case ingests
+        case ingestsMigrated
         case batteryPercentage
         case mic
         case mics
@@ -1599,11 +1603,13 @@ class Database: Codable, ObservableObject {
         try container.encode(.displayMigrated, displayMigrated)
         try container.encode(.camera, camera)
         try container.encode(.cameraMigrated, cameraMigrated)
+        try container.encode(.ingests, ingests)
+        try container.encode(.ingestsMigrated, ingestsMigrated)
         try container.encode(.mic, mic)
         try container.encode(.mics, mics)
         try container.encode(.debug, debug)
-        try container.encode(.rtmpServer, rtmpServer)
-        try container.encode(.gameControllers, gameControllers)
+        try container.encode(.rtmpServer, ingests.rtmpServer)
+        try container.encode(.gameControllers, gameControllers.controllers)
         try container.encode(.remoteControl, remoteControl)
         try container.encode(.moblinCloud, moblinCloud)
         try container.encode(.location, location)
@@ -1612,7 +1618,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.macros, macros)
         try container.encode(.webBrowser, webBrowser)
         try container.encode(.deepLinkCreator, deepLinkCreator)
-        try container.encode(.srtlaServer, srtlaServer)
+        try container.encode(.srtlaServer, ingests.srtlaServer)
         try container.encode(.mediaPlayers, mediaPlayers)
         try container.encode(.screenCaptures, screenCaptures)
         try container.encode(.djiDevices, djiDevices)
@@ -1640,13 +1646,13 @@ class Database: Codable, ObservableObject {
         try container.encode(.whirlpoolAngle, whirlpoolAngle)
         try container.encode(.pinchScale, pinchScale)
         try container.encode(.selfieStick, selfieStick)
-        try container.encode(.ristServer, ristServer)
+        try container.encode(.ristServer, ingests.ristServer)
         try container.encode(.disconnectProtection, disconnectProtection)
-        try container.encode(.rtspClient, rtspClient)
-        try container.encode(.srtClient, srtClient)
-        try container.encode(.whipServer, whipServer)
-        try container.encode(.whepClient, whepClient)
-        try container.encode(.mobcamClient, mobcamClient)
+        try container.encode(.rtspClient, ingests.rtspClient)
+        try container.encode(.srtClient, ingests.srtClient)
+        try container.encode(.whipServer, ingests.whipServer)
+        try container.encode(.whepClient, ingests.whepClient)
+        try container.encode(.mobcamClient, ingests.mobcamClient)
         try container.encode(.navigation, navigation)
         try container.encode(.wiFiAware, wiFiAware)
         try container.encode(.face, face)
@@ -1657,7 +1663,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.streamDecks, streamDecks)
         try container.encode(.graphicsImplementation, graphicsImplementation)
         try container.encode(.graphicsHighQualityDownsampling, graphicsHighQualityDownsampling)
-        try container.encode(.ingestsSoftwareVideoDecoding, ingestsSoftwareVideoDecoding)
+        try container.encode(.ingestsSoftwareVideoDecoding, ingests.softwareVideoDecoding)
         try container.encode(.torchLevel, torchLevel)
         try container.encode(.appMode, appMode)
         try container.encode(.httpProxy, httpProxy)
@@ -1692,12 +1698,14 @@ class Database: Codable, ObservableObject {
         displayMigrated = container.decode(.displayMigrated, Bool.self, false)
         camera = container.decode(.camera, SettingsCamera.self, .init())
         cameraMigrated = container.decode(.cameraMigrated, Bool.self, false)
+        ingests = container.decode(.ingests, SettingsIngests.self, .init())
+        ingestsMigrated = container.decode(.ingestsMigrated, Bool.self, false)
         mic = container.decode(.mic, SettingsMic.self, getDefaultMic())
         mics = container.decode(.mics, SettingsMics.self, .init())
         debug = container.decode(.debug, SettingsDebug.self, .init())
         quickButtonsGeneralToBeRemoved = container.decode(.quickButtons, SettingsQuickButtons.self, .init())
         quickButtonsToBeRemoved = container.decode(.globalButtons, [SettingsQuickButton].self, [])
-        rtmpServer = container.decode(.rtmpServer, SettingsRtmpServer.self, .init())
+        rtmpServerToBeRemoved = container.decode(.rtmpServer, SettingsRtmpServer.self, .init())
         networkInterfaceNamesToBeRemoved = container.decode(
             .networkInterfaceNames,
             [SettingsNetworkInterfaceName].self,
@@ -1705,7 +1713,11 @@ class Database: Codable, ObservableObject {
         )
         lowBitrateWarningToBeRemoved = container.decode(.lowBitrateWarning, Bool.self, true)
         vibrateToBeRemoved = container.decode(.vibrate, Bool.self, false)
-        gameControllers = container.decode(.gameControllers, [SettingsGameController].self, [.init()])
+        gameControllers.controllers = container.decode(
+            .gameControllers,
+            [SettingsGameController].self,
+            [.init()]
+        )
         remoteControl = container.decode(.remoteControl, SettingsRemoteControl.self, .init())
         moblinCloud = container.decode(.moblinCloud, SettingsMoblinCloud.self, .init())
         startStopRecordingConfirmationsToBeRemoved = container.decode(
@@ -1731,7 +1743,7 @@ class Database: Codable, ObservableObject {
         macros = container.decode(.macros, SettingsMacros.self, .init())
         webBrowser = container.decode(.webBrowser, WebBrowserSettings.self, .init())
         deepLinkCreator = container.decode(.deepLinkCreator, DeepLinkCreator.self, .init())
-        srtlaServer = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
+        srtlaServerToBeRemoved = container.decode(.srtlaServer, SettingsSrtlaServer.self, .init())
         mediaPlayers = container.decode(.mediaPlayers, SettingsMediaPlayers.self, .init())
         screenCaptures = container.decode(.screenCaptures, SettingsScreenCaptures.self, .init())
         portraitToBeRemoved = container.decode(.portrait, Bool.self, false)
@@ -1813,17 +1825,17 @@ class Database: Codable, ObservableObject {
             container.decode(.verticalButtons, Bool.self, false) ? .vertical : .stacked
         )
         bigAudioLevelMeterToBeRemoved = container.decode(.bigAudioLevelMeter, Bool.self, false)
-        ristServer = container.decode(.ristServer, SettingsRistServer.self, .init())
+        ristServerToBeRemoved = container.decode(.ristServer, SettingsRistServer.self, .init())
         disconnectProtection = container.decode(
             .disconnectProtection,
             SettingsDisconnectProtection.self,
             .init()
         )
-        rtspClient = container.decode(.rtspClient, SettingsRtspClient.self, .init())
-        srtClient = container.decode(.srtClient, SettingsSrtClient.self, .init())
-        whipServer = container.decode(.whipServer, SettingsWhipServer.self, .init())
-        whepClient = container.decode(.whepClient, SettingsWhepClient.self, .init())
-        mobcamClient = container.decode(.mobcamClient, SettingsMobcamClient.self, .init())
+        rtspClientToBeRemoved = container.decode(.rtspClient, SettingsRtspClient.self, .init())
+        srtClientToBeRemoved = container.decode(.srtClient, SettingsSrtClient.self, .init())
+        whipServerToBeRemoved = container.decode(.whipServer, SettingsWhipServer.self, .init())
+        whepClientToBeRemoved = container.decode(.whepClient, SettingsWhepClient.self, .init())
+        mobcamClientToBeRemoved = container.decode(.mobcamClient, SettingsMobcamClient.self, .init())
         navigation = container.decode(.navigation, SettingsNavigation.self, .init())
         wiFiAware = container.decode(.wiFiAware, SettingsWiFiAware.self, .init())
         face = container.decode(.face, SettingsFace.self, .init())
@@ -1838,7 +1850,11 @@ class Database: Codable, ObservableObject {
         graphicsHighQualityDownsampling = container.decode(.graphicsHighQualityDownsampling,
                                                            Bool.self,
                                                            debug.highQualityDownsamplingToBeRemoved)
-        ingestsSoftwareVideoDecoding = container.decode(.ingestsSoftwareVideoDecoding, Bool.self, false)
+        ingestsSoftwareVideoDecodingToBeRemoved = container.decode(
+            .ingestsSoftwareVideoDecoding,
+            Bool.self,
+            false
+        )
         torchLevel = container.decode(.torchLevel, Float.self, 1.0)
         appMode = container.decode(.appMode, SettingsAppMode.self, .streaming)
         let httpProxyDefault = SettingsHttpProxy()
@@ -1851,6 +1867,7 @@ class Database: Codable, ObservableObject {
         migrateDebugAudioSettingsToAudio()
         migrateDisplaySettingsToDisplay()
         migrateCameraSettingsToCamera()
+        migrateIngestsSettingsToIngests()
     }
 
     func findScene(id: UUID) -> SettingsScene? {
@@ -1888,6 +1905,22 @@ class Database: Codable, ObservableObject {
         camera.controlsEnabled = cameraControlsEnabledToBeRemoved
         camera.fixedHorizon = fixedHorizonToBeRemoved
         cameraMigrated = true
+    }
+
+    func migrateIngestsSettingsToIngests() {
+        guard !ingestsMigrated else {
+            return
+        }
+        ingests.rtmpServer = rtmpServerToBeRemoved
+        ingests.srtlaServer = srtlaServerToBeRemoved
+        ingests.srtClient = srtClientToBeRemoved
+        ingests.ristServer = ristServerToBeRemoved
+        ingests.rtspClient = rtspClientToBeRemoved
+        ingests.whipServer = whipServerToBeRemoved
+        ingests.whepClient = whepClientToBeRemoved
+        ingests.mobcamClient = mobcamClientToBeRemoved
+        ingests.softwareVideoDecoding = ingestsSoftwareVideoDecodingToBeRemoved
+        ingestsMigrated = true
     }
 
     func migrateDisplaySettingsToDisplay() {
@@ -2524,11 +2557,11 @@ private func updateBundledAlertsMediaGallery(database: Database) {
 }
 
 private func addScenesToGameController(database: Database) {
-    var button = database.gameControllers[0].buttons[0]
+    var button = database.gameControllers.controllers[0].buttons[0]
     button.function = .scene
     button.functionData.sceneId = database.scenes[0].id
     if database.scenes.count > 1 {
-        button = database.gameControllers[0].buttons[1]
+        button = database.gameControllers.controllers[0].buttons[1]
         button.function = .scene
         button.functionData.sceneId = database.scenes[1].id
     }

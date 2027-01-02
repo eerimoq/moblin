@@ -145,7 +145,7 @@ private struct SettingsContentView: View {
         }
         Section {
             NavigationLink {
-                IngestsSettingsView(model: model, database: database)
+                IngestsSettingsView(model: model, database: database, ingests: database.ingests)
             } label: {
                 Label("Ingests", systemImage: "server.rack")
             }
@@ -191,7 +191,7 @@ private struct SettingsContentView: View {
                 Label("Selfie stick", systemImage: "line.diagonal")
             }
             NavigationLink {
-                GameControllersSettingsView(model: model, database: database)
+                GameControllersSettingsView(model: model, gameControllers: database.gameControllers)
             } label: {
                 Label("Game controllers", systemImage: "gamecontroller")
             }

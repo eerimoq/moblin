@@ -2,10 +2,10 @@ import SwiftUI
 
 struct GameControllersSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    @ObservedObject var gameControllers: SettingsGameControllers
 
     private func gameControllerIndex(gameController: SettingsGameController) -> Int {
-        if let index = database.gameControllers.firstIndex(where: { gameController2 in
+        if let index = gameControllers.controllers.firstIndex(where: { gameController2 in
             gameController.id == gameController2.id
         }) {
             index + 1
@@ -25,7 +25,7 @@ struct GameControllersSettingsView: View {
             }
             Section {
                 List {
-                    ForEach(database.gameControllers) { gameController in
+                    ForEach(gameControllers.controllers) { gameController in
                         NavigationLink {
                             GameControllersControllerSettingsView(
                                 model: model,
@@ -35,15 +35,15 @@ struct GameControllersSettingsView: View {
                             Text("Controller \(gameControllerIndex(gameController: gameController))")
                         }
                         .contextMenuDeleteButton {
-                            database.gameControllers.removeAll { $0.id == gameController.id }
+                            gameControllers.controllers.removeAll { $0.id == gameController.id }
                         }
                     }
                     .onDelete { indexSet in
-                        database.gameControllers.remove(atOffsets: indexSet)
+                        gameControllers.controllers.remove(atOffsets: indexSet)
                     }
                 }
                 CreateButtonView {
-                    database.gameControllers.append(SettingsGameController())
+                    gameControllers.controllers.append(SettingsGameController())
                 }
             } footer: {
                 SwipeLeftToDeleteHelpView(kind: String(localized: "a controller"))

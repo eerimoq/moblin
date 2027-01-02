@@ -149,7 +149,7 @@ extension Model {
         }
         return rtmpServerStreamUrl(
             address: status.ipType.formatAddress(status.ip),
-            port: database.rtmpServer.port,
+            port: database.ingests.rtmpServer.port,
             streamKey: stream.streamKey
         )
     }

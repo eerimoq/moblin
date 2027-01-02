@@ -3,26 +3,26 @@ import Foundation
 
 extension Model {
     func updateRtspVideoSources() {
-        videoSources.rtsp = database.rtspClient.streams.map { stream in
+        videoSources.rtsp = database.ingests.rtspClient.streams.map { stream in
             Camera(id: stream.id.uuidString, name: stream.camera())
         }
     }
 
     func getRtspStream(id: UUID) -> SettingsRtspClientStream? {
-        database.rtspClient.streams.first { stream in
+        database.ingests.rtspClient.streams.first { stream in
             stream.id == id
         }
     }
 
     func getRtspStream(idString: String) -> SettingsRtspClientStream? {
-        database.rtspClient.streams.first { stream in
+        database.ingests.rtspClient.streams.first { stream in
             idString == stream.id.uuidString
         }
     }
 
     func reloadRtspClient() {
         stopRtspClient()
-        for stream in database.rtspClient.streams where stream.enabled {
+        for stream in database.ingests.rtspClient.streams where stream.enabled {
             guard let url = URL(string: stream.url) else {
                 continue
             }
@@ -30,7 +30,7 @@ extension Model {
                                     url: url,
                                     latency: stream.latencySeconds(),
                                     transport: stream.transport,
-                                    softwareDecoding: database.ingestsSoftwareVideoDecoding,
+                                    softwareDecoding: database.ingests.softwareVideoDecoding,
                                     colorRange: self.stream.colorRange,
                                     delegate: self)
             client.start()

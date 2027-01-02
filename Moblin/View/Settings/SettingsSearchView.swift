@@ -453,7 +453,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                 searchKeywords("Server", "Receive", "Input")
                     + ["rtmp", "srt", "srtla", "rist", "whip", "rtsp", "whep", "mobcam"])
     {
-        IngestsSettingsView(model: model, database: database)
+        IngestsSettingsView(model: model, database: database, ingests: database.ingests)
     }
     builder.add(String(localized: "Talkback"),
                 [],
@@ -512,7 +512,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                 "gamecontroller",
                 searchKeywords("Gamepad", "Controller") + ["xbox", "playstation"])
     {
-        GameControllersSettingsView(model: model, database: database)
+        GameControllersSettingsView(model: model, gameControllers: database.gameControllers)
     }
     if #available(iOS 17.0, *) {
         builder.add(String(localized: "Keyboard"),

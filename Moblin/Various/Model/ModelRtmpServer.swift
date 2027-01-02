@@ -3,7 +3,7 @@ import Foundation
 
 extension Model {
     func updateRtmpVideoSources() {
-        videoSources.rtmp = database.rtmpServer.streams
+        videoSources.rtmp = database.ingests.rtmpServer.streams
             .map { Camera(id: $0.id.uuidString, name: $0.camera()) }
     }
 
@@ -13,19 +13,19 @@ extension Model {
     }
 
     func getRtmpStream(id: UUID) -> SettingsRtmpServerStream? {
-        database.rtmpServer.streams.first { $0.id == id }
+        database.ingests.rtmpServer.streams.first { $0.id == id }
     }
 
     func getRtmpStream(idString: String) -> SettingsRtmpServerStream? {
-        database.rtmpServer.streams.first { $0.id.uuidString == idString }
+        database.ingests.rtmpServer.streams.first { $0.id.uuidString == idString }
     }
 
     func getRtmpStream(streamKey: String) -> SettingsRtmpServerStream? {
-        database.rtmpServer.streams.first { $0.streamKey == streamKey }
+        database.ingests.rtmpServer.streams.first { $0.streamKey == streamKey }
     }
 
     private func stopAllRtmpStreams() {
-        for stream in database.rtmpServer.streams {
+        for stream in database.ingests.rtmpServer.streams {
             stopRtmpServerStream(stream: stream, showToast: false)
         }
     }
@@ -87,9 +87,9 @@ extension Model {
 
     func reloadRtmpServer() {
         stopRtmpServer()
-        if database.rtmpServer.enabled {
-            ingests.rtmp = RtmpServer(settings: database.rtmpServer.clone(),
-                                      softwareDecoding: database.ingestsSoftwareVideoDecoding,
+        if database.ingests.rtmpServer.enabled {
+            ingests.rtmp = RtmpServer(settings: database.ingests.rtmpServer.clone(),
+                                      softwareDecoding: database.ingests.softwareVideoDecoding,
                                       colorRange: stream.colorRange,
                                       delegate: self)
             ingests.rtmp?.start()
@@ -97,7 +97,7 @@ extension Model {
     }
 
     func rtmpServerEnabled() -> Bool {
-        database.rtmpServer.enabled
+        database.ingests.rtmpServer.enabled
     }
 }
 

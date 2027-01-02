@@ -525,7 +525,7 @@ extension Model {
     }
 
     private func listRtmpMics() -> [SettingsMicsMic] {
-        database.rtmpServer.streams.map {
+        database.ingests.rtmpServer.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))
@@ -533,7 +533,7 @@ extension Model {
     }
 
     private func listSrtlaMics() -> [SettingsMicsMic] {
-        database.srtlaServer.streams.map {
+        database.ingests.srtlaServer.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))
@@ -541,7 +541,7 @@ extension Model {
     }
 
     private func listSrtClientMics() -> [SettingsMicsMic] {
-        database.srtClient.streams.map {
+        database.ingests.srtClient.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))
@@ -549,7 +549,7 @@ extension Model {
     }
 
     private func listRistMics() -> [SettingsMicsMic] {
-        database.ristServer.streams.map {
+        database.ingests.ristServer.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))
@@ -557,7 +557,7 @@ extension Model {
     }
 
     private func listWhipMics() -> [SettingsMicsMic] {
-        database.whipServer.streams.map {
+        database.ingests.whipServer.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))
@@ -565,7 +565,7 @@ extension Model {
     }
 
     private func listWhepMics() -> [SettingsMicsMic] {
-        database.whepClient.streams.map {
+        database.ingests.whepClient.streams.map {
             SettingsMicsMic(name: $0.camera(),
                             inputUid: $0.id.uuidString,
                             connected: activeBufferedVideoIds.contains($0.id))

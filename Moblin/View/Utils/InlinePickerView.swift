@@ -85,7 +85,7 @@ struct VideoSourcePickerView: View {
             }
             if let stream = model.getMobcamStream(idString: selectedId) {
                 MobcamClientStreamDeviceView(model: model,
-                                             mobcamClient: model.database.mobcamClient,
+                                             mobcamClient: model.database.ingests.mobcamClient,
                                              stream: stream)
             }
             ShortcutSectionView {

@@ -30,7 +30,8 @@ private func drawIngestsCard(context: GraphicsContext, time: Double) {
 
 struct IngestsSettingsView: View {
     let model: Model
-    @ObservedObject var database: Database
+    let database: Database
+    @ObservedObject var ingests: SettingsIngests
 
     var body: some View {
         Form {
@@ -40,15 +41,15 @@ struct IngestsSettingsView: View {
                                 draw: drawIngestsCard)
             }
             Section {
-                RtmpServerSettingsView(rtmpServer: database.rtmpServer)
-                SrtlaServerSettingsView(srtlaServer: database.srtlaServer)
-                SrtClientSettingsView(srtClient: database.srtClient)
-                RistServerSettingsView(model: model, ristServer: database.ristServer)
-                RtspClientSettingsView(model: model, rtspClient: database.rtspClient)
-                WhipServerSettingsView(whipServer: database.whipServer)
-                WhepClientSettingsView(model: model, whepClient: database.whepClient)
+                RtmpServerSettingsView(rtmpServer: ingests.rtmpServer)
+                SrtlaServerSettingsView(srtlaServer: ingests.srtlaServer)
+                SrtClientSettingsView(srtClient: ingests.srtClient)
+                RistServerSettingsView(model: model, ristServer: ingests.ristServer)
+                RtspClientSettingsView(model: model, rtspClient: ingests.rtspClient)
+                WhipServerSettingsView(whipServer: ingests.whipServer)
+                WhepClientSettingsView(model: model, whepClient: ingests.whepClient)
                 if isMac() {
-                    MobcamClientSettingsView(model: model, mobcamClient: database.mobcamClient)
+                    MobcamClientSettingsView(model: model, mobcamClient: ingests.mobcamClient)
                 }
                 if #available(iOS 26, *), false {
                     #if !targetEnvironment(macCatalyst)
@@ -61,8 +62,8 @@ struct IngestsSettingsView: View {
                 }
             }
             Section {
-                Toggle("Software video decoding", isOn: $database.ingestsSoftwareVideoDecoding)
-                    .onChange(of: database.ingestsSoftwareVideoDecoding) { _ in
+                Toggle("Software video decoding", isOn: $ingests.softwareVideoDecoding)
+                    .onChange(of: ingests.softwareVideoDecoding) { _ in
                         model.reloadIngests()
                     }
             } footer: {

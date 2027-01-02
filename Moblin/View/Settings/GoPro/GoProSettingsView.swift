@@ -165,19 +165,19 @@ private struct GoProRtmpUrlSection: View {
         for status in status.ipStatuses.filter({ $0.ipType == .ipv4 }) {
             serverUrls.append(rtmpServerStreamUrl(
                 address: status.ipType.formatAddress(status.ip),
-                port: model.database.rtmpServer.port,
+                port: model.database.ingests.rtmpServer.port,
                 streamKey: stream.streamKey
             ))
         }
         serverUrls.append(rtmpServerStreamUrl(
             address: personalHotspotLocalAddress,
-            port: model.database.rtmpServer.port,
+            port: model.database.ingests.rtmpServer.port,
             streamKey: stream.streamKey
         ))
         for status in status.ipStatuses.filter({ $0.ipType == .ipv6 }) {
             serverUrls.append(rtmpServerStreamUrl(
                 address: status.ipType.formatAddress(status.ip),
-                port: model.database.rtmpServer.port,
+                port: model.database.ingests.rtmpServer.port,
                 streamKey: stream.streamKey
             ))
         }
@@ -192,11 +192,11 @@ private struct GoProRtmpUrlSection: View {
                 }
             }
             if rtmpUrl.type == .server {
-                if model.database.rtmpServer.streams.isEmpty {
+                if model.database.ingests.rtmpServer.streams.isEmpty {
                     Text("No RTMP server streams exists")
                 } else {
                     Picker("Stream", selection: $rtmpUrl.serverStreamId) {
-                        ForEach(model.database.rtmpServer.streams) { stream in
+                        ForEach(model.database.ingests.rtmpServer.streams) { stream in
                             Text(stream.name)
                                 .tag(stream.id)
                         }
@@ -210,7 +210,7 @@ private struct GoProRtmpUrlSection: View {
                                 .tag($0)
                         }
                     }
-                    if !model.database.rtmpServer.enabled {
+                    if !model.database.ingests.rtmpServer.enabled {
                         Text("⚠️ The RTMP server is not enabled")
                     }
                 }
@@ -234,7 +234,7 @@ private struct GoProRtmpUrlSection: View {
             """)
         }
         .onAppear {
-            let streams = model.database.rtmpServer.streams
+            let streams = model.database.ingests.rtmpServer.streams
             if !streams.isEmpty {
                 if !streams.contains(where: { $0.id == rtmpUrl.serverStreamId }) {
                     rtmpUrl.serverStreamId = streams.first!.id
@@ -271,7 +271,7 @@ private struct GoProRtmpUrlSettingsView: View {
                 }
                 GoProRtmpUrlSection(status: status, rtmpUrl: rtmpUrl)
                 ShortcutSectionView {
-                    RtmpServerSettingsView(rtmpServer: model.database.rtmpServer)
+                    RtmpServerSettingsView(rtmpServer: model.database.ingests.rtmpServer)
                 }
                 if let qrCode {
                     Section {

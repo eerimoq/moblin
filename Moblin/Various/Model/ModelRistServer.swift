@@ -9,10 +9,10 @@ extension Model {
 
     func reloadRistServer() {
         stopRistServer()
-        if database.ristServer.enabled {
-            ingests.rist = RistServer(port: database.ristServer.port,
-                                      streams: database.ristServer.streams.map { $0.clone() },
-                                      softwareDecoding: database.ingestsSoftwareVideoDecoding,
+        if database.ingests.ristServer.enabled {
+            ingests.rist = RistServer(port: database.ingests.ristServer.port,
+                                      streams: database.ingests.ristServer.streams.map { $0.clone() },
+                                      softwareDecoding: database.ingests.softwareVideoDecoding,
                                       colorRange: stream.colorRange,
                                       delegate: self)
             ingests.rist?.start()
@@ -20,11 +20,11 @@ extension Model {
     }
 
     func ristServerEnabled() -> Bool {
-        database.ristServer.enabled
+        database.ingests.ristServer.enabled
     }
 
     func updateRistVideoSources() {
-        videoSources.rist = database.ristServer.streams
+        videoSources.rist = database.ingests.ristServer.streams
             .map { Camera(id: $0.id.uuidString, name: $0.camera()) }
     }
 
@@ -34,15 +34,15 @@ extension Model {
     }
 
     func getRistStream(id: UUID) -> SettingsRistServerStream? {
-        database.ristServer.streams.first { $0.id == id }
+        database.ingests.ristServer.streams.first { $0.id == id }
     }
 
     func getRistStream(idString: String) -> SettingsRistServerStream? {
-        database.ristServer.streams.first { $0.id.uuidString == idString }
+        database.ingests.ristServer.streams.first { $0.id.uuidString == idString }
     }
 
     func isRistStreamConnected(port: UInt16) -> Bool {
-        database.ristServer.streams.first { $0.virtualDestinationPort == port }?.connected == true
+        database.ingests.ristServer.streams.first { $0.virtualDestinationPort == port }?.connected == true
     }
 }
 

@@ -9,12 +9,12 @@ extension Model {
 
     func reloadSrtlaServer() {
         stopSrtlaServer()
-        if database.srtlaServer.enabled {
+        if database.ingests.srtlaServer.enabled {
             ingests.srtla = SrtlaServer(
-                settings: database.srtlaServer,
+                settings: database.ingests.srtlaServer,
                 delegate: self,
                 timecodesEnabled: isTimecodesEnabled(),
-                softwareDecoding: database.ingestsSoftwareVideoDecoding,
+                softwareDecoding: database.ingests.softwareVideoDecoding,
                 colorRange: stream.colorRange
             )
             ingests.srtla?.start()
@@ -22,11 +22,11 @@ extension Model {
     }
 
     func srtlaServerEnabled() -> Bool {
-        database.srtlaServer.enabled
+        database.ingests.srtlaServer.enabled
     }
 
     func updateSrtlaVideoSources() {
-        videoSources.srtla = database.srtlaServer.streams
+        videoSources.srtla = database.ingests.srtlaServer.streams
             .map { Camera(id: $0.id.uuidString, name: $0.camera()) }
     }
 
@@ -36,11 +36,11 @@ extension Model {
     }
 
     func getSrtlaStream(id: UUID) -> SettingsSrtlaServerStream? {
-        database.srtlaServer.streams.first { $0.id == id }
+        database.ingests.srtlaServer.streams.first { $0.id == id }
     }
 
     func getSrtlaStream(idString: String) -> SettingsSrtlaServerStream? {
-        database.srtlaServer.streams.first { $0.id.uuidString == idString }
+        database.ingests.srtlaServer.streams.first { $0.id.uuidString == idString }
     }
 
     func isSrtlaStreamConnected(streamId: String) -> Bool {

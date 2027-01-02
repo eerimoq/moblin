@@ -542,8 +542,8 @@ private struct StatusesView: View {
         IngestsStatusView(model: model,
                           show: model.database.display.show,
                           ingests: model.ingests,
-                          rtmpServer: model.database.rtmpServer,
-                          srtlaServer: model.database.srtlaServer,
+                          rtmpServer: model.database.ingests.rtmpServer,
+                          srtlaServer: model.database.ingests.srtlaServer,
                           textPlacement: textPlacement)
         MoblinkStatusView(model: model,
                           show: model.database.display.show,
