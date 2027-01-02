@@ -1,5 +1,94 @@
 import SwiftUI
 
+private struct SceneItemView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var database: Database
+    @ObservedObject var scene: SettingsScene
+    @ObservedObject var sceneSelector: SceneSelector
+
+    private func duplicate() {
+        let clone = scene.clone()
+        clone.name = makeUniqueName(name: scene.name, existingNames: database.scenes)
+        database.scenes.append(clone)
+    }
+
+    private func delete() {
+        model.deleteScene(scene: scene)
+    }
+
+    var body: some View {
+        NavigationLink {
+            SceneSettingsView(database: model.database, scene: scene)
+        } label: {
+            Toggle(isOn: $scene.enabled) {
+                HStack {
+                    DraggableItemPrefixView()
+                        .onChange(of: scene.enabled) { _ in
+                            model.scenesChanged()
+                        }
+                    Text(scene.name)
+                }
+            }
+            .disabled(model.isLastEnabledScene(scene: scene))
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !model.isLastEnabledScene(scene: scene) {
+                SwipeLeftToDeleteButtonView {
+                    delete()
+                }
+            }
+            SwipeLeftToDuplicateButtonView {
+                duplicate()
+            }
+        }
+        .contextMenu {
+            if isMac() {
+                ContextMenuDuplicateButtonView {
+                    duplicate()
+                }
+                if !model.isLastEnabledScene(scene: scene) {
+                    ContextMenuDeleteButtonView {
+                        delete()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct ScenesListView: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject var database: Database
+    @State private var presentingCreateWizard = false
+
+    var body: some View {
+        Section {
+            List {
+                ForEach(database.scenes) { scene in
+                    SceneItemView(database: database, scene: scene, sceneSelector: model.sceneSelector)
+                }
+                .onMove { froms, to in
+                    database.scenes.move(fromOffsets: froms, toOffset: to)
+                    model.scenesChanged()
+                }
+            }
+            CreateButtonView {
+                model.createSceneWizard.reset()
+                presentingCreateWizard = true
+            }
+            .sheet(isPresented: $presentingCreateWizard) {
+                SceneWizardSheetView(model: model,
+                                     database: database,
+                                     presentingCreateWizard: $presentingCreateWizard)
+            }
+        } header: {
+            Text("Scenes")
+        } footer: {
+            SwipeLeftToDuplicateOrDeleteHelpView(kind: String(localized: "a scene"))
+        }
+    }
+}
+
 private struct SceneSwitching: View {
     @EnvironmentObject var model: Model
     @ObservedObject var database: Database
@@ -150,6 +239,8 @@ struct ScenesSettingsView: View {
     var body: some View {
         Form {
             OpenSceneEditorButtonView(model: model)
+            ScenesListView(database: database)
+            WidgetsSettingsView(database: database)
             SceneSwitching(database: database, debug: database.debug)
             AutoSwitchersSettingsView(autoSceneSwitchers: database.autoSceneSwitchers, showSelector: true)
             DisconnectProtectionSettingsView(database: database,

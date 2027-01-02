@@ -31075,7 +31075,6 @@
       }
     },
     "A widget can be used in zero or more scenes." : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
