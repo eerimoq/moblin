@@ -2,8 +2,8 @@ import Foundation
 
 let alertsStorageDirectory = "Alerts"
 
-func createAlertVideosDirectory() -> URL {
-    createAndGetDirectory(name: alertsStorageDirectory, "Videos")
+func createAlertVideosDirectory(root: URL = .documentsDirectory) -> URL {
+    createAndGetDirectory(root: root, name: alertsStorageDirectory, "Videos")
 }
 
 class AlertVideoMediaStorage {

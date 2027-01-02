@@ -2627,34 +2627,7 @@ private func createDefault() -> Database {
 }
 
 private let settingsJsonName = "settings.json"
-private let exportDirectories = [
-    mediaPlayerStorageDirectory,
-    pngTuberStorageDirectory,
-    imagesStorageDirectory,
-    alertsStorageDirectory,
-    vTuberStorageDirectory,
-    replayTransitionsStorageDirectory,
-    browserStorageDirectory,
-]
-private let exportFiles = [
-    stealthModeImagePath,
-    faceBackgroundImagePath,
-    controlBarBackgroundImagePath,
-]
-
-private func removeExportFiles() {
-    for file in exportFiles {
-        file.remove()
-    }
-}
-
-private func recreateExportDirectories() {
-    for directory in exportDirectories {
-        try? FileManager.default.removeItem(at: URL.documentsDirectory.appending(component: directory))
-        _ = createAndGetDirectory(name: directory)
-    }
-    _ = createAlertVideosDirectory()
-}
+private let mediaFiles = SettingsMediaFiles()
 
 private func extractArchive(url: URL) throws -> [UInt8]? {
     try ZipArchiveReader.withFile(url.path) { reader in
@@ -2662,8 +2635,8 @@ private func extractArchive(url: URL) throws -> [UInt8]? {
         guard let settingsEntry = entries.first(where: { $0.filename.string == settingsJsonName }) else {
             return nil
         }
-        removeExportFiles()
-        recreateExportDirectories()
+        mediaFiles.removeFiles()
+        mediaFiles.recreateDirectories()
         try reader.extract(to: .init(URL.documentsDirectory.path()))
         URL.documentsDirectory.appending(component: settingsJsonName).remove()
         return try reader.readFile(settingsEntry)
@@ -2708,7 +2681,7 @@ final class Settings {
     }
 
     func reset() {
-        removeExportFiles()
+        mediaFiles.removeFiles()
         realDatabase = createDefault()
         store()
     }
@@ -2733,7 +2706,7 @@ final class Settings {
     }
 
     func importFromClipboard(settings: String, onCompleted: @escaping (String?) -> Void) {
-        removeExportFiles()
+        mediaFiles.removeFiles()
         do {
             try tryLoadAndMigrate(settings: settings)
             store()
@@ -2759,10 +2732,10 @@ final class Settings {
                     configuration: .init(compression: .noCompression)
                 ) { writer in
                     try writer.writeFile(filename: settingsJsonName, contents: settingsJson)
-                    for fileUrl in exportFiles where fileUrl.exists() {
+                    for fileUrl in mediaFiles.files() {
                         try writer.writeFile(filename: fileUrl.lastPathComponent, sourceFile: fileUrl.path)
                     }
-                    for directory in exportDirectories {
+                    for directory in mediaFiles.directories {
                         guard let enumerator = FileManager.default.enumerator(
                             at: URL.documentsDirectory.appending(component: directory),
                             includingPropertiesForKeys: [.isRegularFileKey],
